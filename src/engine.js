@@ -607,7 +607,9 @@ function hitReturnValve(s, b, valve) {
   const boss = valveBoss(s);
   if (!boss || valve.usedStage === boss.stage || !interruptSentinelVolley(boss)) return;
   valve.usedStage = boss.stage;
-  effect(s, 'lightning', valve.x, valve.y, .24, { x2: boss.x, y2: boss.y, color: '#a7ead5' });
+  // The charged cross discharges from the valve toward the exposed boss.
+  // It travels through the arena as a separate shot and still meets cover.
+  bullet(s, 'player', valve.x, valve.y, angleTo(valve, boss), 820, 26, { motion: 'valve-return', life: .65, r: 6 });
   effect(s, 'hit', boss.x, boss.y - boss.r, .26, { radius: 34, color: '#a7ead5' });
   s.events.push({ type: 'valve-interrupt', stage: boss.stage, projectile: b.motion || 'bolt', returning: Boolean(b.returning) });
   if (b.motion !== 'rail' && b.motion !== 'ring') b.dead = true;
@@ -674,7 +676,7 @@ function updateBullet(s, b, dt) {
     if (b.owner === 'player') {
       const wall = s.interactables.find(item => item.kind === 'cracked-wall' && item.status === 'sealed' && item.id !== b.lastCrackedWall && distance({ x: nx, y: ny }, item) < item.r + b.r);
       if (wall) {
-        wall.hits++;
+        if (b.motion !== 'valve-return') wall.hits++;
         if (b.motion === 'ring' && !b.returning) {
           b.lastCrackedWall = wall.id;
           turnRing(b);
@@ -704,9 +706,17 @@ function updateBullet(s, b, dt) {
       const hitLimit = b.hitLimit ?? Infinity;
       if (b.hits.length >= hitLimit) continue;
       for (const e of s.enemies) if (!e.dead && !e.untargetable && e.phase !== 'spawn' && !b.hits.includes(e.id) && distance(b, e) < b.r + e.r) {
+        if (b.motion === 'valve-return') {
+          damageEnemy(s, e, b.damage, 'valve');
+          effect(s, 'hit', b.x, b.y, .2, { radius: 22, color: '#a7ead5' });
+          b.dead = true;
+          break;
+        }
         if (onBulletHit(s, b, e)) return;
         if (b.dead || b.hits.length >= hitLimit) break;
       }
+    } else if (s.novaWard && distance(b, s.novaWard) < s.novaWard.radius) {
+      b.dead = true;
     } else if (distance(b, s.player) < b.r + s.player.r) {
       if (s.player.dashTime <= 0) {
         const hurt = playerHit(s, b.damage * (s.riftRule === 'glass' ? 2 : 1));

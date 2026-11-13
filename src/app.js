@@ -457,7 +457,10 @@ function tick(dt) {
     else if (event.type === 'room-enter') { checkpoint(); roomBanner(); syncSoundscape(); }
     else if (event.type === 'wave-enter' && state.wave > 1) { setBanner('WAVE {wave} / {total}', { wave: state.wave, total: state.waveTotal }, 1.6); announce(t('Wave {wave} of {total}.', { wave: state.wave, total: state.waveTotal })); }
     else if (event.type === 'boss-summon') { setBanner('THE RIFT ANSWERS', {}, 1.6); }
-    else if (event.type === 'valve-interrupt') toast('Volley interrupted · Attack the exposed boss', 1700);
+    else if (event.type === 'valve-interrupt') {
+      audio.play('relic');
+      toast('Volley redirected · Attack the exposed boss', 1700);
+    }
     else if (event.type === 'quest' && event.kind === 'traveler' && event.reason === 'completed') toast('The traveler is safe: 8 embers and one heart.', 3500);
   }
   if (state.phase !== previous) {

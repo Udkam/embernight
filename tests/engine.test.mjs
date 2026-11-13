@@ -84,6 +84,12 @@ test('Kindler Nova trades burst radius for a stationary temporary projectile-cle
   s.bullets.push({ owner: 'enemy', x: x + 80, y, vx: 20, vy: 0, life: 2, damage: 1, r: 5 });
   step(s, {}, DT);
   assert.equal(s.bullets.length, 0, 'a later shot entering the ward is erased');
+  Object.assign(s.player, { x: x + 95, y, invuln: 0 });
+  const hp = s.player.hp;
+  s.bullets.push({ owner: 'enemy', x: x + 102.1, y, vx: -540, vy: 0, life: 2, damage: 1, r: 5 });
+  step(s, {}, DT);
+  assert.equal(s.player.hp, hp, 'the ward clears a shot crossing its boundary before contact with the player');
+  assert.equal(s.bullets.length, 0);
   advance(s, 1.5);
   assert.equal(s.novaWard, null);
 });
@@ -732,6 +738,7 @@ test('the Sluice adds a Gatekeeper valve with one interruption per phase and no 
   assert.equal(boss.phase, 'recover');
   assert.equal(boss.staggered, true);
   assert.ok(boss.recoverTime > 1);
+  assert.ok(s.bullets.some(b => b.motion === 'valve-return') || first.some(event => event.type === 'enemy-hit' && event.source === 'valve'), 'the cross discharges as a friendly projectile');
   advance(s, .7);
   assert.equal(s.bullets.some(bullet => bullet.owner === 'enemy'), false, 'the interrupted cross never releases');
   assert.deepEqual(snapshot(s), entry, 'activation does not save a reward or a spent core');
@@ -766,7 +773,8 @@ test('rail pierces the lit valve and hits the exposed boss, and a returning ring
   Object.assign(railBoss, { phase: 'windup', specialAction: 'sentinel-cross', windup: .8, aimLockTime: .8 });
   const hits = advance(rail, .25, aim);
   assert.deepEqual(hits.find(event => event.type === 'valve-interrupt'), { type: 'valve-interrupt', stage: 1, projectile: 'rail', returning: false });
-  assert.equal(hits.find(event => event.type === 'enemy-hit').damage, 38 * 1.75);
+  assert.equal(hits.find(event => event.type === 'enemy-hit' && event.source === 'bullet').damage, 38 * 1.75);
+  assert.equal(hits.find(event => event.type === 'enemy-hit' && event.source === 'valve').damage, 26);
 
   const ring = valveFixture('armorer'), ringBoss = ring.enemies[0];
   const ringValve = ring.interactables.find(item => item.kind === 'return-valve');

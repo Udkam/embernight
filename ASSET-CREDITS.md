@@ -37,4 +37,6 @@ Research-only original contact sheets and the 532-page study stay outside this r
 
 The campaign uses 22 distinct ordinary monster sheets (tiny Larva2 children excluded), including the original KappaGreen and ButterflyBlue atlases for Vanguard and Cinderfly. The ten original Boss families are GiantFrog, GiantBamboo, SquidGreen, GiantSlime, TenguBlue, GiantFlam, GiantBlueSamurai, DemonCyclop, GiantRacoonGold and GiantSpirit. The manifest records every source entry and animation family, including rectangular 96×48 Samurai idle/walk/hit cells. Some families use existing energy effects for gameplay windups.
 
+The Refractor's 36×36 pixel body and moving plates are drawn in the game renderer. Its silhouette and phase indicators are original game art.
+
 The five campaign biomes and purple rift use original interior/outdoor floor, nature, water, debris and FX crops. Four additional unmodified atlases (Relief, Pipes, VillageAbandoned and Field) supply cliff walls, furnace details, ruined columns and muddy ground. Palette/lighting adjustments happen in Canvas. Old runtime music has been replaced and removed; the original Ninja Adventure archive and previous published Git revisions preserve its provenance.

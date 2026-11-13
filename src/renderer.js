@@ -681,7 +681,12 @@ function drawBullet(ctx,b,time,reduceMotion) {
   ctx.save();ctx.translate(Math.round(b.x*scale.x)/scale.x,Math.round(b.y*scale.y)/scale.y);
   if(b.paused){ctx.globalAlpha=.62;reduceMotion=true;}
   if(!player){ctx.fillStyle='#100e1c';ctx.beginPath();ctx.arc(0,0,Math.max(7,b.r+4),0,Math.PI*2);ctx.fill();}
-  if (b.motion === 'rail') {
+  if (b.motion === 'valve-return') {
+    ctx.rotate(angle);
+    ctx.fillStyle = '#172c34'; ctx.fillRect(-16,-6,24,12);
+    ctx.fillStyle = '#a7ead5'; ctx.fillRect(-13,-3,19,6);
+    ctx.fillStyle = '#e8fff5'; ctx.fillRect(-3,-2,10,4);
+  } else if (b.motion === 'rail') {
     ctx.rotate(angle);
     const length = b.fullCharge ? 55 : 36, halfWidth = b.fullCharge ? 7 : 5;
     ctx.fillStyle = '#211a34'; ctx.fillRect(-length, -halfWidth-2, length+9, halfWidth*2+4);
