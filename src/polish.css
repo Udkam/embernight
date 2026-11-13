@@ -95,3 +95,24 @@ body[data-compact-room=true] #combat-ui #room-banner {
 @media (max-width:700px) and (min-height:501px) {
   body[data-compact-room=true] #combat-ui #room-banner {top:calc(83px + var(--safe-top))}
 }
+@media (max-width:420px) and (min-height:501px) {
+  body:not([data-mode=title]) #topbar {top:calc(5px + var(--safe-top));gap:6px}
+  body:not([data-mode=title]) #topbar .wordmark {display:none}
+  body:not([data-mode=title]) #language-toggle {position:relative;inset:auto}
+  body:not([data-mode=title]) #room-strip {
+    position:fixed;
+    inset:auto auto calc(34px + var(--safe-bottom)) 14px;
+  }
+}
+@media (max-width:420px) and (min-height:501px) and (pointer:coarse) {
+  body:not([data-mode=title]) #room-strip {
+    left:50%;
+    transform:translateX(-50%);
+  }
+  body[data-boss-active=true] #room-strip {display:none}
+}
+@media (max-width:350px) and (min-height:501px) {
+  body:not([data-mode=title]) #topbar .tools {gap:3px}
+  body:not([data-mode=title]) #topbar .tools .icon-button {width:40px;height:44px;min-height:44px}
+  body:not([data-mode=title]) #topbar .vitals {gap:4px;padding-inline:5px}
+}

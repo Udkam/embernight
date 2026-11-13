@@ -29,7 +29,7 @@ export function makeFurnaces(s, bounds, previous = []) {
       if (s.interactables.some(item => Math.hypot(item.x - x, item.y - y) < item.r + 34)) continue;
       return [{
         id: 'furnace-1', kind: 'furnace', status: old?.status || 'cold',
-        charge: old?.charge ?? 0, fuse: old?.fuse ?? 0, source: old?.source ?? null,
+        charge: old?.charge ?? 0, fuse: old?.fuse ?? 0, source: old?.source ?? null, flashUntil: old?.flashUntil ?? 0,
         side, lane, x: x - SIZE / 2, y: y - SIZE / 2, w: SIZE, h: SIZE,
       }];
     }
@@ -41,6 +41,7 @@ export function absorbFurnaceShot(s, shot, x, y, rectHit) {
   if (s.phase !== 'combat' || shot.motion === 'valve-return') return false;
   const furnace = s.furnaces.find(f => f.status !== 'spent' && rectHit(x, y, shot.r, f));
   if (!furnace || s.obstacles.some(o => o !== furnace && rectHit(x, y, shot.r, o))) return false;
+  furnace.flashUntil = s.time + .11;
   if (furnace.status !== 'cold') return true;
 
   if (shot.owner === 'enemy') {

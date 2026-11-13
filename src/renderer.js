@@ -112,42 +112,73 @@ function stoneIndex(x,y,salt) {
   return (Math.imul(x,374761393)^Math.imul(y,668265263)^salt)>>>0;
 }
 
-function drawFloorBed(ctx, bounds, material, salt, routes) {
-  const { left, top, right, bottom } = bounds;
-  const width = right - left, height = bottom - top;
-  ctx.fillStyle = material.floor;
-  ctx.fillRect(left, top, width, height);
-  // The same original cobble atlas continues across the whole walkable surface.
-  for (let y = top, row = 0; y < bottom; row++) {
-    const rowHeight = 32 + 4 * (stoneIndex(row, 0, salt) % 4);
-    for (let x = left - (row % 2) * 20, col = 0; x < right; col++) {
-      const hash = stoneIndex(col, row, salt);
-      const tileWidth = 32 + 4 * (hash % 5);
-      const centerX = x + tileWidth / 2, centerY = y + rowHeight / 2;
-      let wear = 0;
-      for (const route of routes) {
-        const edge = Math.min(centerX - route.x, route.x + route.w - centerX, centerY - route.y, route.y + route.h - centerY);
-        wear = Math.max(wear, Math.min((edge + 24) / 56, 1));
-      }
-      ctx.globalAlpha = .22 + wear * .06;
-      sprite(ctx, 'floor', 240 + (hash >>> 8) % 4 * 16, 192 + (hash >>> 15) % 3 * 16,
-        tileWidth / 2, rowHeight / 2, x, y, tileWidth, rowHeight);
-      ctx.globalAlpha = 1;
-      // A few broken joints suggest masonry at room scale without a grid over it.
-      if ((hash >>> 5) % 3 !== 0) {
-        ctx.fillStyle = 'rgba(12,16,18,.19)';
-        ctx.fillRect(x + 4, y, tileWidth - 7, 2);
-        ctx.fillRect(x, y + 4, 2, rowHeight - 9);
-        ctx.fillStyle = 'rgba(192,180,144,.075)';
-        ctx.fillRect(x + 4, y + 2, tileWidth - 9, 2);
-      }
-      x += tileWidth;
-    }
-    y += rowHeight;
-  }
+function closestRoutePoint(x, y, run) {
+  const dx = run.x2 - run.x1, dy = run.y2 - run.y1;
+  const lengthSquared = dx * dx + dy * dy;
+  const at = lengthSquared ? Math.max(0, Math.min(1, ((x - run.x1) * dx + (y - run.y1) * dy) / lengthSquared)) : 0;
+  return { x:run.x1 + dx * at, y:run.y1 + dy * at };
 }
 
-function drawFloorEdge(ctx, bounds, material, salt) {
+function floorRuns(zones, walls, gates, bounds) {
+  const runs = zones.filter(z => z.kind === 'stone-path').map(({x,y,w,h}) => {
+    const radius = Math.min(51, Math.min(w, h) * .68);
+    return w >= h ? {x1:x,y1:y+h/2,x2:x+w,y2:y+h/2,radius} : {x1:x+w/2,y1:y,x2:x+w/2,y2:y+h,radius};
+  });
+  const mainRuns = runs.slice();
+  const entries = [...gates.map(g => ({x:g.x,y:bounds.top+15})), {x:(bounds.left+bounds.right)/2,y:bounds.bottom-16}];
+  for (const entry of entries) {
+    let target, nearest = 170;
+    for (const run of mainRuns) {
+      const point = closestRoutePoint(entry.x, entry.y, run);
+      const gap = Math.hypot(entry.x - point.x, entry.y - point.y);
+      if (gap < nearest) { target = point; nearest = gap; }
+    }
+    target ||= {x:entry.x,y:entry.y+(entry.y<bounds.top+20?73:-73)};
+    runs.push({x1:entry.x,y1:entry.y,x2:target.x,y2:target.y,radius:53});
+  }
+  for (const {x,y,w,h} of walls) {
+    if (h >= w * 1.5) {
+      for (const xx of [x-41,x+w+41]) runs.push({x1:xx,y1:y-23,x2:xx,y2:y+h+23,radius:51});
+    } else if (w >= h * 1.5) {
+      for (const yy of [y-41,y+h+41]) runs.push({x1:x-23,y1:yy,x2:x+w+23,y2:yy,radius:51});
+    }
+  }
+  return runs;
+}
+
+function drawFloorBed(ctx, bounds, material, salt, runs) {
+  const { left, top, right, bottom } = bounds;
+  const width = right - left, height = bottom - top;
+  const unit = 32;
+  // These four complete 16px cells are the interior cobble variants. The
+  // surrounding cells include transition edges and the blank atlas gutters.
+  const cobbles = [[256,208], [272,208], [256,224], [272,224]];
+  ctx.fillStyle = material.floor;
+  ctx.fillRect(left, top, width, height);
+  for (let y = top, row = 0; y < bottom; y += unit, row++) {
+    for (let x = left - (row % 2) * unit / 2, group = 0; x < right; group++) {
+      const hash = stoneIndex(group, row, salt);
+      const count = 2 + (hash >>> 15) % 3;
+      const fray = (hash >>> 23) % 19 - 9;
+      const [sx, sy] = cobbles[(hash >>> 10) % cobbles.length];
+      const [endX, endY] = cobbles[((hash >>> 10) + 1) % cobbles.length];
+      for (let stone = 0; stone < count && x < right; stone++, x += unit) {
+        const cx = x + unit / 2, cy = y + unit / 2;
+        let polish = 0;
+        for (const run of runs) {
+          const point = closestRoutePoint(cx, cy, run);
+          const distance = Math.hypot(cx - point.x, cy - point.y);
+          polish = Math.max(polish, Math.min(1, (run.radius + fray + 23 - distance) / 53));
+        }
+        ctx.globalAlpha = .07 + .28 * polish * polish * (3 - 2 * polish);
+        sprite(ctx, 'floor', stone === count - 1 ? endX : sx, stone === count - 1 ? endY : sy, 16, 16, x, y, unit, unit);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawFloorEdge(ctx, bounds, walls, material, salt) {
   const { left, top, right, bottom } = bounds;
   const width = right - left, height = bottom - top;
   const wallShadow = ctx.createLinearGradient(0, top, 0, top + 16);
@@ -160,27 +191,36 @@ function drawFloorEdge(ctx, bounds, material, salt) {
   ctx.fillRect(right - 4, top, 4, height);
   ctx.fillRect(left, bottom - 4, width, 4);
 
-  ctx.globalAlpha = .43;
-  for (let x = left + 14, i = 0; x < right - 14; x += 36, i++) {
-    const hash = stoneIndex(i, 0, salt);
-    const offset = (hash >>> 8) % 16;
-    ctx.fillStyle = material.wall;
-    ctx.fillRect(x + offset, top + 4, 8, 4);
-    ctx.fillRect(x, bottom - 8, 10, 4);
-    ctx.fillStyle = material.face;
-    ctx.fillRect(x + offset + 2, top + 8, 4, 2);
-    if (hash % 3 === 0) ctx.fillRect(x + 12, bottom - 12, 4, 2);
+  const edges = [[left,top,width,0,1],[left,bottom,width,0,-1],[left,top,height,1,1],[right,top,height,1,-1]];
+  for (const {x,y,w,h} of walls) edges.push([x,y,w,0,-1],[x,y+h,w,0,1],[x,y,h,1,-1],[x+w,y,h,1,1]);
+  for (const [index, [x,y,span,vertical,direction]] of edges.entries()) {
+    ctx.save();
+    ctx.translate(Math.round(x),Math.round(y));
+    if (vertical) ctx.transform(0,1,direction,0,0,0);
+    else if (direction < 0) ctx.scale(1,-1);
+    for (let at = 10, cluster = 0; at + 16 < span; cluster++) {
+      const hash = stoneIndex(index, cluster, salt);
+      const start = at + (hash >>> 8) % 16;
+      const spread = Math.min(span - start, 20 + 4 * ((hash >>> 13) % 4));
+      if (spread < 12) break;
+      const crack = start + Math.floor(spread / 2);
+      ctx.fillStyle = 'rgba(12,16,18,.30)';
+      ctx.fillRect(start,0,spread,4);
+      ctx.fillRect(start+4,4,spread-8,4);
+      ctx.fillRect(crack,8,2,8);
+      ctx.fillRect(crack,14,6,2);
+      ctx.globalAlpha = .45;
+      ctx.fillStyle = material.wall;
+      ctx.fillRect(start+2,4,6,4);
+      ctx.fillRect(crack+5,8,6,4);
+      ctx.fillRect(crack-4,16,4,2);
+      ctx.fillStyle = material.edge;
+      ctx.fillRect(crack+5,8,4,2);
+      ctx.globalAlpha = 1;
+      at += 54 + (hash >>> 18) % 48;
+    }
+    ctx.restore();
   }
-  for (let y = top + 20, i = 0; y < bottom - 16; y += 32, i++) {
-    const hash = stoneIndex(0, i, salt);
-    const offset = (hash >>> 8) % 10;
-    ctx.fillStyle = material.wall;
-    ctx.fillRect(left + 4, y + offset, 4, 8);
-    ctx.fillRect(right - 8, y, 4, 6);
-    ctx.fillStyle = material.face;
-    if (hash % 3 === 0) ctx.fillRect(left + 10, y + offset + 2, 4, 4);
-  }
-  ctx.globalAlpha = 1;
 }
 
 function drawFloorZone(ctx,z) {
@@ -336,22 +376,27 @@ const HEARTH_PIXELS = HEARTH_FRAMES.map(rows => rows.flatMap((row, y) =>
     x: match.index, y, width: match[0].length, color: HEARTH_COLORS[match[1]],
   }))));
 
-function drawRoomBraziers(ctx, state, reduceMotion) {
+function drawHearthFlame(ctx, x, y, frame) {
   const scale = viewportScales.get(ctx) || { x: 1, y: 1 };
   const pixel = pixelFrame(9, 10, 22, scale.x, scale.y);
   const sx = pixel.w / 9, sy = pixel.h / 10;
+  const left = Math.round((x - pixel.w / 2) * scale.x) / scale.x;
+  const top = Math.round((y - pixel.h) * scale.y) / scale.y;
+  for (const run of HEARTH_PIXELS[frame]) {
+    ctx.fillStyle = run.color;
+    ctx.fillRect(left + run.x * sx, top + run.y * sy, run.width * sx, sy);
+  }
+  return pixel;
+}
+
+function drawRoomBraziers(ctx, state, reduceMotion) {
   for (const [index, { x, y, side }] of roomHearths(roomBounds(state)).entries()) {
     const frame = reduceMotion ? 0 : Math.floor(state.time * 9 + index * 1.4) % HEARTH_FRAMES.length;
-    const left = Math.round((x - pixel.w / 2) * scale.x) / scale.x;
-    const top = Math.round((y - pixel.h) * scale.y) / scale.y;
-    for (const run of HEARTH_PIXELS[frame]) {
-      ctx.fillStyle = run.color;
-      ctx.fillRect(left + run.x * sx, top + run.y * sy, run.width * sx, sy);
-    }
+    const pixel = drawHearthFlame(ctx, x, y, frame);
     if (!reduceMotion) {
       const age = (state.time * .89 + index * .49) % 1;
       ctx.save();ctx.globalAlpha = .67 * (1 - age);ctx.fillStyle = '#f89b4e';
-      ctx.fillRect(Math.round(x + side * (3 + age * 9)), Math.round(y - pixel.h - age * 22), sx, sy);
+      ctx.fillRect(Math.round(x + side * (3 + age * 9)), Math.round(y - pixel.h - age * 22), pixel.w / 9, pixel.h / 10);
       ctx.restore();
     }
   }
@@ -362,39 +407,49 @@ function drawFurnace(ctx, furnace, time, reduceMotion) {
   const cx = x + w / 2;
   ctx.save();
   if (furnace.status === 'spent') {
-    ctx.fillStyle = '#29282b'; ctx.fillRect(x + 3, y + 13, w - 6, 10);
-    ctx.fillStyle = '#51505a'; ctx.fillRect(x + 3, y + 14, 7, 5); ctx.fillRect(x + 19, y + 15, 5, 4);
-    ctx.fillStyle = '#7d533c'; ctx.fillRect(x + 11, y + 17, 6, 3);
+    ctx.fillStyle = '#272326'; ctx.fillRect(x + 2, y + 18, w - 4, 7);
+    ctx.fillStyle = '#74605a'; ctx.fillRect(x + 2, y + 17, 7, 4); ctx.fillRect(x + 19, y + 18, 7, 3);
+    ctx.fillStyle = '#9b6043'; ctx.fillRect(x + 11, y + 19, 4, 2);
+    ctx.fillStyle = '#52403c'; ctx.fillRect(x + 15, y + 21, 3, 2);
     ctx.restore(); return;
   }
-  const lit = furnace.status === 'lit';
-  shadow(ctx, cx, y + h - 1, w * .51, 6, .46);
-  ctx.fillStyle = '#1a1720'; ctx.fillRect(x, y + 4, w, h - 5);
-  ctx.fillStyle = '#514651'; ctx.fillRect(x + 2, y + 7, w - 4, 16);
-  ctx.fillStyle = '#76615e'; ctx.fillRect(x + 4, y + 5, w - 8, 3);
-  ctx.fillStyle = '#24212a'; ctx.fillRect(x + 5, y + 8, w - 10, 9);
-  ctx.fillStyle = lit ? '#da733d' : '#5a4548';
-  ctx.fillRect(x + 7, y + 13, 5, 3); ctx.fillRect(x + 14, y + 11, 6, 5);
-  ctx.fillStyle = '#3c343f'; ctx.fillRect(x + 2, y + 19, w - 4, 5);
+  const lit = furnace.status === 'lit', flash = !reduceMotion && time < furnace.flashUntil;
+  shadow(ctx, cx, y + h - 1, w * .51, 5, .55);
+  // Octagonal cast frame, copper shoulders and a recessed coal chamber.
+  ctx.fillStyle = '#19171b';
+  ctx.fillRect(x + 4, y + 1, w - 8, 26);
+  ctx.fillRect(x + 1, y + 5, w - 2, 17);
+  ctx.fillStyle = flash ? '#e4b187' : '#a57959';
+  ctx.fillRect(x + 5, y + 2, w - 10, 2);
+  ctx.fillRect(x + 3, y + 5, 3, 10); ctx.fillRect(x + w - 6, y + 5, 3, 10);
+  ctx.fillStyle = '#58403d'; ctx.fillRect(x + 4, y + 15, w - 8, 9);
+  ctx.fillStyle = '#21191c'; ctx.fillRect(x + 7, y + 6, w - 14, 10);
+  ctx.fillStyle = lit || flash ? '#f3a561' : '#ac5343';
+  ctx.fillRect(x + 9, y + 10, 3, 3); ctx.fillRect(x + 12, y + 8, 5, 6); ctx.fillRect(x + 17, y + 11, 3, 2);
+  ctx.fillStyle = lit ? '#fff0b5' : '#df7852'; ctx.fillRect(x + 13, y + 10, 2, 2);
+  ctx.fillStyle = '#292125'; ctx.fillRect(x + 4, y + 18, w - 8, 7);
   for (let i = 0; i < 3; i++) {
-    ctx.fillStyle = i < furnace.charge ? '#ffbd6b' : '#635561';
-    ctx.fillRect(x + 6 + i * 6, y + 20, 4, 2);
+    const charged = i < furnace.charge;
+    ctx.fillStyle = charged ? '#ffbc72' : '#6f5652';
+    ctx.fillRect(x + 6 + i * 6, y + 20, 4, 3);
+    if (charged) { ctx.fillStyle = '#fff1b6'; ctx.fillRect(x + 7 + i * 6, y + 20, 2, 1); }
   }
+  ctx.fillStyle = '#644c44'; ctx.fillRect(x + 5, y + 25, w - 10, 1);
   if (lit) {
     const frame = reduceMotion ? 0 : Math.floor(time * (12 + (1 - furnace.fuse / .8) * 9)) % HEARTH_FRAMES.length;
-    const base = y + 13, left = cx - 9;
+    const base = y + 13;
     halo(ctx, cx, base, 28, '#f49b3c50');
-    for (const run of HEARTH_PIXELS[frame]) {
-      ctx.fillStyle = run.color;
-      ctx.fillRect(left + run.x * 2, base - 20 + run.y * 2, run.width * 2, 2);
-    }
+    drawHearthFlame(ctx, cx, base, frame);
   }
   ctx.restore();
 }
 
 function makeBackdrop(state, backingWidth, backingHeight) {
   const { width, height } = state, biome=state.biome||'hollow';
-  const geometryKey=JSON.stringify([state.mapVersion,state.layoutVariant,state.roomShape,state.floorZones,state.landmarks]);
+  const walls=(state.obstacles||[]).filter(o=>!o.temporary&&['wall','pillar','altar'].includes(o.kind));
+  const gates=plannedExitGates(state);
+  const geometryKey=JSON.stringify([state.mapVersion,state.layoutVariant,state.roomShape,state.floorZones,state.landmarks,
+    walls.map(({x,y,w,h})=>[x,y,w,h]),gates.map(g=>g.x)]);
   const key=`${backingWidth}:${backingHeight}:${width}:${height}:${state.room}:${state.seed}:${state.layout}:${biome}:${geometryKey}`;
   if(backgroundCache?.key===key)return backgroundCache.canvas;
   const canvas=document.createElement('canvas');canvas.width=backingWidth;canvas.height=backingHeight;
@@ -406,7 +461,7 @@ function makeBackdrop(state, backingWidth, backingHeight) {
   const zones=state.floorZones||[];
   ctx.fillStyle='#10151a';ctx.fillRect(0,0,width,height);
   ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
-  drawFloorBed(ctx,bounds,material,salt,zones.filter(z=>z.kind==='stone-path'||z.kind==='court'||z.kind==='rune'));
+  drawFloorBed(ctx,bounds,material,salt,floorRuns(zones,walls,gates,bounds));
   // The shoreline/furnace/chasm stays at the room margin. Main combat surfaces
   // remain neutral so bright projectiles and actual falling-attack warnings read.
   if(biome==='mire') {
@@ -441,7 +496,7 @@ function makeBackdrop(state, backingWidth, backingHeight) {
     }
   }
   for(const parts of seals.values())drawCourtSeal(ctx,parts);
-  drawFloorEdge(ctx,bounds,material,salt);
+  drawFloorEdge(ctx,bounds,walls,material,salt);
   for(const l of state.landmarks||[])drawLandmark(ctx,l,biome);
   for(const { x, y, side } of roomHearths(bounds)) {
     halo(ctx,x+side*13,y-3,88,material.lamp);
@@ -501,15 +556,14 @@ function drawObstacle(ctx, o, biome) {
     drawPit(ctx, o, material, warm);
     return;
   }
-  // The visible solid footprint stays exactly aligned with the engine rectangle.
-  ctx.fillStyle='rgba(2,5,10,.48)';ctx.fillRect(x+7,y+9,w,h);
-  ctx.fillStyle=warm?'#39313b':'#323f36';ctx.fillRect(x,y,w,h);
   if(o.kind==='thorn') {
+    ctx.fillStyle='rgba(2,5,10,.48)';ctx.fillRect(x+7,y+9,w,h);
     ctx.fillStyle='#233626';ctx.fillRect(x,y,w,h);
     for(let dx=0;dx<w;dx+=16)sprite(ctx,'nature',176,128,16,32,x+dx,y-20,Math.min(24,w-dx+6),h+20);
     return;
   }
   if(o.kind==='rubble') {
+    ctx.fillStyle='rgba(2,5,10,.48)';ctx.fillRect(x+7,y+9,w,h);
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
     ctx.fillStyle=warm?'#393039':'#344039';ctx.fillRect(x,y,w,h);
     for(let dy=0;dy<h;dy+=22) for(let dx=0;dx<w;dx+=22) {
@@ -518,25 +572,52 @@ function drawObstacle(ctx, o, biome) {
     ctx.fillStyle='rgba(6,9,15,.20)';ctx.fillRect(x,y+h-5,w,5);ctx.restore();
     ctx.strokeStyle='#758276';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);return;
   }
-  const face=Math.min(23,h*.34),top=h-face;
+  const right=x+w,bottom=y+h;
+  const face=Math.min(34,h*.44),side=Math.min(16,w*.22,face*.62);
+  const capRight=right-side,capBottom=bottom-face;
+  const shadowDepth=Math.min(12,face*.55);
+  // Only the cast shadow extends beyond the collision footprint. It starts at
+  // the base, fades quickly and leaves the cobbles visible through it.
+  const contact=ctx.createLinearGradient(0,bottom,0,bottom+shadowDepth);
+  contact.addColorStop(0,'rgba(7,10,14,.59)');
+  contact.addColorStop(1,'rgba(7,10,14,0)');
+  ctx.fillStyle=contact;ctx.fillRect(x,bottom,w,shadowDepth);
+  const sideShadow=ctx.createLinearGradient(right,0,right+shadowDepth,0);
+  sideShadow.addColorStop(0,'rgba(7,10,14,.39)');
+  sideShadow.addColorStop(1,'rgba(7,10,14,0)');
+  ctx.fillStyle=sideShadow;ctx.fillRect(right,y+side,shadowDepth,h-side);
+
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-  ctx.fillStyle=material.wall;ctx.fillRect(x,y,w,top);
-  ctx.globalAlpha=.24;
-  tiledRegion(ctx,'floor',256,224,16,16,x+4,y+4,w-8,top-8,32);
-  ctx.globalAlpha=1;
-  // A full cap and dark brick face distinguish solid walls from flat paving.
-  ctx.fillStyle=material.face;ctx.fillRect(x,y+top,w,face);
-  ctx.globalAlpha=.34;
-  tiledRegion(ctx,'relief',64,warm?96:16,16,32,x,y+top,w,face,32);
-  ctx.globalAlpha=1;
-  ctx.fillStyle=material.edge;ctx.fillRect(x+2,y+1,w-4,3);ctx.fillRect(x+2,y+top-2,w-4,2);
-  ctx.fillStyle='rgba(9,13,16,.30)';
-  ctx.fillRect(x+1,y+4,2,top-6);ctx.fillRect(x+w-3,y+4,2,top-6);
-  for(let yy=y+21;yy<y+top-4;yy+=26)ctx.fillRect(x+4,yy,w-8,2);
-  for(let xx=x+22;xx<x+w-3;xx+=28)ctx.fillRect(xx,y+top+1,2,face-1);
-  ctx.fillRect(x,y+h-3,w,3);
+  ctx.fillStyle=warm?'#33292b':'#29312e';ctx.fillRect(x,y,w,h);
+  ctx.fillStyle=material.face;
+  ctx.beginPath();ctx.moveTo(x,capBottom);ctx.lineTo(capRight,capBottom);
+  ctx.lineTo(right,capBottom+side);ctx.lineTo(right,bottom);ctx.lineTo(x,bottom);ctx.closePath();ctx.fill();
+  ctx.fillStyle=warm?'#30272a':'#252d2d';
+  ctx.beginPath();ctx.moveTo(capRight,y);ctx.lineTo(right,y+side);
+  ctx.lineTo(right,bottom);ctx.lineTo(capRight,bottom-side);ctx.closePath();ctx.fill();
+
+  ctx.fillStyle=material.wall;ctx.fillRect(x,y,capRight-x,capBottom-y);
+  ctx.fillStyle=material.edge;
+  ctx.fillRect(x,y,capRight-x,3);
+  ctx.fillRect(x,y+3,2,capBottom-y-3);
+  ctx.fillRect(x,capBottom-3,capRight-x,3);
+  ctx.fillStyle='rgba(18,22,24,.30)';
+  ctx.fillRect(capRight-4,y+3,4,capBottom-y-6);
+  for(let yy=y+22;yy<capBottom-5;yy+=31)ctx.fillRect(x+3,yy,capRight-x-6,2);
+  ctx.fillStyle='rgba(176,164,130,.18)';
+  for(let yy=y+24;yy<capBottom-5;yy+=31)ctx.fillRect(x+3,yy,capRight-x-9,2);
+
+  const mortarY=capBottom+Math.floor(face/2);
+  ctx.fillStyle='rgba(9,13,16,.46)';
+  ctx.fillRect(x,mortarY,capRight-x,2);
+  ctx.fillRect(x,bottom-3,w,3);
+  for(let xx=x+19;xx<capRight-4;xx+=24)ctx.fillRect(xx,capBottom+2,2,mortarY-capBottom-2);
+  for(let xx=x+9;xx<capRight-4;xx+=24)ctx.fillRect(xx,mortarY+2,2,bottom-mortarY-5);
+  ctx.strokeStyle='rgba(153,143,113,.22)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(capRight,y+1);ctx.lineTo(right,y+side+1);
+  ctx.moveTo(capRight,capBottom-2);ctx.lineTo(right,capBottom+side-2);ctx.stroke();
   if(o.kind==='altar') {
-    const size=Math.min(w*.55,top*.70,40);sprite(ctx,'props',warm?96:64,32,16,16,x+(w-size)/2,y+(top-size)/2,size,size);
+    const size=Math.min(w*.55,(capBottom-y)*.70,40);sprite(ctx,'props',warm?96:64,32,16,16,(x+capRight-size)/2,(y+capBottom-size)/2,size,size);
   }
   ctx.restore();
 }

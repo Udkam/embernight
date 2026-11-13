@@ -50,11 +50,13 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
   let checked = 0;
   let backdropCount = 0;
   let geometry = [];
+  let floorOpacity = [];
   const context = new Proxy({
     setTransform(...args) { geometry.push(['setTransform', ...args]); },
     fillRect(...args) { geometry.push(['fillRect', ...args]); },
     strokeRect(...args) { geometry.push(['strokeRect', ...args]); },
     rect(...args) { geometry.push(['rect', ...args]); },
+    lineTo(...args) { geometry.push(['lineTo', ...args]); },
     arc(...args) { geometry.push(['arc', ...args]); },
     ellipse(...args) { geometry.push(['ellipse', ...args]); },
     drawImage(image, ...args) {
@@ -62,6 +64,7 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
       geometry.push(['drawImage',image.src||'cached-scene',...args]);
       if (args.length === 8 && image.src) {
         const [x, y, w, h] = args;
+        if(image.src.endsWith('/floor.png')&&x>=256&&y>=208&&w===16&&h===16)floorOpacity.push({x:args[4]+16,y:args[5]+16,alpha:this.globalAlpha});
         assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= image.width && y + h <= image.height, `out-of-range ${image.src}: ${args}`);
         checked++;
       }
@@ -104,23 +107,25 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     const beforeGeometry=backdropCount;
     state.floorZones[0].x+=5;render(context,state,{width:1440,height:900});
     assert.equal(backdropCount-beforeGeometry,1,'changed map geometry must invalidate the floor cache without a room change');
-    const terrainRoom=createRun({seed:20261114});
+    const terrainRoom=createRun({seed:20261114,mapVersion:5});
     const terrainBounds=roomBounds(terrainRoom);
     const pit={x:330,y:350,w:65,h:70,kind:'pit'};
-    terrainRoom.obstacles=[pit];
+    const wall={x:520,y:200,w:90,h:170,kind:'wall'};
+    terrainRoom.obstacles=[pit,wall];
     geometry=[];render(context,terrainRoom,{width:1440,height:900});
     const floorTiles=geometry.filter(([method,source,sx,sy])=>method==='drawImage'&&source.endsWith('/floor.png')&&sx>=240&&sy>=192);
     assert.ok(floorTiles.length>0,'the walkable ground uses the archived floor atlas');
     const floorRows=new Map();
-    for(const [, , , , sw,sh,x,y,w,h] of floorTiles) {
-      assert.ok(w>=32&&w<=48&&h>=32&&h<=48&&sw*2===w&&sh*2===h,'a stone cluster keeps the same two-pixel scale on both axes');
+    for(const [, , sx,sy,sw,sh,x,y,w,h] of floorTiles) {
+      assert.ok([256,272].includes(sx)&&[208,224].includes(sy)&&sw===16&&sh===16,'every cluster stays inside a complete interior atlas cell');
+      assert.ok(w===32&&h===32,'a stone cluster keeps the same two-pixel scale on both axes');
       if(!floorRows.has(y))floorRows.set(y,[]);
       floorRows.get(y).push({x,w,h});
     }
-    let nextY=terrainBounds.top;
+    let nextY=Math.round(terrainBounds.top);
     for(const [y,row] of floorRows) {
       assert.equal(y,nextY,'stone courses meet vertically across the room');
-      assert.ok(row[0].x<=terrainBounds.left,'each stone course reaches the left wall');
+      assert.ok(row[0].x<=Math.round(terrainBounds.left),'each stone course reaches the left wall');
       for(let i=1;i<row.length;i++)assert.equal(row[i].x,row[i-1].x+row[i-1].w,'atlas clusters meet horizontally');
       assert.ok(row.at(-1).x+row.at(-1).w>=terrainBounds.right,'each stone course reaches the right wall');
       nextY+=row[0].h;
@@ -128,6 +133,19 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     assert.ok(nextY>=terrainBounds.bottom,'the same material reaches the south wall');
     assert.ok(geometry.some(([method,x,y,w,h])=>method==='rect'&&x===pit.x&&y===pit.y&&w===pit.w&&h===pit.h),'the pit clips every interior face to its collision rectangle');
     assert.ok(geometry.some(([method,source,sx,sy,sw,sh,x,y])=>method==='drawImage'&&source.endsWith('/relief.png')&&x===pit.x&&y===pit.y),'a rock face descends from the pit rim');
+    assert.ok(geometry.some(([method,x,y,w,h])=>method==='rect'&&x===wall.x&&y===wall.y&&w===wall.w&&h===wall.h),'raised masonry stays inside the solid collision rectangle');
+    assert.ok(geometry.some(([method,x,y])=>method==='lineTo'&&x===wall.x+wall.w&&y>wall.y&&y<wall.y+wall.h),'the stone cap meets a receding side face');
+    assert.ok(geometry.some(([method,x,y,w,h])=>method==='fillRect'&&x===wall.x&&y===wall.y+wall.h&&w===wall.w&&h>0&&h<=12),'the narrow contact shadow starts at the wall foot');
+    const walkRoom=createRun({seed:20261114,mapVersion:5});
+    const walkBounds=roomBounds(walkRoom);
+    const entryX=walkBounds.left+(walkBounds.right-walkBounds.left)*.32;
+    floorOpacity=[];render(context,walkRoom,{width:1440,height:900});
+    assert.ok(floorOpacity.some(({x,y,alpha})=>Math.abs(x-entryX)<20&&y-walkBounds.top<96&&alpha>.28),'the door approach has a recognizable stretch of polished stone');
+    assert.ok(floorOpacity.some(({x,y,alpha})=>Math.abs(x-walkBounds.left-120)<32&&Math.abs(y-walkRoom.height/2)<32&&alpha<.12),'open combat floor keeps its texture quiet');
+    const beforeFurnaceChange=backdropCount;
+    Object.assign(walkRoom.furnaces[0],{status:'spent',charge:0});
+    render(context,walkRoom,{width:1440,height:900});
+    assert.equal(backdropCount,beforeFurnaceChange,'temporary furnace state stays out of the static floor cache');
     const bossRoom=createRun({seed:20261114,width:460,height:1000});
     while(bossRoom.room<3) {
       bossRoom.phase='exit';
@@ -198,6 +216,20 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     assert.deepEqual(hearthFrame(.15,true),calmHearth,'reduced effects pins the flame pose and removes sparks');
     assert.notDeepEqual(hearthFrame(.15,false),hearthFrame(0,false),'normal effects advance the hearth animation');
     assert.equal(backdropCount,hearthCache,'hearth animation does not rebuild the room backdrop');
+    const furnaceRoom = createRun({ seed: 20261114, mapVersion: 5 });
+    const furnace = furnaceRoom.furnaces[0], x = Math.round(furnace.x), y = Math.round(furnace.y);
+    furnaceRoom.time = 1;
+    render(context, furnaceRoom, { width: 390, height: 844, reduceMotion: true });
+    const furnaceFrame = (status, charge) => {
+      Object.assign(furnace, { status, charge, fuse: .6, flashUntil: 2 });
+      geometry = [];
+      render(context, furnaceRoom, { width: 390, height: 844, reduceMotion: true });
+      return geometry.filter(([type, left, top]) => type === 'fillRect' && left >= x && left <= x + 28 && top >= y - 14 && top <= y + 28);
+    };
+    const cold = furnaceFrame('cold', 0), charged = furnaceFrame('cold', 2), lit = furnaceFrame('lit', 3), spent = furnaceFrame('spent', 3);
+    assert.notDeepEqual(cold, charged, 'charge meter is readable without hit flashes');
+    assert.notDeepEqual(charged, lit, 'the reduced-motion pose includes the flame');
+    assert.ok(spent.length < cold.length, 'spent core leaves a low-profile remnant');
     const before = JSON.stringify(state); render(context, state, { width: 1440, height: 900, title: true });
     assert.equal(JSON.stringify(state), before); assert.ok(checked > 1000);
     for(const [width,height] of [[1440,900],[390,844],[844,390]]) {
