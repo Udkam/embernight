@@ -605,9 +605,24 @@ function finishWindup(s, e) {
   }
   e.telegraph = null; e.windup = 0;
 }
+function enemyWaypoint(s, e, shotRadius = 0) {
+  const cache = e.navigation;
+  if (!cache || cache.time <= s.time || cache.width !== s.width || cache.height !== s.height) {
+    e.navigation = {
+      point: terrainWaypoint(e, s.player, s.obstacles, roomBounds(s), shotRadius),
+      time: s.time + .20, width: s.width, height: s.height,
+    };
+  }
+  return e.navigation.point;
+}
 function specialAPI(s, slow) {
   return {
     slow, distance, angleTo, random: () => random(s), move: (e, dx, dy, stopAtEdge) => move(s, e, dx, dy, stopAtEdge),
+    approach: e => {
+      if (!clearApproach(e, s.player, s.obstacles, e.r)) return enemyWaypoint(s, e);
+      if (e.navigation) e.navigation = null;
+      return s.player;
+    },
     blocked: (x, y, radius) => blocked(s, x, y, radius),
     bullet: (x, y, angle, speed, damage = 1, extra = {}) => bullet(s, 'enemy', x, y, angle, speed, damage, extra),
     hurt: (amount = 1) => playerHit(s, amount), kill: e => kill(s, e),
@@ -704,13 +719,7 @@ function updateEnemy(s, e, dt) {
       const baitedRam = e.type === 'charger' && dist <= ramRange + e.r;
       if (!open && !baitedRam) {
         // Replan on a short cadence, with no RNG consumption. Locked attacks never steer.
-        if (!e.navigation || e.navigation.time <= s.time || e.navigation.width !== s.width || e.navigation.height !== s.height) {
-          e.navigation = {
-            point: terrainWaypoint(e, s.player, s.obstacles, roomBounds(s), ranged ? 5 : 0),
-            time: s.time + .20, width: s.width, height: s.height,
-          };
-        }
-        const point = e.navigation.point;
+        const point = enemyWaypoint(s, e, ranged ? 5 : 0);
         if (point) {
           direction = angleTo(e, point);
           speed = Math.min(ranged ? 72 : Math.max(75, speed), distance(e, point) / dt);

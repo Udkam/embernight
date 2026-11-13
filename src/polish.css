@@ -116,3 +116,10 @@ body[data-compact-room=true] #combat-ui #room-banner {
   body:not([data-mode=title]) #topbar .tools .icon-button {width:40px;height:44px;min-height:44px}
   body:not([data-mode=title]) #topbar .vitals {gap:4px;padding-inline:5px}
 }
+@media (max-width:350px) and (min-height:501px) and (pointer:coarse) {
+  body:not([data-mode=title]) #room-strip {gap:2px;padding-inline:4px}
+  body:not([data-mode=title]) #room-strip .act-node {gap:2px}
+  body:not([data-mode=title]) #room-strip .act-node + .act-node {margin-left:2px}
+  body:not([data-mode=title]) #room-strip .room-node {width:5px}
+  body:not([data-mode=title]) #room-strip .room-node.boss {width:4px;margin-inline:0}
+}
