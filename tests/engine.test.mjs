@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, step, chooseRelic, enterRoom, setWorldSize, snapshot, restoreRun, describe, interact, nearestInteractable, availableEmbers, getRiftRule, isBossRoom, BOSS_POOLS, LAYOUTS, LEGACY_LAYOUTS, RELICS, WEAPONS } from '../src/engine.js';
+import { createRun, step, chooseRelic, enterRoom, setWorldSize, snapshot, restoreRun, describe, interact, nearestInteractable, availableEmbers, getRiftRule, isBossRoom, cancelWeaponCharge, RAIL_CHARGE_TIME, BOSS_POOLS, LAYOUTS, LEGACY_LAYOUTS, RELICS, WEAPONS } from '../src/engine.js';
+import { awardAchievements } from '../src/achievements.js';
 
 const DT = 1 / 120;
 function advance(s, seconds, input = {}) {
@@ -34,11 +35,57 @@ test('new room has safe entrance, one second grace and nonoverlapping enemies in
   }
 });
 
+test('the Refractor is seeded for typed new runs, while existing entrances retain their original boss', () => {
+  for (const [seed, character, expected] of [[20261114, 'ranger', 'sentinel'], [20261116, 'ranger', 'refractor'], [20261116, undefined, 'sentinel']]) {
+    const s = createRun({ seed, character });
+    for (let i = 0; i < 2; i++) {
+      s.stats.rooms++;
+      s.phase = 'reward'; s.choices = [i ? 'chain' : 'cold'];
+      assert.ok(chooseRelic(s, s.choices[0]));
+      assert.ok(enterRoom(s, 'refuge'));
+    }
+    assert.equal(s.bossId, expected);
+    assert.equal(restoreRun(snapshot(s)).bossId, expected);
+  }
+});
+
 test('walls and obstacles stop ordinary movement and dash without tunneling', () => {
   const s = chamber(); s.obstacles = [{ x: 300, y: 250, w: 30, h: 200 }];
   advance(s, 0.8, { moveX: 1 }); assert.ok(s.player.x + s.player.r <= 300.001);
   advance(s, 0.3, { moveX: 1, dash: true }); assert.ok(s.player.x + s.player.r <= 300.001);
   s.obstacles = []; advance(s, 10, { moveX: -1 }); assert.ok(s.player.x >= 28 + s.player.r);
+});
+
+test('Ranger trades dash length for recovery and Armorer deals one contact strike per dash', () => {
+  const normal = chamber(), ranger = chamber(), armorer = chamber();
+  ranger.player.character = 'ranger';
+  armorer.player.character = 'armorer';
+  armorer.enemies[0].x = 300;
+  for (const state of [normal, ranger, armorer]) advance(state, .24, { dash: true, moveX: 1 });
+  assert.ok(ranger.player.x < normal.player.x);
+  assert.ok(ranger.player.dashCooldown < normal.player.dashCooldown);
+  assert.ok(armorer.player.dashCooldown > normal.player.dashCooldown);
+  assert.equal(armorer.enemies[0].hp, 284);
+  assert.equal(armorer.player.hp, 6);
+});
+
+test('Kindler Nova trades burst radius for a stationary temporary projectile-clearing field', () => {
+  const s = chamber('shooter');
+  s.player.character = 'kindler';
+  s.enemies[0].x = s.player.x + 125;
+  s.enemies[0].r = 14;
+  const x = s.player.x, y = s.player.y;
+  step(s, { nova: true }, DT);
+  assert.equal(s.enemies[0].hp, 300, 'an enemy outside the smaller pulse avoids the burst');
+  assert.equal(s.novaWard.radius, 102);
+  advance(s, .20, { moveY: 1 });
+  assert.notEqual(s.player.y, y);
+  assert.equal(s.novaWard.y, y, 'the ward stays at its cast point');
+  s.bullets.push({ owner: 'enemy', x: x + 80, y, vx: 20, vy: 0, life: 2, damage: 1, r: 5 });
+  step(s, {}, DT);
+  assert.equal(s.bullets.length, 0, 'a later shot entering the ward is erased');
+  advance(s, 1.5);
+  assert.equal(s.novaWard, null);
 });
 
 test('solid obstacle blocks bullets; ricochet level controls wall bounces', () => {
@@ -63,6 +110,62 @@ test('enemy attacks expose locked warning before damage and charger does not ret
   advance(s, 0.32); assert.equal(e.phase, 'charge'); assert.ok(Math.abs(Math.atan2(e.vy, e.vx) - angle) < 0.001);
   const shooter = chamber('shooter'); shooter.enemies[0].cooldown = 0; step(shooter, {}, DT); advance(shooter, 0.4);
   assert.equal(shooter.bullets.length, 0); advance(shooter, 0.3); assert.ok(shooter.bullets.some(b => b.owner === 'enemy'));
+});
+
+test('Ram can be baited into masonry, opening a shot bonus and safe contact only during the stagger', () => {
+  const s = chamber('charger'), e = s.enemies[0];
+  e.x = 390; e.cooldown = 0;
+  s.obstacles = [{ x: 180, y: 320, w: 18, h: 60 }];
+  step(s, {}, DT);
+  assert.equal(e.telegraph.visible, false);
+  advance(s, .83, { moveY: 1 });
+  advance(s, .46);
+  assert.equal(e.phase, 'recover');
+  assert.equal(describe(s).enemies[0].staggered, true);
+  assert.equal(s.player.hp, 6);
+
+  const progress = { achievements: [] };
+  assert.deepEqual(awardAchievements(progress, s.events), [], 'collision alone does not earn the achievement');
+  Object.assign(s.player, { x: e.x + e.r + s.player.r - 1, y: e.y });
+  const hp = e.hp, hits = advance(s, .05, { aimX: e.x, aimY: e.y, fire: true });
+  assert.deepEqual(awardAchievements(progress, hits), ['wall-bait']);
+  assert.deepEqual(awardAchievements(progress, hits), [], 'another hit or a replay cannot earn it twice');
+  assert.equal(s.player.hp, 6, 'staggered contact is safe');
+  assert.equal(hits.find(event => event.type === 'enemy-hit').damage, 8 * 1.75);
+  assert.equal(e.hp, hp - 8 * 1.75);
+  advance(s, 1.12);
+  assert.equal(describe(s).enemies[0].staggered, false);
+  assert.equal(s.player.hp, 5, 'contact becomes dangerous when the window closes');
+
+  const open = chamber('charger'), ram = open.enemies[0];
+  ram.x = 390; ram.cooldown = 0;
+  advance(open, 1.38, { moveY: 1 });
+  assert.equal(ram.phase, 'recover');
+  assert.equal(describe(open).enemies[0].staggered, false, 'an unobstructed charge has ordinary recovery');
+  Object.assign(open.player, { x: ram.x + ram.r + open.player.r - 1, y: ram.y });
+  assert.deepEqual(awardAchievements({ achievements: [] }, advance(open, .05, { aimX: ram.x, aimY: ram.y, fire: true })), []);
+});
+
+test('Gatekeeper armor only breaks if the last charge of its chain crashes', () => {
+  const s = chamber('sentinel'), e = s.enemies[0];
+  Object.assign(e, { boss: true, r: 29, x: 500, y: 350, phase: 'charge', angle: Math.PI, chargeSpeed: 440, chargeTime: .6, specialAction: 'sentinel-charge', chainLeft: 1, stage: 2, hp: 140 });
+  s.player.x = 350;
+  s.obstacles = [{ x: 410, y: 240, w: 30, h: 220 }];
+  advance(s, .1);
+  assert.equal(e.phase, 'windup', 'the first crash still leads to the second charge');
+  assert.equal(e.telegraph.visible, false);
+  assert.equal(describe(s).enemies[0].staggered, false);
+  advance(s, .61);
+  assert.equal(e.phase, 'recover');
+  assert.equal(describe(s).enemies[0].staggered, true);
+  assert.ok(e.recoverTime > 1.25);
+
+  Object.assign(s.player, { x: e.x + e.r + s.player.r - 1, y: e.y });
+  const hits = advance(s, .05, { aimX: e.x, aimY: e.y, fire: true });
+  assert.equal(hits.find(event => event.type === 'enemy-hit').damage, 8 * 1.75);
+  assert.equal(s.player.hp, 6);
+  advance(s, 1.5);
+  assert.equal(describe(s).enemies[0].staggered, false);
 });
 
 test('the original two bosses have different action cycles and body-only windups', () => {
@@ -126,9 +229,72 @@ test('nova consumes charge, removes nearby enemy bullets and scales range/damage
 });
 
 test('each weapon is a distinct projectile behavior rather than a renamed stat', () => {
-  const states = WEAPONS.map(w => { const s = chamber(); s.player.weapon = w.id; step(s, { fire: true, aimX: 900, aimY: 350 }, DT); return s; });
+  const states = WEAPONS.filter(w => !w.character).map(w => { const s = chamber(); s.player.weapon = w.id; step(s, { fire: true, aimX: 900, aimY: 350 }, DT); return s; });
   assert.equal(states[0].bullets.length, 1); assert.equal(states[1].bullets.length, 3); assert.equal(states[2].bullets[0].pierces, 1);
   assert.ok(states[2].bullets[0].vx > states[0].bullets[0].vx); assert.ok(states[1].player.fireCooldown > states[0].player.fireCooldown);
+});
+
+test('rail cannon holds charge without firing, slows walking, and releases through aligned enemies', () => {
+  const s = chamber('shooter'), p = s.player;
+  p.weapon = 'rail';
+  s.enemies.push({ ...copy(s.enemies[0]), id: 999, x: 600 });
+  const aim = { aimX: 900, aimY: 350 };
+  advance(s, .14, { ...aim, fire: true });
+  step(s, aim, DT);
+  assert.equal(s.stats.shots, 0, 'short tap cannot fire');
+
+  const start = p.x;
+  advance(s, 1, { ...aim, fire: true, moveX: 1 });
+  assert.ok(Math.abs(p.x - start - 215 * .57) < .001);
+  assert.equal(p.railCharge, RAIL_CHARGE_TIME);
+  assert.equal(s.stats.shots, 0, 'holding a full charge leaves the shot ready');
+  const fire = advance(s, .35, aim).filter(event => event.type === 'shot');
+  assert.equal(fire.length, 1);
+  assert.equal(fire[0].fullCharge, true);
+  assert.ok(s.enemies.every(e => e.hp === 262), 'aligned targets take 38 damage from one full shot');
+  assert.equal(p.railCharge, 0);
+
+  advance(s, .9, { ...aim, fire: true });
+  cancelWeaponCharge(s);
+  step(s, aim, DT);
+  assert.equal(s.stats.shots, 1, 'input cancellation clears the trigger');
+  advance(s, .6, { ...aim, fire: true });
+  step(s, { ...aim, dash: true, moveY: -1 }, DT);
+  assert.equal(p.railCharge, 0);
+  assert.equal(s.stats.shots, 1, 'dash cancels charge rather than firing');
+});
+
+test('ring blade can hit the same enemy on each leg and its return follows the player', () => {
+  function throwRing() {
+    const s = chamber('shooter');
+    s.player.weapon = 'ring';
+    s.enemies[0].x = 375;
+    step(s, { fire: true, aimX: 900, aimY: 350 }, DT);
+    return s;
+  }
+  const straight = throwRing(), moved = throwRing();
+  const ring = straight.bullets[0];
+  advance(straight, .59);
+  assert.equal(ring.returning, true);
+  assert.equal(straight.enemies[0].hp, 283);
+  advance(straight, .55);
+  assert.equal(straight.enemies[0].hp, 266, 'ring cuts once outbound and once on return');
+  assert.equal(straight.bullets.length, 0, 'player catches the returning ring');
+
+  advance(moved, .59, { moveY: -1, fire: true, aimX: 900, aimY: 350 });
+  const steered = moved.bullets[0];
+  assert.equal(moved.stats.shots, 1, 'only one ring can be in play');
+  assert.ok(steered.returning && steered.vy < -100, 'moving above the throw steers the return upward');
+  advance(moved, .55);
+  assert.equal(moved.enemies[0].hp, 283, 'the moved player redirected the return away from the target');
+
+  const blockedRing = throwRing();
+  const blade = blockedRing.bullets[0];
+  blockedRing.obstacles = [{ x: 320, y: 280, w: 26, h: 120, kind: 'wall' }];
+  advance(blockedRing, .38);
+  assert.equal(blade.returning, true, 'wall turns the ring before the normal return time');
+  assert.equal(blockedRing.enemies[0].hp, 300, 'the blade cannot cut through masonry');
+  assert.equal(blockedRing.bullets.length, 0);
 });
 
 test('clearing grants exactly one reward; capped relics excluded; exits require choice', () => {
@@ -408,6 +574,221 @@ test('three clean chambers reveal a one-time ghost; damage breaks the streak', (
   assert.ok(!s.interactables.some(i=>i.kind==='ghost'));assert.ok(restoreRun(snapshot(s)));
 });
 
+test('room-two sluice offers a paid boss duel beside Hunt and Refuge and persists one charge', () => {
+  const entry = roomFixture(2, 20261114, 1100, 720, 'five-acts');
+  entry.player.hp = 3;
+  const roomTwo = () => {
+    const s = restoreRun(snapshot(entry));
+    assert.equal(s.interactables.some(item => item.kind === 'sluice'), false);
+    s.player.hp = 3;
+    clearFixture(s);
+    return s;
+  };
+  const duel = roomTwo();
+  const gateMechanism = duel.interactables.find(item => item.kind === 'sluice');
+  const originalGates = copy(duel.gates);
+  const gross = duel.stats.embers;
+  assert.equal(enterRoom(duel, 'sluice'), false);
+  duel.stats.embers = 9;
+  assert.equal(use(duel, gateMechanism).reason, 'sluice-embers');
+  assert.deepEqual(duel.gates, originalGates);
+  duel.stats.embers = gross;
+  assert.equal(use(duel, gateMechanism).reason, 'sluice-open');
+  assert.equal(use(duel, gateMechanism).ok, false);
+  assert.equal(availableEmbers(duel), gross);
+  assert.deepEqual(duel.gates.slice(0, 2), originalGates);
+  const gate = duel.gates[2];
+  assert.equal(gate.route, 'sluice');
+  duel.player.x = gate.x; duel.player.y = gate.y;
+  step(duel, {}, DT);
+  assert.equal(duel.room, 3);
+  assert.equal(duel.player.hp, 3);
+  assert.equal(availableEmbers(duel), gross - 10);
+  assert.equal(duel.stats.embers, gross);
+  assert.equal(duel.enemies.length, 1);
+  assert.equal(duel.enemies[0].boss, true);
+  const achievements = { achievements: [] };
+  assert.deepEqual(awardAchievements(achievements, duel.events), [], 'the gate itself does not fulfill the achievement');
+
+  const hunt = roomTwo();
+  assert.equal(use(hunt, hunt.interactables.find(item => item.kind === 'sluice')).ok, true);
+  assert.equal(enterRoom(hunt, 'hunt'), true);
+  assert.equal(availableEmbers(hunt), gross);
+  assert.equal(hunt.enemies.length, 2);
+  assert.deepEqual(duel.enemies[0], hunt.enemies[0]);
+  assert.deepEqual(duel.obstacles, hunt.obstacles);
+  const refuge = roomTwo();
+  assert.equal(enterRoom(refuge, 'refuge'), true);
+  assert.equal(refuge.player.hp, 4);
+  assert.equal(availableEmbers(refuge), gross);
+  assert.equal(refuge.enemies.length, 2);
+
+  const entrySnapshot = snapshot(duel);
+  for (let retry = 0; retry < 2; retry++) {
+    const restored = restoreRun(entrySnapshot);
+    assert.equal(restored.route, 'sluice');
+    assert.equal(availableEmbers(restored), gross - 10);
+    assert.deepEqual(restored.enemies, duel.enemies);
+    assert.deepEqual(restored.adventure.claims, ['2:sluice']);
+  }
+  for (const change of [
+    checkpoint => { checkpoint.adventure.spent = 0; },
+    checkpoint => { checkpoint.adventure.claims = []; },
+    checkpoint => { checkpoint.adventure.claims.push('2:sluice'); },
+    checkpoint => { checkpoint.route = 'hunt'; },
+    checkpoint => { checkpoint.mapVersion = 2; },
+  ]) {
+    const invalid = copy(entrySnapshot);
+    change(invalid);
+    assert.equal(restoreRun(invalid), null);
+  }
+  clearFixture(duel);
+  assert.ok(awardAchievements(achievements, duel.events).includes('sluice-passage'));
+  const replay = restoreRun(entrySnapshot);
+  clearFixture(replay);
+  assert.deepEqual(awardAchievements(achievements, replay.events), []);
+  assert.equal(enterRoom(duel, 'refuge'), true);
+  const next = restoreRun(snapshot(duel));
+  assert.equal(next.room, 4);
+  assert.equal(next.route, 'refuge');
+  assert.deepEqual(next.adventure.claims, ['2:sluice']);
+  assert.equal(next.adventure.spent, 10);
+});
+
+test('Act I achievement is tied to the selected character and an actual boss-room clear', () => {
+  for (const character of ['ranger', 'armorer', 'kindler', null]) {
+    const s = roomFixture(2, 20261114, 1100, 720, 'five-acts');
+    s.player.character = character;
+    const progress = { achievements: [] };
+    clearFixture(s);
+    assert.deepEqual(awardAchievements(progress, s.events), []);
+    enterRoom(s, 'refuge');
+    assert.deepEqual(awardAchievements(progress, s.events), []);
+    clearFixture(s);
+    assert.deepEqual(awardAchievements(progress, s.events), character ? [`act1-${character}`] : []);
+  }
+});
+
+function valveFixture(character = 'ranger', seed = 20261114, route = 'sluice') {
+  const s = createRun({ seed, character });
+  s.stats.embers = 20;
+  clearFixture(s);
+  enterRoom(s, 'refuge');
+  clearFixture(s);
+  if (route === 'sluice') {
+    const sluice = s.interactables.find(item => item.kind === 'sluice');
+    assert.equal(use(s, sluice).ok, true);
+  }
+  assert.equal(enterRoom(s, route), true);
+  return s;
+}
+
+test('the Sluice adds a Gatekeeper valve with one interruption per phase and no entry-save mutation', () => {
+  const s = valveFixture();
+  const entry = snapshot(s), boss = s.enemies[0];
+  const valve = s.interactables.find(item => item.kind === 'return-valve');
+  const readValve = world => describe(world).interactables.find(item => item.kind === 'return-valve');
+  assert.equal(s.bossId, 'sentinel');
+  assert.equal(readValve(s).valveState, 'standby');
+  assert.equal(readValve(valveFixture('ranger', 20261114, 'refuge')), undefined);
+  const otherSeed = Array.from({ length: 8 }, (_, i) => i + 1).find(seed => valveFixture('ranger', seed, 'refuge').bossId === 'briar');
+  assert.ok(otherSeed);
+  assert.equal(readValve(valveFixture('ranger', otherSeed)), undefined);
+  s.obstacles = [];
+  Object.assign(s.player, { x: valve.x - 105, y: valve.y, invuln: 20 });
+  const aim = { fire: true, aimX: valve.x, aimY: valve.y };
+  const unrelatedTell = { phase: 'windup', specialAction: 'sentinel-charge', windup: 1, aimLockTime: 1 };
+  Object.assign(boss, unrelatedTell);
+  assert.equal(readValve(s).valveState, 'standby');
+  assert.equal(advance(s, .2, aim).some(event => event.type === 'valve-interrupt'), false);
+  assert.equal(valve.usedStage, 0);
+
+  const cross = { phase: 'windup', specialAction: 'sentinel-cross', windup: .8, aimLockTime: .8 };
+  Object.assign(boss, cross);
+  s.player.fireCooldown = 0;
+  assert.equal(readValve(s).valveState, 'lit');
+  const first = advance(s, .2, aim);
+  assert.deepEqual(first.find(event => event.type === 'valve-interrupt'), { type: 'valve-interrupt', stage: 1, projectile: 'bolt', returning: false });
+  assert.equal(readValve(s).valveState, 'spent');
+  assert.equal(boss.phase, 'recover');
+  assert.equal(boss.staggered, true);
+  assert.ok(boss.recoverTime > 1);
+  advance(s, .7);
+  assert.equal(s.bullets.some(bullet => bullet.owner === 'enemy'), false, 'the interrupted cross never releases');
+  assert.deepEqual(snapshot(s), entry, 'activation does not save a reward or a spent core');
+
+  Object.assign(boss, cross);
+  s.player.fireCooldown = 0;
+  assert.equal(advance(s, .2, aim).some(event => event.type === 'valve-interrupt'), false);
+  assert.equal(boss.phase, 'windup');
+  const missed = advance(s, .8);
+  assert.ok(missed.every(event => event.type !== 'valve-interrupt'));
+  assert.ok(s.bullets.some(bullet => bullet.owner === 'enemy'), 'an intact cross still releases normally');
+  boss.hp = boss.maxHp * .49;
+  const transition = advance(s, DT);
+  assert.ok(transition.some(event => event.type === 'boss-summon'));
+  assert.equal(boss.stage, 2);
+  Object.assign(boss, cross);
+  s.player.fireCooldown = 0;
+  assert.equal(readValve(s).valveState, 'lit');
+  assert.equal(advance(s, .2, aim).find(event => event.type === 'valve-interrupt')?.stage, 2);
+  const restored = restoreRun(entry);
+  assert.deepEqual(readValve(restored), { ...readValve(s), usedStage: 0, valveState: 'standby' });
+});
+
+test('rail pierces the lit valve and hits the exposed boss, and a returning ring can strike its core', () => {
+  const rail = valveFixture('kindler'), railBoss = rail.enemies[0];
+  const valve = rail.interactables.find(item => item.kind === 'return-valve');
+  rail.obstacles = [];
+  Object.assign(rail.player, { x: valve.x - 120, y: valve.y, invuln: 20 });
+  Object.assign(railBoss, { x: valve.x + 95, y: valve.y, phase: 'chase', cooldown: 2 });
+  const aim = { aimX: valve.x, aimY: valve.y };
+  advance(rail, .9, { ...aim, fire: true });
+  Object.assign(railBoss, { phase: 'windup', specialAction: 'sentinel-cross', windup: .8, aimLockTime: .8 });
+  const hits = advance(rail, .25, aim);
+  assert.deepEqual(hits.find(event => event.type === 'valve-interrupt'), { type: 'valve-interrupt', stage: 1, projectile: 'rail', returning: false });
+  assert.equal(hits.find(event => event.type === 'enemy-hit').damage, 38 * 1.75);
+
+  const ring = valveFixture('armorer'), ringBoss = ring.enemies[0];
+  const ringValve = ring.interactables.find(item => item.kind === 'return-valve');
+  ring.obstacles = [];
+  Object.assign(ring.player, { x: ringValve.x - 105, y: ringValve.y, invuln: 20 });
+  Object.assign(ringBoss, { x: ringValve.x + 70, y: ringValve.y - 70, phase: 'chase', cooldown: 2 });
+  advance(ring, .43, { fire: true, aimX: ringValve.x, aimY: ringValve.y });
+  const blade = ring.bullets.find(bullet => bullet.motion === 'ring');
+  assert.ok(blade.x > ringValve.x && !blade.returning);
+  assert.equal(ringValve.usedStage, 0, 'the unlit outbound pass leaves it available');
+  Object.assign(ringBoss, { phase: 'windup', specialAction: 'sentinel-cross', windup: .8, aimLockTime: .8 });
+  const returned = advance(ring, .34);
+  assert.deepEqual(returned.find(event => event.type === 'valve-interrupt'), { type: 'valve-interrupt', stage: 1, projectile: 'ring', returning: true });
+});
+
+test('Seeking preserves a deliberate lit-valve shot when the nearby boss would divert it', () => {
+  const s = valveFixture(), boss = s.enemies[0];
+  const valve = s.interactables.find(item => item.kind === 'return-valve');
+  s.obstacles = [];
+  s.relics.seeking = 3;
+  Object.assign(s.player, { x: valve.x - 225, y: valve.y, invuln: 20 });
+  Object.assign(boss, {
+    x: valve.x - 60, y: valve.y - 48, phase: 'windup', specialAction: 'sentinel-cross', windup: .8, aimLockTime: .8,
+  });
+  const events = advance(s, .49, { fire: true, aimX: valve.x, aimY: valve.y });
+  assert.equal(events.filter(event => event.type === 'valve-interrupt').length, 1);
+  assert.equal(valve.usedStage, 1);
+});
+
+test('older room geometry keeps its room-two exits when a checkpoint resumes', () => {
+  for (const [campaign, mapVersion] of [['legacy', 1], ['five-acts', 2]]) {
+    const s = createRun({ campaign, mapVersion });
+    clearFixture(s);
+    enterRoom(s, 'hunt');
+    const restored = restoreRun(snapshot(s));
+    clearFixture(restored);
+    assert.deepEqual(restored.gates.map(g => g.route), ['hunt', 'refuge']);
+    assert.equal(restored.interactables.some(item => item.kind === 'sluice'), false);
+  }
+});
+
 test('legacy checkpoints default adventure safely and strict adventure rejects forged or inconsistent receipts', () => {
   const legacy=snapshot(createRun({campaign:'legacy'}));delete legacy.adventure;assert.ok(restoreRun(legacy));
   assert.deepEqual(restoreRun(legacy).adventure,{version:1,spent:0,claims:[],escort:null,cleanRooms:0,roomDamage:0});
@@ -417,7 +798,7 @@ test('legacy checkpoints default adventure safely and strict adventure rejects f
   }
 });
 
-test('the real room pool contains twenty ordinary behaviours, excluding tiny summons and bosses', () => {
+test('untyped runs preserve the original twenty ordinary species', () => {
   const found=new Set(), mixes=new Set();
   for(let seed=1;seed<=80;seed++) {
     const s=roomFixture(5,seed,390,1000,'five-acts');
@@ -426,6 +807,62 @@ test('the real room pool contains twenty ordinary behaviours, excluding tiny sum
     const resumed=restoreRun(snapshot(s));assert.ok(resumed);assert.deepEqual(resumed.enemies,s.enemies);
   }
   assert.equal(found.size,20);assert.ok(!found.has('tiny'));assert.ok(!found.has('sentinel'));assert.ok(mixes.size>30);
+});
+
+test('new character runs meet the Vanguard and Cinderfly together in the second room, wave two', () => {
+  const fresh = createRun({ seed: 20261114, character: 'ranger' });
+  const old = createRun({ seed: 20261114 });
+  for (const state of [fresh, old]) {
+    clearFixture(state);
+    assert.ok(enterRoom(state, 'refuge'));
+    assert.deepEqual(state.enemies.map(e => e.type), ['charger', 'sniper']);
+    // Model fixture skips clearing the original wave; step generates the real second wave.
+    state.enemies = [];
+    step(state, {}, DT);
+  }
+  assert.deepEqual(fresh.enemies.map(e => e.type), ['vanguard', 'cinderfly']);
+  assert.ok(old.enemies.every(e => !['vanguard', 'cinderfly'].includes(e.type)));
+  const reloaded = restoreRun(snapshot(fresh));
+  reloaded.enemies = [];
+  step(reloaded, {}, DT);
+  assert.deepEqual(reloaded.enemies.map(e => e.type), ['vanguard', 'cinderfly']);
+});
+
+test('Vanguard blocks a frontal pierce, exposes its back, and screens a paired Cinderfly volley', () => {
+  const s = chamber('vanguard'), guard = s.enemies[0];
+  const fly = { ...copy(guard), id: 999, type: 'cinderfly', x: 545, phase: 'chase', cooldown: 0 };
+  Object.assign(guard, { phase: 'brace', braceTime: 2, angle: Math.PI });
+  s.enemies.push(fly);
+  grant(s, 'pierce');
+  step(s, { fire: true, aimX: 800, aimY: 350 }, DT);
+  assert.equal(fly.specialAction, 'cinderfly-pair');
+  assert.equal(fly.telegraph.visible, false);
+  const before = fly.angle;
+  advance(s, .58, { moveY: 1 });
+  assert.equal(fly.angle, before, 'the body tell locks the paired fire');
+  assert.equal(guard.hp, 298, 'front plate absorbs three quarters of the shot');
+  assert.equal(fly.hp, 300, 'the plate stops a piercing shot from reaching the fly');
+  advance(s, .32);
+  assert.equal(s.bullets.filter(b => b.style === 'cinderfly').length, 4);
+
+  Object.assign(s.player, { x: 720, y: guard.y, fireCooldown: 0 });
+  fly.hp = 0; fly.dead = true;
+  step(s, { fire: true, aimX: guard.x, aimY: guard.y }, DT);
+  advance(s, .45);
+  assert.equal(guard.hp, 290, 'shooting the rear deals full damage during the brace');
+  advance(s, .85);
+  assert.equal(guard.phase, 'recover');
+  Object.assign(s.player, { x: guard.x - 120, y: guard.y, fireCooldown: 0 });
+  step(s, { fire: true, aimX: guard.x, aimY: guard.y }, DT);
+  advance(s, .22);
+  assert.equal(guard.hp, 282, 'the lowered plate leaves the front vulnerable');
+
+  const lone = chamber('cinderfly');
+  lone.enemies[0].cooldown = 0;
+  step(lone, {}, DT);
+  assert.equal(lone.enemies[0].specialAction, 'cinderfly-solo');
+  advance(lone, .55);
+  assert.equal(lone.bullets.filter(b => b.style === 'cinderfly').length, 1);
 });
 
 test('shuffled layout bags vary across seeds, cover six layouts per bag and survive entrance reload', () => {

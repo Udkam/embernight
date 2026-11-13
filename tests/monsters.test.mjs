@@ -318,14 +318,34 @@ test('real engine applies shield origin damage and avoids invisible burrow conta
   hidden.advance(.2); assert.equal(hidden.state.player.hp, 6);
 });
 
-test('exactly ten independently identified boss definitions and twelve additional ordinary enemies are exported', () => {
-  assert.deepEqual(Object.keys(BOSS_DEFINITIONS).sort(), ['sentinel', 'briar', 'leviathan', 'mirror', 'warden', 'kiln', 'tempest', 'eclipse', 'sovereign', 'chronarch'].sort());
+test('eleven independently identified boss definitions and twelve additional ordinary enemies are exported', () => {
+  assert.deepEqual(Object.keys(BOSS_DEFINITIONS).sort(), ['sentinel', 'briar', 'refractor', 'leviathan', 'mirror', 'warden', 'kiln', 'tempest', 'eclipse', 'sovereign', 'chronarch'].sort());
   assert.equal(Object.keys(SPECIAL_ENEMIES).length, 12);
   for (const [id, definition] of Object.entries(BOSS_DEFINITIONS)) {
     assert.ok(definition.hp >= 500 && definition.hp <= 1500, id);
     assert.ok(definition.r >= 25 && definition.r <= 35, id);
     assert.equal(Object.hasOwn(SPECIAL_ENEMIES, id), false);
   }
+});
+
+test('Refractor phase two locks aim, interleaves rotating shot waves and then leaves a recovery window', () => {
+  const h = harness('refractor', { hp: BOSS_DEFINITIONS.refractor.hp * .49 });
+  h.until(() => h.e.aimLocked);
+  assert.equal(h.e.specialAction, 'refractor-fans');
+  assert.equal(h.e.telegraph.visible, false);
+  const locked = h.e.angle, direction = h.e.orbitSign;
+  h.s.player.y += 100;
+  h.until(() => h.e.phase === 'recover');
+  assert.equal(h.e.angle, locked);
+  assert.ok(h.e.recoverTime >= 1.2);
+  assert.equal(h.hazardHistory.length, 0);
+  assert.equal(h.s.bullets.length, 6 * 8 + 5 * 4);
+  assert.deepEqual(h.s.bullets.slice(0, 16).map(shot => shot.color), [
+    ...Array(8).fill('#f0a3d9'), ...Array(4).fill('#80e2d5'), ...Array(4).fill('#f0a3d9'),
+  ]);
+  assert.ok(Math.abs(h.s.bullets[12].angle - h.s.bullets[0].angle - .28 * direction) < 1e-8);
+  h.until(() => h.e.phase === 'windup' && h.e.specialAction === 'refractor-fans');
+  assert.equal(h.e.orbitSign, -direction);
 });
 
 test('real briar plants safe bounded solid posts, changes planting at half health, and old thorns expire', () => {

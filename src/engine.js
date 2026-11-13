@@ -6,12 +6,21 @@
 import * as monsters from './monsters.js';
 import { LAYOUTS, LEGACY_LAYOUTS, buildRoomGeometry } from './rooms.js';
 export { LAYOUTS, LEGACY_LAYOUTS };
-const { SPECIAL_ENEMIES, updateSpecialEnemy, adjustIncomingDamage } = monsters;
+const { SPECIAL_ENEMIES, FORMATION_ENEMIES, updateSpecialEnemy, adjustIncomingDamage, interruptSentinelVolley, vanguardBlocks } = monsters;
+export const CHARACTERS = [
+  { id: 'ranger', name: 'Ranger', weapon: 'cinder', ability: 'Short dash, quick reset. Keep moving between volleys.' },
+  { id: 'armorer', name: 'Armorer', weapon: 'ring', ability: 'Dash through enemies to cut them. Your next dash takes longer to recover.' },
+  { id: 'kindler', name: 'Kindler', weapon: 'rail', ability: 'Nova leaves a pocket that clears enemy shots for a moment. Its initial blast is smaller.' },
+];
 export const WEAPONS = [
   { id: 'cinder', name: 'Cinderbolt', description: 'Steady single firebolts.', unlockRooms: 0 },
   { id: 'scatter', name: 'Scatter', description: 'Three short-range pellets with a longer firing interval.', unlockRooms: 4 },
   { id: 'needle', name: 'Needle', description: 'Faster, lighter shots that pierce one extra enemy.', unlockRooms: 10 },
+  { id: 'rail', name: 'Rail Cannon', description: 'Hold to charge, then release to pierce a line of enemies. Charging slows movement.', unlockRooms: 0, character: 'kindler' },
+  { id: 'ring', name: 'Ring Blade', description: 'Throw a ring that cuts outward and on return. Move to steer its return path.', unlockRooms: 0, character: 'armorer' },
 ];
+export const RAIL_CHARGE_TIME = .85;
+const RAIL_MIN_CHARGE = .22;
 export const RELICS = [
   { id: 'split', name: 'Split Flame', description: 'Add two half-damage side bolts per level.', maxLevel: 3, color: '#ffbd69', tag: 'SPLIT' },
   { id: 'ricochet', name: 'Echo Stone', description: 'Shots bounce off walls and pillars once per level.', maxLevel: 3, color: '#91d9e5', tag: 'BOUNCE' },
@@ -30,18 +39,24 @@ const TAU = Math.PI * 2;
 const MAX_ROOMS = 15;
 const PAD = 28;
 const MAX_ENEMIES = 18;
-export const NORMAL_ENEMY_TYPES = Object.freeze(['slime', 'shooter', 'charger', 'caster', 'sniper', 'orbiter', 'brood', 'meteor', ...Object.keys(SPECIAL_ENEMIES)]);
+const SLUICE_COST = 10;
+const SLUICE_CLAIM = '2:sluice';
+export const NORMAL_ENEMY_TYPES = Object.freeze(['slime', 'shooter', 'charger', 'caster', 'sniper', 'orbiter', 'brood', 'meteor', ...Object.keys(SPECIAL_ENEMIES), ...Object.keys(FORMATION_ENEMIES)]);
 export const BOSS_POOLS = Object.freeze([['sentinel', 'briar'], ['leviathan', 'mirror'], ['warden', 'kiln'], ['tempest', 'eclipse'], ['sovereign', 'chronarch']].map(pair => Object.freeze(pair)));
-const BOSS_IDS = new Set(BOSS_POOLS.flat());
+const BOSS_IDS = new Set([...BOSS_POOLS.flat(), 'refractor']);
 const BIOMES = ['hollow', 'mire', 'cinder', 'storm', 'void'];
 const ACT_NAMES = ['The Hollow', 'The Mire', 'The Cinder Vault', 'The Stormwake', 'The Pale Beyond'];
 export function isBossRoom(s) { return s.campaign === 'legacy' ? s.room === 4 || s.room === 8 : s.room % 3 === 0; }
+function bossForAct(seed, act, character) {
+  let n = (seed ^ Math.imul(act, 0x9e3779b1)) >>> 0;
+  n = Math.imul(n ^ (n >>> 16), 0x21f0aaad); n ^= n >>> 15;
+  if (act === 1 && character && (n >>> 1) % 3 === 0) return 'refractor';
+  return BOSS_POOLS[act - 1][n & 1];
+}
 function selectedBoss(s) {
   if (!isBossRoom(s)) return null;
   if (s.campaign === 'legacy') return s.room === 4 ? 'sentinel' : 'warden';
-  let n = (s.seed ^ Math.imul(s.act, 0x9e3779b1)) >>> 0;
-  n = Math.imul(n ^ (n >>> 16), 0x21f0aaad); n ^= n >>> 15;
-  return BOSS_POOLS[s.act - 1][n & 1];
+  return bossForAct(s.seed, s.act, s.player.character);
 }
 function hash(value) { let n = Math.imul((value ^ (value >>> 16)) >>> 0, 0x21f0aaad); n = Math.imul(n ^ (n >>> 15), 0x735a2d97); return (n ^ (n >>> 15)) >>> 0; }
 export function getRiftRule(seed, room) { return ['echo', 'surge', 'glass'][hash((seed >>> 0) ^ Math.imul(room, 0x51ed270b)) % 3]; }
@@ -60,7 +75,7 @@ function random(s) {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
-function roomBounds(s) {
+export function roomBounds(s) {
   return { left: PAD, right: s.width - PAD, top: 66, bottom: s.height - (s.height > s.width ? 150 : PAD) };
 }
 function rectHit(x, y, r, o) {
@@ -70,15 +85,17 @@ function blocked(s, x, y, r) {
   const b = roomBounds(s);
   return x < b.left + r || x > b.right - r || y < b.top + r || y > b.bottom - r || s.obstacles.some(o => rectHit(x, y, r, o));
 }
-function move(s, e, dx, dy) {
+function move(s, e, dx, dy, stopAtEdge = false) {
   const b = roomBounds(s);
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / Math.max(4, e.r / 2)));
   let hit = false;
   for (let i = 0; i < steps; i++) {
-    const x = clamp(e.x + dx / steps, b.left + e.r, b.right - e.r);
+    const targetX = e.x + dx / steps, targetY = e.y + dy / steps;
+    const x = clamp(targetX, b.left + e.r, b.right - e.r);
     if (!s.obstacles.some(o => rectHit(x, e.y, e.r, o))) e.x = x; else hit = true;
-    const y = clamp(e.y + dy / steps, b.top + e.r, b.bottom - e.r);
+    const y = clamp(targetY, b.top + e.r, b.bottom - e.r);
     if (!s.obstacles.some(o => rectHit(e.x, y, e.r, o))) e.y = y; else hit = true;
+    if (stopAtEdge && (x !== targetX || y !== targetY)) hit = true;
   }
   return hit;
 }
@@ -97,7 +114,7 @@ function effect(s, type, x, y, life = 0.2, extra = {}) {
 }
 function enemy(s, type, x, y) {
   const boss = BOSS_IDS.has(type);
-  const definition = SPECIAL_ENEMIES[type] || monsters.BOSS_DEFINITIONS?.[type];
+  const definition = SPECIAL_ENEMIES[type] || FORMATION_ENEMIES[type] || monsters.BOSS_DEFINITIONS?.[type];
   const base = definition?.hp ?? { slime: 28, shooter: 32, charger: 46, caster: 36, sniper: 38, orbiter: 40, brood: 44, tiny: 10, meteor: 36, sentinel: 600, warden: 950 }[type];
   if (!finite(base)) throw new Error(`Unknown enemy definition: ${type}`);
   const maxHp = base + (boss || type === 'tiny' ? 0 : Math.max(0, s.room - 1) * 3);
@@ -127,15 +144,20 @@ function normalWaveCount(s) {
   const refuge = s.campaign === 'legacy' ? Math.max(2, 1 + Math.ceil(s.room / 2)) : 2 + Math.floor((s.room - 1) / 3);
   return refuge + (s.route === 'hunt' ? 2 : s.route === 'rift' ? 3 : 0);
 }
-function initialEnemyCount(s) { return isBossRoom(s) ? 1 + (s.campaign === 'legacy' ? (s.room === 8 ? 3 : 2) : Math.min(3, Math.ceil(s.room / 3))) : normalWaveCount(s); }
-function spawnEnemies(s, count, specifiedTypes = null) {
-  const types = specifiedTypes || (s.room === 1 ? ['slime', 'shooter'] : s.room === 2 ? ['charger', 'sniper', 'brood', 'shooter', 'weaver', 'bomber', 'frost', 'medic'] : ['sniper', 'orbiter', 'brood', 'meteor', 'charger', 'caster', 'shooter', 'slime', ...Object.keys(SPECIAL_ENEMIES)]);
-  if (!specifiedTypes && s.room > 1) for (let i = types.length - 1; i > 0; i--) { const j = Math.floor(random(s) * (i + 1)); [types[i], types[j]] = [types[j], types[i]]; }
+function initialEnemyCount(s) {
+  if (!isBossRoom(s)) return normalWaveCount(s);
+  if (s.route === 'sluice') return 1;
+  return 1 + (s.campaign === 'legacy' ? (s.room === 8 ? 3 : 2) : Math.min(3, Math.ceil(s.room / 3)));
+}
+function spawnEnemies(s, count) {
+  const types = s.room === 1 ? ['slime', 'shooter'] : s.room === 2 ? ['charger', 'sniper', 'brood', 'shooter', 'weaver', 'bomber', 'frost', 'medic'] : ['sniper', 'orbiter', 'brood', 'meteor', 'charger', 'caster', 'shooter', 'slime', ...Object.keys(SPECIAL_ENEMIES)];
+  if (s.room > 1) for (let i = types.length - 1; i > 0; i--) { const j = Math.floor(random(s) * (i + 1)); [types[i], types[j]] = [types[j], types[i]]; }
+  const formation = s.player.character && s.room === 2 && s.wave === 2;
   for (let i = 0; i < count; i++) {
     if (s.enemies.filter(e => !e.dead).length >= MAX_ENEMIES) break;
     // The second wave changes the mix as well as position, while keeping route counts honest.
-    const type = types[i % types.length];
-    const radius = SPECIAL_ENEMIES[type]?.r || (type === 'charger' || type === 'brood' ? 17 : 14);
+    const type = formation && i < 2 ? ['vanguard', 'cinderfly'][i] : types[i % types.length];
+    const radius = (SPECIAL_ENEMIES[type] || FORMATION_ENEMIES[type])?.r || (type === 'charger' || type === 'brood' ? 17 : 14);
     const point = freeSpawn(s, 0.12 + random(s) * 0.76, 0.10 + random(s) * 0.65, radius);
     if (point) s.enemies.push(enemy(s, type, point.x, point.y));
   }
@@ -156,12 +178,16 @@ function interactionPoint(s, fx, fy) {
   }
   return { x: s.player.x, y: s.player.y - 50 };
 }
+function addInteractable(s, kind, fx, fy, extra = {}) {
+  const id = `r${s.room}-${kind}${extra.order ? `-${extra.order}` : ''}`;
+  const item = { id, kind, ...interactionPoint(s, fx, fy), r: 18, status: 'ready', ...extra };
+  s.interactables.push(item);
+  return item;
+}
 function makeInteractables(s) {
-  const add = (kind, fx, fy, extra = {}) => {
-    const item = { id: `r${s.room}-${kind}${extra.order ? `-${extra.order}` : ''}`, kind, ...interactionPoint(s, fx, fy), r: 18, status: 'ready', ...extra };
-    s.interactables.push(item); return item;
-  };
+  const add = (kind, fx, fy, extra) => addInteractable(s, kind, fx, fy, extra);
   if (s.adventure.escort?.dueRoom === s.room) add('traveler', .5, .85, { status: 'following' });
+  if (s.route === 'sluice' && s.bossId === 'sentinel') add('return-valve', .54, .70, { status: 'mounted', usedStage: 0 });
   if (s.room > 1 && !isBossRoom(s)) {
     const choice = (s.seed + s.room * 17) % 3;
     if (choice === 0 && !s.adventure.escort && s.room < s.totalRooms) add('traveler', .16, .77);
@@ -171,7 +197,7 @@ function makeInteractables(s) {
   }
   if (s.adventure.cleanRooms >= 3 && !s.adventure.claims.some(key => key.endsWith(':ghost'))) add('ghost', .82, .81);
 }
-function canInteract(item) { return item.status === 'ready' && ['traveler', 'lamp', 'offering', 'chest', 'ghost'].includes(item.kind); }
+function canInteract(item) { return item.status === 'ready' && ['traveler', 'lamp', 'offering', 'chest', 'ghost', 'sluice'].includes(item.kind); }
 export function nearestInteractable(s) {
   if (!['combat', 'exit'].includes(s.phase)) return null;
   return s.interactables.filter(item => canInteract(item) && distance(item, s.player) <= item.r + s.player.r + 30)
@@ -192,6 +218,12 @@ function performInteraction(s, id) {
   const item = s.interactables.find(candidate => candidate.id === id);
   if (!item || !canInteract(item)) return { ok: false, reason: 'unavailable' };
   if (distance(item, s.player) > item.r + s.player.r + 30) return { ok: false, reason: 'too-far', kind: item.kind };
+  if (item.kind === 'sluice') {
+    if (availableEmbers(s) < SLUICE_COST) return { ok: false, reason: 'sluice-embers', kind: item.kind };
+    item.status = 'done';
+    addExitGate(s, .5, 'sluice', item.returnValve ? 'Sluice · Bypass the guard and use the valve' : 'Sluice · Bypass the starting guard', { cost: SLUICE_COST, returnValve: item.returnValve });
+    return { ok: true, reason: 'sluice-open', kind: item.kind };
+  }
   let reward;
   if (item.kind === 'traveler') {
     if (s.adventure.escort) return { ok: false, reason: 'unavailable', kind: item.kind };
@@ -231,6 +263,8 @@ export function interact(s, id) {
     lit: 'A lamp is lit. Continue the sequence.',
     'insufficient-embers': 'The offering requires 10 available embers.',
     'already-restored': 'Your hearts and nova are already full. Nothing was spent.',
+    'sluice-embers': 'The sluice passage needs 10 available embers.',
+    'sluice-open': 'Sluice open. Pay 10 embers only if you take its gate.',
   };
   const completions = { lamp: 'The lamps answer: 6 embers and 25 nova charge.', offering: 'Offering accepted. Recover up to two hearts and fully charge nova.', chest: 'A hidden cache: 12 embers.', ghost: 'The lost ghost thanks you: 8 embers and one heart.' };
   return { ...result, message: messages[result.reason] || completions[result.kind] || 'The discovery is complete.' };
@@ -250,6 +284,9 @@ function makeRoom(s, capture = true) {
   Object.assign(s, buildRoomGeometry({ ...s, bounds: b, boss }));
   s.player.x = s.width / 2; s.player.y = b.bottom - 46; s.player.vx = 0; s.player.vy = 0;
   s.player.invuln = 1.1; s.player.dashTime = 0; s.player.dashCooldown = 0; s.player.fireCooldown = 0; s.player.recoil = 0;
+  cancelWeaponCharge(s);
+  s.dashHits = [];
+  s.novaWard = null;
   s.player.slowTime = 0; s.player.slowFactor = 1;
   s.player.angle = -Math.PI / 2;
   s.adventure.roomDamage = s.stats.damageTaken;
@@ -264,17 +301,19 @@ function makeRoom(s, capture = true) {
 }
 function entranceData(s) {
   return { kind: 'cinder-below-run', version: s.campaign === 'legacy' ? 1 : 2, ...(s.campaign === 'legacy' ? {} : { totalRooms: MAX_ROOMS }), ...([2, 3].includes(s.mapVersion) ? { mapVersion: s.mapVersion } : {}), seed: s.seed, width: s.width, height: s.height,
-    room: s.room, route: s.route, weapon: s.player.weapon, relics: clone(s.relics), hp: s.player.hp,
+    room: s.room, route: s.route, weapon: s.player.weapon, ...(s.player.character ? { character: s.player.character } : {}), relics: clone(s.relics), hp: s.player.hp,
     novaCharge: s.player.novaCharge, stats: clone(s.stats), time: s.time, nextId: s.nextId, adventure: clone(s.adventure) };
 }
-export function createRun({ seed = 20261014, width = 1100, height = 720, weapon = 'cinder', meta = {}, campaign = 'five-acts', mapVersion = campaign === 'legacy' ? 1 : 3 } = {}) {
+export function createRun({ seed = 20261014, width = 1100, height = 720, weapon, character, meta = {}, campaign = 'five-acts', mapVersion = campaign === 'legacy' ? 1 : 3 } = {}) {
   void meta;
+  const role = campaign !== 'legacy' && CHARACTERS.find(c => c.id === character);
+  const startingWeapon = WEAPONS.find(w => w.id === weapon && (!w.character || w.character === role?.id));
   const s = { width: clamp(finite(width) ? width : 1100, 380, 4000), height: clamp(finite(height) ? height : 720, 560, 4000),
     time: 0, seed: (Number(seed) >>> 0) || 1, rng: 1, room: 1, route: 'hunt', phase: 'combat', nextId: 1,
     mapVersion: [2, 3].includes(mapVersion) ? mapVersion : 1, campaign: campaign === 'legacy' ? 'legacy' : 'five-acts', totalRooms: campaign === 'legacy' ? 8 : MAX_ROOMS,
     player: { x: 0, y: 0, r: 13, hp: 6, maxHp: 6, angle: -Math.PI / 2, vx: 0, vy: 0, invuln: 0,
       dashTime: 0, dashCooldown: 0, dashVX: 0, dashVY: 0, fireCooldown: 0, novaCharge: 100, novaMax: 100,
-      recoil: 0, slowTime: 0, slowFactor: 1, weapon: WEAPONS.some(w => w.id === weapon) ? weapon : 'cinder' },
+      recoil: 0, slowTime: 0, slowFactor: 1, character: role?.id ?? null, weapon: role && role.id !== 'ranger' ? role.weapon : startingWeapon?.id ?? 'cinder' },
     enemies: [], bullets: [], obstacles: [], pickups: [], effects: [], relics: {}, choices: [], gates: [], hazards: [], interactables: [], adventure: newAdventure(),
     stats: { kills: 0, rooms: 0, embers: 0, shots: 0, hits: 0, damageTaken: 0, elapsed: 0 },
     events: [], shake: 0, hitStop: 0, inputLatch: { dash: false, nova: false }, entrance: null };
@@ -297,6 +336,7 @@ function damageEnemy(s, e, amount, source = 'bullet', origin = null) {
   const actual = Math.min(e.hp, amount); e.hp -= actual; e.hitFlash = 0.1;
   if (source === 'bullet') { s.stats.hits++; s.player.novaCharge = Math.min(100, s.player.novaCharge + 2 + level(s, 'nova')); }
   s.events.push({ type: 'enemy-hit', id: e.id, damage: actual, source });
+  if (source === 'bullet' && e.type === 'charger' && e.staggered) s.events.push({ type: 'ram-stagger-hit', id: e.id });
   if (e.hp <= 0) kill(s, e);
 }
 function kill(s, e) {
@@ -334,31 +374,62 @@ function bullet(s, owner, x, y, angle, speed, damage, extra = {}) {
   if (s.riftRule === 'glass' && owner === 'player') b.damage *= 1.5;
   s.bullets.push(b); return b;
 }
-function shoot(s) {
+export function cancelWeaponCharge(s) {
+  if (s?.player.weapon === 'rail') s.player.railCharge = 0;
+}
+
+function shoot(s, charge = 0) {
   const p = s.player, scatter = p.weapon === 'scatter', needle = p.weapon === 'needle';
-  const damage = (scatter ? 5 : needle ? 5.5 : 8) * (1 + level(s, 'blood') * 0.3);
+  const rail = p.weapon === 'rail', ring = p.weapon === 'ring';
+  const fullCharge = charge >= RAIL_CHARGE_TIME;
+  const baseDamage = rail ? 13 + 25 * charge / RAIL_CHARGE_TIME : ring ? 17 : scatter ? 5 : needle ? 5.5 : 8;
+  const damage = baseDamage * (1 + level(s, 'blood') * 0.3);
   const count = scatter ? 3 : 1;
-  const props = { bounces: level(s, 'ricochet'), pierces: level(s, 'pierce') + (needle ? 1 : 0), seeking: level(s, 'seeking'), damage };
+  const props = { bounces: level(s, 'ricochet'), pierces: level(s, 'pierce') + (needle ? 1 : 0), seeking: level(s, 'seeking') };
   for (let i = 0; i < count; i++) {
     const a = p.angle + (i - (count - 1) / 2) * 0.18;
     // The collision origin stays inside the muzzle so contact-range enemies cannot be skipped.
-    bullet(s, 'player', p.x + Math.cos(a) * 10, p.y + Math.sin(a) * 10, a, needle ? 660 : scatter ? 450 : 540, damage, { ...props, life: scatter ? 0.85 : 1.65 });
+    const speed = rail ? 1180 : ring ? 460 : needle ? 660 : scatter ? 450 : 540;
+    const shot = rail
+      ? { ...props, motion: 'rail', r: fullCharge ? 7 : 5, pierces: props.pierces + (fullCharge ? 4 : 2), life: 1.35, fullCharge }
+      : ring
+        ? { ...props, motion: 'ring', r: 10, returning: false, hitLimit: 3 + props.pierces, life: 2.5 }
+        : { ...props, life: scatter ? .85 : 1.65 };
+    bullet(s, 'player', p.x + Math.cos(a) * 10, p.y + Math.sin(a) * 10, a, speed, damage, shot);
   }
   for (let i = 1; i <= level(s, 'split'); i++) for (const sign of [-1, 1]) {
     const a = p.angle + sign * (0.17 + i * 0.11);
-    bullet(s, 'player', p.x + Math.cos(a) * 10, p.y + Math.sin(a) * 10, a, 510, damage * 0.5, { ...props, damage: damage * 0.5, life: 1.55 });
+    bullet(s, 'player', p.x + Math.cos(a) * 10, p.y + Math.sin(a) * 10, a, 510, damage * 0.5, { ...props, life: 1.55 });
   }
-  p.fireCooldown = scatter ? 0.40 : needle ? 0.14 : 0.23; p.recoil = 0.075; s.stats.shots++;
-  s.events.push({ type: 'shot', x: p.x, y: p.y, angle: p.angle, weapon: p.weapon });
+  p.fireCooldown = rail ? .29 : ring ? .35 : scatter ? .40 : needle ? .14 : .23;
+  p.recoil = rail ? .16 : .075; s.stats.shots++;
+  s.events.push({ type: 'shot', x: p.x, y: p.y, angle: p.angle, weapon: p.weapon, ...(rail ? { fullCharge } : {}) });
   effect(s, 'hit', p.x + Math.cos(p.angle) * 18, p.y + Math.sin(p.angle) * 18, 0.07, { radius: 7 });
 }
 function nova(s) {
-  const p = s.player, power = level(s, 'nova'), radius = 140 * (1 + power * 0.25);
+  const p = s.player, power = level(s, 'nova'), kindler = p.character === 'kindler';
+  const radius = (kindler ? 102 : 140) * (1 + power * 0.25);
   p.novaCharge = 0;
-  for (const b of s.bullets) if (b.owner === 'enemy' && distance(p, b) < radius) b.dead = true;
-  for (const e of s.enemies) if (distance(p, e) < radius + e.r) damageEnemy(s, e, 30 + power * 12, 'nova');
+  clearNovaBullets(s, p, radius);
+  for (const e of s.enemies) if (distance(p, e) < radius + e.r) damageEnemy(s, e, (kindler ? 22 : 30) + power * 12, 'nova');
   effect(s, 'nova', p.x, p.y, 0.5, { radius, color: '#8bffdf' }); s.shake = 5;
+  if (kindler) {
+    s.novaWard = { x: p.x, y: p.y, radius, life: 1.35 };
+    effect(s, 'nova-ward', p.x, p.y, s.novaWard.life, { radius });
+  }
   s.events.push({ type: 'nova', radius });
+}
+function clearNovaBullets(s, center, radius) {
+  for (const b of s.bullets) if (b.owner === 'enemy' && distance(center, b) < radius) b.dead = true;
+}
+function armorerDash(s) {
+  const p = s.player;
+  for (const e of s.enemies) {
+    if (e.dead || e.untargetable || e.phase === 'spawn' || s.dashHits.includes(e.id) || distance(e, p) > p.r + e.r + 14) continue;
+    s.dashHits.push(e.id);
+    damageEnemy(s, e, 16, 'blade', p);
+    effect(s, 'blade', e.x, e.y, .24, { radius: e.r + 6 });
+  }
 }
 function windup(e, kind, time, angle, range, extra = {}) {
   e.phase = 'windup'; e.windup = time; e.windupMax = time; e.angle = angle;
@@ -397,7 +468,7 @@ function finishWindup(s, e) {
 }
 function specialAPI(s, slow) {
   return {
-    slow, distance, angleTo, random: () => random(s), move: (e, dx, dy) => move(s, e, dx, dy),
+    slow, distance, angleTo, random: () => random(s), move: (e, dx, dy, stopAtEdge) => move(s, e, dx, dy, stopAtEdge),
     blocked: (x, y, radius) => blocked(s, x, y, radius),
     bullet: (x, y, angle, speed, damage = 1, extra = {}) => bullet(s, 'enemy', x, y, angle, speed, damage, extra),
     hurt: (amount = 1) => playerHit(s, amount), kill: e => kill(s, e),
@@ -410,7 +481,7 @@ function specialAPI(s, slow) {
     },
     spawn: (type, x, y) => {
       if (s.enemies.filter(e => !e.dead).length >= MAX_ENEMIES || !['tiny', ...NORMAL_ENEMY_TYPES].includes(type)) return null;
-      const b = roomBounds(s), radius = SPECIAL_ENEMIES[type]?.r || (type === 'tiny' ? 8 : ['charger', 'brood'].includes(type) ? 17 : 14);
+      const b = roomBounds(s), radius = (SPECIAL_ENEMIES[type] || FORMATION_ENEMIES[type])?.r || (type === 'tiny' ? 8 : ['charger', 'brood'].includes(type) ? 17 : 14);
       const point = freeSpawn(s, finite(x) ? (x - b.left) / (b.right - b.left) : .15 + random(s) * .7,
         finite(y) ? (y - b.top) / (b.bottom - b.top) : .15 + random(s) * .55, radius);
       if (!point) return null;
@@ -427,7 +498,7 @@ function updateEnemy(s, e, dt) {
   e.coldTime = Math.max(0, e.coldTime - dt);
   const slow = e.coldTime > 0 ? e.coldFactor : 1;
   if (updateSpecialEnemy(s, e, dt, specialAPI(s, slow))) {
-    if (!e.dead && !e.untargetable && e.phase !== 'windup' && distance(e, s.player) < e.r + s.player.r) playerHit(s);
+    if (!e.dead && !e.untargetable && !e.staggered && e.phase !== 'windup' && distance(e, s.player) < e.r + s.player.r) playerHit(s);
     return;
   }
   const boss = e.type === 'sentinel' || e.type === 'warden';
@@ -447,11 +518,18 @@ function updateEnemy(s, e, dt) {
     if (e.windup <= 0) finishWindup(s, e);
   } else if (e.phase === 'charge') {
     e.chargeTime -= dt;
-    const collision = move(s, e, e.vx * dt * slow, e.vy * dt * slow);
-    if (collision || e.chargeTime <= 0) { e.phase = 'recover'; e.recoverTime = 0.8; e.vx = 0; e.vy = 0; }
+    const collision = move(s, e, e.vx * dt * slow, e.vy * dt * slow, e.type === 'charger');
+    if (collision || e.chargeTime <= 0) {
+      e.phase = 'recover'; e.recoverTime = 0.8; e.vx = 0; e.vy = 0;
+      if (collision && e.type === 'charger') {
+        e.staggered = true;
+        e.recoverTime = 1.1;
+        effect(s, 'hit', e.x, e.y - e.r, .24, { radius: 20, color: '#a7ead5' });
+      }
+    }
   } else if (e.phase === 'recover') {
     e.vx = 0; e.vy = 0; e.recoverTime -= dt;
-    if (e.recoverTime <= 0) { e.phase = 'chase'; e.cooldown = boss ? (e.stage === 2 ? 0.4 : 0.7) : e.type === 'meteor' ? .95 : .65; }
+    if (e.recoverTime <= 0) { e.phase = 'chase'; e.staggered = false; e.cooldown = boss ? (e.stage === 2 ? 0.4 : 0.7) : e.type === 'meteor' ? .95 : .65; }
   } else {
     const angle = angleTo(e, s.player), dist = distance(e, s.player);
     e.angle = angle; e.cooldown -= dt;
@@ -465,7 +543,7 @@ function updateEnemy(s, e, dt) {
     e.vx = Math.cos(direction) * speed * slow; e.vy = Math.sin(direction) * speed * slow;
     move(s, e, e.vx * dt, e.vy * dt);
     if (e.cooldown <= 0) {
-      if (e.type === 'charger') windup(e, 'line', 0.8, angle, 350 * 0.55);
+      if (e.type === 'charger') windup(e, 'line', 0.8, angle, 390 * 0.55);
       else if (e.type === 'shooter') windup(e, 'fan', 0.65, angle, 400, { spread: 0.42 });
       else if (e.type === 'caster') windup(e, 'ring', 0.85, angle, 240);
       else if (e.type === 'sniper') windup(e, 'shot', .85, angle, 900);
@@ -481,14 +559,22 @@ function updateEnemy(s, e, dt) {
       }
     }
   }
-  if (distance(e, s.player) < e.r + s.player.r && e.phase !== 'windup') playerHit(s);
+  if (!e.staggered && distance(e, s.player) < e.r + s.player.r && e.phase !== 'windup') playerHit(s);
 }
 function onBulletHit(s, b, e) {
+  const screened = vanguardBlocks(e, b);
   damageEnemy(s, e, b.damage, 'bullet', b);
-  effect(s, 'hit', b.x, b.y, 0.14, { radius: 10, color: '#ffd39b' });
+  effect(s, 'hit', b.x, b.y, 0.14, { radius: 10, color: screened ? '#a4d8b1' : '#ffd39b' });
   b.hits.push(e.id);
+  if (screened) {
+    if (b.motion === 'ring' && !b.returning) {
+      turnRing(b);
+      b.hits.push(e.id);
+    } else if (b.motion !== 'ring') b.dead = true;
+    return true;
+  }
   const angle = Math.atan2(b.vy, b.vx);
-  if (!e.dead && !BOSS_IDS.has(e.type)) move(s, e, Math.cos(angle) * 5, Math.sin(angle) * 5);
+  if (!e.dead && !e.staggered && !BOSS_IDS.has(e.type)) move(s, e, Math.cos(angle) * 5, Math.sin(angle) * 5);
   if (level(s, 'burn')) { e.burnTime = 2; e.burnDamage = 3 * level(s, 'burn'); }
   if (level(s, 'cold')) { e.coldTime = 2; e.coldFactor = 1 - 0.2 * level(s, 'cold'); }
   let from = e;
@@ -499,10 +585,52 @@ function onBulletHit(s, b, e) {
     effect(s, 'lightning', from.x, from.y, 0.16, { x2: target.x, y2: target.y, color: '#aeefff' });
     damageEnemy(s, target, b.damage * 0.5, 'chain'); visited.push(target.id); from = target;
   }
+  if (b.motion === 'ring') return;
   if (b.pierces > 0) b.pierces--; else b.dead = true;
 }
+
+function turnRing(b) {
+  b.returning = true;
+  b.hits = [];
+}
+
+function valveBoss(s) { return s.enemies.find(e => e.type === 'sentinel' && !e.dead); }
+
+export function returnValveState(s, valve) {
+  const boss = valveBoss(s);
+  if (!boss || valve.usedStage === boss.stage) return 'spent';
+  return boss.phase === 'windup' && boss.specialAction === 'sentinel-cross' ? 'lit' : 'standby';
+}
+
+function hitReturnValve(s, b, valve) {
+  if (distance(b, valve) >= b.r + valve.r) return;
+  const boss = valveBoss(s);
+  if (!boss || valve.usedStage === boss.stage || !interruptSentinelVolley(boss)) return;
+  valve.usedStage = boss.stage;
+  effect(s, 'lightning', valve.x, valve.y, .24, { x2: boss.x, y2: boss.y, color: '#a7ead5' });
+  effect(s, 'hit', boss.x, boss.y - boss.r, .26, { radius: 34, color: '#a7ead5' });
+  s.events.push({ type: 'valve-interrupt', stage: boss.stage, projectile: b.motion || 'bolt', returning: Boolean(b.returning) });
+  if (b.motion !== 'rail' && b.motion !== 'ring') b.dead = true;
+}
+
+function aimedAtValve(b, valve) {
+  if (!valve) return false;
+  const dx = valve.x - b.x, dy = valve.y - b.y;
+  return dx * b.vx + dy * b.vy > 0
+    && Math.abs(dx * b.vy - dy * b.vx) < (b.r + valve.r) * Math.hypot(b.vx, b.vy);
+}
+
 function updateBullet(s, b, dt) {
   b.age = (b.age || 0) + dt;
+  if (b.motion === 'ring') {
+    if (!b.returning && b.age >= .52) turnRing(b);
+    if (b.returning) {
+      if (distance(b, s.player) <= b.r + s.player.r) { b.dead = true; return; }
+      const a = angleTo(b, s.player);
+      b.vx = Math.cos(a) * 560;
+      b.vy = Math.sin(a) * 560;
+    }
+  }
   if (b.owner === 'enemy' && b.motion === 'weave') {
     b.baseSpeed ||= Math.hypot(b.vx, b.vy);
     const a = b.baseAngle ?? Math.atan2(b.vy, b.vx), sway = Math.sin(b.age * (b.weaveFrequency || 5) + (b.weavePhase || 0)) * (b.weaveAmplitude || 55);
@@ -527,7 +655,11 @@ function updateBullet(s, b, dt) {
     }
   }
   b.life -= dt; if (b.life <= 0) { b.dead = true; return; }
-  if (b.owner === 'player' && b.seeking) {
+  const valve = b.owner === 'player' && s.route === 'sluice' && s.bossId === 'sentinel'
+    ? s.interactables.find(item => item.kind === 'return-valve') : null;
+  const litValve = valve && returnValveState(s, valve) === 'lit' ? valve : null;
+  // A deliberate straight shot at the lit core takes priority over relic homing.
+  if (b.owner === 'player' && b.seeking && !b.returning && !aimedAtValve(b, litValve)) {
     const target = s.enemies.filter(e => !e.dead && !e.untargetable && !b.hits.includes(e.id) && distance(b, e) < 340).sort((a, c) => distance(b, a) - distance(b, c) || a.id - c.id)[0];
     if (target) {
       const current = Math.atan2(b.vy, b.vx), desired = angleTo(b, target), speed = Math.hypot(b.vx, b.vy);
@@ -540,25 +672,41 @@ function updateBullet(s, b, dt) {
   for (let i = 0; i < steps && !b.dead; i++) {
     const nx = b.x + b.vx * dt / steps, ny = b.y + b.vy * dt / steps;
     if (b.owner === 'player') {
-      const wall = s.interactables.find(item => item.kind === 'cracked-wall' && item.status === 'sealed' && distance({ x: nx, y: ny }, item) < item.r + b.r);
+      const wall = s.interactables.find(item => item.kind === 'cracked-wall' && item.status === 'sealed' && item.id !== b.lastCrackedWall && distance({ x: nx, y: ny }, item) < item.r + b.r);
       if (wall) {
-        wall.hits++; b.dead = true;
+        wall.hits++;
+        if (b.motion === 'ring' && !b.returning) {
+          b.lastCrackedWall = wall.id;
+          turnRing(b);
+        }
+        else b.dead = true;
         effect(s, 'hit', wall.x, wall.y, .18, { radius: 18, color: '#cfc2b2' });
         if (wall.hits >= 3) { wall.kind = 'chest'; wall.status = 'ready'; s.events.push({ type: 'secret', kind: 'chest', reason: 'revealed' }); }
-        continue;
+        break;
       }
     }
     if (blocked(s, nx, ny, b.r)) {
+      if (b.motion === 'ring' && b.returning) break;
       if (b.bounces > 0) {
         if (blocked(s, nx, b.y, b.r)) b.vx *= -1;
         if (blocked(s, b.x, ny, b.r)) b.vy *= -1;
         b.bounces--;
+      } else if (b.motion === 'ring') {
+        turnRing(b);
+        break;
       } else b.dead = true;
       continue;
     }
     b.x = nx; b.y = ny;
     if (b.owner === 'player') {
-      for (const e of s.enemies) if (!e.dead && !e.untargetable && e.phase !== 'spawn' && !b.hits.includes(e.id) && distance(b, e) < b.r + e.r) { onBulletHit(s, b, e); if (b.dead) break; }
+      if (litValve) hitReturnValve(s, b, litValve);
+      if (b.dead) break;
+      const hitLimit = b.hitLimit ?? Infinity;
+      if (b.hits.length >= hitLimit) continue;
+      for (const e of s.enemies) if (!e.dead && !e.untargetable && e.phase !== 'spawn' && !b.hits.includes(e.id) && distance(b, e) < b.r + e.r) {
+        if (onBulletHit(s, b, e)) return;
+        if (b.dead || b.hits.length >= hitLimit) break;
+      }
     } else if (distance(b, s.player) < b.r + s.player.r) {
       if (s.player.dashTime <= 0) {
         const hurt = playerHit(s, b.damage * (s.riftRule === 'glass' ? 2 : 1));
@@ -607,19 +755,29 @@ function clearRoom(s) {
   s.stats.embers += bonus;
   if (s.route === 'rift') s.player.novaCharge = Math.min(100, s.player.novaCharge + 30);
   s.events.push({ type: 'room-clear', room: s.room, route: s.route, embers: bonus });
+  if (s.campaign === 'five-acts' && isBossRoom(s)) s.events.push({ type: 'act-clear', act: s.act, route: s.route, character: s.player.character ?? null });
   if (s.room === s.totalRooms) { s.phase = 'won'; s.events.push({ type: 'win', room: s.room }); return; }
   s.phase = 'reward'; s.choices = chooseOptions(s);
   if (!s.choices.length) openGates(s);
 }
+function addExitGate(s, fx, route, label, extra = {}) {
+  const gate = { x: s.width * fx, y: roomBounds(s).top + 24, r: 27, route, label, ...extra };
+  gate.armed = distance(s.player, gate) > s.player.r + gate.r + 8;
+  s.gates.push(gate);
+}
 function openGates(s) {
-  const b = roomBounds(s);
-  s.phase = 'exit'; s.choices = [];
-  s.gates = [{ x: s.width * 0.32, y: b.top + 24, r: 27, route: 'hunt', label: 'Hunt · More foes and embers' }, { x: s.width * 0.68, y: b.top + 24, r: 27, route: 'refuge', label: 'Refuge · Heal one heart' }];
-  if (s.campaign !== 'legacy' && isBossRoom(s) && s.room < s.totalRooms) {
-    s.gates[0].x = s.width * .18; s.gates[1].x = s.width * .82;
-    s.gates.push({ x: s.width * .5, y: b.top + 24, r: 27, route: 'rift', riftRule: getRiftRule(s.seed, s.room + 1), label: 'Rift · Stranger enemies, extra embers and nova' });
+  s.phase = 'exit'; s.choices = []; s.gates = [];
+  const sluice = s.campaign === 'five-acts' && s.mapVersion === 3 && s.room === 2;
+  const rift = s.campaign !== 'legacy' && isBossRoom(s) && s.room < s.totalRooms;
+  addExitGate(s, rift || sluice ? .18 : .32, 'hunt', 'Hunt · More foes and embers');
+  addExitGate(s, rift || sluice ? .82 : .68, 'refuge', 'Refuge · Heal one heart');
+  if (rift) {
+    addExitGate(s, .5, 'rift', 'Rift · Stranger enemies, extra embers and nova', { riftRule: getRiftRule(s.seed, s.room + 1) });
   }
-  for (const gate of s.gates) gate.armed = distance(s.player, gate) > s.player.r + gate.r + 8;
+  if (sluice) {
+    const mechanism = addInteractable(s, 'sluice', .50, .67, { cost: SLUICE_COST, returnValve: bossForAct(s.seed, 1, s.player.character) === 'sentinel' });
+    s.landmarks = s.landmarks.filter(point => distance(point, mechanism) >= 45);
+  }
 }
 export function chooseRelic(s, id) {
   if (s.phase !== 'reward' || !s.choices.includes(id)) return false;
@@ -630,8 +788,13 @@ export function chooseRelic(s, id) {
   s.events.push({ type: 'relic', id, level: s.relics[id] }); openGates(s); return true;
 }
 export function enterRoom(s, route = 'hunt') {
-  if (s.phase !== 'exit' || !['hunt', 'refuge', 'rift'].includes(route) || s.room >= s.totalRooms) return false;
+  if (s.phase !== 'exit' || !['hunt', 'refuge', 'rift', 'sluice'].includes(route) || s.room >= s.totalRooms) return false;
   if (route === 'rift' && (s.campaign === 'legacy' || !isBossRoom(s))) return false;
+  if (route === 'sluice') {
+    if (!s.gates.some(gate => gate.route === 'sluice') || availableEmbers(s) < SLUICE_COST || s.adventure.claims.includes(SLUICE_CLAIM)) return false;
+    s.adventure.spent += SLUICE_COST;
+    s.adventure.claims.push(SLUICE_CLAIM);
+  }
   s.room++; s.route = route;
   if (route === 'refuge') s.player.hp = Math.min(s.player.maxHp, s.player.hp + 1);
   makeRoom(s); s.events.push({ type: 'room-enter', room: s.room, route }); return true;
@@ -657,17 +820,29 @@ export function step(s, input = {}, dt = 1 / 120) {
   if (finite(input.aimX) && finite(input.aimY) && Math.hypot(input.aimX - p.x, input.aimY - p.y) > 1) p.angle = Math.atan2(input.aimY - p.y, input.aimX - p.x);
   if (input.dash && !s.inputLatch.dash && p.dashCooldown <= 0) {
     const a = magnitude > 0.1 ? Math.atan2(my, mx) : p.angle;
-    p.dashVX = Math.cos(a) * 620; p.dashVY = Math.sin(a) * 620; p.dashTime = 0.18; p.dashCooldown = 1.15;
+    p.dashVX = Math.cos(a) * 620; p.dashVY = Math.sin(a) * 620;
+    p.dashTime = p.character === 'ranger' ? .14 : .18;
+    p.dashCooldown = p.character === 'ranger' ? .92 : p.character === 'armorer' ? 1.5 : 1.15;
+    cancelWeaponCharge(s);
+    s.dashHits = [];
     s.events.push({ type: 'dash', x: p.x, y: p.y });
   }
   if (s.phase === 'combat' && input.nova && !s.inputLatch.nova && p.novaCharge >= p.novaMax) nova(s);
   s.inputLatch.dash = Boolean(input.dash); s.inputLatch.nova = Boolean(input.nova);
-  if (p.dashTime > 0) {
+  const dashing = p.dashTime > 0;
+  const chargeReady = s.phase === 'combat' && p.weapon === 'rail' && p.fireCooldown <= 0 && !dashing;
+  const chargingRail = chargeReady && input.fire;
+  if (chargingRail) p.railCharge = Math.min(RAIL_CHARGE_TIME, (p.railCharge || 0) + dt);
+  if (dashing) {
     p.vx = p.dashVX; p.vy = p.dashVY;
     if (level(s, 'trail')) effect(s, 'trail', p.x, p.y, 1, { radius: 19, damage: 8 * level(s, 'trail'), color: '#ff8e53' });
     p.dashTime = Math.max(0, p.dashTime - dt);
-  } else { p.vx = mx * 215 * (p.slowTime > 0 ? p.slowFactor : 1); p.vy = my * 215 * (p.slowTime > 0 ? p.slowFactor : 1); }
+  } else {
+    const speed = 215 * (chargingRail ? .57 : 1) * (p.slowTime > 0 ? p.slowFactor : 1);
+    p.vx = mx * speed; p.vy = my * speed;
+  }
   move(s, p, p.vx * dt, p.vy * dt);
+  if (dashing && p.character === 'armorer' && s.phase === 'combat') armorerDash(s);
   for (const traveler of s.interactables.filter(item => item.kind === 'traveler' && ['rescued', 'following'].includes(item.status))) {
     if (distance(traveler, p) > 45) { const a = angleTo(traveler, p); move(s, traveler, Math.cos(a) * 165 * dt, Math.sin(a) * 165 * dt); }
   }
@@ -680,10 +855,22 @@ export function step(s, input = {}, dt = 1 / 120) {
     }
     return s;
   }
-  if (input.fire && p.fireCooldown <= 0) shoot(s);
+  if (p.weapon === 'rail') {
+    if (chargeReady && !input.fire) {
+      if (p.railCharge >= RAIL_MIN_CHARGE) shoot(s, p.railCharge);
+      cancelWeaponCharge(s);
+    }
+  } else if (input.fire && p.fireCooldown <= 0 && (p.weapon !== 'ring' || !s.bullets.some(b => b.motion === 'ring' && !b.dead))) {
+    shoot(s);
+  }
   // A short impact pause stops combat entities, while input/player movement stays responsive.
   if (s.hitStop <= 0) for (const e of s.enemies) if (!e.dead && s.phase === 'combat') updateEnemy(s, e, dt);
   if (s.phase === 'dead') return s;
+  if (s.novaWard) {
+    clearNovaBullets(s, s.novaWard, s.novaWard.radius);
+    s.novaWard.life -= dt;
+    if (s.novaWard.life <= 0) s.novaWard = null;
+  }
   if (s.hitStop <= 0) for (const b of s.bullets) if (!b.dead) updateBullet(s, b, dt);
   if (s.hitStop <= 0) updateHazards(s, dt);
   if (s.phase === 'dead') return s;
@@ -725,6 +912,7 @@ export function setWorldSize(s, width, height) {
     }
     if (e.telegraph?.kind === 'impact' && finite(e.telegraph.x)) point(e.telegraph);
   }
+  if (s.novaWard) point(s.novaWard);
   for (const o of s.obstacles) { point(o); o.w *= sx; o.h *= sy; }
   // Rebuild seeded visual semantics on rotation; legacy collision scaling is exact.
   const geometry = buildRoomGeometry({ ...s, bounds: next, boss: isBossRoom(s) });
@@ -739,6 +927,7 @@ export function setWorldSize(s, width, height) {
     if (finite(e.chargeX)) {
       const a = Math.atan2(e.chargeY - e.y, e.chargeX - e.x);
       if (e.telegraph && !e.specialAction) { e.telegraph.angle = a; e.telegraph.range = Math.hypot(e.chargeX - e.x, e.chargeY - e.y); }
+      if (e.type === 'charger' && (e.phase === 'windup' || e.phase === 'charge')) e.angle = a;
       if (e.phase === 'charge') { const speed = Math.hypot(e.vx, e.vy), direction = e.specialAction ? e.angle : a; e.vx = Math.cos(direction) * speed; e.vy = Math.sin(direction) * speed; }
     }
   }
@@ -754,8 +943,12 @@ function validAdventure(data, checkpoint) {
   if (!Number.isInteger(data.spent) || data.spent < 0 || data.spent > checkpoint.stats.embers || data.spent % 10 !== 0) return false;
   if (!Number.isInteger(data.cleanRooms) || data.cleanRooms < 0 || data.cleanRooms > checkpoint.room - 1 || data.roomDamage !== checkpoint.stats.damageTaken) return false;
   if (!Array.isArray(data.claims) || data.claims.length > 40 || new Set(data.claims).size !== data.claims.length) return false;
-  if (data.claims.some(key => typeof key !== 'string' || !/^(?:[1-9]|1[0-5]):(lamps|offering|chest|escort|ghost)$/.test(key) || Number(key.split(':')[0]) >= checkpoint.room)) return false;
-  if (data.claims.filter(key => key.endsWith(':ghost')).length > 1 || data.spent !== data.claims.filter(key => key.endsWith(':offering')).length * 10) return false;
+  if (data.claims.some(key => typeof key !== 'string' || (key !== SLUICE_CLAIM && !/^(?:[1-9]|1[0-5]):(lamps|offering|chest|escort|ghost)$/.test(key)) || Number(key.split(':')[0]) >= checkpoint.room)) return false;
+  const paidSluice = data.claims.includes(SLUICE_CLAIM);
+  const expectedSpend = data.claims.filter(key => key.endsWith(':offering')).length * 10 + (paidSluice ? SLUICE_COST : 0);
+  if (data.claims.filter(key => key.endsWith(':ghost')).length > 1 || data.spent !== expectedSpend) return false;
+  if (paidSluice && (checkpoint.version !== 2 || checkpoint.mapVersion !== 3)) return false;
+  if (checkpoint.room === 3 && paidSluice !== (checkpoint.route === 'sluice')) return false;
   if (data.escort !== null) {
     const escort = data.escort;
     if (!escort || typeof escort !== 'object' || Array.isArray(escort) || Object.keys(escort).length !== 2 || !Object.hasOwn(escort, 'fromRoom') || !Object.hasOwn(escort, 'dueRoom') || !Number.isInteger(escort.fromRoom) || escort.fromRoom !== checkpoint.room - 1 || escort.dueRoom !== checkpoint.room || escort.fromRoom < 2 || escort.dueRoom > (checkpoint.version === 1 ? 8 : 15) || data.claims.includes(`${escort.fromRoom}:escort`)) return false;
@@ -767,12 +960,17 @@ export function restoreRun(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data) || data.kind !== 'cinder-below-run' || ![1, 2].includes(data.version)) return null;
     const allowed = ['kind', 'version', 'seed', 'width', 'height', 'room', 'route', 'weapon', 'relics', 'hp', 'novaCharge', 'stats', 'time', 'nextId'];
     if (data.version === 2) allowed.push('totalRooms');
-    if (Object.keys(data).some(k => !allowed.includes(k) && k !== 'adventure' && k !== 'mapVersion') || allowed.some(k => !Object.hasOwn(data, k))) return null;
+    if (Object.keys(data).some(k => !allowed.includes(k) && !['adventure', 'mapVersion', 'character'].includes(k)) || allowed.some(k => !Object.hasOwn(data, k))) return null;
+    const role = CHARACTERS.find(c => c.id === data.character);
+    if (Object.hasOwn(data, 'character') && (data.version !== 2 || !role)) return null;
+    const weapon = WEAPONS.find(w => w.id === data.weapon);
+    if (weapon?.character && role?.id !== weapon.character || role && role.id !== 'ranger' && role.weapon !== data.weapon) return null;
     if (Object.hasOwn(data, 'mapVersion') && ![2, 3].includes(data.mapVersion)) return null;
     const maxRooms = data.version === 1 ? 8 : MAX_ROOMS;
     if (data.version === 2 && data.totalRooms !== MAX_ROOMS) return null;
-    if (!Number.isInteger(data.seed) || data.seed < 1 || data.seed > 4294967295 || !Number.isInteger(data.room) || data.room < 1 || data.room > maxRooms || !['hunt', 'refuge', ...(data.version === 2 ? ['rift'] : [])].includes(data.route) || !WEAPONS.some(w => w.id === data.weapon)) return null;
+    if (!Number.isInteger(data.seed) || data.seed < 1 || data.seed > 4294967295 || !Number.isInteger(data.room) || data.room < 1 || data.room > maxRooms || !['hunt', 'refuge', ...(data.version === 2 ? ['rift', 'sluice'] : [])].includes(data.route) || !WEAPONS.some(w => w.id === data.weapon)) return null;
     if (data.route === 'rift' && (data.room < 4 || data.room % 3 !== 1)) return null;
+    if (data.route === 'sluice' && (data.room !== 3 || data.mapVersion !== 3 || !Object.hasOwn(data, 'adventure'))) return null;
     if (!finite(data.width) || !finite(data.height) || data.width < 380 || data.width > 4000 || data.height < 560 || data.height > 4000) return null;
     if (!data.relics || typeof data.relics !== 'object' || Array.isArray(data.relics) || Object.keys(data.relics).some(id => !RELICS.some(r => r.id === id) || !Number.isInteger(data.relics[id]) || data.relics[id] < 1 || data.relics[id] > 3)) return null;
     if (Object.values(data.relics).reduce((a, b) => a + b, 0) !== data.room - 1) return null;
@@ -796,10 +994,10 @@ export function describe(s) {
     mapVersion: s.mapVersion, roomShape: s.roomShape, layoutVariant: clone(s.layoutVariant), floorZones: clone(s.floorZones), landmarks: clone(s.landmarks),
     wave: s.wave, waveTotal: s.waveTotal, waveDelay: round(s.waveDelay), layout: s.layout, biome: s.biome, baseBiome: s.baseBiome, act: s.act, actName: s.actName, bossId: s.bossId, riftRule: s.riftRule,
     player: Object.fromEntries(Object.entries(s.player).filter(([k]) => !['fireCooldown', 'dashVX', 'dashVY'].includes(k)).map(([k, v]) => [k, typeof v === 'number' ? round(v) : v])),
-    enemies: s.enemies.map(e => ({ id: e.id, type: e.type, boss: e.boss, x: round(e.x), y: round(e.y), r: e.r, hp: round(e.hp), maxHp: e.maxHp, phase: e.phase, stage: e.stage, windup: round(e.windup), ...(e.boss ? { action: e.specialAction || null, angle: round(e.angle), aimLocked: Boolean(e.aimLocked), comboStep: e.comboStep || 0, coreOpen: Boolean(e.coreOpen) } : {}), telegraph: e.telegraph ? { ...e.telegraph } : null, burnTime: round(e.burnTime), coldTime: round(e.coldTime) })),
-    bullets: s.bullets.map(b => ({ id: b.id, owner: b.owner, x: round(b.x), y: round(b.y), vx: round(b.vx), vy: round(b.vy), r: b.r, ...(b.motion ? { motion: b.motion } : {}), ...(b.paused !== undefined ? { paused: b.paused } : {}) })),
+    enemies: s.enemies.map(e => ({ id: e.id, type: e.type, boss: e.boss, x: round(e.x), y: round(e.y), r: e.r, hp: round(e.hp), maxHp: e.maxHp, phase: e.phase, stage: e.stage, windup: round(e.windup), ...(e.type === 'charger' || e.type === 'sentinel' ? { staggered: Boolean(e.staggered), recoverTime: e.phase === 'recover' ? round(e.recoverTime) : 0 } : {}), ...(e.boss ? { action: e.specialAction || null, angle: round(e.angle), aimLocked: Boolean(e.aimLocked), comboStep: e.comboStep || 0, coreOpen: Boolean(e.coreOpen) } : {}), telegraph: e.telegraph ? { ...e.telegraph } : null, burnTime: round(e.burnTime), coldTime: round(e.coldTime) })),
+    bullets: s.bullets.map(b => ({ id: b.id, owner: b.owner, x: round(b.x), y: round(b.y), vx: round(b.vx), vy: round(b.vy), r: b.r, ...(b.motion ? { motion: b.motion } : {}), ...(b.paused !== undefined ? { paused: b.paused } : {}), ...(b.motion === 'ring' ? { returning: b.returning } : {}), ...(b.motion === 'rail' ? { fullCharge: b.fullCharge } : {}) })),
     obstacles: clone(s.obstacles), gates: clone(s.gates), relics: { ...s.relics }, choices: s.choices.map(id => ({ ...RELICS.find(r => r.id === id), nextLevel: level(s, id) + 1 })),
-    hazards: clone(s.hazards), interactables: clone(s.interactables), adventure: clone(s.adventure), wallet: availableEmbers(s),
+    hazards: clone(s.hazards), interactables: s.interactables.map(item => item.kind === 'return-valve' ? { ...item, valveState: returnValveState(s, item) } : clone(item)), adventure: clone(s.adventure), wallet: availableEmbers(s),
     pickups: s.pickups.map(p => ({ x: round(p.x), y: round(p.y), value: p.value })), stats: { ...s.stats, elapsed: round(s.stats.elapsed) },
     goal: s.phase === 'combat' ? 'Defeat every enemy. Read their windups, dodge projectiles and falling impacts. Nearby discoveries use Q.' : s.phase === 'reward' ? 'Choose one relic.' : s.phase === 'exit' ? 'Explore optional discoveries or choose an exit.' : s.phase === 'won' ? `All ${s.totalRooms} rooms are cleared.` : 'This run is over. Start a new descent.' };
 }

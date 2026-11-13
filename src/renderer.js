@@ -3,13 +3,14 @@
 import { t } from './i18n.js';
 import { discoveryInfo } from './discovery.js';
 import { MUSIC_CUES } from './audio.js';
-import { BOSS_POOLS } from './engine.js';
+import { BOSS_POOLS, RAIL_CHARGE_TIME, roomBounds } from './engine.js';
 const FILES = {
   playerIdle: 'player-idle.png', playerWalk: 'player-walk.png', playerAttack: 'player-attack.png', playerDead: 'player-dead.png',
   slime: 'slime.png', shooter: 'shooter.png', charger: 'charger.png', caster: 'caster.png',
   sniper: 'sniper.png', orbiter: 'orbiter.png', brood: 'brood.png', meteor: 'meteor.png', tiny: 'tiny.png',
   weaver: 'weaver.png', bomber: 'bomber.png', trapper: 'trapper.png', summoner: 'summoner.png', leech: 'leech.png', shieldbearer: 'shieldbearer.png',
   prism: 'prism.png', boomerang: 'boomerang.png', burrower: 'burrower.png', medic: 'medic.png', frost: 'frost.png', duelist: 'duelist.png',
+  vanguard: 'vanguard.png', cinderfly: 'cinderfly.png',
   traveler: 'traveler.png', ghost: 'ghost.png', interior: 'crypt-interior.png', bomb: 'bomb.png', iceSpike: 'ice-spike.png', shuriken: 'shuriken.png', rock: 'rock.png',
   sentinelIdle: 'sentinel-idle.png', sentinelCharge: 'sentinel-charge.png', sentinelAttack: 'sentinel-attack.png', sentinelJump: 'sentinel-jump.png', sentinelHit: 'sentinel-hit.png',
   wardenIdle: 'warden-idle.png', wardenAttack: 'warden-attack.png', wardenWalk: 'warden-walk.png', wardenHit: 'warden-hit.png',
@@ -58,8 +59,8 @@ function sprite(ctx, key, sx, sy, sw, sh, x, y, w, h) {
   const image = art[key];
   if (image) ctx.drawImage(image, sx, sy, sw, sh, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
-// Character texels occupy an integer number of CSS pixels after the world
-// transform. DPR then adds resolution, rather than an extra fractional stretch.
+// The supplied scales map world units to backing-store pixels. Both axes use
+// the same integer texel size even when the arena itself is stretched.
 export function pixelFrame(width,height,size,scaleX=1,scaleY=scaleX) {
   const factor=Math.max(1,Math.round(size*scaleX/width));
   return {w:width*factor/scaleX,h:height*factor/scaleY,factor};
@@ -98,49 +99,117 @@ function tiledRegion(ctx,key,sx,sy,sw,sh,x,y,w,h,unit=32) {
   for(let yy=y;yy<y+h;yy+=unit)for(let xx=x;xx<x+w;xx+=unit) sprite(ctx,key,sx,sy,sw,sh,xx,yy,unit,unit);
   ctx.restore();
 }
-function drawFloorZone(ctx,z,biome) {
-  const {x,y,w,h}=z;
-  ctx.save();
-  if(z.kind==='bridge') {
-    // Cross-grain planks distinguish the safe crossing from the solid pit edges.
-    tiledRegion(ctx,'water',32,208,16,16,x,y,w,h,32);
-    for(let yy=y+46;yy<y+h-16;yy+=78)tiledRegion(ctx,'water',16,240,16,16,x,yy,w,10,20);
-    ctx.fillStyle='rgba(15,24,29,.66)';ctx.fillRect(x,y,w,h);
-    ctx.strokeStyle='#686b65';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,h-2);
-  } else if(z.kind==='mud') {
-    tiledRegion(ctx,'outdoorFloor',256,128,16,16,x,y,w,h,32);
-    ctx.fillStyle='rgba(15,26,19,.47)';ctx.fillRect(x,y,w,h);
-  } else if(z.kind==='grate') {
-    ctx.globalAlpha=.34;
-    tiledRegion(ctx,'floor',224,224,16,16,x,y,w,h,32);
-    ctx.globalAlpha=1;
-    ctx.fillStyle='rgba(13,13,18,.26)';ctx.fillRect(x,y,w,h);
-    ctx.globalAlpha=.7;
-    for(let xx=x;xx<x+w;xx+=32)sprite(ctx,'pipes',16,0,16,16,xx,y-4,Math.min(32,x+w-xx),20);
-  } else if(z.kind==='rune'||z.kind==='court') {
-    ctx.globalAlpha=.25;
-    tiledRegion(ctx,'floor',256,208,16,16,x,y,w,h,32);
-    ctx.globalAlpha=1;
-    ctx.fillStyle=biome==='void'||biome==='rift'?'rgba(84,68,110,.10)':'rgba(131,150,108,.08)';ctx.fillRect(x,y,w,h);
-    ctx.globalAlpha=z.kind==='rune'?.40:.27;
-    const size=Math.min(w,h,176);
-    sprite(ctx,'floor',240,96,64,64,x+(w-size)/2,y+(h-size)/2,size,size);
-    // Broken masonry edging avoids a flat rectangular carpet pasted on stone.
-    ctx.globalAlpha=.34;
-    for(let offset=0;offset<w-12;offset+=32)if(Math.floor(offset/32)%3!==1)for(const yy of [y,y+h-8])sprite(ctx,'floor',272,192,16,8,x+offset,yy,Math.min(26,w-offset),8);
-    for(let offset=12;offset<h-12;offset+=36)if(Math.floor(offset/36)%3!==2)for(const xx of [x,x+w-8])sprite(ctx,'floor',240,208,8,16,xx,y+offset,8,Math.min(28,h-offset));
-  } else {
-    ctx.globalAlpha=.27;
-    tiledRegion(ctx,'floor',256,224,16,16,x,y,w,h,32);
-    ctx.globalAlpha=1;
-    ctx.fillStyle='rgba(39,43,37,.13)';ctx.fillRect(x,y,w,h);
-    ctx.strokeStyle='rgba(146,145,114,.26)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+const ROOM_MATERIALS = {
+  hollow: { stone: ['#282c2a','#2d322e','#303531'], paving: ['#363d36','#3a4038','#3e443c'], seam:'#242925', edge:'#7c8065', wall:'#4c5549', face:'#343c35', lamp:'rgba(203,182,111,.24)' },
+  mire: { stone: ['#252e27','#293229','#2e362d'], paving: ['#363f31','#3a4334','#3e4838'], seam:'#212c25', edge:'#77805e', wall:'#4d5946', face:'#323e35', lamp:'rgba(166,196,118,.22)' },
+  cinder: { stone: ['#332923','#382d27','#3a302b'], paving: ['#433630','#483b33','#4c3e35'], seam:'#2b231f', edge:'#967458', wall:'#644e41', face:'#43342f', lamp:'rgba(250,127,65,.27)' },
+  storm: { stone: ['#242e38','#28323c','#2c3740'], paving: ['#34424a','#38464f','#3c4a52'], seam:'#202932', edge:'#74818a', wall:'#505b60', face:'#333e4a', lamp:'rgba(141,183,214,.22)' },
+  void: { stone: ['#2c2934','#302d38','#35313b'], paving: ['#3b3644','#403b49','#443e4d'], seam:'#25222e', edge:'#81758e', wall:'#575061', face:'#3d364b', lamp:'rgba(180,155,213,.22)' },
+  rift: { stone: ['#322738','#352b3c','#392f42'], paving: ['#44344a','#483a50','#4c3e54'], seam:'#281f32', edge:'#987697', wall:'#614b69', face:'#42364e', lamp:'rgba(208,133,201,.23)' }
+};
+
+function stoneIndex(x,y,salt) {
+  return (Math.imul(x,374761393)^Math.imul(y,668265263)^salt)>>>0;
+}
+
+function drawStoneCourses(ctx,{x,y,w,h},material,paved,salt) {
+  const colors=paved?material.paving:material.stone;
+  const rowHeight=paved?24:28,blockWidth=paved?56:44;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  ctx.fillStyle=material.seam;ctx.fillRect(x,y,w,h);
+  for(let row=Math.floor(y/rowHeight);row*rowHeight<y+h;row++) {
+    const top=row*rowHeight,shift=row%2?blockWidth/2:0;
+    for(let col=Math.floor((x-shift)/blockWidth);col*blockWidth+shift<x+w;col++) {
+      const left=col*blockWidth+shift,hash=stoneIndex(col,row,salt);
+      ctx.fillStyle=colors[hash%colors.length];ctx.fillRect(left+1,top+1,blockWidth-2,rowHeight-2);
+      ctx.fillStyle='rgba(226,215,166,.09)';ctx.fillRect(left+4+hash%12,top+2,blockWidth-18,2);
+      ctx.fillStyle='rgba(4,9,12,.22)';ctx.fillRect(left+2,top+rowHeight-3,blockWidth-4,2);
+      if(hash%11===0) {
+        ctx.globalAlpha=.21;
+        sprite(ctx,'floor',256+hash%2*16,208,16,16,left+8,top+3,16,16);
+        ctx.globalAlpha=1;
+      }
+    }
   }
   ctx.restore();
 }
+
+function drawFloorZone(ctx,z,material,salt) {
+  const {x,y,w,h}=z;
+  if(z.kind==='bridge'||z.kind==='grate'||z.kind==='mud') {
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+    if(z.kind==='bridge') {
+      // The planks cross the full opening with crossbeams, not a solid raised rim.
+      tiledRegion(ctx,'water',32,208,16,16,x,y,w,h,32);
+      ctx.fillStyle='rgba(25,30,28,.70)';ctx.fillRect(x,y,w,h);
+      for(let yy=y+20;yy<y+h;yy+=64) {
+        ctx.fillStyle='#292924';ctx.fillRect(x,yy,w,6);
+        ctx.fillStyle='#625345';ctx.fillRect(x,yy,w,2);
+      }
+    } else if(z.kind==='grate') {
+      ctx.fillStyle='#38322c';ctx.fillRect(x,y,w,h);
+      for(let xx=x+6;xx<x+w;xx+=12) {
+        ctx.fillStyle='#252522';ctx.fillRect(xx,y,4,h);
+        ctx.fillStyle='#53463a';ctx.fillRect(xx+4,y,2,h);
+      }
+      for(let yy=y+8;yy<y+h;yy+=34) {
+        ctx.fillStyle='#514439';ctx.fillRect(x,yy,w,3);
+      }
+    } else {
+      tiledRegion(ctx,'outdoorFloor',256,128,16,16,x,y,w,h,32);
+      ctx.fillStyle='rgba(21,38,28,.74)';ctx.fillRect(x,y,w,h);
+    }
+    ctx.restore();
+    return;
+  }
+  drawStoneCourses(ctx,z,material,true,salt);
+}
+
+function drawCourtSeal(ctx,parts) {
+  const left=Math.min(...parts.map(z=>z.x)),right=Math.max(...parts.map(z=>z.x+z.w));
+  const top=Math.min(...parts.map(z=>z.y)),bottom=Math.max(...parts.map(z=>z.y+z.h));
+  const size=Math.min(192,Math.floor(Math.min(right-left,bottom-top)/32)*32);
+  if(size<64)return;
+  // All clipped pieces share one engraved seal instead of stamping each shard.
+  ctx.save();ctx.beginPath();parts.forEach(z=>ctx.rect(z.x,z.y,z.w,z.h));ctx.clip();
+  ctx.globalAlpha=.25;
+  sprite(ctx,'floor',240,96,64,64,(left+right-size)/2,(top+bottom-size)/2,size,size);
+  ctx.restore();
+}
+
+function drawRoomFrame(ctx,bounds,material,biome) {
+  const {left,right,top,bottom}=bounds,width=right-left,height=bottom-top;
+  // The inside edge of the masonry aligns with the engine's movement boundary.
+  ctx.fillStyle=material.face;
+  ctx.fillRect(left-10,top-26,width+20,26);
+  ctx.fillRect(left-10,bottom,width+20,9);
+  ctx.fillRect(left-10,top,10,height);
+  ctx.fillRect(right,top,10,height);
+  ctx.save();ctx.beginPath();ctx.rect(left-10,top-26,width+20,22);ctx.clip();
+  const wallX=biome==='hollow'||biome==='mire'?80:0;
+  for(let x=left-10;x<right+10;x+=32) {
+    sprite(ctx,'walls',wallX+16,96,16,16,x,top-32,32,32);
+    if(Math.round((x-left+10)/32)%4===0) {
+      ctx.fillStyle=material.wall;ctx.fillRect(x,top-25,10,21);
+      ctx.fillStyle=material.edge;ctx.fillRect(x+2,top-25,2,19);
+    }
+  }
+  ctx.restore();
+  ctx.fillStyle=material.edge;
+  ctx.fillRect(left-10,top-5,width+20,3);
+  ctx.fillRect(left-3,top,3,height);
+  ctx.fillRect(right,top,3,height);
+  ctx.fillRect(left-10,bottom,width+20,3);
+  ctx.fillStyle='rgba(4,7,10,.55)';
+  ctx.fillRect(left-10,bottom+7,width+20,2);
+  for(let y=top+16;y<bottom-6;y+=32) {
+    ctx.fillRect(left-10,y,7,2);
+    ctx.fillRect(right+3,y,7,2);
+  }
+}
 function drawLandmark(ctx,l,biome) {
   const size=Math.max(24,Math.min(40,(l.r||10)*3)),x=l.x-size/2,y=l.y-size*.75;
-  ctx.save();ctx.globalAlpha=.76;
+  ctx.save();ctx.globalAlpha=.54;
   if(l.kind==='brazier') {
     sprite(ctx,'props',biome==='cinder'?96:32,32,16,16,x,y,size,size);
     halo(ctx,l.x,l.y-10,46,biome==='cinder'?'rgba(253,144,63,.13)':'rgba(182,217,180,.09)');
@@ -151,67 +220,69 @@ function drawLandmark(ctx,l,biome) {
   } else if(l.kind==='obelisk') {
     sprite(ctx,'nature',256,224,32,32,x,y,size,size);
   } else if(l.kind==='broken-column') {
-    sprite(ctx,'ruins',16+((l.variant||0)%2)*16,48,16,48,l.x-10,l.y-30,20,50);
+    // The fallen masonry reads as scattered chips rather than a standing pillar.
+    sprite(ctx,'ruins',32,64,16,16,l.x-12,l.y-5,16,16);
+    whole(ctx,'rock',l.x+4,l.y-4,11,12);
   } else {
     sprite(ctx,'ruins',128,0,48,32,x-8,y-5,size+16,size);
   }
   ctx.restore();
 }
-function makeBackdrop(state) {
-  const width=Math.ceil(state.width),height=Math.ceil(state.height),biome=state.biome||'hollow';
+function makeBackdrop(state, backingWidth, backingHeight) {
+  const { width, height } = state, biome=state.biome||'hollow';
   const geometryKey=JSON.stringify([state.mapVersion,state.layoutVariant,state.roomShape,state.floorZones,state.landmarks]);
-  const key=`${width}:${height}:${state.room}:${state.seed}:${state.layout}:${biome}:${geometryKey}`;
+  const key=`${backingWidth}:${backingHeight}:${width}:${height}:${state.room}:${state.seed}:${state.layout}:${biome}:${geometryKey}`;
   if(backgroundCache?.key===key)return backgroundCache.canvas;
-  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const canvas=document.createElement('canvas');canvas.width=backingWidth;canvas.height=backingHeight;
   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
-  const palettes={hollow:['#10191a','rgba(9,20,22,.54)'],mire:['#0c1c1a','rgba(9,29,25,.65)'],cinder:['#241716','rgba(32,19,24,.55)'],storm:['#111d29','rgba(15,28,44,.55)'],void:['#171320','rgba(27,19,39,.58)'],rift:['#211327','rgba(31,19,46,.59)']};
-  const palette=palettes[biome]||palettes.hollow;
-  ctx.fillStyle=palette[0];ctx.fillRect(0,0,width,height);
-  ctx.save();ctx.beginPath();ctx.rect(24,24,width-48,height-48);ctx.clip();
-  for(let y=16;y<height;y+=32)for(let x=16;x<width;x+=32) {
-    const hash=(Math.imul(Math.floor(x/32)+71,374761393)^Math.imul(Math.floor(y/32)+(state.room||1)*13,668265263))>>>0;
-    if(biome==='mire')sprite(ctx,'field',16,112,16,16,x,y,32,32);
-    else if(biome==='storm')sprite(ctx,'outdoorFloor',256,240,16,16,x,y,32,32);
-    else if(biome==='void'||biome==='rift')sprite(ctx,'floor',256+(hash%2)*16,208,16,16,x,y,32,32);
-    else sprite(ctx,'floor',256+(hash%2)*16,208,16,16,x,y,32,32);
-  }
-  ctx.fillStyle=palette[1];ctx.fillRect(0,0,width,height);
+  ctx.setTransform(backingWidth/width,0,0,backingHeight/height,0,0);
+  const material=ROOM_MATERIALS[biome]||ROOM_MATERIALS.hollow;
+  const bounds=roomBounds(state),{left,top,right,bottom}=bounds;
+  const salt=(state.seed||1)^Math.imul(state.room||1,991);
+  ctx.fillStyle='#10151a';ctx.fillRect(0,0,width,height);
+  ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
+  drawStoneCourses(ctx,{x:left,y:top,w:right-left,h:bottom-top},material,false,salt);
   // The shoreline/furnace/chasm stays at the room margin. Main combat surfaces
   // remain neutral so bright projectiles and actual falling-attack warnings read.
   if(biome==='mire') {
-    for(const x of [24,width-48]){tiledRegion(ctx,'water',16,112,16,16,x,40,24,height-80,24);ctx.fillStyle='rgba(15,42,35,.48)';ctx.fillRect(x,40,24,height-80);}
-    for(const x of [29,width-61])for(let y=112;y<height-96;y+=136)sprite(ctx,'floorDetail',16,32,16,16,x,y,30,30);
+    for(const x of [left,right-18]) {
+      ctx.globalAlpha=.36;
+      tiledRegion(ctx,'field',16,112,16,16,x,top,18,bottom-top,24);
+      for(let y=top+48;y<bottom-20;y+=136)sprite(ctx,'floorDetail',16,32,16,16,x,y,24,24);
+      ctx.globalAlpha=1;
+    }
   } else if(biome==='cinder') {
-    for(const x of [27,width-43])tiledRegion(ctx,'pipes',0,16,16,16,x,56,16,height-108,24);
+    ctx.globalAlpha=.46;
+    for(const x of [left,right-16])tiledRegion(ctx,'pipes',0,16,16,16,x,top,16,bottom-top,24);
+    ctx.globalAlpha=1;
     for(const y of [height*.27,height*.71])for(const x of [32,width-40])halo(ctx,x,y,88,'rgba(228,75,34,.14)');
   } else if(biome==='storm') {
-    for(let y=70;y<height-80;y+=96)for(const x of [25,width-43])sprite(ctx,'relief',112,0,16,48,x,y,18,80);
+    ctx.globalAlpha=.40;
+    for(let y=top+6;y<bottom-58;y+=96)for(const x of [left,right-12])sprite(ctx,'relief',112,0,16,48,x,y,12,48);
+    ctx.globalAlpha=1;
   } else if(biome==='void'||biome==='rift') {
-    for(let y=64;y<height-64;y+=64)for(const x of [25,width-39]){ctx.globalAlpha=.5;sprite(ctx,'hole',32,16,16,48,x,y,14,64);ctx.globalAlpha=1;}
+    ctx.globalAlpha=.39;
+    for(let y=top+9;y<bottom-50;y+=64)for(const x of [left,right-12])sprite(ctx,'hole',32,16,16,48,x,y,12,48);
+    ctx.globalAlpha=1;
   }
-  const zones=state.floorZones?.length?state.floorZones:[{kind:'stone-path',x:width*.16,y:height*.25,w:width*.68,h:36},{kind:'court',x:width*.37,y:height*.39,w:width*.26,h:height*.24}];
-  for(const z of zones)drawFloorZone(ctx,z,biome);
+  const zones=state.floorZones||[];
+  const seals=new Map();
+  for(const z of zones) {
+    drawFloorZone(ctx,z,material,salt);
+    if(z.kind==='rune') {
+      // A v3 clipped part has an appended numeric index; v1/v2 keep the original id.
+      const id=state.mapVersion>=3?z.id.replace(/-\d+$/,''):z.id;
+      if(!seals.has(id))seals.set(id,[]);
+      seals.get(id).push(z);
+    }
+  }
+  for(const parts of seals.values())drawCourtSeal(ctx,parts);
   for(const l of state.landmarks||[])drawLandmark(ctx,l,biome);
-  // Sparse edge-only debris supports the architecture instead of covering lanes.
-  for(let i=0;i<8;i++) {
-    const hash=((state.seed||1)+i*173+(state.room||1)*91)>>>0;
-    const x=i%2?width-53-hash%10:33+hash%10,y=105+(hash*7%Math.max(1,height-212));
-    ctx.globalAlpha=.55;whole(ctx,'rock',x,y,13+i%3*3,13+i%3*3);ctx.globalAlpha=1;
-  }
   ctx.restore();
-  const green=biome==='hollow'||biome==='mire',wallX=green?80:0;
-  for(let x=24;x<width-24;x+=32){
-    sprite(ctx,'walls',wallX+16,96,16,16,x,8,Math.min(32,width-24-x),32);
-    sprite(ctx,'walls',wallX+16,160,16,16,x,height-34,Math.min(32,width-24-x),32);
-  }
-  for(let y=36;y<height-32;y+=32){
-    sprite(ctx,'walls',wallX,112,16,16,8,y,24,Math.min(32,height-32-y));
-    sprite(ctx,'walls',wallX+64,112,16,16,width-32,y,24,Math.min(32,height-32-y));
-  }
-  for(const [sx,sy,x,y] of [[0,96,8,8],[64,96,width-40,8],[0,160,8,height-40],[64,160,width-40,height-40]])sprite(ctx,'walls',wallX+sx,sy,16,16,x,y,32,32);
+  drawRoomFrame(ctx,bounds,material,biome);
   for(const x of [Math.min(124,width*.22),width-Math.min(124,width*.22)]){
-    sprite(ctx,'props',32,32,16,16,x-12,21,24,24);
-    halo(ctx,x,61,100,biome==='cinder'?'rgba(255,144,61,.23)':'rgba(176,213,159,.17)');
+    sprite(ctx,'props',32,32,16,16,x-12,42,24,24);
+    halo(ctx,x,71,88,material.lamp);
   }
   const shade=ctx.createRadialGradient(width/2,height*.48,Math.min(width,height)*.30,width/2,height*.48,Math.max(width,height)*.76);
   shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(1,'rgba(4,7,15,.22)');ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
@@ -219,23 +290,22 @@ function makeBackdrop(state) {
 }
 
 function drawObstacle(ctx, o, biome) {
-  const { x,y,w,h }=o, warm=biome==='cinder';
+  const {x,y,w,h}=o,material=ROOM_MATERIALS[biome]||ROOM_MATERIALS.hollow;
+  const warm=biome==='cinder';
   if(o.kind==='pit') {
-    const edge=Math.min(12,w/3,h/3);
-    ctx.fillStyle=warm?'#27171a':biome==='mire'?'#092521':'#090c15';ctx.fillRect(x,y,w,h);
-    tiledRegion(ctx,'hole',16,0,16,16,x,y,w,edge,edge);
-    tiledRegion(ctx,'hole',16,48,16,16,x,y+h-edge,w,edge,edge);
-    tiledRegion(ctx,'hole',0,16,16,16,x,y,edge,h,edge);
-    tiledRegion(ctx,'hole',48,16,16,16,x+w-edge,y,edge,h,edge);
-    ctx.strokeStyle=warm?'#98664c':biome==='mire'?'#578374':'#797886';ctx.lineWidth=1.5;ctx.strokeRect(x+.75,y+.75,w-1.5,h-1.5);
-    ctx.save();ctx.beginPath();ctx.rect(x+edge,y+edge,w-edge*2,h-edge*2);ctx.clip();
-    if(w>35&&h>30){ctx.globalAlpha=.40;tiledRegion(ctx,'relief',64,16,16,32,x+edge,y+edge,w-edge*2,Math.min(27,h-edge*2),22);ctx.globalAlpha=1;}
-    // Original rock fragments sit inside the exact solid footprint. Staggered
-    // breaks in the rim give depth without promising a non-existent crossing.
-    ctx.globalAlpha=.55;
-    for(let offset=10;offset<w-edge*2;offset+=73)whole(ctx,'rock',x+edge+offset,y+edge-6,13,16);
-    for(let offset=22;offset<h-edge*2;offset+=89)whole(ctx,'rock',x+w-edge-10,y+edge+offset,12,15);
-    ctx.restore();
+    const ledge=Math.min(20,h/3);
+    ctx.fillStyle=warm?'#1c1016':'#10141d';ctx.fillRect(x,y,w,h);
+    ctx.fillStyle=material.face;ctx.fillRect(x,y,w,ledge);
+    ctx.globalAlpha=.38;
+    tiledRegion(ctx,'relief',64,warm?96:16,16,32,x,y,w,ledge,22);
+    ctx.globalAlpha=1;
+    ctx.fillStyle='rgba(5,7,14,.55)';ctx.fillRect(x,y+ledge-3,w,3);
+    ctx.fillStyle=material.edge;ctx.fillRect(x,y,w,2);ctx.fillRect(x,y+2,2,h-2);ctx.fillRect(x+w-2,y+2,2,h-2);
+    ctx.fillStyle=material.face;ctx.fillRect(x+2,y+h-3,w-4,3);
+    for(let xx=x+17;xx<x+w-10;xx+=37) {
+      const chip=Math.min(7,ledge-2);
+      ctx.fillStyle=material.wall;ctx.fillRect(xx,y+2,7,chip);
+    }
     return;
   }
   // The visible solid footprint stays exactly aligned with the engine rectangle.
@@ -255,22 +325,27 @@ function drawObstacle(ctx, o, biome) {
     ctx.fillStyle='rgba(6,9,15,.20)';ctx.fillRect(x,y+h-5,w,5);ctx.restore();
     ctx.strokeStyle='#758276';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);return;
   }
-  // A solid slab replaces the old hollow room-frame crop. The front wall is
-  // inside the collision box and the full top remains visibly impassable.
-  const face=Math.min(20,h*.32),top=h-face,unit=Math.min(16,w/3,top/3),baseY=warm?0:96;
-  const dx=[x,x+unit,x+w-unit],dy=[y,y+unit,y+top-unit],dw=[unit,w-2*unit,unit],dh=[unit,top-2*unit,unit];
-  for(let row=0;row<3;row++)for(let col=0;col<3;col++)sprite(ctx,'floor',176+col*16,baseY+row*16,16,16,dx[col],dy[row],dw[col],dh[row]);
-  // A restrained original stone texture keeps tall slabs from becoming flat
-  // colour cards while the continuous bevel still reads as an unbroken wall.
-  ctx.save();ctx.globalAlpha=.15;tiledRegion(ctx,'floor',256,224,16,16,x+unit,y+unit,w-unit*2,top-unit*2,32);ctx.restore();
-  ctx.fillStyle=warm?'rgba(45,20,29,.28)':'rgba(15,32,34,.24)';ctx.fillRect(x,y,w,top);
-  tiledRegion(ctx,'relief',64,warm?96:16,16,32,x,y+top,w,face,24);
-  ctx.fillStyle='rgba(6,13,20,.36)';ctx.fillRect(x,y+top,w,face);
-  ctx.strokeStyle=warm?'#ab8762':'#829a85';ctx.lineWidth=1.5;ctx.strokeRect(x+.75,y+.75,w-1.5,h-1.5);
-  ctx.fillStyle=warm?'#c3a47d':'#b0bea3';ctx.fillRect(x+3,y+2,Math.max(0,w-6),2);
+  const face=Math.min(23,h*.34),top=h-face;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  ctx.fillStyle=material.wall;ctx.fillRect(x,y,w,top);
+  ctx.globalAlpha=.24;
+  tiledRegion(ctx,'floor',256,224,16,16,x+4,y+4,w-8,top-8,32);
+  ctx.globalAlpha=1;
+  // A full cap and dark brick face distinguish solid walls from flat paving.
+  ctx.fillStyle=material.face;ctx.fillRect(x,y+top,w,face);
+  ctx.globalAlpha=.34;
+  tiledRegion(ctx,'relief',64,warm?96:16,16,32,x,y+top,w,face,32);
+  ctx.globalAlpha=1;
+  ctx.fillStyle=material.edge;ctx.fillRect(x+2,y+1,w-4,3);ctx.fillRect(x+2,y+top-2,w-4,2);
+  ctx.fillStyle='rgba(9,13,16,.30)';
+  ctx.fillRect(x+1,y+4,2,top-6);ctx.fillRect(x+w-3,y+4,2,top-6);
+  for(let yy=y+21;yy<y+top-4;yy+=26)ctx.fillRect(x+4,yy,w-8,2);
+  for(let xx=x+22;xx<x+w-3;xx+=28)ctx.fillRect(xx,y+top+1,2,face-1);
+  ctx.fillRect(x,y+h-3,w,3);
   if(o.kind==='altar') {
     const size=Math.min(w*.55,top*.70,40);sprite(ctx,'props',warm?96:64,32,16,16,x+(w-size)/2,y+(top-size)/2,size,size);
   }
+  ctx.restore();
 }
 
 // Ordinary attack geometry is intentionally never painted onto the ground.
@@ -278,6 +353,27 @@ function drawObstacle(ctx, o, biome) {
 function drawWindup(ctx,e,time,reduceMotion) {
   if(e.phase!=='windup'||e.type==='burrower'&&e.untargetable) return;
   const progress=1-Math.max(0,e.windup||0)/Math.max(.001,e.windupMax||1);
+  if (e.type === 'charger' || e.specialAction === 'sentinel-charge') {
+    const locked = e.type === 'charger' || e.aimLocked;
+    const size = e.boss ? 17 : 10;
+    const x = e.x + Math.cos(e.angle) * size * .65;
+    const y = e.y - e.r * (e.boss ? 1.5 : .8) + Math.sin(e.angle) * size * .65;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(e.angle);
+    ctx.beginPath();
+    ctx.moveTo(-size, -size * .65);
+    ctx.lineTo(size * .6, 0);
+    ctx.lineTo(-size, size * .65);
+    ctx.strokeStyle = '#20142a';
+    ctx.lineWidth = e.boss ? 10 : 8;
+    ctx.stroke();
+    ctx.strokeStyle = locked ? '#ffe1a0' : '#db8a59';
+    ctx.lineWidth = locked ? 4 : 2;
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
   const color=e.type==='medic'?'#b8f5be':e.type==='chronarch'?'#a9efdb':e.type==='frost'?'#b9eafb':'#ffe2a3';
   const top=e.y-(e.boss?e.r*2.5:e.r*2.1),reach=e.boss?18:10;
   // Charge marks attach to the body. There is no aiming rectangle or ground fan.
@@ -305,6 +401,18 @@ function drawHazard(ctx,h,time,reduceMotion) {
 }
 function drawInteractable(ctx,o,state,reduceMotion) {
   const info=discoveryInfo(state,o),done=info.complete,size=48;
+  if (o.kind === 'return-valve') {
+    const lit = info.marker === '◆';
+    shadow(ctx, o.x, o.y + 13, 20, 6, .62);
+    if (lit) halo(ctx, o.x, o.y, 44, 'rgba(114,241,204,.36)');
+    const x = o.x, y = o.y;
+    ctx.fillStyle = '#071217'; ctx.fillRect(x - 15, y - 13, 30, 26);
+    ctx.fillStyle = '#344c51'; ctx.fillRect(x - 12, y - 10, 24, 20);
+    ctx.fillStyle = '#60797a'; ctx.fillRect(x - 10, y - 15, 20, 5);
+    ctx.fillStyle = lit ? '#a8ffe0' : '#668680';
+    ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x + 8, y); ctx.lineTo(x, y + 8); ctx.lineTo(x - 8, y); ctx.closePath(); ctx.fill();
+    return;
+  }
   const color=info.tone==='violet'?'#d5b3ff':info.tone==='mint'?'#a4eed5':'#f5d18c';
   shadow(ctx,o.x,o.y+9,22,8,.56);
   if(!done) {
@@ -322,6 +430,9 @@ function drawInteractable(ctx,o,state,reduceMotion) {
     if(o.status==='lit'||done)sprite(ctx,'flame',(reduceMotion?2:2+Math.floor(state.time*7)%3)*25,0,25,30,o.x-13,o.y-41,26,31);
   } else if(o.kind==='offering') {
     sprite(ctx,'props',32,32,16,16,o.x-26,o.y-35,52,52);whole(ctx,'book',o.x-14,o.y-35,28,28);
+  } else if(o.kind==='sluice') {
+    sprite(ctx,'props',112,32,16,16,o.x-25,o.y-33,50,50);
+    ctx.fillStyle=done?'#6e9e9c':'#a4eed5';ctx.fillRect(o.x-14,o.y+7,28,4);
   } else if(o.kind==='cracked-wall') {
     sprite(ctx,'props',128,48,16,16,o.x-27,o.y-36,54,54);whole(ctx,'rock',o.x-18,o.y-5,32,32);
     ctx.lineJoin='round';ctx.strokeStyle='#10121a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(o.x+5,o.y-32);ctx.lineTo(o.x-6,o.y-18);ctx.lineTo(o.x+4,o.y-7);ctx.lineTo(o.x-8,o.y+11);ctx.stroke();
@@ -362,12 +473,41 @@ function drawDiscoveryLabels(ctx,state,scaleX,scaleY) {
   }
 }
 
+function drawRefractor(ctx, e, time, size, reduceMotion) {
+  const scale = viewportScales.get(ctx) || { x: 1, y: 1 };
+  const { factor, w, h } = pixelFrame(36, 36, size, scale.x, scale.y);
+  const cx = Math.round(e.x * scale.x) / scale.x, cy = Math.round(e.y * scale.y) / scale.y;
+  const exposed = e.phase === 'recover', winding = e.phase === 'windup', firing = e.phase === 'burst';
+  const tint = exposed ? '#9de8c3' : winding ? '#ffe3a7' : e.stage === 2 ? '#f3a1d9' : '#b6c3ef';
+  const tick = reduceMotion ? 0 : Math.floor(time * 12) % 4;
+  ctx.save();
+  ctx.translate(cx - w / 2, cy - h * .77);
+  ctx.scale(factor / scale.x, factor / scale.y);
+  const plates = [[12,1,12,4],[9,4,18,4],[6,8,24,5],[4,13,28,12],[7,25,22,5],[11,30,14,4]];
+  const pixels = (fill, pieces) => { ctx.fillStyle = fill; for (const p of pieces) ctx.fillRect(...p); };
+  pixels('#151326', plates);
+  pixels('#4c436b',[[13,3,10,3],[10,6,16,4],[7,10,22,4],[6,14,24,9],[9,23,18,5],[13,28,10,4]]);
+  pixels('#786698',[[13,4,10,2],[10,7,6,4],[20,7,6,4],[8,11,4,12],[24,11,4,12],[12,27,12,3]]);
+  pixels(tint,[[16,9,4,3],[13,12,10,3],[11,15,14,8],[13,23,10,3],[16,26,4,3]]);
+  pixels('#302746',[[16,14,4,2],[14,16,8,6],[16,22,4,2]]);
+  pixels('#fff5e3',[[16,17,4,4]]);
+  const spread = exposed ? 4 : winding || firing ? 2 : 0;
+  for (const [x, side] of [[2, -1], [29, 1]]) {
+    const wing = x + spread * side;
+    pixels('#161426',[[wing,7,5,9],[wing+1,5,3,2],[wing,16,5,8],[wing+1,24,3,4]]);
+    pixels('#655a8b',[[wing+1,8,3,14],[wing+2,22,2,4]]);
+    pixels(tint,[[wing+1,10+tick,3,5]]);
+  }
+  ctx.restore();
+}
+
 function drawBoss(ctx,e,time,size,reduceMotion) {
+  if (e.type === 'refractor') { drawRefractor(ctx,e,time,size,reduceMotion); return; }
   const poses=BOSS_ANIMATIONS[e.type]; if(!poses)return;
   let pose='idle';
   const right=Math.cos(e.angle||0)>=0;
   if(e.phase==='windup') pose=poses.charge?'charge':poses.chargeleft?(right?'chargeright':'chargeleft'):'idle';
-  else if(e.phase==='burst'||e.phase==='recover') pose=poses.attack?'attack':poses.attackleft?(right?'attackright':'attackleft'):poses.shoot?'shoot':'idle';
+  else if(e.phase==='burst'||e.phase==='recover'&&!e.staggered) pose=poses.attack?'attack':poses.attackleft?(right?'attackright':'attackleft'):poses.shoot?'shoot':'idle';
   else if(e.phase==='charge'||e.phase==='jump') pose=poses.jump?'jump':poses.walk?'walk':'idle';
   // GiantSpirit's original hurt frames become orange fire. Keeping its cool
   // silhouette avoids confusing the time spirit with Kiln during sustained fire;
@@ -395,7 +535,8 @@ function drawEnemy(ctx, e, time, reduceMotion) {
   if(e.type==='kiln'&&!e.coreOpen)ctx.globalAlpha=.64;
   if(e.mirrorDecoy) { ctx.globalAlpha=.28;drawBoss(ctx,{...e,type:'mirror',phase:'chase'},time,78,reduceMotion); }
   else {
-    const body=()=>boss?drawBoss(ctx,e,time,size,reduceMotion):actor(ctx,FILES[e.type]?e.type:'slime',e,time+(Number(e.id)||0)*.17,size,true,reduceMotion);
+    const still=e.staggered||e.type==='vanguard'&&(e.phase==='brace'||e.phase==='recover');
+    const body=()=>boss?drawBoss(ctx,e,time,size,reduceMotion||e.staggered):actor(ctx,FILES[e.type]?e.type:'slime',e,time+(Number(e.id)||0)*.17,size,!still,reduceMotion);
     if(e.phase==='windup') {
       const dpr=(viewportScales.get(ctx)||{}).dpr||1;
       ctx.save();ctx.shadowColor=e.type==='medic'?'#a8eeb1':e.type==='frost'?'#a2dcf5':'#f4b36b';ctx.shadowBlur=0;
@@ -405,6 +546,28 @@ function drawEnemy(ctx, e, time, reduceMotion) {
   }
   ctx.restore();
   drawWindup(ctx, e, time, reduceMotion);
+  if (e.staggered) {
+    // A broken plate remains over the body throughout the counter window.
+    const x = e.x, y = e.y - e.r * (boss ? 1.5 : .9), size = boss ? 16 : 11;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x - size, y - size * .65);
+    ctx.lineTo(x - 3, y - size * .65);
+    ctx.lineTo(x - 5, y);
+    ctx.lineTo(x, y + size * .65);
+    ctx.closePath();
+    ctx.moveTo(x + size, y - size * .65);
+    ctx.lineTo(x + 3, y - size * .65);
+    ctx.lineTo(x + 1, y);
+    ctx.lineTo(x + 4, y + size * .65);
+    ctx.closePath();
+    ctx.strokeStyle = '#152331';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = '#a7ead5';
+    ctx.fill();
+    ctx.restore();
+  }
   if(e.type==='kiln') {
     if(e.coreOpen) { const a=e.coreAngle||-Math.PI/2; strip(ctx,'energyBig',24,4,reduceMotion?1:time*9,e.x+Math.cos(a)*15,e.y-22+Math.sin(a)*12,27); }
     else sprite(ctx,'props',128,48,16,16,e.x-13,e.y-25,26,26);
@@ -420,11 +583,25 @@ function drawEnemy(ctx, e, time, reduceMotion) {
     ctx.strokeStyle = '#c7ded0'; ctx.lineWidth = 3; ctx.beginPath();
     ctx.moveTo(e.r + 1, -11); ctx.lineTo(e.r + 6, 0); ctx.lineTo(e.r + 1, 11); ctx.stroke(); ctx.restore();
   }
+  if (e.type === 'vanguard' && (e.phase === 'windup' || e.phase === 'brace')) {
+    ctx.save(); ctx.translate(e.x, e.y - 5); ctx.rotate(e.angle || 0);
+    ctx.fillStyle = '#182420'; ctx.fillRect(10, -14, 15, 28);
+    ctx.fillStyle = e.phase === 'brace' ? '#9fc9ad' : '#d9a26e'; ctx.fillRect(12, -12, 11, 24);
+    ctx.fillStyle = '#566c5f'; ctx.fillRect(14, -8, 7, 16);
+    ctx.fillStyle = '#e5efc9'; ctx.fillRect(21, -8, 2, 16);
+    ctx.restore();
+  }
+  if (e.type === 'cinderfly' && e.phase === 'windup') {
+    const count = e.specialAction === 'cinderfly-pair' ? 2 : 1;
+    ctx.fillStyle = '#f6dca7';
+    for (let i = 0; i < count; i++) ctx.fillRect(e.x - count * 4 + i * 8, e.y - 24, 4, 5);
+  }
   if (e.hitFlash > 0 && !reduceMotion) {
     strip(ctx, 'impact', 40, 9, Math.min(8, (1 - e.hitFlash / .1) * 9), e.x, e.y - 7, boss ? 43 : 31);
   }
   if (!e.decorative && !e.mirrorDecoy && (boss || e.hp < e.maxHp)) {
-    const idleRatio = boss ? BOSS_ANIMATIONS[e.type].idle[1] / BOSS_ANIMATIONS[e.type].idle[0] : 1;
+    const idle = BOSS_ANIMATIONS[e.type]?.idle;
+    const idleRatio = idle ? idle[1] / idle[0] : 1;
     const bw = boss ? Math.min(100, size) : 30, y = e.y - size * (boss ? idleRatio - .15 : .69) - 7;
     ctx.fillStyle = '#100c1c'; ctx.fillRect(e.x - bw / 2 - 1, y - 1, bw + 2, boss ? 7 : 5);
     ctx.fillStyle = boss ? '#ef9c61' : '#b487c4'; ctx.fillRect(e.x - bw / 2, y, bw * Math.max(0, e.hp / e.maxHp), boss ? 5 : 3);
@@ -452,18 +629,79 @@ function drawPlayer(ctx, player, state, reduceMotion) {
   ctx.save(); if (player.dashTime > 0) ctx.globalAlpha = .78;
   const key = moving ? 'playerWalk' : (player.fireCooldown > 0 ? 'playerAttack' : 'playerIdle');
   actor(ctx, key, player, t, size, moving, reduceMotion); ctx.restore();
-  // The wand is an original detached weapon sprite, rotated around the firing hand.
-  ctx.save(); ctx.translate(player.x, player.y - 3); ctx.rotate((player.angle || 0) + Math.PI / 2);
-  whole(ctx, 'staff', -5, -25, 10, 20); ctx.restore();
+  drawHeldWeapon(ctx, player, state);
   const a = player.angle || 0; ctx.strokeStyle = 'rgba(156,235,218,.55)'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(player.x, player.y, player.r + 17, a - .22, a + .22); ctx.stroke();
 }
+
+function drawHeldWeapon(ctx, player, state) {
+  ctx.save();
+  ctx.translate(player.x, player.y - 3);
+  ctx.rotate(player.angle || 0);
+  if (player.weapon === 'rail') {
+    const charge = (player.railCharge || 0) / RAIL_CHARGE_TIME;
+    const recoil = player.recoil > 0 ? 4 : 0;
+    ctx.translate(-recoil, 0);
+    ctx.fillStyle = '#151823'; ctx.fillRect(4, -7, 28, 14);
+    ctx.fillStyle = '#64667c'; ctx.fillRect(6, -5, 20, 10);
+    ctx.fillStyle = '#c6c5de'; ctx.fillRect(8, -5, 20, 3);
+    ctx.fillStyle = '#7d87aa'; ctx.fillRect(27, -5, 5, 10);
+    ctx.fillStyle = '#312d45'; ctx.fillRect(10, -1, 15, 3);
+    ctx.fillStyle = charge >= 1 ? '#fff7d7' : '#b7bbff';
+    ctx.fillRect(10, -1, Math.floor(charge * 15), 3);
+    if (charge > 0) {
+      ctx.fillStyle = charge >= 1 ? '#fff7d7' : '#959bd9';
+      ctx.fillRect(32, -2, charge >= 1 ? 7 : 4, 4);
+    }
+  } else if (player.weapon === 'ring') {
+    if (!state.bullets.some(b => b.motion === 'ring' && !b.dead)) {
+      drawRingShape(ctx, 18, 2, .67, '#b8e1a6');
+    }
+  } else {
+    // The original detached wand is oriented vertically in the atlas.
+    ctx.rotate(Math.PI / 2);
+    whole(ctx, 'staff', -5, -25, 10, 20);
+  }
+  ctx.restore();
+}
+
+function drawRingShape(ctx, x, y, scale, color) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.beginPath();
+  ctx.moveTo(-11,-4); ctx.lineTo(-4,-11); ctx.lineTo(4,-11); ctx.lineTo(11,-4);
+  ctx.lineTo(11,4); ctx.lineTo(4,11); ctx.lineTo(-4,11); ctx.lineTo(-11,4); ctx.closePath();
+  ctx.strokeStyle = '#101a20'; ctx.lineWidth = 8; ctx.stroke();
+  ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#f1ffe4'; ctx.fillRect(-2, -12, 4, 3); ctx.fillRect(-2, 9, 4, 3);
+  ctx.restore();
+}
+
 function drawBullet(ctx,b,time,reduceMotion) {
   const player=b.owner==='player',size=Math.max(player?16:18,b.r*3.2),angle=Math.atan2(b.vy,b.vx),scale=viewportScales.get(ctx)||{x:1,y:1};
   ctx.save();ctx.translate(Math.round(b.x*scale.x)/scale.x,Math.round(b.y*scale.y)/scale.y);
   if(b.paused){ctx.globalAlpha=.62;reduceMotion=true;}
   if(!player){ctx.fillStyle='#100e1c';ctx.beginPath();ctx.arc(0,0,Math.max(7,b.r+4),0,Math.PI*2);ctx.fill();}
-  if(b.motion==='boomerang') {
+  if (b.motion === 'rail') {
+    ctx.rotate(angle);
+    const length = b.fullCharge ? 55 : 36, halfWidth = b.fullCharge ? 7 : 5;
+    ctx.fillStyle = '#211a34'; ctx.fillRect(-length, -halfWidth-2, length+9, halfWidth*2+4);
+    ctx.fillStyle = '#9d8fdb'; ctx.fillRect(-length+2, -halfWidth, length+4, halfWidth*2);
+    ctx.fillStyle = '#eee6ff'; ctx.fillRect(-length*.72, -2, length*.72+7, 4);
+    ctx.fillStyle = '#fff7d7'; ctx.fillRect(2, -halfWidth+1, 6, halfWidth*2-2);
+  } else if (b.motion === 'ring') {
+    ctx.rotate(reduceMotion ? angle : time * 15);
+    drawRingShape(ctx, 0, 0, 1, b.returning ? '#f4c68a' : '#b8e1a6');
+  } else if (b.style === 'refractor') {
+    ctx.rotate(angle);
+    ctx.fillStyle = '#24132a'; ctx.fillRect(-9,-7,18,14);
+    ctx.fillStyle = b.color || '#f0a3d9';
+    ctx.fillRect(-7,-3,14,6); ctx.fillRect(-4,-5,8,10);
+    ctx.fillStyle = '#fff5e9'; ctx.fillRect(-3,-2,6,4);
+  } else if (b.style === 'cinderfly') {
+    ctx.rotate(angle);
+    ctx.fillStyle = '#dfa5e3'; ctx.fillRect(-7, -4, 12, 8);
+    ctx.fillStyle = '#fdf0ff'; ctx.fillRect(-1, -2, 7, 4);
+  } else if(b.motion==='boomerang') {
     ctx.rotate(reduceMotion?angle:time*15);whole(ctx,'shuriken',-12,-12,24,24);
   } else if(b.slowDuration>0||b.style==='frost'||b.kind==='frost') {
     ctx.rotate(angle);sprite(ctx,'iceSpike',(reduceMotion?0:Math.floor(time*13)%8)*18,0,18,10,-15,-8,30,16);
@@ -483,6 +721,9 @@ function drawEffect(ctx, e, reduceMotion) {
   if (e.type === 'nova') {
     ctx.strokeStyle = e.color || '#a2eee0'; ctx.lineWidth = 3; ctx.globalAlpha = Math.max(.18, ratio);
     ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(4, e.radius || 110) * (reduceMotion ? 1 : .2 + frame * .8), 0, Math.PI * 2); ctx.stroke();
+  } else if (e.type === 'nova-ward') {
+    ctx.strokeStyle = '#8bffdf'; ctx.lineWidth = 2; ctx.globalAlpha = .22 + ratio * .30;
+    ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2); ctx.stroke();
   } else if (e.type === 'lightning' || e.type === 'leech' || e.type === 'heal') {
     ctx.strokeStyle = e.color || '#bff8e8'; ctx.lineWidth = e.type === 'lightning' ? 2.5 : 1.5; ctx.globalAlpha = Math.max(.25, ratio);
     ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x2 ?? e.x, e.y2 ?? e.y); ctx.stroke();
@@ -516,16 +757,22 @@ function drawEffect(ctx, e, reduceMotion) {
 }
 function drawGates(ctx, state, reduceMotion, scaleY=1) {
   if (state.phase !== 'exit') return;
-  for (const gate of state.gates || []) {
-    const refuge = gate.route === 'refuge', rift = gate.route === 'rift', color = rift ? '#ddbbff' : refuge ? '#8ad7c3' : '#eda477';
-    halo(ctx, gate.x, gate.y, 58, rift ? 'rgba(174,94,249,.27)' : refuge ? 'rgba(90,214,176,.22)' : 'rgba(245,119,53,.22)');
+  const gates = state.gates || [];
+  const compactLabels = gates.some(gate => gate.route === 'sluice');
+  for (const gate of gates) {
+    const refuge = gate.route === 'refuge', rift = gate.route === 'rift', sluice = gate.route === 'sluice';
+    const color = rift ? '#ddbbff' : sluice ? '#b8e4fc' : refuge ? '#8ad7c3' : '#eda477';
+    halo(ctx, gate.x, gate.y, 58, rift ? 'rgba(174,94,249,.27)' : sluice ? 'rgba(126,194,255,.22)' : refuge ? 'rgba(90,214,176,.22)' : 'rgba(245,119,53,.22)');
     ctx.strokeStyle = color; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(gate.x, gate.y, gate.r + 6, gate.r * .55 + 4, 0, 0, Math.PI * 2); ctx.stroke();
     if(rift) strip(ctx,'energyBig',24,4,reduceMotion?1:state.time*7,gate.x,gate.y-13,49);
+    else if(sluice) sprite(ctx,'props',112,32,16,16,gate.x-20,gate.y-30,40,40);
     else sprite(ctx, 'props', refuge ? 112 : 96, 32, 16, 16, gate.x - 18, gate.y - 28, 36, 36);
     ctx.font = `600 ${14/scaleY}px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     const riftKeys={echo:'RIFT · ECHO',surge:'RIFT · SURGE',glass:'RIFT · GLASS'};
-    const label = rift ? t(riftKeys[gate.riftRule] || riftKeys.echo) : refuge ? t('REFUGE +1 HP') : t('HUNT +EMBERS'); const tw = ctx.measureText(label).width;
+    const label = rift ? t(riftKeys[gate.riftRule] || riftKeys.echo) : sluice ? t('SLUICE −{cost}', { cost: gate.cost })
+      : refuge ? t(compactLabels ? 'REFUGE +1' : 'REFUGE +1 HP') : t(compactLabels ? 'HUNT +' : 'HUNT +EMBERS');
+    const tw = ctx.measureText(label).width;
     ctx.fillStyle = 'rgba(13,16,25,.95)'; ctx.fillRect(gate.x - tw / 2 - 6/scaleY, gate.y + 21, tw + 12/scaleY, 23/scaleY);
     ctx.fillStyle = color; ctx.fillText(label, gate.x, gate.y + 21 + 4/scaleY);
   }
@@ -533,11 +780,12 @@ function drawGates(ctx, state, reduceMotion, scaleY=1) {
 
 // The title has a separate presentation stage: no live-room entities, camera
 // mutation, collision, or independent clock. Its only motion input is run time.
-function makeTitleBackdrop(width,height,titleAct) {
-  const key=`${Math.ceil(width)}:${Math.ceil(height)}:${titleAct}`;
+function makeTitleBackdrop(width,height,titleAct,backingWidth,backingHeight) {
+  const key=`${width}:${height}:${backingWidth}:${backingHeight}:${titleAct}`;
   if(titleBackdropCache?.key===key)return titleBackdropCache.canvas;
-  const canvas=document.createElement('canvas');canvas.width=Math.ceil(width);canvas.height=Math.ceil(height);
+  const canvas=document.createElement('canvas');canvas.width=backingWidth;canvas.height=backingHeight;
   const ctx=canvas.getContext('2d'),portrait=height>width,compact=!portrait&&height<=500;ctx.imageSmoothingEnabled=false;
+  ctx.setTransform(backingWidth/width,0,0,backingHeight/height,0,0);
   ctx.fillStyle='#080e16';ctx.fillRect(0,0,width,height);
   const px=width*(portrait?.86:compact?.43:.80),py=height*(portrait?.16:.43);
   halo(ctx,px,py,Math.min(width*.47,height*.58),'rgba(55,91,113,.20)');
@@ -591,8 +839,7 @@ function makeTitleBackdrop(width,height,titleAct) {
 }
 function drawTitleScene(ctx,state,width,height,reduceMotion,titleWeapon,titleAct) {
   const portrait=height>width,compact=!portrait&&height<=500,time=reduceMotion?0:state.time;
-  const palette=titleWeapon==='scatter'?['#d4b6f0','rgba(147,94,180,.14)']:titleWeapon==='needle'?['#a2e9df','rgba(70,163,168,.15)']:['#f1b489','rgba(231,120,58,.15)'];
-  ctx.drawImage(makeTitleBackdrop(width,height,titleAct),0,0);
+  const palette=titleWeapon==='scatter'?['#d4b6f0','rgba(147,94,180,.14)']:titleWeapon==='needle'||titleWeapon==='ring'?['#a2e9df','rgba(70,163,168,.15)']:['#f1b489','rgba(231,120,58,.15)'];
   const bossX=width*(portrait?.86:compact?.43:.80),bossY=height*(portrait?.17:compact?.47:.55),playerX=width*(portrait?.85:compact?.36:.69),playerY=height*(portrait?.32:compact?.81:.85);
   const bossSize=portrait?Math.min(110,width*.27):compact?Math.min(94,width*.11,height*.25):Math.min(300,height*.39,width*.25),playerSize=portrait?48:compact?42:Math.max(48,Math.min(96,height*.14));
   const portalY=bossY-bossSize*(portrait||compact?.43:.25),ringR=bossSize*(portrait||compact?.45:.38);
@@ -613,14 +860,19 @@ function drawTitleScene(ctx,state,width,height,reduceMotion,titleWeapon,titleAct
   shadow(ctx,playerX,playerY+playerSize*.22,playerSize*.32,playerSize*.09,.6);
   actor(ctx,'playerIdle',{x:playerX,y:playerY,angle:Math.atan2(bossY-playerY,bossX-playerX)},time,playerSize,false,true);
   const staffAngle=Math.atan2(bossY-playerY,bossX-playerX);
-  ctx.save();ctx.translate(playerX+playerSize*.19,playerY-playerSize*.19);ctx.rotate(staffAngle+Math.PI/2);whole(ctx,'staff',-playerSize*.06,-playerSize*.28,playerSize*.12,playerSize*.38);ctx.restore();
+  if(titleWeapon==='rail'||titleWeapon==='ring') drawHeldWeapon(ctx,{x:playerX,y:playerY,angle:staffAngle,weapon:titleWeapon,railCharge:0},state);
+  else { ctx.save();ctx.translate(playerX+playerSize*.19,playerY-playerSize*.19);ctx.rotate(staffAngle+Math.PI/2);whole(ctx,'staff',-playerSize*.06,-playerSize*.28,playerSize*.12,playerSize*.38);ctx.restore(); }
   // Slow, spaced projectiles establish the duel without flashing or rapid fire.
   const count=titleWeapon==='scatter'?3:2;
   for(let i=0;i<count;i++) {
     const progress=((time*.085+i/count+.12)%1),spread=titleWeapon==='scatter'?(i-1)*.15:0;
     const x=playerX+(bossX-playerX)*progress+Math.sin(progress*Math.PI)*(14+spread*100),y=playerY-30+(bossY-playerY)*progress;
     ctx.globalAlpha=(portrait?.80:compact?.62:1)*Math.sin(progress*Math.PI)*.78;
-    strip(ctx,titleWeapon==='cinder'?'fireball':'energy',16,4,reduceMotion?1:time*5+i,x,y,titleWeapon==='needle'?20:portrait?12:18);
+    if(titleWeapon==='ring') drawRingShape(ctx,x,y,portrait?.72:1,'#a2e9df');
+    else if(titleWeapon==='rail') {
+      ctx.save();ctx.translate(x,y);ctx.rotate(staffAngle);
+      ctx.fillStyle='#f3c596';ctx.fillRect(-12,-3,24,6);ctx.fillStyle='#fff2d6';ctx.fillRect(-6,-1,18,2);ctx.restore();
+    } else strip(ctx,titleWeapon==='cinder'?'fireball':'energy',16,4,reduceMotion?1:time*5+i,x,y,titleWeapon==='needle'?20:portrait?12:18);
   }
   ctx.globalAlpha=portrait?.48:.65;
   // Fixed deterministic particles, independent of RNG and bounded to 24/12.
@@ -634,22 +886,35 @@ function drawTitleScene(ctx,state,width,height,reduceMotion,titleWeapon,titleAct
   ctx.restore();
 }
 
-export function render(ctx, state, { width, height, dpr = 1, reduceMotion = false, title = false, titleWeapon = 'cinder', titleAct = 1 } = {}) {
+export function render(ctx, state, { width, height, dpr = 1, backingWidth, backingHeight, reduceMotion = false, title = false, titleWeapon = 'cinder', titleAct = 1 } = {}) {
   if (!state || !ctx) return;
   width ||= state.width; height ||= state.height;
+  backingWidth ??= Math.round(width * dpr);
+  backingHeight ??= Math.round(height * dpr);
+  const scaleX = backingWidth / (title ? width : state.width);
+  const scaleY = backingHeight / (title ? height : state.height);
+  const shake = !reduceMotion && !title ? Math.min(4, state.shake * 5 || 0) : 0;
+  const dx = shake ? Math.round(Math.sin(state.time * 73) * shake * scaleX) : 0;
+  const dy = shake ? Math.round(Math.cos(state.time * 91) * shake * scaleY) : 0;
+  const offset = { x: dx / scaleX, y: dy / scaleY };
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  viewportScales.set(ctx,{x:title?1:width/state.width,y:title?1:height/state.height,dpr});
-  ctx.fillStyle = '#111019'; ctx.fillRect(0, 0, width, height);
-  if (!assetStatus.ready) { ctx.restore(); return; }
-  if(title){drawTitleScene(ctx,state,width,height,reduceMotion,titleWeapon,Math.max(1,Math.min(5,Math.trunc(titleAct)||1)));ctx.restore();return;}
-  ctx.scale(width / state.width, height / state.height);
-  if (!reduceMotion && !title && state.shake > 0) {
-    const n = Math.min(4, state.shake * 5); ctx.translate(Math.sin(state.time * 73) * n, Math.cos(state.time * 91) * n);
+  viewportScales.set(ctx,{x:scaleX,y:scaleY,dpr});
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#111019'; ctx.fillRect(0, 0, backingWidth, backingHeight);
+  if (!assetStatus.ready) { ctx.restore(); return offset; }
+  if (title) {
+    const act = Math.max(1, Math.min(5, Math.trunc(titleAct) || 1));
+    ctx.drawImage(makeTitleBackdrop(width,height,act,backingWidth,backingHeight), 0, 0);
+    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    drawTitleScene(ctx,state,width,height,reduceMotion,titleWeapon,act);
+    ctx.restore();
+    return offset;
   }
-  ctx.drawImage(makeBackdrop(state), 0, 0);
+  ctx.drawImage(makeBackdrop(state, backingWidth, backingHeight), dx, dy);
+  ctx.setTransform(scaleX, 0, 0, scaleY, dx, dy);
   for (const x of [Math.min(124, state.width * .22), state.width - Math.min(124, state.width * .22)]) {
     const frame = reduceMotion ? 2 : 2 + Math.floor(state.time * 7 + x) % 3;
-    sprite(ctx, 'flame', frame * 25, 0, 25, 30, x - 15, 19, 30, 36);
+    sprite(ctx, 'flame', frame * 25, 0, 25, 30, x - 15, 37, 30, 36);
   }
   drawGates(ctx, state, reduceMotion, height/state.height);
   for (const pickup of state.pickups || []) {
@@ -673,6 +938,7 @@ export function render(ctx, state, { width, height, dpr = 1, reduceMotion = fals
   for (const e of state.effects || []) drawEffect(ctx, e, reduceMotion);
   if(!title)drawDiscoveryLabels(ctx,state,width/state.width,height/state.height);
   ctx.restore();
+  return offset;
 }
 
 export function drawRelicIcon(ctx, id, x, y, size = 32) {

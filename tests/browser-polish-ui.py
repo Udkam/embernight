@@ -118,7 +118,7 @@ def menus_and_weapons(browser,mobile):
         exported=json.loads(destination.read_text(encoding='utf-8'))
         check(exported['checkpoint']['room']==1 and exported['unlocks']==['cinder','scatter','needle'],case+' real export contains the declared entrance and three weapons')
         p.locator('#menu-journal').click()
-        check(p.locator('#menu-body p strong').count()==30,case+' field guide displays 20 enemies and 10 bosses')
+        check(p.locator('#menu-body p strong').count()==33,case+' field guide displays 22 enemies and 11 bosses')
         p.locator('#menu-body p').last.scroll_into_view_if_needed();capture(p,case+'-field-guide-bottom')
         accessible(p,'#continue',case+' long field guide');p.locator('#continue').click()
         # The actual title Import button opens the browser file chooser.

@@ -1,11 +1,12 @@
 /** Pointer/keyboard inputs are separate from simulation; all positions are world coordinates. */
-export function createInput(canvas, getState, onCommand) {
+export function createInput(canvas, getState, onCommand, getCameraOffset = () => ({ x: 0, y: 0 }), cancelFire = () => {}) {
   const keys = new Set();
   let mouseDown = false, aim = null, dash = false, nova = false;
   let move = { x: 0, y: 0 }, shoot = { x: 0, y: 0 }, active = false;
   const sticks = [];
   const blockedTarget = (target) => target instanceof Element && !!target.closest('input,dialog,select,textarea');
   function clear() {
+    cancelFire();
     keys.clear(); mouseDown = false; dash = false; nova = false;
     move = { x: 0, y: 0 }; shoot = { x: 0, y: 0 };
     for (const s of sticks) {
@@ -14,9 +15,8 @@ export function createInput(canvas, getState, onCommand) {
     }
   }
   function pointerAim(e) {
-    const state = getState(); if (!state) return;
     const box = canvas.getBoundingClientRect();
-    aim = { x: (e.clientX - box.left) / box.width * state.width, y: (e.clientY - box.top) / box.height * state.height };
+    if (box.width && box.height) aim = { x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height };
   }
   canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') pointerAim(e); });
   canvas.addEventListener('pointerdown', (e) => {
@@ -64,7 +64,15 @@ export function createInput(canvas, getState, onCommand) {
       e.preventDefault(); s.pointer = e.pointerId; node.setPointerCapture(e.pointerId); node.classList.add('active'); set(e);
     });
     node.addEventListener('pointermove', (e) => { if (e.pointerId === s.pointer) { e.preventDefault(); set(e); } });
-    const end = (e) => { if (e.pointerId !== s.pointer) return; s.pointer = null; knob.style.transform = ''; node.classList.remove('active'); if (kind === 'move') move = { x: 0, y: 0 }; else shoot = { x: 0, y: 0 }; };
+    const end = (e) => {
+      if (e.pointerId !== s.pointer) return;
+      s.pointer = null; knob.style.transform = ''; node.classList.remove('active');
+      if (kind === 'move') move = { x: 0, y: 0 };
+      else {
+        shoot = { x: 0, y: 0 };
+        if (e.type !== 'pointerup') cancelFire();
+      }
+    };
     node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end); node.addEventListener('lostpointercapture', end);
   }
   for (const [id, action] of [['dash', 'dash'], ['nova', 'nova']]) document.getElementById(id).addEventListener('pointerdown', (e) => {
@@ -84,7 +92,15 @@ export function createInput(canvas, getState, onCommand) {
       let ax = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft')) + shoot.x;
       let ay = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp')) + shoot.y;
       const aiming = Math.hypot(ax, ay) > .1;
-      const target = aiming ? { x: p.x + ax * 500, y: p.y + ay * 500 } : aim || { x: p.x + Math.cos(p.angle) * 300, y: p.y + Math.sin(p.angle) * 300 };
+      let target = { x: p.x + Math.cos(p.angle) * 300, y: p.y + Math.sin(p.angle) * 300 };
+      if (aiming) {
+        aim = null;
+        target = { x: p.x + ax * 500, y: p.y + ay * 500 };
+      }
+      else if (aim && state) {
+        const offset = getCameraOffset();
+        target = { x: aim.x * state.width - offset.x, y: aim.y * state.height - offset.y };
+      }
       const result = { moveX, moveY, aimX: target.x, aimY: target.y, fire: mouseDown || aiming, dash, nova };
       dash = false; nova = false; return result;
     },

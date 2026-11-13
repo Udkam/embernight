@@ -1,6 +1,6 @@
 # Cinder Below
 
-全视口像素动作肉鸽。五段共十五房、二十种普通怪物、十位独立首领、十二种叠加遗物和三把起始武器。打开即玩，每局以新种子生成遭遇与布局。默认中文，支持即时切换英文；游戏名保留 Cinder Below。
+全视口像素动作肉鸽。五段共十五房，含 22 种普通怪物、11 位首领、12 种叠加遗物、3 位可选角色和 5 把武器。打开即玩，每局以新种子生成遭遇与布局。默认中文，支持即时切换英文；游戏名保留 Cinder Below。
 
 **Play:** https://foreseer.site/cinder-below/
 
@@ -50,7 +50,11 @@ Phones have two independent sticks and separate Dash / Nova buttons. The game fi
 
 首页以独立像素舞台展示主角与首领，武器选择会更新说明和展示弹幕；有存档时优先显示“继续”，新局按钮独立保留。三步短指引介绍移动射击、清房选遗物、选择路线。首次冒险提供可关闭的移动／射击／冲刺提示，根据真实动作推进；继续存档不会重复教学。首页、遗物和菜单采用短入场动效，暂停或后台时停止标题绘制；系统或设置中的“减少特效”同时停用 CSS 与 Canvas 装饰动画。
 
-第一房用单波介绍操作，后续普通房有两波遭遇。每段两场普通战斗后，从该段两位首领中随机选一位；首领拥有独立招式循环和阶段机制。十二种碰撞布局采用种子洗牌并组合镜像，包含错层回廊、双庭院、环行裂隙与断桥。五段环境及异界采用不同铺层、遗迹、边缘和光色；普通攻击只用敌人自身蓄力动作提示，落石／落雷才显示圆形落点。
+- **游侠**以烬火开局。冲刺距离短，回转快，可换用已解锁的散星或银针。
+- **铸甲者**掷出回旋环刃，去程和回程都能命中。遇墙提前回转，移动改变回收路径。冲刺能斩伤穿过的敌人，代价是冷却更久。
+- **引烬师**用烬轨炮，按住射击键或推住右摇杆蓄力，松手发射。满蓄力弹可穿过成列敌人，并在停止处爆裂。蓄力减慢脚步，冲刺取消蓄力。星爆的初始爆发较小，之后在原地留下短暂消弹区。
+
+第一房用单波介绍操作，后续普通房有两波遭遇。每段两场普通战斗后，从该段首领池按种子抽取一位。新局第 2 房第二波会遇到灰甲卫与灰翅蛾。灰甲卫架盾时挡住正面的贯穿弹，灰翅蛾会趁掩护打出两轮错位弹。可绕背、用环刃回程，或等灰甲卫收盾再射击。幽谷新增折光机枢，半血后交错释放旋转扇面和十字弹潮。十二种碰撞布局采用种子洗牌并组合镜像，包含错层回廊、双庭院、环行裂隙与断桥。五段环境及异界采用不同铺层、遗迹、边缘和光色。普通攻击用敌人自身蓄力动作提示，落石／落雷才显示圆形落点。
 
 每次清房获得三选一遗物：分裂、弹射、穿透、追踪、连锁、灼烧、减速、爆炸、环刃、冲刺火迹、星爆和生命换伤害可叠加组合。救援旅人、三灯谜题、供奉、破墙宝箱和无伤幽灵均为可跳过的探索；详情放在暂停菜单“怪物与奇遇”。
 
@@ -58,11 +62,15 @@ Phones have two independent sticks and separate Dash / Nova buttons. The game fi
 
 猎途每波增加敌人并获得更多余烬；庇所敌人较少，入场恢复一颗心。段间可选异界裂隙，下一房具有种子决定的临时法则：回声让双方子弹额外反弹；过载使星爆快速充能但敌弹加速；玻璃提高射击伤害但敌弹命中损失两颗心。出口会预告法则，离开异界后恢复普通规则。
 
-累计清房 4／10 次解锁另外两把武器。无签到、等待计时或账号要求。余烬在本局供奉中可花费，累计收入仍单独记录，不能付费购买。
+第 2 房清场并选完遗物后，可打开引水闸。打开机关免费，走进引水道时才支付 10 余烬。引水道绕过首领的初始护卫，入场保留当前生命。如果下一房是守门者，场内会启用回流阀。十字弹幕蓄力时射中亮起的阀芯，可打断弹幕并短暂破甲，每个阶段可触发一次。可以改走庇所恢复一颗心，或走猎途保留余烬；这两条路仍会遇到初始护卫。
+
+走引水道遇到门卫时，房内有回流阀。门卫蓄力准备十字弹潮时阀芯亮起，射中可打断弹潮并短暂破甲，每个阶段至多一次。续局重开首领战，恢复本次入场的阀门状态。成就仍按实际清房发放。
+
+设置中的「成就」显示达成条件和进度。射中因撞墙失衡的撞角兽，或走引水道并清完第 3 房，可分别为游侠解锁散星和银针。累计清房 4／10 次也可解锁这两把武器。三位角色分别有通关幽谷的成就。余烬可在本局消费，累计收入另行记录。
 
 ## Saves
 
-进度保存在当前浏览器的 `cinder-below-v1` 中，设置提供 JSON 导出／导入。继续冒险从最近的房间入口重开；房内任务、消费和奖励也一起回到该入口，进入下一房后统一保存。旧版 run 的 v1 房间快照仍按原八房流程继续，新 run 使用 v2 十五房快照；外层游戏存档键及版本保持兼容。独立语言键 `cinder-below-language` 不影响进度。此前 Mosslight Post 的存档不修改。
+进度保存在当前浏览器的 `cinder-below-v1` 中，设置提供 JSON 导出／导入。继续冒险从最近的房间入口重开；房内任务、消费和奖励也一起回到该入口，进入下一房后统一保存。已达成的成就记在玩家存档里，重打该房只会恢复房间进度。旧版 run 的 v1 房间快照仍按原八房流程继续，新 run 使用 v2 十五房快照。旧档可以沿用原武器与角色机制，成就从空记录开始。独立语言键 `cinder-below-language` 不影响进度。此前 Mosslight Post 的存档不修改。
 
 Writes use the Web Locks API and revision checks. Another tab's update pauses this tab and asks the player to load the latest save or export the local one. Corrupt data is preserved; replacement requires confirmation. When storage or safe locking is unavailable, play continues in memory with a visible status and export. Cloud/account sync is not implemented.
 
@@ -90,6 +98,12 @@ python tests/browser_home.py
 
 测试使用 `?test=1` 与确定性 `advanceTime(ms)` 钩子。正常战斗通关测试只使用真实键鼠，不修改血量、敌人或世界。支线专用测试会明确标注房间入口存档夹具，与无作弊通关记录分别保存。`render_game_to_text()` 提供只读状态，不能据此把测试钩子称为自动游玩功能。
 
+复现第 2 房引水闸与第 3 房首领，从新局开始使用键鼠操作，进入引水道后刷新并继续：
+
+```text
+python tests/browser-combat-check.py "http://127.0.0.1:4328/src/?test=1&seed=20261114" 1 sluice-round1 --sluice
+```
+
 ## Hosting and evidence
 
 The canonical source is the `codex/cinder-below` branch of `Udkam/MyWeb`. `vercel.json` builds this branch as a standalone static website with `npm ci` and `npm run build`, publishing `dist`. The existing public game URL remains `https://foreseer.site/cinder-below/`: the separate `Udkam/personal-web` main branch imports the exact verified game source using `scripts/import-cinder-game.mjs`, and its release manifest records the source commit and file hashes. A source-branch push does not update that portal snapshot.
@@ -98,7 +112,7 @@ The existing ChatGPT Sites deployment remains a backup; `.openai/hosting.json` p
 
 - [Design and module boundaries](DESIGN.md)
 - [五段战斗、随机异界与探索设计](COMBAT-DESIGN.md)
-- [十位首领的独立机制](BOSS-DESIGN.md)
+- [首领招式和反制](BOSS-DESIGN.md)
 - [本地工具核验与资源准备](TOOLS-AND-RESOURCES.md)
 - [Implementation details](IMPLEMENTATION.md)
 - [532-page research ledger and limitations](docs/research/README.md)

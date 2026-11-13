@@ -2,7 +2,7 @@
 
 No engine imports, save injection, state assignment, enemy/health mutation or hidden
 completion actions. The pilot reads the same public state used for accessibility.
-Run: python tests/browser-combat-check.py [URL] [attempts, max 3]
+Run: python tests/browser-combat-check.py [URL] [attempts, max 3] [evidence tag] [--sluice]
 """
 import heapq
 import json
@@ -22,6 +22,7 @@ ATTEMPTS = min(3, max(1, int(sys.argv[2]) if len(sys.argv) > 2 else 3))
 TAG = sys.argv[3] if len(sys.argv) > 3 else ''
 if TAG and not re.fullmatch(r'[a-z0-9-]+', TAG): raise ValueError('Evidence tag must use lowercase letters, numbers or hyphens')
 PREFIX = TAG if TAG == 'final-combat' else 'combat' + ('-' + TAG if TAG else '')
+SLUICE = '--sluice' in sys.argv[4:]
 MS = 150
 REPORT = {'url': URL, 'method': 'Real Chromium, unmodified game; mouse/keyboard inputs and public advanceTime only', 'attempts': [], 'page_errors': [], 'console_errors': []}
 
@@ -184,6 +185,7 @@ def run_attempt(page, index):
     iterations = 0
     seen_waves = set()
     seen_patterns = set()
+    sluice_entry = None
     while state['phase'] not in ('won', 'dead') and state['time'] < 540 and iterations < 4200:
         iterations += 1
         if state['ui']['paused']:
@@ -196,6 +198,23 @@ def run_attempt(page, index):
             last_room = state['room']; room_started = state['time']
             attempt['rooms'].append({'room': last_room, 'route': state['route'], 'entry_time': state['time'], 'hp': state['player']['hp'], 'enemy_types': [e['type'] for e in state['enemies']]})
             print(f"  room {last_room}: hp {state['player']['hp']}, foes {len(state['enemies'])}, sim {state['time']:.1f}s", flush=True)
+            if SLUICE and last_room == 3:
+                assert sluice_entry, 'The player must first open the sluice using Q'
+                assert state['route'] == 'sluice' and len(state['enemies']) == 1 and state['enemies'][0]['boss'], 'Sluice gate must enter a boss duel'
+                assert state['wallet'] == sluice_entry['wallet'] - sluice_entry['cost'] and state['player']['hp'] == sluice_entry['hp'], 'Crossing the sluice deducts its listed cost with no entry heal'
+                assert 'sluice-passage' not in state['ui']['achievements'], 'Taking the route does not earn the clear achievement'
+                attempt['screenshots'].append(capture(page, index, 'sluice-entry', state))
+                expected = {field: state[field] for field in ('room', 'seed', 'route', 'bossId', 'wallet', 'adventure')}
+                for key in held: page.keyboard.up(key)
+                held.clear()
+                page.reload()
+                page.wait_for_function("typeof window.render_game_to_text === 'function' && JSON.parse(window.render_game_to_text()).ui.ready")
+                page.locator('#resume-run').click()
+                state = json.loads(page.evaluate('(ms) => window.advanceTime(ms)', 0))
+                assert all(state[field] == value for field, value in expected.items()), 'Refreshing and continuing must preserve the duel and its single charge'
+                assert len(state['enemies']) == 1 and state['enemies'][0]['boss'] and state['player']['hp'] == sluice_entry['hp']
+                attempt['sluice'] = {**sluice_entry, 'wallet_after': state['wallet'], 'boss': state['bossId'], 'resumed': True}
+                attempt['screenshots'].append(capture(page, index, 'sluice-resumed', state))
         wave_key = (state['room'], state.get('wave', 1))
         if wave_key not in seen_waves:
             seen_waves.add(wave_key)
@@ -232,14 +251,47 @@ def run_attempt(page, index):
                 page.locator('#relic-choices button').nth(choice).click()
             state = json.loads(page.evaluate('window.render_game_to_text()'))
             assert state['phase'] == 'exit' and state['relics'].get(choices[choice]['id']) == previous_level + 1, 'Relic UI input must apply exactly the selected choice'
+            if SLUICE and state['room'] == 3:
+                achieved = {'sluice-passage', f"act1-{state['player']['character']}"}
+                assert achieved <= set(state['ui']['achievements']), 'The real boss clear awards Sluice Passage and the active character achievement'
+                assert 'needle' in state['ui']['unlockedWeapons'], 'Sluice Passage unlocks Needle immediately'
+                page.keyboard.press('Escape')
+                page.locator('#menu-achievements').click()
+                assert page.locator('.achievement-list li').count() == 5, 'The Achievements menu shows all five entries'
+                attempt['screenshots'].append(capture(page, index, 'sluice-achievements', state))
+                page.locator('#close-menu').click()
+                page.reload()
+                page.wait_for_function("typeof window.render_game_to_text === 'function' && JSON.parse(window.render_game_to_text()).ui.ready")
+                loaded = json.loads(page.evaluate('window.render_game_to_text()'))
+                assert achieved <= set(loaded['ui']['achievements']), 'Achievements earned by clearing the boss persist on reload'
+                attempt['sluice']['achievements_after_reload'] = loaded['ui']['achievements']
+                break
             continue
         p = state['player']; player = (p['x'], p['y'])
         if state['phase'] == 'exit':
-            gate = next(g for g in state['gates'] if g['route'] == 'refuge')
-            goal = (gate['x'], gate['y']) if gate.get('armed', True) else (gate['x'], gate['y'] + gate['r'] + p['r'] + 25)
+            if mouse_held: page.mouse.up(); mouse_held = False
+            use_sluice = SLUICE and state['room'] == 2
+            gate = next((g for g in state['gates'] if g['route'] == ('sluice' if use_sluice else 'refuge')), None)
+            if gate is None and use_sluice:
+                mechanism = next(i for i in state['interactables'] if i['kind'] == 'sluice')
+                goal = (mechanism['x'], mechanism['y'])
+                if dist(player, goal) <= 43:
+                    for key in held: page.keyboard.up(key)
+                    held.clear()
+                    assert '10' in page.locator('#discovery-detail').inner_text(), 'Discovery card must preview the route cost'
+                    attempt['screenshots'].append(capture(page, index, 'sluice-mechanism', state))
+                    wallet = state['wallet']
+                    page.keyboard.press('q')
+                    state = json.loads(page.evaluate('(ms) => window.advanceTime(ms)', 0))
+                    gate = next(g for g in state['gates'] if g['route'] == 'sluice')
+                    sluice_entry = {'wallet': state['wallet'], 'hp': state['player']['hp'], 'cost': gate['cost']}
+                    assert len(state['gates']) == 3 and sluice_entry['wallet'] == wallet >= gate['cost'], 'Open Sluice for free alongside Hunt and Refuge'
+                    attempt['screenshots'].append(capture(page, index, 'sluice-choice', state))
+                    continue
+            else:
+                goal = (gate['x'], gate['y']) if gate.get('armed', True) else (gate['x'], gate['y'] + gate['r'] + p['r'] + 25)
             waypoint = path_to(state, goal)
             dx, dy, risk = movement(state, waypoint, False)
-            if mouse_held: page.mouse.up(); mouse_held = False
             target = None
         else:
             enemies = state['enemies']
@@ -305,9 +357,13 @@ with sync_playwright() as p:
             print(f'Attempt {attempt_index} test error: {error}', flush=True)
         (OUT / f'{PREFIX}-report.json').write_text(json.dumps(REPORT, ensure_ascii=False, indent=2), encoding='utf-8')
         context.close()
-        if REPORT['attempts'][-1].get('outcome') == 'won': break
+        latest = REPORT['attempts'][-1]
+        if latest.get('outcome') == 'won' or (SLUICE and latest.get('outcome') == 'exit' and latest.get('final_room') == 3): break
     browser.close()
-REPORT['passed'] = any(a.get('outcome') == 'won' for a in REPORT['attempts']) and not REPORT['page_errors'] and not REPORT['console_errors']
+REPORT['passed'] = any(
+    a.get('outcome') == 'exit' and a.get('final_room') == 3 and 'sluice' in a if SLUICE else a.get('outcome') == 'won'
+    for a in REPORT['attempts']
+) and not REPORT['page_errors'] and not REPORT['console_errors']
 (OUT / f'{PREFIX}-report.json').write_text(json.dumps(REPORT, ensure_ascii=False, indent=2), encoding='utf-8')
 print(json.dumps({'passed': REPORT['passed'], 'attempts': len(REPORT['attempts']), 'outcomes': [a['outcome'] for a in REPORT['attempts']], 'page_errors': REPORT['page_errors'], 'console_errors': REPORT['console_errors']}, ensure_ascii=False), flush=True)
 sys.exit(0 if REPORT['passed'] else 1)

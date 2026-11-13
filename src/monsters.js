@@ -16,9 +16,15 @@ export const SPECIAL_ENEMIES = Object.freeze({
   duelist: Object.freeze({ hp: 43, r: 15 }),
 });
 
+export const FORMATION_ENEMIES = Object.freeze({
+  vanguard: Object.freeze({ hp: 47, r: 18 }),
+  cinderfly: Object.freeze({ hp: 34, r: 14 }),
+});
+
 export const BOSS_DEFINITIONS = Object.freeze({
   sentinel: Object.freeze({ hp: 600, r: 29 }),
   briar: Object.freeze({ hp: 560, r: 28 }),
+  refractor: Object.freeze({ hp: 520, r: 28 }),
   leviathan: Object.freeze({ hp: 700, r: 30 }),
   mirror: Object.freeze({ hp: 650, r: 27 }),
   warden: Object.freeze({ hp: 950, r: 29 }),
@@ -31,14 +37,14 @@ export const BOSS_DEFINITIONS = Object.freeze({
 
 const TAU = Math.PI * 2;
 const isBoss = (e) => Object.hasOwn(BOSS_DEFINITIONS, e.type);
-const known = (e) => Object.hasOwn(SPECIAL_ENEMIES, e.type) || isBoss(e);
+const known = (e) => Object.hasOwn(SPECIAL_ENEMIES, e.type) || Object.hasOwn(FORMATION_ENEMIES, e.type) || isBoss(e);
 const alive = (e) => e && !e.dead && e.hp > 0;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const angleDifference = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 // Bosses contest distance before committing, then keep a real, readable lock.
 // Normal enemies retain their original tells and pursuit. No extra damage/HP.
-const BOSS_REACH = Object.freeze({ sentinel: 190, briar: 310, leviathan: 270, mirror: 340, warden: 340, kiln: 260, tempest: 340, eclipse: 330, sovereign: 350, chronarch: 240 });
+const BOSS_REACH = Object.freeze({ sentinel: 190, briar: 310, refractor: 300, leviathan: 270, mirror: 340, warden: 340, kiln: 260, tempest: 340, eclipse: 330, sovereign: 350, chronarch: 240 });
 function bossPosition(s, e, api, dt, winding = false) {
   const angle = api.angleTo(e, s.player), distance = api.distance(e, s.player);
   if (distance > BOSS_REACH[e.type]) {
@@ -53,17 +59,24 @@ function followup(s, e, api, action, duration = .65, angle) {
   prepare(s, e, api, action, duration, angle);
 }
 
-function walk(e, api, angle, speed, dt) {
+function walk(e, api, angle, speed, dt, stopAtEdge = false) {
   const slow = Number.isFinite(api.slow) ? clamp(api.slow, 0, 1) : 1;
   e.vx = Math.cos(angle) * speed * slow;
   e.vy = Math.sin(angle) * speed * slow;
-  return api.move(e, e.vx * dt, e.vy * dt);
+  return api.move(e, e.vx * dt, e.vy * dt, stopAtEdge);
 }
 
 function rest(e, duration = .6, cooldown = .6) {
   e.phase = 'recover'; e.recoverTime = duration; e.specialCooldown = cooldown;
   e.windup = 0; e.telegraph = null; e.vx = 0; e.vy = 0; e.aimLocked = false;
   if (e.type === 'kiln') e.coreOpen = true;
+}
+
+export function interruptSentinelVolley(e) {
+  if (e.type !== 'sentinel' || e.phase !== 'windup' || e.specialAction !== 'sentinel-cross') return false;
+  rest(e, 1.2, .35);
+  e.staggered = true;
+  return true;
 }
 
 function prepare(s, e, api, action, duration, angle = api.angleTo(e, s.player)) {
@@ -82,6 +95,28 @@ function fire(e, api, angle, speed = 210, extra = {}) {
 
 function cross(e, api, angle, speed, extra = {}) {
   for (let i = 0; i < 4; i++) fire(e, api, angle + i * TAU / 4, speed, extra);
+}
+
+function refractorVolley(e, api, index) {
+  const bright = { style: 'refractor', color: '#f0a3d9', life: 4, r: 5 };
+  const pale = { style: 'refractor', color: '#80e2d5', life: 4, r: 5 };
+  if (e.specialAction === 'refractor-cross') {
+    // Two locked crosses leave eight sectors to choose from, with time to
+    // change sectors after the first wave passes.
+    cross(e, api, e.angle + index * Math.PI / 4, 255, index ? pale : bright);
+  } else if (e.specialAction === 'refractor-pincer') {
+    for (const direction of [0, Math.PI]) for (const side of [-1, 1]) {
+      fire(e, api, e.angle + direction + side * (.46 - index * .15), 260, bright);
+    }
+  } else {
+    const sweep = e.angle + (index - 5) * .14 * e.orbitSign;
+    // Odd waves thread the fan gaps with isolated shots, leaving room on
+    // either side. All trajectories are fixed at release.
+    if (index % 2) cross(e, api, sweep + Math.PI / 4, 246, pale);
+    else for (const direction of [0, Math.PI]) for (const offset of [-.38, -.13, .13, .38]) {
+      fire(e, api, sweep + direction + offset, 200, bright);
+    }
+  }
 }
 
 function beginBurst(e, action, count, interval) {
@@ -211,6 +246,14 @@ function release(s, e, api) {
       api.effect('leech', e.x, e.y, .35, { x2: s.player.x, y2: s.player.y, color: '#df7299' });
     }
     rest(e, .6, 2);
+  } else if (action === 'vanguard-brace') {
+    e.phase = 'brace'; e.braceTime = 1.15;
+    e.windup = 0; e.telegraph = null; e.vx = 0; e.vy = 0;
+  } else if (action === 'cinderfly-pair') {
+    beginBurst(e, 'cinderfly-pair', 2, .27);
+  } else if (action === 'cinderfly-solo') {
+    fire(e, api, e.angle, 310, { style: 'cinderfly', life: 2.1 });
+    rest(e, .74, .6);
   } else if (action === 'shieldbearer') {
     e.chainLeft = 0; beginCharge(e, 235, .22);
   } else if (action === 'prism') {
@@ -259,6 +302,12 @@ function release(s, e, api) {
     followup(s, e, api, 'briar-seeds', .65);
   } else if (action === 'briar-seeds') {
     beginBurst(e, action, e.stage === 2 ? 4 : 3, .3);
+  } else if (action === 'refractor-cross') {
+    beginBurst(e, action, 2, .42);
+  } else if (action === 'refractor-pincer') {
+    beginBurst(e, action, 3, .31);
+  } else if (action === 'refractor-fans') {
+    beginBurst(e, action, 11, .19);
   } else if (action === 'leviathan-tide') {
     beginBurst(e, action, 3, .38);
   } else if (action === 'leviathan-surf') {
@@ -333,7 +382,10 @@ function updateAction(s, e, dt, api) {
   }
   if (e.phase === 'recover') {
     e.vx = 0; e.vy = 0; e.recoverTime = Math.max(0, e.recoverTime - dt);
-    if (!e.recoverTime) { e.phase = 'chase'; e.cooldown = e.specialCooldown ?? .6; if (e.type === 'kiln') e.coreOpen = false; }
+    if (!e.recoverTime) {
+      e.phase = 'chase'; e.cooldown = e.specialCooldown ?? .6; e.staggered = false;
+      if (e.type === 'kiln') e.coreOpen = false;
+    }
     return true;
   }
   if (e.phase === 'burst') {
@@ -341,13 +393,17 @@ function updateAction(s, e, dt, api) {
     e.burstTimer -= dt;
     if (e.burstTimer <= 0 && e.burstLeft > 0) {
       const index = e.burstTotal - e.burstLeft;
-      if (e.specialAction === 'prism') cross(e, api, e.angle + index * .23, 185, { bounces: 1, style: 'prism', color: '#9ee4de', life: 4 });
+      if (e.specialAction === 'cinderfly-pair') {
+        for (const offset of (index === 0 ? [-.24, .24] : [-.11, .11])) fire(e, api, e.angle + offset, 270, { style: 'cinderfly', life: 2.6 });
+      } else if (e.specialAction === 'prism') cross(e, api, e.angle + index * .23, 185, { bounces: 1, style: 'prism', color: '#9ee4de', life: 4 });
       else if (e.specialAction === 'sentinel-cross') cross(e, api, e.angle - .6 + index * .24, e.stage === 2 ? 270 : 245, { color: '#f5a474' });
       else if (e.specialAction === 'warden-spin') cross(e, api, e.angle + index * .3, e.stage === 2 ? 235 : 195, { color: '#d6a4ef' });
       else if (e.specialAction === 'warden-rage') {
         for (let i = 0; i < 3; i++) fire(e, api, e.angle + index * .23 + i * TAU / 3, 240, { color: '#ef799b' });
       } else if (e.specialAction === 'briar-seeds') {
         for (const offset of [-.56, -.28, 0, .28, .56]) fire(e, api, e.angle + offset + (index % 2 ? .12 : -.12), 225, { color: '#b3cf8f', life: 4 });
+      } else if (e.type === 'refractor') {
+        refractorVolley(e, api, index);
       } else if (e.specialAction === 'leviathan-tide') {
         for (const offset of [-.5, 0, .5]) fire(e, api, e.angle + offset + (index % 2 ? .17 : -.17), 230, { motion: 'boomerang', turnAfter: clamp(api.distance(e, s.player) / 230 + .4, 1.25, 2.3), returnSpeed: 260, returnX: e.x, returnY: e.y, life: 5.4, color: '#87cbdc' });
       } else if (e.specialAction === 'mirror-shards') {
@@ -379,6 +435,8 @@ function updateAction(s, e, dt, api) {
           e.chainLeft = e.stage === 2 ? 1 : 0; followup(s, e, api, 'sentinel-charge', .75);
         } else if (e.type === 'leviathan' && e.specialAction === 'leviathan-tide') {
           e.chainLeft = e.stage === 2 ? 1 : 0; followup(s, e, api, 'leviathan-surf', .75, api.angleTo(e, s.player) + .45);
+        } else if (e.type === 'refractor') {
+          rest(e, e.specialAction === 'refractor-fans' ? 1.25 : .95, .3);
         } else if (e.type === 'kiln') {
           e.coreAngle = e.angle + (e.stage === 2 ? Math.PI / 2 : 0); rest(e, 1.25, .45);
         } else if (e.type === 'chronarch' && e.specialAction === 'chronarch-stop' && !e.comboStep) {
@@ -391,7 +449,7 @@ function updateAction(s, e, dt, api) {
   }
   if (e.phase === 'charge') {
     e.chargeTime = Math.max(0, e.chargeTime - dt);
-    const hitWall = walk(e, api, e.angle, e.chargeSpeed, dt);
+    const hitWall = walk(e, api, e.angle, e.chargeSpeed, dt, e.type === 'sentinel');
     if (hitWall || !e.chargeTime) {
       if (e.chainLeft > 0) {
         e.chainLeft--;
@@ -403,7 +461,13 @@ function updateAction(s, e, dt, api) {
         const angle = api.angleTo(e, s.player) + (e.specialAction === 'leviathan-surf' ? -.45 : e.chronoCrossThrust ? Math.PI / 2 : 0);
         prepare(s, e, api, e.specialAction, e.type === 'duelist' ? .3 : .55, angle);
       }
-      else rest(e, e.type === 'duelist' ? .8 : .85, e.type === 'duelist' ? .65 : .35);
+      else if (hitWall && e.type === 'sentinel') {
+        // Keep the first charge of a chain dangerous. Only the final crash
+        // drops the armor and lets the player stand next to the boss safely.
+        rest(e, 1.45, .35);
+        e.staggered = true;
+        api.effect('hit', e.x, e.y - e.r, .32, { radius: 34, color: '#a7ead5' });
+      } else rest(e, e.type === 'duelist' ? .8 : .85, e.type === 'duelist' ? .65 : .35);
     }
     return true;
   }
@@ -478,14 +542,16 @@ function beginBossAction(s, e, api, action) {
   if (action === 'leviathan-surf') { angle += .45; e.chainLeft = e.stage === 2 ? 1 : 0; }
   if (action === 'chronarch-charge') { e.rewindX = e.x; e.rewindY = e.y; e.chainLeft = 1; e.chronoCrossThrust = false; }
   if (e.type === 'tempest') e.orbitSign = e.stage === 2 ? -(e.orbitSign || 1) : 1;
-  prepare(s, e, api, action, action === 'chronarch-charge' ? .9 : .8, angle);
+  if (action === 'refractor-fans') e.orbitSign = -(e.orbitSign || 1);
+  const duration = action === 'refractor-fans' ? 1 : action === 'chronarch-charge' ? .9 : .8;
+  prepare(s, e, api, action, duration, angle);
 }
 
 function updateOtherBoss(s, e, dt, api) {
   const targetStage = e.type === 'sovereign' ? (e.hp <= e.maxHp * .3 ? 3 : e.hp <= e.maxHp * .65 ? 2 : 1) : e.hp <= e.maxHp * .5 ? 2 : 1;
   if (targetStage > (e.stage || 1)) {
     e.stage = targetStage; e.pattern = 0; e.untargetable = false; e.postBlink = null;
-    const changeAction = { briar: 'briar-roots', leviathan: 'leviathan-tide', mirror: 'mirror-split', kiln: 'kiln-vent', tempest: 'tempest-thunder', eclipse: 'eclipse-blink', sovereign: targetStage === 3 ? 'sovereign-formation' : 'sovereign-command', chronarch: 'chronarch-charge' }[e.type];
+    const changeAction = { briar: 'briar-roots', refractor: 'refractor-fans', leviathan: 'leviathan-tide', mirror: 'mirror-split', kiln: 'kiln-vent', tempest: 'tempest-thunder', eclipse: 'eclipse-blink', sovereign: targetStage === 3 ? 'sovereign-formation' : 'sovereign-command', chronarch: 'chronarch-charge' }[e.type];
     beginBossAction(s, e, api, changeAction);
     s.events.push({ type: 'boss-stage', id: e.id, enemyType: e.type, stage: targetStage });
   }
@@ -496,6 +562,7 @@ function updateOtherBoss(s, e, dt, api) {
   if (e.cooldown) return;
   const patterns = {
     briar: ['briar-roots', 'briar-seeds'],
+    refractor: e.stage === 2 ? ['refractor-cross', 'refractor-fans'] : ['refractor-cross', 'refractor-pincer'],
     leviathan: e.stage === 2 ? ['leviathan-tide'] : ['leviathan-tide', 'leviathan-surf'],
     mirror: e.stage === 2 ? ['mirror-split', 'mirror-swap'] : ['mirror-split', 'mirror-shards'],
     kiln: ['kiln-flames'],
@@ -511,9 +578,18 @@ function updateOtherBoss(s, e, dt, api) {
 /** Source position is required for directional guarding. DoT/chain/nova have
  * no directional origin and retain their normal damage. Hidden bodies cannot
  * be damaged; they reappear with a fresh visible body windup before attacking. */
+export function vanguardBlocks(e, origin) {
+  if (e.type !== 'vanguard' || e.phase !== 'brace' || !origin || !Number.isFinite(origin.x) || !Number.isFinite(origin.y)) return false;
+  const incoming = Number.isFinite(origin.vx) && Number.isFinite(origin.vy) && Math.hypot(origin.vx, origin.vy) > 1
+    ? Math.atan2(-origin.vy, -origin.vx) : Math.atan2(origin.y - e.y, origin.x - e.x);
+  return Math.abs(angleDifference(incoming, e.angle || 0)) <= Math.PI * .32;
+}
+
 export function adjustIncomingDamage(s, e, amount, source, origin = null) {
   void s;
   if (!Number.isFinite(amount) || amount <= 0 || e.untargetable) return 0;
+  if (e.staggered && (e.type === 'charger' || e.type === 'sentinel') && source === 'bullet') return amount * 1.75;
+  if (source === 'bullet' && vanguardBlocks(e, origin)) return amount * .25;
   if (e.type === 'kiln') {
     if (!e.coreOpen) return amount * .35;
     if (e.stage === 2 && source === 'bullet' && origin && Number.isFinite(origin.x) && Number.isFinite(origin.y)) {
@@ -527,6 +603,48 @@ export function adjustIncomingDamage(s, e, amount, source, origin = null) {
   return amount * (Math.abs(angleDifference(facing, e.angle || 0)) <= Math.PI * .38 ? .2 : 1.5);
 }
 
+function updateFormationEnemy(s, e, dt, api) {
+  const playerAngle = api.angleTo(e, s.player), distance = api.distance(e, s.player);
+  e.cooldown = Math.max(0, (e.cooldown ?? .6) - dt);
+  if (e.type === 'vanguard') {
+    if (e.phase === 'brace') {
+      e.braceTime -= dt;
+      if (e.braceTime <= 0) rest(e, .68, .28);
+      return;
+    }
+    const partner = s.enemies.find(other => other.type === 'cinderfly' && alive(other));
+    e.angle = playerAngle;
+    let reached = distance <= 138;
+    if (partner) {
+      const facing = api.angleTo(partner, s.player);
+      const position = { x: partner.x + Math.cos(facing) * 55, y: partner.y + Math.sin(facing) * 55 };
+      reached = api.distance(e, position) < 18;
+      if (!reached) walk(e, api, api.angleTo(e, position), 126, dt);
+      else walk(e, api, playerAngle, 0, dt);
+    } else if (!reached) walk(e, api, playerAngle, 82, dt);
+    else walk(e, api, playerAngle, 0, dt);
+    if (e.cooldown <= 0 && (reached || distance < 118)) {
+      e.vx = 0; e.vy = 0;
+      prepare(s, e, api, 'vanguard-brace', .36);
+    }
+    return;
+  }
+  const screened = s.enemies.some(other => other.type === 'vanguard' && other.phase === 'brace' && alive(other) && api.distance(e, other) < 104);
+  e.angle = playerAngle;
+  const angle = distance < 145 ? playerAngle + Math.PI : playerAngle;
+  walk(e, api, angle, screened ? 0 : distance < 145 ? 80 : distance > 340 ? 58 : 0, dt);
+  if (e.cooldown > 0 || distance > 420) return;
+  // Give a living guard a chance to screen the volley; the fly still acts if separated by masonry.
+  const closeGuard = s.enemies.some(other => other.type === 'vanguard' && alive(other) && api.distance(e, other) < 112);
+  if (closeGuard && !screened && (e.waitForScreen || 0) < .8) {
+    e.waitForScreen = (e.waitForScreen || 0) + dt;
+    return;
+  }
+  e.waitForScreen = 0;
+  e.vx = 0; e.vy = 0;
+  prepare(s, e, api, screened ? 'cinderfly-pair' : 'cinderfly-solo', screened ? .60 : .48);
+}
+
 export function updateSpecialEnemy(s, e, dt, api) {
   if (!known(e)) return false;
   if (!alive(e) || e.phase === 'spawn' || !Number.isFinite(dt) || dt <= 0) return true;
@@ -536,6 +654,7 @@ export function updateSpecialEnemy(s, e, dt, api) {
   if (e.type === 'warden') { updateWarden(s, e, dt, api); return true; }
   if (isBoss(e)) { updateOtherBoss(s, e, dt, api); return true; }
   if (updateAction(s, e, dt, api)) return true;
+  if (Object.hasOwn(FORMATION_ENEMIES, e.type)) { updateFormationEnemy(s, e, dt, api); return true; }
   const angle = api.angleTo(e, s.player), dist = api.distance(e, s.player);
   e.angle = angle; e.cooldown = Math.max(0, (e.cooldown ?? .6) - dt);
   let direction = angle, speed = 0;

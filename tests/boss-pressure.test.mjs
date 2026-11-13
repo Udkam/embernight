@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { step } from '../src/engine.js';
 import { BOSS_DEFINITIONS } from '../src/monsters.js';
-import { bossFixture, measureBoss, surviveBoss } from './boss-pressure.mjs';
+import { bossFixture, evadeInput, measureBoss, surviveBoss } from './boss-pressure.mjs';
 
 for (const type of Object.keys(BOSS_DEFINITIONS)) {
   test(`${type}: every phase commits its final aim, gives a punish window and respects hit grace`, () => {
@@ -53,6 +53,23 @@ for (const type of Object.keys(BOSS_DEFINITIONS)) {
     }
   });
 }
+
+test('Refractor phase two leaves movement-only paths through its waves on desktop and portrait', () => {
+  for (const [width, height] of [[1100, 720], [420, 1000]]) {
+    const { state: s } = bossFixture('refractor', { stage: 2, width, height });
+    s.player.hp = s.player.maxHp = 6;
+    let input = {};
+    for (let frame = 0; frame < 3600; frame++) {
+      if (frame % 6 === 0) {
+        const { moveX, moveY } = evadeInput(s);
+        input = { moveX, moveY };
+      }
+      step(s, input, 1 / 120);
+    }
+    assert.ok(s.time >= 29.9);
+    assert.ok(s.player.hp > 0);
+  }
+});
 
 test('pressure action state is deterministic for the same seed and input stream', () => {
   const a = bossFixture('chronarch', { stage: 2 }), b = bossFixture('chronarch', { stage: 2 });

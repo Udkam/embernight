@@ -1,6 +1,6 @@
 # Boss behaviour contract
 
-Ten implemented bosses, two candidates for each of five acts. A seeded run selects one candidate per act. The engine owns room selection, collision, projectile updates and safe spawning. `monsters.js` owns boss actions and transitions. Passing module tests alone does not establish browser visual acceptance.
+Eleven implemented bosses across five acts. Runs with an explicit character can meet Refractor in Act I. Earlier checkpoints retain their original seeded opponents. The engine owns room selection, collision, projectile updates and safe spawning. `monsters.js` owns boss actions and transitions. Passing module tests alone does not establish browser visual acceptance.
 
 ## Pressure revision, 2026-10-15
 
@@ -10,8 +10,9 @@ This revision keeps every boss's HP and per-hit damage unchanged. Bosses advance
 
 | Act / type | Core loop | Phase change with a mechanical difference | Required engine support | Confirmed original art |
 | --- | --- | --- | --- | --- |
-| 1 / sentinel | Six rotating cross volleys link into a 440 px/s, distance-aware pursuit charge; separate double-charge cycles remain | At 50%, eight crosses link into two charges and summons two shield guards once | Safe bounded spawn; final locked aim | GiantFrog |
+| 1 / sentinel | Six rotating crosses link into a pursuit charge at 440 px/s; separate double-charge cycles remain. A crash on the final charge opens its armor for 1.45 s: contact is safe and shots deal 75% more damage. | At 50%, eight crosses link into two charges and summons two shield guards once. A first-charge crash still leads to the separately telegraphed second charge. | Safe bounded spawn; bright body arrow shows final aim lock; mint broken plate and HUD show the exposed armor | GiantFrog |
 | 1 / briar | Safe temporary thorn posts lead directly into three staggered seed fans | At 50%, up to four posts and four seed fans, with separated escape corridors | Temporary obstacle lifetime; posts must not overlap bodies or close all passages | GiantBamboo |
+| 1 / refractor | Alternates two crosses offset by 45° with three inward-closing pincer volleys | At 50%, alternates slow pink opposed fans and faster mint crosses in eleven rotating waves, followed by 1.25 s recovery. The sweep reverses on the next fan burst. | 1 s body-only aim tell, fixed projectile paths and open sectors between spokes | See ASSET-CREDITS.md |
 | 2 / leviathan | Tidal blades travel farther when the target is distant, then return to their original firing position during a diagonal surge | At 50%, returning shots overlap a second, opposite diagonal surge | Boomerang projectile movement; fixed return origin | SquidGreen, 76×79 |
 | 2 / mirror | One short-lived prism decoy immediately leads into bouncing shards | At 50%, two decoys and a safe exchange with one decoy before the shard volley; boss retains its own visible identity | Normal spawn cap; harmless expiry without kill credit | GiantSlime, 62×52 |
 | 3 / warden | Teleport links into marked falling rocks, then a separately told rotating volley while rocks are falling | At 35%, a separate three-arm rage burst; subsequent rain changes from a line to a cross | Meteor landing hazards | TenguBlue |

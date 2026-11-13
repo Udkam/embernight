@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { LAYOUTS, LEGACY_LAYOUTS, buildRoomGeometry, layoutForRoom } from '../src/rooms.js';
-import { createRun, enterRoom, setWorldSize, snapshot, restoreRun, describe, step } from '../src/engine.js';
+import { chooseRelic, createRun, enterRoom, interact, setWorldSize, snapshot, restoreRun, describe, step } from '../src/engine.js';
 
 const boundsFor=(width,height)=>({left:28,right:width-28,top:66,bottom:height-(height>width?150:28)});
 const collides=(p,r,o)=>Math.hypot(p.x-Math.max(o.x,Math.min(o.x+o.w,p.x)),p.y-Math.max(o.y,Math.min(o.y+o.h,p.y)))<r-.001;
@@ -59,6 +59,36 @@ test('actual rooms and rotations keep every enemy, optional discovery and exit r
     }
   }
   assert.deepEqual([...seen].sort(),[...LAYOUTS].sort());
+});
+
+test('sluice mechanism and all three exits stay reachable on narrow rooms and after rotation', () => {
+  const samples = new Map();
+  for (let seed = 1; seed <= 128; seed++) {
+    const s = roomFixture(2, seed, 380, 560);
+    samples.set(`${s.layout}:${s.layoutVariant.mirrorX}:${s.layoutVariant.mirrorY}`, s);
+  }
+  for (const s of samples.values()) {
+    s.enemies = [];
+    s.wave = s.waveTotal;
+    step(s, {});
+    chooseRelic(s, s.choices[0]);
+    const mechanism = s.interactables.find(item => item.kind === 'sluice');
+    for (const [width, height] of [[380, 560], [1100, 560], [390, 1000]]) {
+      setWorldSize(s, width, height);
+      const floor = floorGraph(s.obstacles, boundsFor(width, height));
+      assert.ok(floor.reachable(mechanism), s.layout);
+      assert.ok(!s.obstacles.some(obstacle => collides(mechanism, mechanism.r, obstacle)), s.layout);
+    }
+    s.player.x = mechanism.x;
+    s.player.y = mechanism.y;
+    assert.equal(interact(s, mechanism.id).reason, 'sluice-open');
+    for (const [width, height] of [[380, 560], [1100, 560], [390, 1000]]) {
+      setWorldSize(s, width, height);
+      const floor = floorGraph(s.obstacles, boundsFor(width, height));
+      assert.equal(s.gates.length, 3);
+      for (const gate of s.gates) assert.ok(floor.reachable(gate), `${s.layout}: ${gate.route}`);
+    }
+  }
 });
 
 test('frozen pre-mapVersion v1 and v2 checkpoints preserve exact old collision, spawns and discoveries',()=>{

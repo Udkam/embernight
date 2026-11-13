@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { returnValveState } from './engine.js';
 
 /** A shared presentation of real room objects. Reading this never changes a run. */
 export function discoveryInfo(state, item) {
@@ -31,6 +32,21 @@ export function discoveryInfo(state, item) {
       info.detail = t('Hearts and nova full · no embers spent');
     }
     if (complete) info.detail = t('Offering accepted');
+  } else if (item.kind === 'sluice') {
+    info.title = t('Sluice mechanism');
+    info.tone = 'mint';
+    const shortfall = item.cost - (state.stats.embers - state.adventure.spent);
+    info.action = shortfall > 0 ? t('Need {count} more embers', { count: shortfall }) : t('Open the sluice');
+    info.detail = t(item.returnValve
+      ? 'Sluice costs {cost} embers. Bypass the starting guard and use a return-fire valve. Refuge heals one heart.'
+      : 'Take the sluice for {cost} embers. Skip the boss’s starting guard and Refuge healing.', { cost: item.cost });
+    if (complete) info.detail = t('The sluice gate is open.');
+  } else if (item.kind === 'return-valve') {
+    const valve = returnValveState(state, item);
+    info.title = t('Return-fire valve');
+    info.tone = valve === 'lit' ? 'mint' : 'gold';
+    info.marker = valve === 'lit' ? '◆' : '◇';
+    info.statusLabel = t(valve === 'lit' ? 'Shoot the core now' : valve === 'spent' ? 'Spent this phase' : 'Shoot when lit');
   } else if (item.kind === 'cracked-wall') {
     info.title = t('Cracked masonry'); info.action = t('Shoot the crack'); info.available = false; info.marker = '?';
     info.detail = t('{count} more hits to break it open', { count: Math.max(0, 3 - (item.hits || 0)) });
@@ -46,8 +62,13 @@ export function discoveryInfo(state, item) {
 
 export function focusedDiscovery(state) {
   if (!state || !['combat', 'exit'].includes(state.phase)) return null;
-  return (state.interactables || []).filter(item => !['done', 'rescued', 'following'].includes(item.status))
-    .map(item => ({ item, info: discoveryInfo(state, item), distance: Math.hypot(item.x - state.player.x, item.y - state.player.y) }))
-    .sort((a, b) => Number(b.info.available && b.info.inRange) - Number(a.info.available && a.info.inRange)
+  return (state.interactables || []).filter(item => item.kind !== 'return-valve' && !['done', 'rescued', 'following'].includes(item.status))
+    .map(item => {
+      const info = discoveryInfo(state, item);
+      return { item, info, actionable: info.available && info.inRange, distance: Math.hypot(item.x - state.player.x, item.y - state.player.y) };
+    })
+    .sort((a, b) => Number(b.actionable) - Number(a.actionable)
+      || (a.actionable && b.actionable ? a.distance - b.distance || a.item.id.localeCompare(b.item.id) : 0)
+      || Number(b.item.kind === 'sluice') - Number(a.item.kind === 'sluice')
       || Number(b.item.status === 'ready') - Number(a.item.status === 'ready') || a.distance - b.distance)[0] || null;
 }

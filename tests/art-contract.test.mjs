@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { createRun } from '../src/engine.js';
+import { createRun, enterRoom, roomBounds } from '../src/engine.js';
 import { loadArt, render, assetStatus, directionColumn, BOSS_ANIMATIONS, AUDIO, pixelFrame } from '../src/renderer.js';
 
 // Pixel dimensions are read from the actual PNG headers. This catches bad source
 // rectangles and atlas substitutions; it is not a replacement for browser QA.
 const manifest = JSON.parse(readFileSync(new URL('../src/assets/manifest.json', import.meta.url), 'utf8'));
-const ordinaryTypes = ['slime','shooter','charger','caster','sniper','orbiter','brood','meteor','weaver','bomber','trapper','summoner','leech','shieldbearer','prism','boomerang','burrower','medic','frost','duelist'];
+const ordinaryTypes = ['slime','shooter','charger','caster','sniper','orbiter','brood','meteor','weaver','bomber','trapper','summoner','leech','shieldbearer','prism','boomerang','burrower','medic','frost','duelist','vanguard','cinderfly'];
 test('curated files retain their original hashes and PNG dimensions', () => {
   for (const row of manifest.files) {
     const bytes = readFileSync(new URL(`../src/assets/${row.file}`, import.meta.url));
@@ -18,11 +18,11 @@ test('curated files retain their original hashes and PNG dimensions', () => {
   }
 });
 
-test('20 ordinary creatures and 10 dedicated bosses use distinct original images', () => {
+test('ordinary creatures and dedicated bosses use distinct original images', () => {
   const ordinary = ordinaryTypes.map(type => manifest.files.find(row => row.file === `${type}.png`));
-  assert.equal(ordinary.length, 20); assert.ok(ordinary.every(Boolean));
-  assert.equal(new Set(ordinary.map(row => row.sha256)).size, 20);
-  assert.equal(new Set(ordinary.map(row => row.original.split('/Actor/Monster/')[1]?.split('/')[0])).size, 20);
+  assert.equal(ordinary.length, 22); assert.ok(ordinary.every(Boolean));
+  assert.equal(new Set(ordinary.map(row => row.sha256)).size, 22);
+  assert.equal(new Set(ordinary.map(row => row.original.split('/Actor/Monster/')[1]?.split('/')[0])).size, 22);
   const bosses = Object.keys(BOSS_ANIMATIONS).map(type => manifest.files.find(row => row.file === `${type}-idle.png`));
   assert.equal(bosses.length, 10); assert.ok(bosses.every(Boolean));
   assert.equal(new Set(bosses.map(row => row.sha256)).size, 10);
@@ -36,12 +36,13 @@ test('20 ordinary creatures and 10 dedicated bosses use distinct original images
 test('sprite directions map to source columns, not animation rows', () => {
   assert.deepEqual([Math.PI / 2, -Math.PI / 2, Math.PI, 0].map(directionColumn), [0, 1, 2, 3]);
 });
-test('actor source texels use integer CSS pixels without enlarging mobile creatures',()=>{
-  for(const scale of [.56,.73,.84,1,1.163636,1.309091,1.6])for(const [w,h,size]of[[16,16,40],[68,68,138],[76,79,152],[96,48,176]]){
-    const frame=pixelFrame(w,h,size,scale,scale);
+test('actor source texels use integer backing-store pixels in both axes',()=>{
+  for(const dpr of [1,1.25,2])for(const scale of [.56,.73,.84,1,1.163636,1.309091,1.6])for(const [w,h,size]of[[16,16,40],[68,68,138],[76,79,152],[96,48,176]]){
+    const scaleX=scale*dpr,scaleY=.93*dpr;
+    const frame=pixelFrame(w,h,size,scaleX,scaleY);
     assert.equal(Number.isInteger(frame.factor),true);assert.ok(frame.factor>=1);
-    assert.ok(Math.abs(frame.w*scale/w-frame.factor)<1e-8);assert.ok(Math.abs(frame.h*scale/h-frame.factor)<1e-8);
-    if(w===16)assert.ok(Math.abs(frame.w*scale-size*scale)<=8,'normal creatures stay within half a source-cell scale step of their original screen size');
+    assert.ok(Math.abs(frame.w*scaleX/w-frame.factor)<1e-8);assert.ok(Math.abs(frame.h*scaleY/h-frame.factor)<1e-8);
+    if(w===16)assert.ok(Math.abs(frame.w*scaleX-size*scaleX)<=8,'normal creatures stay within half a texel scale step of their target backing-store size');
   }
 });
 test('every actor phase uses valid rectangles and title never mutates the run', async () => {
@@ -50,6 +51,7 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
   let backdropCount = 0;
   let geometry = [];
   const context = new Proxy({
+    setTransform(...args) { geometry.push(['setTransform', ...args]); },
     fillRect(...args) { geometry.push(['fillRect', ...args]); },
     strokeRect(...args) { geometry.push(['strokeRect', ...args]); },
     arc(...args) { geometry.push(['arc', ...args]); },
@@ -79,7 +81,7 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
   try {
     await loadArt(); assert.equal(assetStatus.ready, true); assert.deepEqual(assetStatus.failed, []);
     const state = createRun({ seed: 14 });
-    state.enemies = [...ordinaryTypes,'tiny',...Object.keys(BOSS_ANIMATIONS)].map((type,index) => ({ id:index,type,boss:Boolean(BOSS_ANIMATIONS[type]),x:100+index%8*110,y:170+Math.floor(index/8)*110,r:BOSS_ANIMATIONS[type]?29:14,hp:50,maxHp:60,vx:10,vy:0,angle:.7,stage:2,burnTime:1,coldTime:1,coreOpen:true,coreAngle:.7 }));
+    state.enemies = [...ordinaryTypes,'tiny',...Object.keys(BOSS_ANIMATIONS),'refractor'].map((type,index) => ({ id:index,type,boss:Boolean(BOSS_ANIMATIONS[type]||type==='refractor'),x:100+index%8*110,y:170+Math.floor(index/8)*110,r:BOSS_ANIMATIONS[type]||type==='refractor'?29:14,hp:50,maxHp:60,vx:10,vy:0,angle:.7,stage:2,burnTime:1,coldTime:1,coreOpen:true,coreAngle:.7 }));
     state.effects = ['nova','lightning','meteor-impact','lightning-impact','leech','heal','rewind','death','discovery'].map((type,index) => ({type,x:150+index*80,y:350,x2:220+index*70,y2:360,radius:44,life:.3,maxLife:.5}));
     state.hazards=[{kind:'meteor',x:180,y:220,radius:44,remaining:.2,maxTime:1},{kind:'lightning',x:450,y:300,radius:36,remaining:.5,maxTime:1},{kind:'mine',x:600,y:320,armTime:0,radius:14}];
     state.bullets=['flame','prism','dark-orb','frost','weave','boomerang','pause'].map((style,index)=>({id:1000+index,owner:'enemy',style,motion:style,paused:style==='pause',slowDuration:style==='frost'?1:0,x:110+index*110,y:410,r:5,vx:120,vy:90}));
@@ -101,6 +103,28 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     const beforeGeometry=backdropCount;
     state.floorZones[0].x+=5;render(context,state,{width:1440,height:900});
     assert.equal(backdropCount-beforeGeometry,1,'changed map geometry must invalidate the floor cache without a room change');
+    const bossRoom=createRun({seed:20261114,width:460,height:1000});
+    while(bossRoom.room<3) {
+      bossRoom.phase='exit';
+      enterRoom(bossRoom,'hunt');
+    }
+    assert.ok(bossRoom.floorZones.filter(z=>z.id.startsWith('boss-court-')).length>1,'arena seal fixture needs multiple pieces');
+    geometry=[];render(context,bossRoom,{width:390,height:844,reduceMotion:true});
+    const seals=geometry.filter(([method,source,sx,sy,sw,sh])=>method==='drawImage'&&source.endsWith('/floor.png')&&sx===240&&sy===96&&sw===64&&sh===64);
+    assert.equal(seals.length,1,'one original seal spans all clipped arena pieces');
+    const {left,right,bottom}=roomBounds(bossRoom);
+    assert.ok(geometry.some(([method,x,y,w,h])=>method==='fillRect'&&x===left-10&&y===bottom&&w===right-left+20&&h===3),'the lower wall starts at the portrait movement boundary');
+    const beforeDpr=backdropCount;
+    bossRoom.shake=.65;bossRoom.time=.46;
+    geometry=[];
+    const offset=render(context,bossRoom,{width:390,height:844,dpr:1.25,backingWidth:488,backingHeight:1055});
+    assert.equal(backdropCount-beforeDpr,1,'changing backing-store dimensions rebuilds the floor cache');
+    const blend=geometry.find(command=>command[0]==='drawImage'&&command[1]==='cached-scene');
+    const [, , dx, dy]=blend;
+    assert.ok(Number.isInteger(dx)&&Number.isInteger(dy)&&(dx||dy),'camera shake copies the floor without subpixel sampling');
+    const transform=geometry.find(command=>command[0]==='setTransform'&&command[5]===dx&&command[6]===dy);
+    assert.deepEqual(transform,['setTransform',488/bossRoom.width,0,0,1055/bossRoom.height,dx,dy],'actors and floor share the same snapped camera');
+    assert.deepEqual(offset,{x:dx/transform[1],y:dy/transform[4]},'mouse aim gets the inverse of the visible camera translation');
     state.phase='exit'; state.gates=[{route:'refuge',x:180,y:170,r:28},{route:'hunt',x:500,y:170,r:28},{route:'rift',riftRule:'glass',x:780,y:170,r:28}]; render(context,state,{width:390,height:844});
     state.enemies=[{id:1,type:'shooter',x:300,y:280,r:14,hp:30,maxHp:30,phase:'windup',windup:.4,windupMax:.8,angle:.2}];
     render(context,state,{width:1440,height:900}); // Populate the backdrop cache before comparing commands.

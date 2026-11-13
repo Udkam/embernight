@@ -31,7 +31,10 @@ body[data-mode=title] #shade{background:linear-gradient(90deg,#0c0c15e8 0%,#1010
 #title-screen .weapon-choice[aria-pressed=true]{background:linear-gradient(120deg,#583d31ed,#2c242bf0);border-color:#ffd4a1;box-shadow:inset 0 0 0 1px #ffc89133}
 #title-screen .weapon-choice:hover,#title-screen .weapon-choice:focus-visible{transform:translateY(-3px);border-color:#ffe3b5}
 #title-screen .weapon-choice:active{transform:translateY(1px)}
-#weapon-detail{font-size:12px;line-height:1.6;min-height:20px;margin:0 0 15px;color:#c5b8b3}
+#weapon-detail,#character-detail{font-size:12px;line-height:1.6;min-height:20px;margin:0 0 15px;color:#c5b8b3}
+#title-screen #character-options button{justify-content:center;min-height:44px;padding:6px 9px}
+#title-screen #character-options .weapon-icon{font-size:15px}
+#title-screen #character-detail{color:#decab6}
 .title-actions{display:flex;flex-direction:column;gap:9px}
 #title-screen .title-actions .primary-button{max-width:none;min-height:55px;font-size:17px;position:relative;overflow:hidden;margin:0}
 #title-screen #resume-run{background:#a8dbc2;border-color:#d2ffe7;border-bottom-color:#4c856e}
@@ -92,7 +95,7 @@ dialog[open]{animation:mode-arrive .2s both}
   #title-screen .title-copy{font-size:13px;max-width:300px}
   #title-screen .weapon-choice{font-size:12px;min-height:54px;padding:10px 9px}
   #title-screen .loadout-label{font-size:10px}
-  #weapon-detail{font-size:11px;margin-bottom:12px;min-height:18px}
+  #weapon-detail,#character-detail{font-size:11px;margin-bottom:12px;min-height:18px}
   #title-screen .title-actions .primary-button{min-height:52px;font-size:16px}
   .home-loop{gap:7px;padding-top:12px}
   .home-loop>div+div{padding-left:7px}

@@ -1,4 +1,5 @@
 import { restoreRun, WEAPONS } from './engine.js';
+import { ACHIEVEMENTS, weaponUnlocked } from './achievements.js';
 
 export const SAVE_KEY = 'cinder-below-v1';
 export const MAX_SAVE_BYTES = 200_000;
@@ -7,7 +8,8 @@ const MAX_REVISION = 1_000_000_000_000;
 const STAT_KEYS = ['runs', 'wins', 'kills', 'rooms', 'embers', 'bestRoom'];
 const BANK_KEYS = ['kills', 'rooms', 'embers'];
 const SETTING_KEYS = ['music', 'sfx', 'reduceMotion'];
-const ROOT_KEYS = ['version', 'revision', 'stats', 'settings', 'checkpoint', 'banked', 'unlocks'];
+const ROOT_KEYS = ['version', 'revision', 'stats', 'settings', 'checkpoint', 'banked', 'unlocks', 'achievements'];
+const ACHIEVEMENT_IDS = new Set(ACHIEVEMENTS.map(entry => entry.id));
 const FORBIDDEN = new Set(['__proto__', 'prototype', 'constructor']);
 const clone = value => JSON.parse(JSON.stringify(value));
 
@@ -20,6 +22,7 @@ export function createDefaultSave() {
     checkpoint: null,
     banked: { kills: 0, rooms: 0, embers: 0 },
     unlocks: ['cinder'],
+    achievements: [],
   };
 }
 
@@ -71,7 +74,9 @@ function normalize(data) {
   objectKeys(banked, BANK_KEYS);
   if (BANK_KEYS.some(key => !integer(banked[key]) || banked[key] > data.stats[key])) throw new Error('The credited progress for this run is invalid.');
   if (data.checkpoint !== null && !restoreRun(data.checkpoint)) throw new Error('The room checkpoint is invalid and cannot be resumed.');
-  if (data.unlocks !== undefined && (!Array.isArray(data.unlocks) || new Set(data.unlocks).size !== data.unlocks.length || data.unlocks.some(id => !WEAPONS.some(weapon => weapon.id === id)))) throw new Error('The weapon record is invalid.');
+  if (data.unlocks !== undefined && (!Array.isArray(data.unlocks) || new Set(data.unlocks).size !== data.unlocks.length || data.unlocks.some(id => !WEAPONS.some(weapon => weapon.id === id && !weapon.character)))) throw new Error('The weapon record is invalid.');
+  const achievements = data.achievements === undefined ? [] : data.achievements;
+  if (!Array.isArray(achievements) || new Set(achievements).size !== achievements.length || achievements.some(id => !ACHIEVEMENT_IDS.has(id))) throw new Error('The achievement record is invalid.');
   const result = {
     version: 1,
     revision: data.revision,
@@ -80,7 +85,8 @@ function normalize(data) {
     checkpoint: data.checkpoint === null ? null : clone(data.checkpoint),
     banked: clone(banked),
     // Unlocks are derived from progress, never an independent source of truth.
-    unlocks: WEAPONS.filter(weapon => data.stats.rooms >= weapon.unlockRooms).map(weapon => weapon.id),
+    unlocks: WEAPONS.filter(weapon => !weapon.character && weaponUnlocked({ stats: data.stats, achievements }, weapon)).map(weapon => weapon.id),
+    achievements: [...achievements],
   };
   if (new TextEncoder().encode(JSON.stringify(result)).byteLength > MAX_SAVE_BYTES) throw new Error('The save file is too large.');
   return result;

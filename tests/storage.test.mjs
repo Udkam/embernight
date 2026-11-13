@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, snapshot, restoreRun } from '../src/engine.js';
 import { SAVE_KEY, MAX_SAVE_BYTES, createDefaultSave, loadSave, saveSave, parseImport, exportSave } from '../src/storage.js';
+import { awardAchievements } from '../src/achievements.js';
 
 function memory(entries = {}) {
   const map = new Map(Object.entries(entries));
@@ -107,6 +108,37 @@ test('weapon unlocks are derived from rooms and optional old fields normalize sa
   assert.ok(parseImport(JSON.stringify(data)).error);
 });
 
+test('achievement records normalize old saves and derive alternate weapon unlocks without changing lifetime rooms', () => {
+  const data = createDefaultSave();
+  delete data.achievements;
+  const oldSave = parseImport(JSON.stringify(data));
+  assert.deepEqual(oldSave.data.achievements, []);
+  assert.deepEqual(oldSave.data.unlocks, ['cinder']);
+  const progress = oldSave.data;
+  awardAchievements(progress, [{ type: 'ram-stagger-hit' }, { type: 'act-clear', act: 1, route: 'sluice', character: 'ranger' }]);
+  const imported = parseImport(exportSave(progress)).data;
+  assert.equal(imported.stats.rooms, 0);
+  assert.deepEqual(imported.achievements, ['wall-bait', 'sluice-passage', 'act1-ranger']);
+  assert.deepEqual(imported.unlocks, ['cinder', 'scatter', 'needle']);
+  for (const achievements of [null, 'wall-bait', ['unknown'], ['wall-bait', 'wall-bait']]) {
+    assert.equal(parseImport(JSON.stringify({ ...progress, achievements })).error, 'The achievement record is invalid.');
+  }
+});
+
+test('stale tabs cannot overwrite earned achievements and replay does not re-award them', () => {
+  const store = memory();
+  const original = saveSave(createDefaultSave(), store).data;
+  const tabA = copy(original), tabB = copy(original);
+  const event = { type: 'ram-stagger-hit' };
+  assert.deepEqual(awardAchievements(tabA, [event]), ['wall-bait']);
+  assert.equal(saveSave(tabA, store).ok, true);
+  assert.equal(saveSave(tabB, store).status, 'conflict');
+  const latest = loadSave(store).data;
+  assert.deepEqual(latest.achievements, ['wall-bait']);
+  assert.deepEqual(latest.unlocks, ['cinder', 'scatter']);
+  assert.deepEqual(awardAchievements(latest, [event]), []);
+});
+
 test('bad root, version, unknown fields, numbers, settings and inconsistent counters are rejected', () => {
   const invalid = [null, [], {}, { ...createDefaultSave(), version: 2 }];
   for (const mutate of [
@@ -164,4 +196,37 @@ test('the unchanged v1 save envelope accepts modern v2 checkpoints and legacy v1
   const parsed=parseImport(exportSave(current));assert.equal(parsed.error,null);assert.equal(parsed.data.version,1);assert.equal(parsed.data.checkpoint.version,2);assert.equal(parsed.data.stats.bestRoom,15);
   const legacy=createDefaultSave();legacy.checkpoint=snapshot(createRun({seed:39,campaign:'legacy'}));delete legacy.checkpoint.adventure;
   const old=parseImport(exportSave(legacy));assert.equal(old.error,null);assert.equal(old.data.checkpoint.version,1);assert.equal(restoreRun(old.data.checkpoint).totalRooms,8);
+});
+
+test('all three character loadouts round-trip through a v1 export while untyped runs retain their original loadout', () => {
+  for (const [character, weapon] of [['ranger', 'scatter'], ['armorer', 'ring'], ['kindler', 'rail']]) {
+    const data = createDefaultSave();
+    data.checkpoint = snapshot(createRun({ character, weapon }));
+    const imported = parseImport(exportSave(data));
+    assert.equal(imported.error, null);
+    assert.equal(imported.data.version, 1);
+    assert.equal(imported.data.checkpoint.character, character);
+    assert.equal(imported.data.checkpoint.weapon, weapon);
+    const resumed = restoreRun(imported.data.checkpoint);
+    assert.equal(resumed.player.character, character);
+    assert.equal(resumed.player.weapon, weapon);
+    assert.deepEqual(imported.data.unlocks, ['cinder'], 'character equipment is not a shared unlock');
+  }
+  for (const campaign of ['legacy', 'five-acts']) {
+    const older = createDefaultSave();
+    delete older.achievements;
+    older.checkpoint = snapshot(createRun({ campaign, weapon: 'needle' }));
+    const imported = parseImport(JSON.stringify(older));
+    assert.equal(imported.error, null);
+    const resumed = restoreRun(imported.data.checkpoint);
+    assert.equal(resumed.player.weapon, 'needle');
+    assert.equal(resumed.player.character, null);
+    assert.equal(Object.hasOwn(snapshot(resumed), 'character'), false);
+    assert.deepEqual(imported.data.achievements, []);
+  }
+  for (const [character, weapon] of [['unknown', 'cinder'], ['ranger', 'ring'], ['armorer', 'rail'], ['kindler', 'scatter'], [undefined, 'rail']]) {
+    const data = createDefaultSave();
+    data.checkpoint = { ...snapshot(createRun()), character, weapon };
+    assert.equal(parseImport(JSON.stringify(data)).error, 'The room checkpoint is invalid and cannot be resumed.');
+  }
 });

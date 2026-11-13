@@ -11,6 +11,22 @@
   "source_archive_bytes": 94022790,
   "files": [
     {
+      "file": "vanguard.png",
+      "original": "Ninja Adventure - Asset Pack/Actor/Monster/KappaGreen/SpriteSheet.png",
+      "bytes": 1306,
+      "sha256": "fefcd6bb32dd6e310318cc37afc40fad6d0ea7af7502a8ec013598daa7e462c6",
+      "modified": false,
+      "dimensions": [64, 64]
+    },
+    {
+      "file": "cinderfly.png",
+      "original": "Ninja Adventure - Asset Pack/Actor/Monster/ButterflyBlue/SpriteSheet.png",
+      "bytes": 3773,
+      "sha256": "35855c05086fa6ff5f161ed8ed6ac640cfc6d0234bbc418fafda329d0cf23a1e",
+      "modified": false,
+      "dimensions": [64, 64]
+    },
+    {
       "file": "player-idle.png",
       "original": "Ninja Adventure - Asset Pack/Actor/Character/SorcererBlack/SeparateAnim/Idle.png",
       "bytes": 3628,

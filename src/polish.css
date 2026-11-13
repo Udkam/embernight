@@ -28,6 +28,10 @@
 .end-content h2{font-family:system-ui,sans-serif;font-weight:750;line-height:1.3}
 dialog{border:1px solid #ba9a7380;background:#161722f5;box-shadow:0 14px 60px #0008}
 .menu-prose{font-size:14px;line-height:1.8;color:#d8cfc6}
+.achievement-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.achievement-list li{padding:9px 0;border-bottom:1px solid var(--line)}
+.achievement-list strong{color:#f4e3cf}
+.achievement-list span,.achievement-list small{color:#add5c6}
 .credits-links{font-size:14px;line-height:1.8}
 .save-status{font-size:13px;line-height:1.8;color:#dcc9b5}
 .warning-box{border-color:#f8c87b;background:#4b322767;font-size:14px;line-height:1.8}
@@ -53,6 +57,11 @@ dialog{border:1px solid #ba9a7380;background:#161722f5;box-shadow:0 14px 60px #0
   #touch-controls{left:14px;right:14px;bottom:calc(18px + var(--safe-bottom))}
   .stick{width:clamp(84px,26vw,104px);height:clamp(84px,26vw,104px)}
   #combat-ui:has(#discovery-panel:not([hidden])) .room-banner{bottom:calc(181px + var(--safe-bottom));max-width:90vw;font-size:15px}
+}
+@media(max-width:700px) and (min-height:501px) and (pointer:fine){
+  #boss-hud{left:14px;top:calc(82px + var(--safe-top));bottom:auto;transform:none}
+  #adventure-ui{left:14px;bottom:calc(26px + var(--safe-bottom));transform:none;width:calc(100vw - 185px);align-items:stretch}
+  #toast{bottom:calc(103px + var(--safe-bottom))}
 }
 @media(max-height:500px){
   #boss-hud{position:static;transform:none;padding:3px 8px;width:min(190px,24vw);margin-left:auto;flex-shrink:0}

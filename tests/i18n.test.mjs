@@ -88,9 +88,9 @@ test('template substitution works in both languages without replacing absent or 
   });
 });
 
-test('all three weapons and twelve relics localize every display field while preserving source objects and IDs', async () => {
+test('all weapons and twelve relics localize every display field while preserving source objects and IDs', async () => {
   const originals = JSON.stringify({ WEAPONS, RELICS });
-  assert.equal(WEAPONS.length, 3);
+  assert.equal(WEAPONS.length, 5);
   assert.equal(RELICS.length, 12);
   await withModule(memoryStorage(), ({ localizeWeapon, localizeRelic, setLanguage }) => {
     for (const [items, localize] of [[WEAPONS, localizeWeapon], [RELICS, localizeRelic]]) {
