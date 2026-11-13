@@ -126,6 +126,19 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     assert.deepEqual(transform,['setTransform',488/bossRoom.width,0,0,1055/bossRoom.height,dx,dy],'actors and floor share the same snapped camera');
     assert.deepEqual(offset,{x:dx/transform[1],y:dy/transform[4]},'mouse aim gets the inverse of the visible camera translation');
     state.phase='exit'; state.gates=[{route:'refuge',x:180,y:170,r:28},{route:'hunt',x:500,y:170,r:28},{route:'rift',riftRule:'glass',x:780,y:170,r:28}]; render(context,state,{width:390,height:844});
+    const doorBefore = JSON.stringify(state);
+    const doorFrame = options => {
+      geometry = [];
+      render(context, state, { width: 390, height: 844, ...options });
+      return JSON.stringify(geometry);
+    };
+    const closed = doorFrame({doors:{refuge:0,hunt:0,rift:0}});
+    const open = doorFrame({doors:{refuge:1,hunt:1,rift:1}});
+    assert.notEqual(closed, open, 'gate leaves retract between the closed and open frames');
+    const arrival = {route:'refuge',exitX:.68,progress:.25};
+    assert.notEqual(doorFrame({arrival}), open, 'an arrival paints a visual transition');
+    assert.equal(doorFrame({doors:{refuge:0},arrival,reduceMotion:true}), doorFrame({reduceMotion:true}), 'reduced motion shows open gates and skips the arrival overlay');
+    assert.equal(JSON.stringify(state), doorBefore, 'door and arrival painting leave the world unchanged');
     state.enemies=[{id:1,type:'shooter',x:300,y:280,r:14,hp:30,maxHp:30,phase:'windup',windup:.4,windupMax:.8,angle:.2}];
     render(context,state,{width:1440,height:900}); // Populate the backdrop cache before comparing commands.
     geometry=[]; render(context,state,{width:1440,height:900}); const without=JSON.stringify(geometry);
@@ -138,6 +151,22 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     assert.ok(spiritSources.some(source=>source.endsWith('/chronarch-idle.png')),'time spirit keeps its blue-white body while hurt');
     assert.ok(!spiritSources.some(source=>source.endsWith('/chronarch-hit.png')),'orange hurt frames must not disguise the time spirit as Kiln');
     assert.ok(spiritSources.some(source=>source.endsWith('/impact.png')),'hits retain their separate impact feedback');
+    const hearthRoom=createRun({seed:20261114});
+    hearthRoom.enemies=[];hearthRoom.interactables=[];
+    render(context,hearthRoom,{width:1280,height:800});
+    const hearthCache=backdropCount;
+    function hearthFrame(time,reduceMotion) {
+      hearthRoom.time=time;geometry=[];
+      render(context,hearthRoom,{width:1280,height:800,reduceMotion});
+      return geometry;
+    }
+    const calmHearth=hearthFrame(0,true);
+    const {left:hearthLeft,top:hearthTop,bottom:hearthBottom}=roomBounds(hearthRoom);
+    const hearthX=Math.round(hearthLeft-3),hearthY=Math.round(hearthTop+(hearthBottom-hearthTop)*.23);
+    assert.ok(calmHearth.some(([method,x,y,w,h])=>method==='fillRect'&&Math.abs(x-hearthX)<16&&y<hearthY&&y>hearthY-26&&w<4&&h<4),'reduced effects keeps the flame visible at the wall mount');
+    assert.deepEqual(hearthFrame(.15,true),calmHearth,'reduced effects pins the flame pose and removes sparks');
+    assert.notDeepEqual(hearthFrame(.15,false),hearthFrame(0,false),'normal effects advance the hearth animation');
+    assert.equal(backdropCount,hearthCache,'hearth animation does not rebuild the room backdrop');
     const before = JSON.stringify(state); render(context, state, { width: 1440, height: 900, title: true });
     assert.equal(JSON.stringify(state), before); assert.ok(checked > 1000);
     for(const [width,height] of [[1440,900],[390,844],[844,390]]) {

@@ -192,8 +192,8 @@ test('revision overflow refuses write without damaging an otherwise readable bac
 
 test('the unchanged v1 save envelope accepts modern v2 checkpoints and legacy v1 progress without migration', () => {
   const current=createDefaultSave();current.stats.bestRoom=15;current.stats.rooms=15;current.stats.runs=1;current.stats.wins=1;
-  current.checkpoint=snapshot(createRun({seed:39}));
-  const parsed=parseImport(exportSave(current));assert.equal(parsed.error,null);assert.equal(parsed.data.version,1);assert.equal(parsed.data.checkpoint.version,2);assert.equal(parsed.data.stats.bestRoom,15);
+  current.checkpoint=snapshot(createRun({seed:39,mapVersion:4}));
+  const parsed=parseImport(exportSave(current));assert.equal(parsed.error,null);assert.equal(parsed.data.version,1);assert.equal(parsed.data.checkpoint.version,2);assert.equal(parsed.data.checkpoint.mapVersion,4);assert.equal(parsed.data.stats.bestRoom,15);
   const legacy=createDefaultSave();legacy.checkpoint=snapshot(createRun({seed:39,campaign:'legacy'}));delete legacy.checkpoint.adventure;
   const old=parseImport(exportSave(legacy));assert.equal(old.error,null);assert.equal(old.data.checkpoint.version,1);assert.equal(restoreRun(old.data.checkpoint).totalRooms,8);
 });

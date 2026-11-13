@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, step, chooseRelic, enterRoom, setWorldSize, snapshot, restoreRun, describe, interact, nearestInteractable, availableEmbers, getRiftRule, isBossRoom, cancelWeaponCharge, RAIL_CHARGE_TIME, BOSS_POOLS, LAYOUTS, LEGACY_LAYOUTS, RELICS, WEAPONS } from '../src/engine.js';
+import { createRun, step, chooseRelic, enterRoom, setWorldSize, snapshot, restoreRun, describe, interact, nearestInteractable, availableEmbers, getRiftRule, isBossRoom, roomBounds, plannedExitGates, cancelWeaponCharge, RAIL_CHARGE_TIME, BOSS_POOLS, LAYOUTS, LEGACY_LAYOUTS, RELICS, WEAPONS } from '../src/engine.js';
 import { awardAchievements } from '../src/achievements.js';
 
 const DT = 1 / 120;
@@ -993,9 +993,9 @@ test('rotation preserves a diagonal surf tell and relocates the Chronarch rewind
   assert.equal(e.telegraph.angle, e.angle);
 });
 
-test('new map v3 saves roundtrip while explicit v2 and omitted legacy geometry stay pinned', () => {
+test('map versions roundtrip while explicit v2/v3 and omitted legacy geometry stay pinned', () => {
   assert.equal(createRun().mapVersion, 3);
-  for (const mapVersion of [1, 2, 3]) {
+  for (const mapVersion of [1, 2, 3, 4]) {
     const run = createRun({ seed: 91, mapVersion }), saved = snapshot(run), resumed = restoreRun(saved);
     assert.ok(resumed); assert.equal(resumed.mapVersion, mapVersion);
     assert.deepEqual(resumed.obstacles, run.obstacles); assert.deepEqual(snapshot(resumed), saved);
@@ -1004,7 +1004,60 @@ test('new map v3 saves roundtrip while explicit v2 and omitted legacy geometry s
     assert.ok(restoreRun(snapshot(resumed)));
   }
   const saved = snapshot(createRun());
-  for (const invalid of [0, 1, 4, '3', null, -1]) assert.equal(restoreRun({ ...saved, mapVersion: invalid }), null);
+  for (const invalid of [0, 1, 5, '3', null, -1]) assert.equal(restoreRun({ ...saved, mapVersion: invalid }), null);
+});
+
+test('compact entrances shorten the arena, keep actor scale and put early threats on opposite sides', () => {
+  const seed = 20261114, character = 'ranger';
+  const old = createRun({ seed, character }), compact = createRun({ seed, character, mapVersion: 4 });
+  for (const room of [1, 2]) {
+    assert.equal(compact.room, room);
+    const a = roomBounds(old), b = roomBounds(compact);
+    assert.ok(Math.abs((b.right - b.left) / (a.right - a.left) - .88) < 1e-8);
+    assert.ok(Math.abs((b.bottom - b.top) / (a.bottom - a.top) - .88) < 1e-8);
+    assert.equal(compact.player.r, old.player.r);
+    assert.equal(compact.enemies.length, old.enemies.length);
+    const [melee, ranged] = compact.enemies;
+    assert.ok((melee.x - compact.player.x) * (ranged.x - compact.player.x) < 0);
+    assert.ok(compact.enemies.every(e => e.spawnTime < .25));
+    assert.ok(old.enemies.every(e => e.spawnTime === .9));
+    assert.deepEqual(restoreRun(snapshot(compact)).enemies, compact.enemies);
+    if (room === 1) for (const s of [old, compact]) { clearFixture(s); assert.ok(enterRoom(s, 'refuge')); }
+  }
+});
+
+test('compact reinforcements overlap the opening, preserve bullets, and do not settle or charge the room twice', () => {
+  const s = createRun({ seed: 20261114, character: 'ranger', mapVersion: 4 });
+  clearFixture(s); assert.ok(enterRoom(s, 'refuge'));
+  const entry = snapshot(s), opening = s.enemies.map(e => e.id);
+  advance(s, 1.10);
+  const shot = { owner: 'enemy', x: 500, y: 200, vx: 0, vy: 0, life: 1, damage: 1, r: 5, hits: [], bounces: 0 };
+  s.bullets.push(shot);
+  const events = advance(s, .13);
+  assert.equal(events.filter(e => e.reinforcement).length, 1);
+  assert.ok(opening.every(id => s.enemies.some(e => e.id === id)));
+  assert.ok(s.bullets.includes(shot));
+  const guard = s.enemies.find(e => e.type === 'vanguard'), fly = s.enemies.find(e => e.type === 'cinderfly');
+  assert.ok(guard && fly && Math.abs(Math.hypot(guard.x - fly.x, guard.y - fly.y) - 55) < 1e-8);
+  assert.deepEqual(snapshot(s), entry);
+  const resumed = restoreRun(entry);
+  assert.deepEqual(advance(resumed, 1.3).filter(e => e.reinforcement).map(e => e.wave), [2]);
+  assert.equal(resumed.stats.rooms, 1);
+  clearFixture(s);
+  assert.equal(s.stats.rooms, 2);
+  const sluice = s.interactables.find(e => e.kind === 'sluice');
+  s.stats.embers = 30;
+  assert.ok(use(s, sluice).ok);
+  assert.ok(enterRoom(s, 'sluice'));
+  assert.equal(s.bossId, 'sentinel');
+  assert.equal(s.enemies.length, 1);
+  assert.equal(s.adventure.spent, 10);
+  const bossEntry = restoreRun(snapshot(s));
+  assert.ok(bossEntry);
+  assert.equal(bossEntry.adventure.spent, 10);
+  assert.equal(bossEntry.interactables.find(e => e.kind === 'return-valve').usedStage, 0);
+  assert.deepEqual(roomBounds(bossEntry), { left: 28, right: 1072, top: 66, bottom: 692 });
+  assert.deepEqual(plannedExitGates(bossEntry).map(gate => gate.route), ['hunt', 'refuge', 'rift']);
 });
 
 test('all ten naturally generated bosses expose the boolean HUD marker while ordinary supports do not', () => {

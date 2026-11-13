@@ -38,6 +38,7 @@ export const RELICS = [
 const TAU = Math.PI * 2;
 const MAX_ROOMS = 15;
 const PAD = 28;
+const REINFORCEMENT_DELAY = 1.15;
 const MAX_ENEMIES = 18;
 const SLUICE_COST = 10;
 const SLUICE_CLAIM = '2:sluice';
@@ -76,8 +77,14 @@ function random(s) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 export function roomBounds(s) {
-  return { left: PAD, right: s.width - PAD, top: 66, bottom: s.height - (s.height > s.width ? 150 : PAD) };
+  const bounds = { left: PAD, right: s.width - PAD, top: 66, bottom: s.height - (s.height > s.width ? 150 : PAD) };
+  if (!compactRoom(s)) return bounds;
+  const width = bounds.right - bounds.left, height = bounds.bottom - bounds.top;
+  // Retain 80-unit bypasses in the smallest layouts. Actors keep their original scale.
+  const x = Math.min(width * .06, (width - 320) / 2), y = Math.min(height * .06, (height - 320) / 2);
+  return { left: bounds.left + x, right: bounds.right - x, top: bounds.top + y, bottom: bounds.bottom - y };
 }
+function compactRoom(s) { return s.mapVersion === 4 && s.campaign === 'five-acts' && s.room <= 2; }
 function rectHit(x, y, r, o) {
   return Math.hypot(x - clamp(x, o.x, o.x + o.w), y - clamp(y, o.y, o.y + o.h)) < r;
 }
@@ -123,19 +130,19 @@ function enemy(s, type, x, y) {
     cooldown: 0.7 + random(s) * 0.5, hitFlash: 0, stage: 1, pattern: 0, summoned: false, orbitDirection: random(s) < .5 ? -1 : 1,
     burnTime: 0, burnDamage: 0, coldTime: 0, coldFactor: 1, bladeCooldown: 0, trailCooldown: 0, telegraph: null };
 }
-function freeSpawn(s, fx, fy, radius) {
+function freeSpawn(s, fx, fy, radius, playerGap = 135, suitable = () => true) {
   const b = roomBounds(s);
   const target = { x: b.left + (b.right - b.left) * fx, y: b.top + (b.bottom - b.top) * fy };
   for (let ring = 0; ring < 10; ring++) {
     for (let a = 0; a < 12; a++) {
       const x = target.x + Math.cos(a / 12 * TAU) * ring * 20;
       const y = target.y + Math.sin(a / 12 * TAU) * ring * 20;
-      if (!blocked(s, x, y, radius) && distance({ x, y }, s.player) > 135 && !s.enemies.some(e => distance({ x, y }, e) < e.r + radius + 12)) return { x, y };
+      if (!blocked(s, x, y, radius) && distance({ x, y }, s.player) > playerGap && !s.enemies.some(e => distance({ x, y }, e) < e.r + radius + 12) && suitable({ x, y })) return { x, y };
     }
   }
   // Layouts leave a clear top lane; the fallback is bounded and collision-safe.
   for (let y = b.top + radius + 2; y < b.bottom - radius; y += 20) for (let x = b.left + radius + 2; x < b.right - radius; x += 20) {
-    if (!blocked(s, x, y, radius) && distance({ x, y }, s.player) > 135 && !s.enemies.some(e => distance({ x, y }, e) < e.r + radius + 8)) return { x, y };
+    if (!blocked(s, x, y, radius) && distance({ x, y }, s.player) > playerGap && !s.enemies.some(e => distance({ x, y }, e) < e.r + radius + 8) && suitable({ x, y })) return { x, y };
   }
   return null;
 }
@@ -162,7 +169,55 @@ function spawnEnemies(s, count) {
     if (point) s.enemies.push(enemy(s, type, point.x, point.y));
   }
 }
+function clearSpawnLane(s, from, to, radius) {
+  const steps = Math.ceil(distance(from, to) / 14);
+  for (let i = 1; i < steps; i++) {
+    if (blocked(s, from.x + (to.x - from.x) * i / steps, from.y + (to.y - from.y) * i / steps, radius)) return false;
+  }
+  return true;
+}
+function spawnCompactEnemies(s, count) {
+  const opening = s.room === 1 ? [
+    ['slime', .29, .69, .12, .16], ['shooter', .75, .52, .18, .24], ['slime', .42, .37, .22, .30],
+  ] : [
+    ['charger', .27, .67, .12, .26], ['sniper', .76, .48, .16, .22],
+    ['shooter', .57, .27, .20, .47], ['slime', .75, .69, .24, .52],
+  ];
+  for (const [index, [type, fx, fy, spawnTime, cooldown]] of opening.slice(0, count).entries()) {
+    const radius = type === 'charger' ? 17 : 14;
+    const x = s.layoutVariant.mirrorX ? 1 - fx : fx;
+    const side = Math.sign(x - .5);
+    const point = (index < 2 && freeSpawn(s, x, fy, radius, 115, p =>
+      side * (p.x - s.player.x) > 30 && clearSpawnLane(s, p, s.player, index ? 4 : radius)))
+      || freeSpawn(s, x, fy, radius, 115);
+    if (point) s.enemies.push({ ...enemy(s, type, point.x, point.y), spawnTime, cooldown });
+  }
+}
+function spawnReinforcements(s) {
+  const x = s.layoutVariant.mirrorX ? .69 : .31;
+  const guardPoint = fly => {
+    const angle = angleTo(fly, s.player);
+    return { x: fly.x + Math.cos(angle) * 55, y: fly.y + Math.sin(angle) * 55 };
+  };
+  const clearGuardPoint = fly => {
+    const guard = guardPoint(fly);
+    return distance(guard, s.player) > 122 && !blocked(s, guard.x, guard.y, 18)
+      && clearSpawnLane(s, guard, fly, 14)
+      && !s.enemies.some(e => distance(e, guard) < e.r + 26);
+  };
+  const fly = freeSpawn(s, x, .34, 14, 177, clearGuardPoint);
+  const guard = fly ? guardPoint(fly) : freeSpawn(s, x, .48, 18, 122);
+  if (guard) s.enemies.push({ ...enemy(s, 'vanguard', guard.x, guard.y), spawnTime: .22, cooldown: .10 });
+  const flank = fly || freeSpawn(s, x, .34, 14, 122);
+  if (flank) s.enemies.push({ ...enemy(s, 'cinderfly', flank.x, flank.y), spawnTime: .26, cooldown: .24 });
+}
 function nextWave(s) {
+  if (compactRoom(s)) {
+    s.wave++; s.waveDelay = 0;
+    spawnReinforcements(s);
+    s.events.push({ type: 'wave-enter', room: s.room, wave: s.wave, waveTotal: s.waveTotal, reinforcement: true });
+    return;
+  }
   s.wave++; s.waveDelay = 0.9;
   // Remove lingering hostile projectiles before the visible, non-damaging spawn warning.
   s.bullets = s.bullets.filter(b => b.owner === 'player');
@@ -221,7 +276,7 @@ function performInteraction(s, id) {
   if (item.kind === 'sluice') {
     if (availableEmbers(s) < SLUICE_COST) return { ok: false, reason: 'sluice-embers', kind: item.kind };
     item.status = 'done';
-    addExitGate(s, .5, 'sluice', item.returnValve ? 'Sluice · Bypass the guard and use the valve' : 'Sluice · Bypass the starting guard', { cost: SLUICE_COST, returnValve: item.returnValve });
+    addExitGate(s, plannedExitGates(s).find(gate => gate.route === 'sluice'));
     return { ok: true, reason: 'sluice-open', kind: item.kind };
   }
   let reward;
@@ -278,12 +333,13 @@ function makeRoom(s, capture = true) {
   s.baseBiome = s.campaign === 'legacy' ? (s.room < 5 ? 'hollow' : 'cinder') : BIOMES[s.act - 1];
   s.actName = s.campaign === 'legacy' ? (s.room < 5 ? ACT_NAMES[0] : ACT_NAMES[2]) : ACT_NAMES[s.act - 1];
   const boss = isBossRoom(s); s.bossId = selectedBoss(s);
-  s.wave = 1; s.waveTotal = s.room === 1 || boss ? 1 : 2; s.waveDelay = 0.9;
+  s.wave = 1; s.waveTotal = s.room === 1 || boss ? 1 : 2;
+  s.waveDelay = compactRoom(s) ? s.room === 2 ? REINFORCEMENT_DELAY : 0 : .9;
   s.biome = s.route === 'rift' ? 'rift' : s.baseBiome;
   s.riftRule = s.route === 'rift' ? getRiftRule(s.seed, s.room) : null;
   Object.assign(s, buildRoomGeometry({ ...s, bounds: b, boss }));
   s.player.x = s.width / 2; s.player.y = b.bottom - 46; s.player.vx = 0; s.player.vy = 0;
-  s.player.invuln = 1.1; s.player.dashTime = 0; s.player.dashCooldown = 0; s.player.fireCooldown = 0; s.player.recoil = 0;
+  s.player.invuln = compactRoom(s) ? .55 : 1.1; s.player.dashTime = 0; s.player.dashCooldown = 0; s.player.fireCooldown = 0; s.player.recoil = 0;
   cancelWeaponCharge(s);
   s.dashHits = [];
   s.novaWard = null;
@@ -296,11 +352,12 @@ function makeRoom(s, capture = true) {
     const point = freeSpawn(s, 0.5, 0.24, 29);
     s.enemies.push(enemy(s, s.bossId, point.x, point.y));
   }
-  spawnEnemies(s, boss ? initialEnemyCount(s) - 1 : normalWaveCount(s));
+  if (compactRoom(s)) spawnCompactEnemies(s, normalWaveCount(s));
+  else spawnEnemies(s, boss ? initialEnemyCount(s) - 1 : normalWaveCount(s));
   if (capture) s.entrance = entranceData(s);
 }
 function entranceData(s) {
-  return { kind: 'cinder-below-run', version: s.campaign === 'legacy' ? 1 : 2, ...(s.campaign === 'legacy' ? {} : { totalRooms: MAX_ROOMS }), ...([2, 3].includes(s.mapVersion) ? { mapVersion: s.mapVersion } : {}), seed: s.seed, width: s.width, height: s.height,
+  return { kind: 'cinder-below-run', version: s.campaign === 'legacy' ? 1 : 2, ...(s.campaign === 'legacy' ? {} : { totalRooms: MAX_ROOMS }), ...([2, 3, 4].includes(s.mapVersion) ? { mapVersion: s.mapVersion } : {}), seed: s.seed, width: s.width, height: s.height,
     room: s.room, route: s.route, weapon: s.player.weapon, ...(s.player.character ? { character: s.player.character } : {}), relics: clone(s.relics), hp: s.player.hp,
     novaCharge: s.player.novaCharge, stats: clone(s.stats), time: s.time, nextId: s.nextId, adventure: clone(s.adventure) };
 }
@@ -310,7 +367,7 @@ export function createRun({ seed = 20261014, width = 1100, height = 720, weapon,
   const startingWeapon = WEAPONS.find(w => w.id === weapon && (!w.character || w.character === role?.id));
   const s = { width: clamp(finite(width) ? width : 1100, 380, 4000), height: clamp(finite(height) ? height : 720, 560, 4000),
     time: 0, seed: (Number(seed) >>> 0) || 1, rng: 1, room: 1, route: 'hunt', phase: 'combat', nextId: 1,
-    mapVersion: [2, 3].includes(mapVersion) ? mapVersion : 1, campaign: campaign === 'legacy' ? 'legacy' : 'five-acts', totalRooms: campaign === 'legacy' ? 8 : MAX_ROOMS,
+    mapVersion: mapVersion === 4 && campaign !== 'legacy' ? 4 : [2, 3].includes(mapVersion) ? mapVersion : 1, campaign: campaign === 'legacy' ? 'legacy' : 'five-acts', totalRooms: campaign === 'legacy' ? 8 : MAX_ROOMS,
     player: { x: 0, y: 0, r: 13, hp: 6, maxHp: 6, angle: -Math.PI / 2, vx: 0, vy: 0, invuln: 0,
       dashTime: 0, dashCooldown: 0, dashVX: 0, dashVY: 0, fireCooldown: 0, novaCharge: 100, novaMax: 100,
       recoil: 0, slowTime: 0, slowFactor: 1, character: role?.id ?? null, weapon: role && role.id !== 'ranger' ? role.weapon : startingWeapon?.id ?? 'cinder' },
@@ -785,22 +842,40 @@ function clearRoom(s) {
   s.phase = 'reward'; s.choices = chooseOptions(s);
   if (!s.choices.length) openGates(s);
 }
-function addExitGate(s, fx, route, label, extra = {}) {
-  const gate = { x: s.width * fx, y: roomBounds(s).top + 24, r: 27, route, label, ...extra };
-  gate.armed = distance(s.player, gate) > s.player.r + gate.r + 8;
-  s.gates.push(gate);
+function canOpenSluice(s) {
+  return s.campaign === 'five-acts' && s.mapVersion >= 3 && s.room === 2;
+}
+export function plannedExitGates(s) {
+  if (s.room >= s.totalRooms) return [];
+  const sluice = canOpenSluice(s);
+  const rift = s.campaign !== 'legacy' && isBossRoom(s);
+  const bounds = roomBounds(s);
+  const gate = (fx, route, label, extra = {}) => ({
+    x: compactRoom(s) ? bounds.left + (bounds.right - bounds.left) * fx : s.width * fx,
+    y: bounds.top + 24, r: 27, route, label, ...extra,
+  });
+  const gates = [
+    gate(rift || sluice ? .18 : .32, 'hunt', 'Hunt · More foes and embers'),
+    gate(rift || sluice ? .82 : .68, 'refuge', 'Refuge · Heal one heart'),
+  ];
+  if (rift) gates.push(gate(.5, 'rift', 'Rift · Stranger enemies, extra embers and nova', { riftRule: getRiftRule(s.seed, s.room + 1) }));
+  if (sluice) {
+    const returnValve = bossForAct(s.seed, 1, s.player.character) === 'sentinel';
+    gates.push(gate(.5, 'sluice', returnValve ? 'Sluice · Bypass the guard and use the valve' : 'Sluice · Bypass the starting guard', { cost: SLUICE_COST, returnValve }));
+  }
+  return gates;
+}
+function addExitGate(s, gate) {
+  const armed = distance(s.player, gate) > s.player.r + gate.r + 8;
+  s.gates.push({ ...gate, armed });
 }
 function openGates(s) {
   s.phase = 'exit'; s.choices = []; s.gates = [];
-  const sluice = s.campaign === 'five-acts' && s.mapVersion === 3 && s.room === 2;
-  const rift = s.campaign !== 'legacy' && isBossRoom(s) && s.room < s.totalRooms;
-  addExitGate(s, rift || sluice ? .18 : .32, 'hunt', 'Hunt · More foes and embers');
-  addExitGate(s, rift || sluice ? .82 : .68, 'refuge', 'Refuge · Heal one heart');
-  if (rift) {
-    addExitGate(s, .5, 'rift', 'Rift · Stranger enemies, extra embers and nova', { riftRule: getRiftRule(s.seed, s.room + 1) });
-  }
+  const plans = plannedExitGates(s);
+  for (const gate of plans) if (gate.route !== 'sluice') addExitGate(s, gate);
+  const sluice = plans.find(gate => gate.route === 'sluice');
   if (sluice) {
-    const mechanism = addInteractable(s, 'sluice', .50, .67, { cost: SLUICE_COST, returnValve: bossForAct(s.seed, 1, s.player.character) === 'sentinel' });
+    const mechanism = addInteractable(s, 'sluice', .50, .67, { cost: sluice.cost, returnValve: sluice.returnValve });
     s.landmarks = s.landmarks.filter(point => distance(point, mechanism) >= 45);
   }
 }
@@ -914,9 +989,10 @@ export function step(s, input = {}, dt = 1 / 120) {
     if (distance(p, pickup) < p.r + 8) { pickup.taken = true; s.stats.embers += pickup.value; s.events.push({ type: 'pickup', value: pickup.value }); }
   }
   s.pickups = s.pickups.filter(pickup => !pickup.taken);
-  if (s.phase === 'combat' && !s.enemies.length) {
-    if (s.wave < s.waveTotal) nextWave(s);
-    else clearRoom(s);
+  if (s.phase === 'combat') {
+    const reinforcementDue = compactRoom(s) && s.waveDelay <= 0;
+    if (s.wave < s.waveTotal && (reinforcementDue || !s.enemies.length)) nextWave(s);
+    else if (!s.enemies.length) clearRoom(s);
   }
   return s;
 }
@@ -944,6 +1020,15 @@ export function setWorldSize(s, width, height) {
   s.floorZones = geometry.floorZones; s.landmarks = geometry.landmarks;
   if (s.mapVersion >= 2) s.obstacles = [...geometry.obstacles, ...s.obstacles.filter(o => o.temporary)];
   resolveBody(s, s.player);
+  if (s.mapVersion === 4 && s.gates.length) {
+    const plans = plannedExitGates(s);
+    for (const gate of s.gates) {
+      const plan = plans.find(item => item.route === gate.route);
+      if (plan) { gate.x = plan.x; gate.y = plan.y; }
+      // Rotation may move a gate onto the player. Leaving it re-arms it.
+      if (distance(s.player, gate) <= s.player.r + gate.r + 8) gate.armed = false;
+    }
+  }
   for (const item of s.interactables) resolveBody(s, item);
   s.landmarks = s.landmarks.filter(p => !s.interactables.some(item => distance(p, item) < 45));
   for (const e of s.enemies) {
@@ -972,7 +1057,7 @@ function validAdventure(data, checkpoint) {
   const paidSluice = data.claims.includes(SLUICE_CLAIM);
   const expectedSpend = data.claims.filter(key => key.endsWith(':offering')).length * 10 + (paidSluice ? SLUICE_COST : 0);
   if (data.claims.filter(key => key.endsWith(':ghost')).length > 1 || data.spent !== expectedSpend) return false;
-  if (paidSluice && (checkpoint.version !== 2 || checkpoint.mapVersion !== 3)) return false;
+  if (paidSluice && (checkpoint.version !== 2 || ![3, 4].includes(checkpoint.mapVersion))) return false;
   if (checkpoint.room === 3 && paidSluice !== (checkpoint.route === 'sluice')) return false;
   if (data.escort !== null) {
     const escort = data.escort;
@@ -990,12 +1075,12 @@ export function restoreRun(data) {
     if (Object.hasOwn(data, 'character') && (data.version !== 2 || !role)) return null;
     const weapon = WEAPONS.find(w => w.id === data.weapon);
     if (weapon?.character && role?.id !== weapon.character || role && role.id !== 'ranger' && role.weapon !== data.weapon) return null;
-    if (Object.hasOwn(data, 'mapVersion') && ![2, 3].includes(data.mapVersion)) return null;
+    if (Object.hasOwn(data, 'mapVersion') && ![2, 3, ...(data.version === 2 ? [4] : [])].includes(data.mapVersion)) return null;
     const maxRooms = data.version === 1 ? 8 : MAX_ROOMS;
     if (data.version === 2 && data.totalRooms !== MAX_ROOMS) return null;
     if (!Number.isInteger(data.seed) || data.seed < 1 || data.seed > 4294967295 || !Number.isInteger(data.room) || data.room < 1 || data.room > maxRooms || !['hunt', 'refuge', ...(data.version === 2 ? ['rift', 'sluice'] : [])].includes(data.route) || !WEAPONS.some(w => w.id === data.weapon)) return null;
     if (data.route === 'rift' && (data.room < 4 || data.room % 3 !== 1)) return null;
-    if (data.route === 'sluice' && (data.room !== 3 || data.mapVersion !== 3 || !Object.hasOwn(data, 'adventure'))) return null;
+    if (data.route === 'sluice' && (data.room !== 3 || ![3, 4].includes(data.mapVersion) || !Object.hasOwn(data, 'adventure'))) return null;
     if (!finite(data.width) || !finite(data.height) || data.width < 380 || data.width > 4000 || data.height < 560 || data.height > 4000) return null;
     if (!data.relics || typeof data.relics !== 'object' || Array.isArray(data.relics) || Object.keys(data.relics).some(id => !RELICS.some(r => r.id === id) || !Number.isInteger(data.relics[id]) || data.relics[id] < 1 || data.relics[id] > 3)) return null;
     if (Object.values(data.relics).reduce((a, b) => a + b, 0) !== data.room - 1) return null;
@@ -1015,7 +1100,7 @@ export function restoreRun(data) {
 export function describe(s) {
   const round = n => Math.round(n * 100) / 100;
   return { title: 'Cinder Below', coordinates: 'World coordinates; origin top-left; x right, y down. Aim uses absolute world position.',
-    width: s.width, height: s.height, seed: s.seed, time: round(s.time), room: s.room, totalRooms: s.totalRooms, campaign: s.campaign, route: s.route, phase: s.phase,
+    width: s.width, height: s.height, bounds: roomBounds(s), seed: s.seed, time: round(s.time), room: s.room, totalRooms: s.totalRooms, campaign: s.campaign, route: s.route, phase: s.phase,
     mapVersion: s.mapVersion, roomShape: s.roomShape, layoutVariant: clone(s.layoutVariant), floorZones: clone(s.floorZones), landmarks: clone(s.landmarks),
     wave: s.wave, waveTotal: s.waveTotal, waveDelay: round(s.waveDelay), layout: s.layout, biome: s.biome, baseBiome: s.baseBiome, act: s.act, actName: s.actName, bossId: s.bossId, riftRule: s.riftRule,
     player: Object.fromEntries(Object.entries(s.player).filter(([k]) => !['fireCooldown', 'dashVX', 'dashVY'].includes(k)).map(([k, v]) => [k, typeof v === 'number' ? round(v) : v])),

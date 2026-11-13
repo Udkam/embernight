@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { LAYOUTS, LEGACY_LAYOUTS, buildRoomGeometry, layoutForRoom } from '../src/rooms.js';
-import { chooseRelic, createRun, enterRoom, interact, setWorldSize, snapshot, restoreRun, describe, step } from '../src/engine.js';
+import { chooseRelic, createRun, enterRoom, interact, setWorldSize, snapshot, restoreRun, describe, step, roomBounds, plannedExitGates } from '../src/engine.js';
 
 const boundsFor=(width,height)=>({left:28,right:width-28,top:66,bottom:height-(height>width?150:28)});
 const collides=(p,r,o)=>Math.hypot(p.x-Math.max(o.x,Math.min(o.x+o.w,p.x)),p.y-Math.max(o.y,Math.min(o.y+o.h,p.y)))<r-.001;
@@ -101,13 +101,54 @@ test('frozen pre-mapVersion v1 and v2 checkpoints preserve exact old collision, 
   }
 });
 
-test('mapVersion2 and 3 snapshots preserve layout variants and derived semantics, invalid versions reject without mutation',()=>{
-  for(const mapVersion of [2,3])for(let room=1;room<=15;room++){
+test('mapVersion2, 3 and 4 snapshots preserve layout variants and derived semantics, invalid versions reject without mutation',()=>{
+  for(const mapVersion of [2,3,4])for(let room=1;room<=15;room++){
     const s=roomFixture(room,41,390,1000,mapVersion),snap=snapshot(s),restored=restoreRun(snap);assert.equal(snap.mapVersion,mapVersion);assert.ok(restored);
     for(const key of ['layout','layoutVariant','roomShape','floorZones','landmarks','obstacles'])assert.deepEqual(restored[key],s[key],key);
     assert.deepEqual(restored.enemies,s.enemies);assert.equal(describe(s).mapVersion,mapVersion);
-    for(const value of [1,0,4,'2',null,{},true])assert.equal(restoreRun({...snap,mapVersion:value}),null);
+    for(const value of [1,0,5,'2',null,{},true])assert.equal(restoreRun({...snap,mapVersion:value}),null);
     assert.equal(s.mapVersion,mapVersion);
+  }
+});
+
+test('compact first rooms retain connected floor, reachable goals and deterministic entrance restore after resize', () => {
+  for (const room of [1, 2]) {
+    const seeds = new Map();
+    for (let seed = 1; seed <= 128; seed++) {
+      const s = roomFixture(room, seed, 380, 560, 4);
+      seeds.set(`${s.layout}:${s.layoutVariant.mirrorX}:${s.layoutVariant.mirrorY}`, seed);
+      assert.equal(s.enemies.length, room === 1 ? 3 : 4);
+      assert.ok(s.enemies.every(e => Math.hypot(e.x - s.player.x, e.y - s.player.y) > 115));
+    }
+    assert.ok(seeds.size >= 40);
+    for (const seed of seeds.values()) {
+      const s = roomFixture(room, seed, 380, 560, 4);
+      for (const [width, height] of [[380, 560], [1100, 560], [390, 1000]]) {
+        setWorldSize(s, width, height);
+        const b = roomBounds(s), floor = floorGraph(s.obstacles, b);
+        assert.ok(floor.connected, s.layout);
+        assert.ok(floorGraph(s.obstacles, b, 40).connected, `${s.layout} keeps an 80-unit bypass`);
+        for (const e of [s.player, ...s.enemies, ...s.interactables]) {
+          assert.ok(floor.reachable(e));
+          assert.ok(!s.obstacles.some(o => collides(e, e.r, o)), `${s.layout} ${e.kind || e.type || 'player'}`);
+        }
+        const resumed = restoreRun(snapshot(s)), fresh = roomFixture(room, seed, width, height, 4);
+        assert.ok(resumed);
+        assert.deepEqual(snapshot(resumed), snapshot(s));
+        for (const key of ['player', 'enemies', 'obstacles', 'interactables']) assert.deepEqual(resumed[key], fresh[key], key);
+        for (const gate of plannedExitGates(s)) assert.ok(floor.reachable(gate));
+      }
+      s.enemies = []; s.wave = s.waveTotal;
+      step(s, {});
+      chooseRelic(s, s.choices[0]);
+      if (room === 2) {
+        const sluice = s.interactables.find(item => item.kind === 'sluice');
+        s.player.x = sluice.x; s.player.y = sluice.y;
+        assert.equal(interact(s, sluice.id).reason, 'sluice-open');
+      }
+      setWorldSize(s, 1100, 560);
+      assert.deepEqual(s.gates.map(({ armed, ...g }) => g), plannedExitGates(s));
+    }
   }
 });
 

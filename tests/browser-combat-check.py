@@ -32,6 +32,10 @@ def dist(a, b):
 
 
 def bounds(s, margin=18):
+    if 'bounds' in s:
+        chamber = s['bounds']
+        return (chamber['left'] + margin, chamber['right'] - margin,
+                chamber['top'] + margin, chamber['bottom'] - margin)
     return (28 + margin, s['width'] - 28 - margin, 66 + margin,
             s['height'] - (150 if s['height'] > s['width'] else 28) - margin)
 

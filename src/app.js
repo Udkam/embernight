@@ -26,6 +26,10 @@ let queue = Promise.resolve(), conflicted = false, titleBeforeMenu = null, pendi
 let menuSection = 'settings', endUnlocks = [], bannerText = null, currentToast = '';
 let artFailed = false, audioActivated = false, audioStarting = false;
 let onboarding = null, guideSignature = '', frameRequest = 0, lastTitlePaint = 0, drawCount = 0;
+let arrival = null;
+const doorTimes = new Map();
+const DOOR_OPEN_SECONDS = .24;
+const ARRIVAL_SECONDS = .24;
 const dims = { width: 0, height: 0, dpr: 1 };
 const audio = createAudio(() => toast('Audio could not start. You can keep playing and retry with the music button.'), () => syncAudioUI());
 let cameraOffset = { x: 0, y: 0 };
@@ -74,16 +78,34 @@ function resize() {
 }
 function setMode(next) {
   mode = next; document.body.dataset.mode = next;
+  if (next !== 'playing') { arrival = null; doorTimes.clear(); }
+  syncRoomPresentation();
   $('title-screen').hidden = next !== 'title'; $('combat-ui').hidden = next !== 'playing';
   $('run-hud').hidden = next === 'title'; $('reward-screen').hidden = next !== 'reward'; $('end-screen').hidden = next !== 'end';
   input.setActive(next === 'playing' && !paused); accumulator = 0; lastHud = ''; syncSoundscape(); syncMotion(); updateHUD(); draw();
 }
+function syncRoomPresentation() {
+  document.body.dataset.compactRoom = String(state?.mapVersion >= 4 && state.room <= 2);
+}
 function syncSoundscape() { audio.setScene({ title: mode === 'title', biome: state?.biome, boss: !!state?.bossId }); }
+function doorProgress() {
+  if (!state || mode !== 'playing' || state.phase !== 'exit') return {};
+  return Object.fromEntries(state.gates.map(gate => [gate.route, reducedMotion() ? 1 : Math.min(1, (state.time - (doorTimes.get(gate.route) ?? state.time)) / DOOR_OPEN_SECONDS)]));
+}
+function arrivalProgress() {
+  if (reducedMotion() || !arrival || arrival.room !== state?.room || mode !== 'playing') return null;
+  const progress = (state.time - arrival.time) / ARRIVAL_SECONDS;
+  return progress < 1 ? { route: arrival.route, exitX: arrival.exitX, progress } : null;
+}
 function draw() {
   if (!ready || !currentWorld()) return;
+  if (mode === 'playing' && state.phase === 'exit') {
+    for (const gate of state.gates) if (!doorTimes.has(gate.route)) doorTimes.set(gate.route, state.time);
+  } else doorTimes.clear();
   cameraOffset = render(ctx, mode === 'title' ? preview : state, {
     ...dims, backingWidth: canvas.width, backingHeight: canvas.height,
     reduceMotion: reducedMotion(), title: mode === 'title', titleWeapon: selectedWeapon, titleAct,
+    doors: doorProgress(), arrival: arrivalProgress(),
   });
   drawCount++;
 }
@@ -218,7 +240,7 @@ function newSeed() {
 }
 function begin(resume = false) {
   if (!ready || conflicted) { if (conflicted) pauseForConflict(); return; }
-  menu.close(); pendingImport = null; paused = false; input.clear();
+  menu.close(); pendingImport = null; paused = false; input.clear(); arrival = null; doorTimes.clear();
   const firstRun = !resume && data.stats.runs === 0;
   onboarding = null; guideSignature = '';
   if (resume) {
@@ -226,7 +248,7 @@ function begin(resume = false) {
     if (!state) { toast('This checkpoint could not be read. Your lifetime progress is safe. Start a new descent.'); data.checkpoint = null; syncTitle(); return; }
     const size = logicalSize(); setWorldSize(state, size.width, size.height);
   } else {
-    state = createRun({ seed: newSeed(), ...logicalSize(), weapon: selectedWeapon, character: selectedCharacter });
+    state = createRun({ seed: newSeed(), ...logicalSize(), weapon: selectedWeapon, character: selectedCharacter, mapVersion: 4 });
     data.stats.runs++; data.banked = { rooms: 0, kills: 0, embers: 0 };
   }
   if (firstRun) onboarding = createOnboarding(state);
@@ -251,10 +273,10 @@ function roomBanner() {
     bannerText = null; bannerUntil = state.time; $('room-banner').textContent = '';
     announce(t('BOSS · {name}', { name: fieldGuide().find(entry => entry.id === boss.type)?.name || boss.type }));
   }
-  else if (state.biome === 'rift') setBanner(({ echo: 'RIFT · ECHO', surge: 'RIFT · SURGE', glass: 'RIFT · GLASS' })[state.riftRule] || 'THE OTHER SIDE', {}, 4.2);
-  else if (state.totalRooms === 15 && state.room % 3 === 1) setBanner('ACT {act} · {name}', { act: state.act, actKey: state.actName });
+  else if (state.biome === 'rift') setBanner(({ echo: 'RIFT · ECHO', surge: 'RIFT · SURGE', glass: 'RIFT · GLASS' })[state.riftRule] || 'THE OTHER SIDE', {}, state.mapVersion >= 4 ? 2.2 : 4.2);
+  else if (state.totalRooms === 15 && state.room % 3 === 1) setBanner('ACT {act} · {name}', { act: state.act, actKey: state.actName }, state.mapVersion >= 4 ? 1.1 : 2.5);
   else {
-    setBanner('{layout} · {room}', { layout: ROOM_TITLES[state.layout] || state.layout, room: String(state.room).padStart(2, '0') });
+    setBanner('{layout} · {room}', { layout: ROOM_TITLES[state.layout] || state.layout, room: String(state.room).padStart(2, '0') }, state.mapVersion >= 4 ? 1.1 : 2.5);
   }
 }
 function riftDescription(rule) {
@@ -446,7 +468,8 @@ function useNearby() {
 }
 function tick(dt) {
   if (mode !== 'playing' || paused) return;
-  const previous = state.phase; step(state, input.read(), dt);
+  const previous = state.phase, oldGates = state.gates;
+  step(state, input.read(), dt);
   onboarding?.observe(state);
   const earned = awardAchievements(data, state.events);
   for (const event of state.events) {
@@ -454,8 +477,17 @@ function tick(dt) {
     else if (event.type === 'dash') audio.play('dash');
     else if (event.type === 'nova') audio.play('relic');
     else if (event.type === 'player-hit') audio.play('hit');
-    else if (event.type === 'room-enter') { checkpoint(); roomBanner(); syncSoundscape(); }
-    else if (event.type === 'wave-enter' && state.wave > 1) { setBanner('WAVE {wave} / {total}', { wave: state.wave, total: state.waveTotal }, 1.6); announce(t('Wave {wave} of {total}.', { wave: state.wave, total: state.waveTotal })); }
+    else if (event.type === 'room-enter') {
+      doorTimes.clear();
+      const exit = oldGates.find(gate => gate.route === event.route);
+      arrival = { room: state.room, route: event.route, exitX: exit ? exit.x / state.width : .5, time: state.time };
+      syncRoomPresentation();
+      checkpoint(); roomBanner(); syncSoundscape();
+    }
+    else if (event.type === 'wave-enter' && state.wave > 1) {
+      if (!event.reinforcement) setBanner('WAVE {wave} / {total}', { wave: state.wave, total: state.waveTotal }, 1.6);
+      announce(t('Wave {wave} of {total}.', { wave: state.wave, total: state.waveTotal }));
+    }
     else if (event.type === 'boss-summon') { setBanner('THE RIFT ANSWERS', {}, 1.6); }
     else if (event.type === 'valve-interrupt') {
       audio.play('relic');
@@ -669,7 +701,7 @@ function accessibleWorld() {
     gates: world.gates.map(gate => ({ ...gate, label: t(gate.label) })),
     choices: world.choices.map(localizeRelic) };
 }
-window.render_game_to_text = () => JSON.stringify({ ...accessibleWorld(), ui: { mode, paused, ready, language: getLanguage(), menuOpen: menu.open, selectedWeapon, selectedCharacter, titleAct, storageStatus: saveStatus, lifetime: data.stats, achievements: data.achievements, unlockedWeapons: WEAPONS.filter(w => !w.character && unlocked(w)).map(w => w.id), input: input.status(), audio: audio.status(), art: assetStatus, guide: onboarding?.status() || null, motion: { reduced: reducedMotion(), animating: !!frameRequest, drawCount, titleTime: preview?.time || 0 } }, viewport: { ...dims, world: logicalSize() } });
+window.render_game_to_text = () => JSON.stringify({ ...accessibleWorld(), ui: { mode, paused, ready, language: getLanguage(), menuOpen: menu.open, selectedWeapon, selectedCharacter, titleAct, storageStatus: saveStatus, lifetime: data.stats, achievements: data.achievements, unlockedWeapons: WEAPONS.filter(w => !w.character && unlocked(w)).map(w => w.id), input: input.status(), audio: audio.status(), art: assetStatus, guide: onboarding?.status() || null, motion: { reduced: reducedMotion(), animating: !!frameRequest, drawCount, titleTime: preview?.time || 0, doors: doorProgress(), arrival: arrivalProgress() } }, viewport: { ...dims, world: logicalSize() } });
 window.advanceTime = async (ms) => {
   manualTime = true; const duration = Math.max(0, Math.min(Number(ms) || 0, 60000)) / 1000;
   syncMotion();

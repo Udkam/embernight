@@ -3,7 +3,7 @@
 import { t } from './i18n.js';
 import { discoveryInfo } from './discovery.js';
 import { MUSIC_CUES } from './audio.js';
-import { BOSS_POOLS, RAIL_CHARGE_TIME, roomBounds } from './engine.js';
+import { BOSS_POOLS, RAIL_CHARGE_TIME, roomBounds, plannedExitGates } from './engine.js';
 const FILES = {
   playerIdle: 'player-idle.png', playerWalk: 'player-walk.png', playerAttack: 'player-attack.png', playerDead: 'player-dead.png',
   slime: 'slime.png', shooter: 'shooter.png', charger: 'charger.png', caster: 'caster.png',
@@ -100,7 +100,7 @@ function tiledRegion(ctx,key,sx,sy,sw,sh,x,y,w,h,unit=32) {
   ctx.restore();
 }
 const ROOM_MATERIALS = {
-  hollow: { stone: ['#282c2a','#2d322e','#303531'], paving: ['#363d36','#3a4038','#3e443c'], seam:'#242925', edge:'#7c8065', wall:'#4c5549', face:'#343c35', lamp:'rgba(203,182,111,.24)' },
+  hollow: { stone: ['#232829','#293032','#303638'], paving: ['#363d38','#3b423c','#41483f'], seam:'#1b2326', edge:'#85866b', wall:'#50574c', face:'#353d37', lamp:'rgba(204,157,98,.24)' },
   mire: { stone: ['#252e27','#293229','#2e362d'], paving: ['#363f31','#3a4334','#3e4838'], seam:'#212c25', edge:'#77805e', wall:'#4d5946', face:'#323e35', lamp:'rgba(166,196,118,.22)' },
   cinder: { stone: ['#332923','#382d27','#3a302b'], paving: ['#433630','#483b33','#4c3e35'], seam:'#2b231f', edge:'#967458', wall:'#644e41', face:'#43342f', lamp:'rgba(250,127,65,.27)' },
   storm: { stone: ['#242e38','#28323c','#2c3740'], paving: ['#34424a','#38464f','#3c4a52'], seam:'#202932', edge:'#74818a', wall:'#505b60', face:'#333e4a', lamp:'rgba(141,183,214,.22)' },
@@ -112,29 +112,94 @@ function stoneIndex(x,y,salt) {
   return (Math.imul(x,374761393)^Math.imul(y,668265263)^salt)>>>0;
 }
 
-function drawStoneCourses(ctx,{x,y,w,h},material,paved,salt) {
-  const colors=paved?material.paving:material.stone;
-  const rowHeight=paved?24:28,blockWidth=paved?56:44;
-  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-  ctx.fillStyle=material.seam;ctx.fillRect(x,y,w,h);
-  for(let row=Math.floor(y/rowHeight);row*rowHeight<y+h;row++) {
-    const top=row*rowHeight,shift=row%2?blockWidth/2:0;
-    for(let col=Math.floor((x-shift)/blockWidth);col*blockWidth+shift<x+w;col++) {
-      const left=col*blockWidth+shift,hash=stoneIndex(col,row,salt);
-      ctx.fillStyle=colors[hash%colors.length];ctx.fillRect(left+1,top+1,blockWidth-2,rowHeight-2);
-      ctx.fillStyle='rgba(226,215,166,.09)';ctx.fillRect(left+4+hash%12,top+2,blockWidth-18,2);
-      ctx.fillStyle='rgba(4,9,12,.22)';ctx.fillRect(left+2,top+rowHeight-3,blockWidth-4,2);
-      if(hash%11===0) {
-        ctx.globalAlpha=.21;
-        sprite(ctx,'floor',256+hash%2*16,208,16,16,left+8,top+3,16,16);
-        ctx.globalAlpha=1;
-      }
+function drawFloorBed(ctx, bounds, material, salt) {
+  const { left, top, right, bottom } = bounds;
+  const width = right - left, height = bottom - top;
+  ctx.fillStyle = material.stone[0];
+  ctx.fillRect(left, top, width, height);
+  halo(ctx, left + width * .54, top + height * .49, Math.max(width, height) * .59, material.stone[1]);
+  // Faint patches vary a broad rock bed. The main routes get their own stonework.
+  for (let row = 0; row * 102 < height; row++) {
+    for (let col = 0; col * 132 < width; col++) {
+      const hash = stoneIndex(col, row, salt);
+      const x = left + col * 132 + hash % 50, y = top + row * 102 + (hash >>> 8) % 55;
+      if (hash % 3 !== 0) continue;
+      ctx.globalAlpha = .34;
+      sprite(ctx, 'floor', 256 + hash % 2 * 16, 208, 16, 16, x, y, 34, 34);
+      ctx.globalAlpha = 1;
     }
+  }
+}
+
+function drawPaving(ctx, bounds, zones, material, salt) {
+  if (!zones.length) return;
+  const { left, top, right, bottom } = bounds;
+  ctx.save(); ctx.beginPath();
+  for (const z of zones) ctx.rect(z.x, z.y, z.w, z.h);
+  ctx.clip();
+  ctx.fillStyle = material.paving[0]; ctx.fillRect(left, top, right - left, bottom - top);
+  // Adjacent zones share irregular, widely spaced joints. A junction keeps one surface.
+  for (let y = top + 22, row = 0; y < bottom; row++) {
+    const rowHeight = 44 + stoneIndex(row, 0, salt) % 23;
+    for (let x = left - 48, col = 0; x < right; col++) {
+      const hash = stoneIndex(col, row, salt);
+      const width = 76 + hash % 74;
+      ctx.fillStyle = material.paving[hash % material.paving.length];
+      ctx.globalAlpha = .39; ctx.fillRect(x, y, width, rowHeight); ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(9,12,16,.25)';
+      ctx.fillRect(x, y, width, 2);
+      if (hash % 4 !== 0) ctx.fillRect(x, y + 2, 2, rowHeight - 2);
+      if (hash % 3 === 0) {
+        ctx.fillStyle = 'rgba(223,206,158,.10)';
+        ctx.fillRect(x + 9, y + 3, width * .48, 2);
+      }
+      x += width;
+    }
+    y += rowHeight;
   }
   ctx.restore();
 }
 
-function drawFloorZone(ctx,z,material,salt) {
+function drawFloorWear(ctx, bounds, material, salt) {
+  const { left, top, right, bottom } = bounds;
+  const width = right - left, height = bottom - top;
+  const trim = 10;
+  ctx.fillStyle = material.seam;
+  ctx.fillRect(left, top, width, trim); ctx.fillRect(left, bottom - trim, width, trim);
+  ctx.fillRect(left, top + trim, trim, height - 2 * trim); ctx.fillRect(right - trim, top + trim, trim, height - 2 * trim);
+  ctx.fillStyle = material.stone[2];
+  for (let x = left + 14, i = 0; x < right - 12; i++) {
+    const length = Math.min(46 + stoneIndex(i, 0, salt) % 28, right - x - 11);
+    ctx.fillRect(x, top + 3, length, 4); ctx.fillRect(x, bottom - 8, length, 4);
+    x += length + 4;
+  }
+  for (let y = top + 16, i = 0; y < bottom - 12; i++) {
+    const length = Math.min(34 + stoneIndex(0, i, salt) % 26, bottom - y - 11);
+    ctx.fillRect(left + 3, y, 4, length); ctx.fillRect(right - 7, y, 4, length);
+    y += length + 4;
+  }
+  const sites = [[.12,.23],[.82,.27],[.18,.69],[.76,.75]];
+  for (let i = 0; i < sites.length; i++) {
+    const hash = stoneIndex(i, 7, salt);
+    const [u, v] = sites[i], x = Math.round(left + width * u), y = Math.round(top + height * v);
+    const flip = hash & 1 ? -1 : 1, len = Math.round(Math.min(width * .14, 42 + hash % 43));
+    const path = (dx,dy) => {
+      ctx.beginPath(); ctx.moveTo(x + dx, y + dy);
+      ctx.lineTo(x + dx + len * .27 * flip, y + dy + 8);
+      ctx.lineTo(x + dx + len * .46 * flip, y + dy + 5);
+      ctx.lineTo(x + dx + len * .62 * flip, y + dy + 20);
+      ctx.lineTo(x + dx + len * flip, y + dy + 27);
+      ctx.moveTo(x + dx + len * .46 * flip, y + dy + 5);
+      ctx.lineTo(x + dx + len * .63 * flip, y + dy - 8);
+      ctx.lineTo(x + dx + len * .87 * flip, y + dy - 10);
+      ctx.stroke();
+    };
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(176,166,133,.13)'; path(0, 2);
+    ctx.strokeStyle = 'rgba(7,12,16,.53)'; path(0, 0);
+  }
+}
+
+function drawFloorZone(ctx,z) {
   const {x,y,w,h}=z;
   if(z.kind==='bridge'||z.kind==='grate'||z.kind==='mud') {
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
@@ -160,9 +225,7 @@ function drawFloorZone(ctx,z,material,salt) {
       ctx.fillStyle='rgba(21,38,28,.74)';ctx.fillRect(x,y,w,h);
     }
     ctx.restore();
-    return;
   }
-  drawStoneCourses(ctx,z,material,true,salt);
 }
 
 function drawCourtSeal(ctx,parts) {
@@ -182,6 +245,9 @@ function drawRoomFrame(ctx,bounds,material,biome) {
   // The inside edge of the masonry aligns with the engine's movement boundary.
   ctx.fillStyle=material.face;
   ctx.fillRect(left-10,top-26,width+20,26);
+  ctx.fillStyle=material.wall;
+  ctx.fillRect(left-14,top-29,width+28,5);
+  ctx.fillStyle=material.face;
   ctx.fillRect(left-10,bottom,width+20,9);
   ctx.fillRect(left-10,top,10,height);
   ctx.fillRect(right,top,10,height);
@@ -211,8 +277,9 @@ function drawLandmark(ctx,l,biome) {
   const size=Math.max(24,Math.min(40,(l.r||10)*3)),x=l.x-size/2,y=l.y-size*.75;
   ctx.save();ctx.globalAlpha=.54;
   if(l.kind==='brazier') {
-    sprite(ctx,'props',biome==='cinder'?96:32,32,16,16,x,y,size,size);
-    halo(ctx,l.x,l.y-10,46,biome==='cinder'?'rgba(253,144,63,.13)':'rgba(182,217,180,.09)');
+    // A cold cinder stain on the floor remains flat and walkable.
+    ctx.fillStyle='#231a1c';ctx.fillRect(l.x-10,l.y-5,20,10);
+    ctx.fillStyle='#6c4b37';ctx.fillRect(l.x-6,l.y-2,4,3);ctx.fillRect(l.x+3,l.y+1,3,2);
   } else if(l.kind==='roots') {
     sprite(ctx,'nature',64,0,32,32,x-5,y-5,size+10,size+10);
   } else if(l.kind==='chain') {
@@ -228,6 +295,63 @@ function drawLandmark(ctx,l,biome) {
   }
   ctx.restore();
 }
+
+function roomHearths(bounds) {
+  const { left, right, top, bottom } = bounds;
+  const height = bottom - top;
+  return [
+    { x: Math.round(left - 3), y: Math.round(top + height * .23), side: 1 },
+    { x: Math.round(right + 3), y: Math.round(top + height * .69), side: -1 },
+  ];
+}
+
+function drawHearthStone(ctx, { x, y, side }, material) {
+  // Stone courses and a dark charcoal bed give the flame a physical mount.
+  ctx.fillStyle = '#101418'; ctx.fillRect(x - 17, y - 3, 34, 26);
+  ctx.fillStyle = material.face; ctx.fillRect(x - 13, y + 7, 26, 12);
+  ctx.fillStyle = material.wall;
+  ctx.fillRect(x - 16, y - 3, 32, 9); ctx.fillRect(x - 15, y + 15, 30, 4);
+  ctx.fillStyle = material.edge;
+  ctx.fillRect(x - 16, y + 5, 32, 2); ctx.fillRect(x - 11, y + 8, 12, 2);
+  ctx.fillStyle = '#17171a'; ctx.fillRect(x - 11, y - 2, 22, 6);
+  ctx.fillStyle = '#42312b'; ctx.fillRect(x - 8, y - 3, 6, 5); ctx.fillRect(x + 2, y - 2, 6, 4);
+  ctx.fillStyle = '#9c5338'; ctx.fillRect(x - 5, y + 1, 5, 2); ctx.fillRect(x + 4, y, 3, 2);
+  ctx.fillStyle = '#171c21'; ctx.fillRect(x - side * 8, y + 9, 2, 6);
+}
+
+const HEARTH_FRAMES = [
+  ['....1....','....12...','...122...','...1231..','..11231..','.1223321.','.1234321.','122344321','123444321','.1234321.'],
+  ['.....1...','....12...','....12...','...123...','..12321..','..123321.','.1234321.','122344321','123444321','.1234321.'],
+  ['...1.....','...21....','...221...','...231...','..12311..','.1223321.','.1234321.','122344321','123444321','.1234321.'],
+  ['.........','....1....','...121...','...231...','..12321..','..123321.','.1234321.','122344321','123444321','.1234321.'],
+];
+const HEARTH_COLORS = { 1: '#b44b31', 2: '#ed783a', 3: '#ffb85e', 4: '#fff0b5' };
+const HEARTH_PIXELS = HEARTH_FRAMES.map(rows => rows.flatMap((row, y) =>
+  Array.from(row.matchAll(/([1-4])\1*/g), match => ({
+    x: match.index, y, width: match[0].length, color: HEARTH_COLORS[match[1]],
+  }))));
+
+function drawRoomBraziers(ctx, state, reduceMotion) {
+  const scale = viewportScales.get(ctx) || { x: 1, y: 1 };
+  const pixel = pixelFrame(9, 10, 22, scale.x, scale.y);
+  const sx = pixel.w / 9, sy = pixel.h / 10;
+  for (const [index, { x, y, side }] of roomHearths(roomBounds(state)).entries()) {
+    const frame = reduceMotion ? 0 : Math.floor(state.time * 9 + index * 1.4) % HEARTH_FRAMES.length;
+    const left = Math.round((x - pixel.w / 2) * scale.x) / scale.x;
+    const top = Math.round((y - pixel.h) * scale.y) / scale.y;
+    for (const run of HEARTH_PIXELS[frame]) {
+      ctx.fillStyle = run.color;
+      ctx.fillRect(left + run.x * sx, top + run.y * sy, run.width * sx, sy);
+    }
+    if (!reduceMotion) {
+      const age = (state.time * .89 + index * .49) % 1;
+      ctx.save();ctx.globalAlpha = .67 * (1 - age);ctx.fillStyle = '#f89b4e';
+      ctx.fillRect(Math.round(x + side * (3 + age * 9)), Math.round(y - pixel.h - age * 22), sx, sy);
+      ctx.restore();
+    }
+  }
+}
+
 function makeBackdrop(state, backingWidth, backingHeight) {
   const { width, height } = state, biome=state.biome||'hollow';
   const geometryKey=JSON.stringify([state.mapVersion,state.layoutVariant,state.roomShape,state.floorZones,state.landmarks]);
@@ -241,7 +365,7 @@ function makeBackdrop(state, backingWidth, backingHeight) {
   const salt=(state.seed||1)^Math.imul(state.room||1,991);
   ctx.fillStyle='#10151a';ctx.fillRect(0,0,width,height);
   ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
-  drawStoneCourses(ctx,{x:left,y:top,w:right-left,h:bottom-top},material,false,salt);
+  drawFloorBed(ctx,bounds,material,salt);
   // The shoreline/furnace/chasm stays at the room margin. Main combat surfaces
   // remain neutral so bright projectiles and actual falling-attack warnings read.
   if(biome==='mire') {
@@ -267,8 +391,11 @@ function makeBackdrop(state, backingWidth, backingHeight) {
   }
   const zones=state.floorZones||[];
   const seals=new Map();
+  const paved=zones.filter(z=>z.kind==='stone-path'||z.kind==='court'||z.kind==='rune');
+  drawPaving(ctx,bounds,paved,material,salt);
+  drawFloorWear(ctx,bounds,material,salt);
   for(const z of zones) {
-    drawFloorZone(ctx,z,material,salt);
+    drawFloorZone(ctx,z);
     if(z.kind==='rune') {
       // A v3 clipped part has an appended numeric index; v1/v2 keep the original id.
       const id=state.mapVersion>=3?z.id.replace(/-\d+$/,''):z.id;
@@ -278,12 +405,13 @@ function makeBackdrop(state, backingWidth, backingHeight) {
   }
   for(const parts of seals.values())drawCourtSeal(ctx,parts);
   for(const l of state.landmarks||[])drawLandmark(ctx,l,biome);
+  for(const { x, y, side } of roomHearths(bounds)) {
+    halo(ctx,x+side*13,y-3,88,material.lamp);
+    halo(ctx,x+side*6,y,33,'rgba(249,136,62,.18)');
+  }
   ctx.restore();
   drawRoomFrame(ctx,bounds,material,biome);
-  for(const x of [Math.min(124,width*.22),width-Math.min(124,width*.22)]){
-    sprite(ctx,'props',32,32,16,16,x-12,42,24,24);
-    halo(ctx,x,71,88,material.lamp);
-  }
+  for(const hearth of roomHearths(bounds)) drawHearthStone(ctx,hearth,material);
   const shade=ctx.createRadialGradient(width/2,height*.48,Math.min(width,height)*.30,width/2,height*.48,Math.max(width,height)*.76);
   shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(1,'rgba(4,7,15,.22)');ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
   backgroundCache={key,canvas};return canvas;
@@ -764,27 +892,108 @@ function drawEffect(ctx, e, reduceMotion) {
   }
   ctx.restore();
 }
-function drawGates(ctx, state, reduceMotion, scaleY=1) {
-  if (state.phase !== 'exit') return;
-  const gates = state.gates || [];
-  const compactLabels = gates.some(gate => gate.route === 'sluice');
+const DOOR_COLORS = {
+  hunt: { light: '#ffbe88', metal: '#845048', shadow: '#4f2b25' },
+  refuge: { light: '#a0e8c8', metal: '#416b66', shadow: '#193c37' },
+  sluice: { light: '#a9dbff', metal: '#3e5f80', shadow: '#24384e' },
+  rift: { light: '#e1bdff', metal: '#685082', shadow: '#3b234f' },
+};
+
+function drawDoor(ctx, gate, open) {
+  const color = DOOR_COLORS[gate.route], x = Math.round(gate.x), y = Math.round(gate.y - 16);
+  const progress = 1 - (1 - open) ** 2;
+  const opening = Math.round(15 * progress);
+  ctx.save();
+  ctx.translate(x, y);
+  // A shallow socket in the wall and an interior threshold. The step marks
+  // the interaction center, exactly where the engine accepts gate crossing.
+  ctx.fillStyle = '#101218'; ctx.fillRect(-28, -34, 56, 45);
+  ctx.fillStyle = '#282b32'; ctx.fillRect(-24, -31, 48, 42);
+  ctx.fillStyle = '#404449'; ctx.fillRect(-20, -38, 40, 9);
+  ctx.fillStyle = '#636064'; ctx.fillRect(-16, -38, 32, 2);
+  ctx.fillStyle = '#14171c'; ctx.fillRect(-17, -27, 34, 34);
+  ctx.fillStyle = '#080e14'; ctx.fillRect(-15, -26, 30, 34);
+  ctx.fillStyle = color.shadow; ctx.fillRect(-15, -13, 30, 22);
+
+  // Leaves retract into the jambs. The bright void below is revealed rather
+  // than painted over the doors, so open/closed remains legible without glow.
+  ctx.fillStyle = color.light; ctx.globalAlpha = .18 + .28 * progress;
+  ctx.fillRect(-opening, -23, opening * 2, 29);
+  ctx.globalAlpha = 1;
+  const leaf = 15 - opening;
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? -15 : opening;
+    ctx.fillStyle = color.metal; ctx.fillRect(edge, -26, leaf, 31);
+    ctx.fillStyle = color.shadow;
+    for (const stripY of [-19, -9, 1]) ctx.fillRect(edge, stripY, leaf, 2);
+    if (leaf >= 3) {
+      ctx.fillStyle = color.light; ctx.globalAlpha = .5;
+      ctx.fillRect(side < 0 ? edge + leaf - 2 : edge, -23, 2, 23);
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.fillStyle = '#4d4d52';
+  ctx.fillRect(-25, -29, 6, 39); ctx.fillRect(19, -29, 6, 39);
+  ctx.fillStyle = '#6e6870';
+  ctx.fillRect(-25, -28, 2, 34); ctx.fillRect(23, -28, 2, 34);
+  ctx.fillStyle = '#252830';
+  ctx.fillRect(-27, 8, 54, 5); ctx.fillRect(-22, 14, 44, 5);
+  ctx.fillStyle = progress > 0 ? color.light : color.metal;
+  ctx.fillRect(-18, 10, 36, 2); ctx.fillRect(-8, 16, 16, 2);
+  ctx.restore();
+}
+
+function drawGates(ctx, state, reduceMotion, scaleX, scaleY, doorProgress) {
+  const available = state.phase === 'exit';
+  const planned = plannedExitGates(state);
+  const open = available ? state.gates : [];
+  const gates = available ? [...open, ...planned.filter(gate => gate.route === 'sluice' && !open.some(exit => exit.route === gate.route))] : planned;
+  const compactLabels = gates.length > 2;
   for (const gate of gates) {
     const refuge = gate.route === 'refuge', rift = gate.route === 'rift', sluice = gate.route === 'sluice';
-    const color = rift ? '#ddbbff' : sluice ? '#b8e4fc' : refuge ? '#8ad7c3' : '#eda477';
-    halo(ctx, gate.x, gate.y, 58, rift ? 'rgba(174,94,249,.27)' : sluice ? 'rgba(126,194,255,.22)' : refuge ? 'rgba(90,214,176,.22)' : 'rgba(245,119,53,.22)');
-    ctx.strokeStyle = color; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(gate.x, gate.y, gate.r + 6, gate.r * .55 + 4, 0, 0, Math.PI * 2); ctx.stroke();
-    if(rift) strip(ctx,'energyBig',24,4,reduceMotion?1:state.time*7,gate.x,gate.y-13,49);
-    else if(sluice) sprite(ctx,'props',112,32,16,16,gate.x-20,gate.y-30,40,40);
-    else sprite(ctx, 'props', refuge ? 112 : 96, 32, 16, 16, gate.x - 18, gate.y - 28, 36, 36);
-    ctx.font = `600 ${14/scaleY}px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const color = DOOR_COLORS[gate.route].light;
+    const unlocked = open.includes(gate);
+    if (unlocked) {
+      const active = gate.armed !== false;
+      if (active) halo(ctx, gate.x, gate.y - 10, 57, `${color}39`);
+      ctx.save();
+      ctx.globalAlpha = active ? .7 : .28;
+      ctx.fillStyle = color;
+      const y = Math.round(gate.y + 4), x = Math.round(gate.x);
+      ctx.fillRect(x - 13, y, 5, 2); ctx.fillRect(x + 8, y, 5, 2);
+      ctx.fillRect(x - 8, y + 4, 16, 2);
+      ctx.restore();
+    }
+    drawDoor(ctx, gate, unlocked ? reduceMotion ? 1 : doorProgress[gate.route] ?? 1 : 0);
+    if (!unlocked) continue;
+    ctx.save();
+    ctx.translate(gate.x, gate.y + 16);
+    ctx.scale(1 / scaleX, 1 / scaleY);
+    ctx.font = '650 13px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     const riftKeys={echo:'RIFT · ECHO',surge:'RIFT · SURGE',glass:'RIFT · GLASS'};
     const label = rift ? t(riftKeys[gate.riftRule] || riftKeys.echo) : sluice ? t('SLUICE −{cost}', { cost: gate.cost })
       : refuge ? t(compactLabels ? 'REFUGE +1' : 'REFUGE +1 HP') : t(compactLabels ? 'HUNT +' : 'HUNT +EMBERS');
     const tw = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(13,16,25,.95)'; ctx.fillRect(gate.x - tw / 2 - 6/scaleY, gate.y + 21, tw + 12/scaleY, 23/scaleY);
-    ctx.fillStyle = color; ctx.fillText(label, gate.x, gate.y + 21 + 4/scaleY);
+    ctx.fillStyle = 'rgba(13,16,25,.96)'; ctx.fillRect(-tw / 2 - 6, 0, tw + 12, 23);
+    ctx.fillStyle = color; ctx.fillRect(-tw / 2 - 6, 0, tw + 12, 1); ctx.fillText(label, 0, 5);
+    ctx.restore();
   }
+}
+
+function drawArrival(ctx, state, arrival) {
+  const { width, height, player } = state;
+  const y = height * (1 - arrival.progress);
+  const depth = height * .24;
+  ctx.save();
+  const veil = ctx.createLinearGradient(0, y - depth, 0, y + depth);
+  veil.addColorStop(0, 'rgba(11,13,19,.53)');
+  veil.addColorStop(1, 'rgba(11,13,19,0)');
+  ctx.globalAlpha = 1 - arrival.progress;
+  ctx.fillStyle = veil; ctx.fillRect(0, 0, width, y + depth);
+  ctx.globalAlpha = (1 - arrival.progress) * .6;
+  const x = width * arrival.exitX * (1 - arrival.progress) + player.x * arrival.progress;
+  halo(ctx, x, roomBounds(state).bottom - 8, 64, `${DOOR_COLORS[arrival.route].light}59`);
+  ctx.restore();
 }
 
 // The title has a separate presentation stage: no live-room entities, camera
@@ -895,7 +1104,7 @@ function drawTitleScene(ctx,state,width,height,reduceMotion,titleWeapon,titleAct
   ctx.restore();
 }
 
-export function render(ctx, state, { width, height, dpr = 1, backingWidth, backingHeight, reduceMotion = false, title = false, titleWeapon = 'cinder', titleAct = 1 } = {}) {
+export function render(ctx, state, { width, height, dpr = 1, backingWidth, backingHeight, reduceMotion = false, title = false, titleWeapon = 'cinder', titleAct = 1, doors = {}, arrival = null } = {}) {
   if (!state || !ctx) return;
   width ||= state.width; height ||= state.height;
   backingWidth ??= Math.round(width * dpr);
@@ -921,11 +1130,8 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
   }
   ctx.drawImage(makeBackdrop(state, backingWidth, backingHeight), dx, dy);
   ctx.setTransform(scaleX, 0, 0, scaleY, dx, dy);
-  for (const x of [Math.min(124, state.width * .22), state.width - Math.min(124, state.width * .22)]) {
-    const frame = reduceMotion ? 2 : 2 + Math.floor(state.time * 7 + x) % 3;
-    sprite(ctx, 'flame', frame * 25, 0, 25, 30, x - 15, 37, 30, 36);
-  }
-  drawGates(ctx, state, reduceMotion, height/state.height);
+  drawRoomBraziers(ctx, state, reduceMotion);
+  drawGates(ctx, state, reduceMotion, width/state.width, height/state.height, doors);
   for (const pickup of state.pickups || []) {
     const bob = reduceMotion ? 0 : Math.sin(state.time * 4 + pickup.x) * 2;
     shadow(ctx, pickup.x, pickup.y + 4, 6, 2, .3);
@@ -945,6 +1151,7 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
   }
   for (const b of state.bullets || []) drawBullet(ctx, b, state.time, reduceMotion);
   for (const e of state.effects || []) drawEffect(ctx, e, reduceMotion);
+  if (arrival && !reduceMotion) drawArrival(ctx, state, arrival);
   if(!title)drawDiscoveryLabels(ctx,state,width/state.width,height/state.height);
   ctx.restore();
   return offset;

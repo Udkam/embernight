@@ -54,7 +54,7 @@ Phones have two independent sticks and separate Dash / Nova buttons. The game fi
 - **铸甲者**掷出回旋环刃，去程和回程都能命中。遇墙提前回转，移动改变回收路径。冲刺能斩伤穿过的敌人，代价是冷却更久。
 - **引烬师**用烬轨炮，按住射击键或推住右摇杆蓄力，松手发射。满蓄力弹可穿过成列敌人，并在停止处爆裂。蓄力减慢脚步，冲刺取消蓄力。星爆的初始爆发较小，之后在原地留下短暂消弹区。
 
-第一房用单波介绍操作，后续普通房有两波遭遇。每段两场普通战斗后，从该段首领池按种子抽取一位。新局第 2 房第二波会遇到灰甲卫与灰翅蛾。灰甲卫架盾时挡住正面的贯穿弹，灰翅蛾会趁掩护打出两轮错位弹。可绕背、用环刃回程，或等灰甲卫收盾再射击。幽谷新增折光机枢，半血后交错释放旋转扇面和十字弹潮。十二种碰撞布局采用种子洗牌并组合镜像，包含错层回廊、双庭院、环行裂隙与断桥。五段环境及异界采用不同铺层、遗迹、边缘和光色。普通攻击用敌人自身蓄力动作提示，落石／落雷才显示圆形落点。
+新局的前两间普通房更紧凑。首房三只怪从不同方向接敌，第二房由撞角兽和狙击手先施压，灰甲卫与灰翅蛾约 1.15 秒后从同一路补进。灰甲卫挡住正面的贯穿弹，灰翅蛾借掩护打出两轮错位弹。可绕背、用环刃回程，或等灰甲卫收盾再射击。猎途的第二房另有散弹骷髅和黏液怪，庇所较轻。每段两场普通战斗后，从该段首领池按种子抽取一位。幽谷的折光机枢半血后交错释放旋转扇面和十字弹潮。十二种碰撞布局按种子洗牌并组合镜像。普通攻击用敌人自身蓄力动作提示，落石／落雷才显示圆形落点。
 
 每次清房获得三选一遗物：分裂、弹射、穿透、追踪、连锁、灼烧、减速、爆炸、环刃、冲刺火迹、星爆和生命换伤害可叠加组合。救援旅人、三灯谜题、供奉、破墙宝箱和无伤幽灵均为可跳过的探索；详情放在暂停菜单“怪物与奇遇”。
 
@@ -126,4 +126,4 @@ The existing ChatGPT Sites deployment remains a backup; `.openai/hosting.json` p
 - [532-page research ledger and limitations](docs/research/README.md)
 - [Downloaded art and audio licenses / hashes](ASSET-CREDITS.md)
 
-Research and diagnostic screenshots stay outside `src` and the deployed artifact. `.qa` is ignored and retains acceptance evidence locally. Art and sound effects are original CC0 Ninja Adventure assets; music is existing CC0 work by Juhani Junkala. No art or music from The Binding of Isaac or Darkest Dungeon is used. See [map design](MAP-DESIGN.md), [art direction](ART-DIRECTION.md) and [music sources / processing](MUSIC-DIRECTION.md). New runs use mapVersion 3; existing explicit mapVersion 2 and checkpoints without that field retain their exact original geometry.
+Research and diagnostic screenshots stay outside `src` and the deployed artifact. `.qa` is ignored and retains acceptance evidence locally. Art and sound effects are original CC0 Ninja Adventure assets; music is existing CC0 work by Juhani Junkala. No art or music from The Binding of Isaac or Darkest Dungeon is used. See [map design](MAP-DESIGN.md), [art direction](ART-DIRECTION.md) and [music sources / processing](MUSIC-DIRECTION.md). New runs use mapVersion 4. Existing checkpoints retain the geometry and encounter rules of their saved map version.
