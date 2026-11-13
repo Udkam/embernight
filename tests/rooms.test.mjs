@@ -106,7 +106,7 @@ test('mapVersion2, 3 and 4 snapshots preserve layout variants and derived semant
     const s=roomFixture(room,41,390,1000,mapVersion),snap=snapshot(s),restored=restoreRun(snap);assert.equal(snap.mapVersion,mapVersion);assert.ok(restored);
     for(const key of ['layout','layoutVariant','roomShape','floorZones','landmarks','obstacles'])assert.deepEqual(restored[key],s[key],key);
     assert.deepEqual(restored.enemies,s.enemies);assert.equal(describe(s).mapVersion,mapVersion);
-    for(const value of [1,0,5,'2',null,{},true])assert.equal(restoreRun({...snap,mapVersion:value}),null);
+    for(const value of [1,0,6,'2',null,{},true])assert.equal(restoreRun({...snap,mapVersion:value}),null);
     assert.equal(s.mapVersion,mapVersion);
   }
 });
@@ -148,6 +148,26 @@ test('compact first rooms retain connected floor, reachable goals and determinis
       }
       setWorldSize(s, 1100, 560);
       assert.deepEqual(s.gates.map(({ armed, ...g }) => g), plannedExitGates(s));
+    }
+  }
+});
+
+test('battlefield furnaces keep a direct route around room terrain at phone and desktop sizes', () => {
+  const seeds = new Map();
+  for (let seed = 1; seed <= 128; seed++) for (const room of [1, 2]) {
+    const s = roomFixture(room, seed, 380, 560, 5);
+    const key = [room, s.layout, s.layoutVariant.mirrorX, s.layoutVariant.mirrorY].join(':');
+    seeds.set(key, { room, seed });
+  }
+  for (const { room, seed } of seeds.values()) for (const [width, height] of [[380, 560], [380, 1000], [1100, 560]]) {
+    const s = roomFixture(room, seed, width, height, 5);
+    assert.equal(s.furnaces.length, 1, `${s.layout} at ${width}×${height}`);
+    const furnace = s.furnaces[0];
+    const floor = floorGraph(s.obstacles, roomBounds(s), s.player.r);
+    assert.ok(floor.connected, `${s.layout} at ${width}×${height}`);
+    for (const body of [s.player, ...s.enemies, ...plannedExitGates(s)]) {
+      assert.ok(!collides(body, body.r, furnace));
+      assert.ok(floor.reachable(body));
     }
   }
 });

@@ -212,6 +212,7 @@ const zh = Object.freeze({
   'Valve spent this phase': '回流阀 · 本阶段已用',
   'Shoot the valve when the core lights': '阀芯亮起时射击回流阀',
   'Volley redirected · Attack the exposed boss': '弹潮已反射 · 趁首领破甲反击',
+  'Furnace core · Enemy shots charge it. Shoot to ignite, then back away.': '蓄烬炉芯 · 截住敌弹可蓄能。射击点燃，随后退开。',
   'The sluice opens after room 2. Taking it costs 10 embers and bypasses the first boss’s starting guard. Refuge heals one heart.': '第 2 房选完遗物后可以打开引水闸。走引水道扣除 10 余烬，绕开首领的初始护卫；走庇所可恢复一颗心。',
   'The lamps went dark. Light them in the order 1, 2, 3.': '石灯熄灭了。请按 1、2、3 的顺序点亮。',
   'A lamp is lit. Continue the sequence.': '石灯亮起。继续按顺序点亮下一盏。',

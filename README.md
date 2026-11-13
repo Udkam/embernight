@@ -64,6 +64,8 @@ Phones have two independent sticks and separate Dash / Nova buttons. The game fi
 
 第 2 房清场并选完遗物后，可打开引水闸。打开机关免费，走进引水道时才支付 10 余烬，绕过首领的初始护卫，入场保留当前生命。改走庇所可恢复一颗心，走猎途可保留余烬，两条路都会遇到初始护卫。
 
+新局普通房有一座蓄烬炉芯。它是掩体，挡住的敌弹会蓄能。射击可提前点燃，蓄满三格会自行点燃。爆裂伤害近处敌人、清掉部分弹幕，也能伤及靠得太近的角色。墙会挡住爆裂，熄灭的残座可以穿过。星爆只在战斗中随时间充能，选门时保留剩余能量。
+
 走引水道遇到门卫时，十字弹潮蓄力会点亮回流阀。射中阀芯，可让弹潮沿阀芯到门卫的方向反射并短暂破甲。反射弹会被掩体拦截，每个阶段至多触发一次。续局从首领房入口重开，成就按实际清房发放。
 
 设置中的「成就」显示达成条件和进度。射中因撞墙失衡的撞角兽，或走引水道并清完第 3 房，可分别为游侠解锁散星和银针。累计清房 4／10 次也可解锁这两把武器。三位角色分别有通关幽谷的成就。余烬可在本局消费，累计收入另行记录。
@@ -126,4 +128,4 @@ The existing ChatGPT Sites deployment remains a backup; `.openai/hosting.json` p
 - [532-page research ledger and limitations](docs/research/README.md)
 - [Downloaded art and audio licenses / hashes](ASSET-CREDITS.md)
 
-Research and diagnostic screenshots stay outside `src` and the deployed artifact. `.qa` is ignored and retains acceptance evidence locally. Art and sound effects are original CC0 Ninja Adventure assets; music is existing CC0 work by Juhani Junkala. No art or music from The Binding of Isaac or Darkest Dungeon is used. See [map design](MAP-DESIGN.md), [art direction](ART-DIRECTION.md) and [music sources / processing](MUSIC-DIRECTION.md). New runs use mapVersion 4. Existing checkpoints retain the geometry and encounter rules of their saved map version.
+Research and diagnostic screenshots stay outside `src` and the deployed artifact. `.qa` is ignored and retains acceptance evidence locally. Art and sound effects are original CC0 Ninja Adventure assets; music is existing CC0 work by Juhani Junkala. No art or music from The Binding of Isaac or Darkest Dungeon is used. See [map design](MAP-DESIGN.md), [art direction](ART-DIRECTION.md) and [music sources / processing](MUSIC-DIRECTION.md). New runs use mapVersion 5. Existing checkpoints retain the geometry and encounter rules of their saved map version.

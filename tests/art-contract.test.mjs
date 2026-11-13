@@ -54,6 +54,7 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     setTransform(...args) { geometry.push(['setTransform', ...args]); },
     fillRect(...args) { geometry.push(['fillRect', ...args]); },
     strokeRect(...args) { geometry.push(['strokeRect', ...args]); },
+    rect(...args) { geometry.push(['rect', ...args]); },
     arc(...args) { geometry.push(['arc', ...args]); },
     ellipse(...args) { geometry.push(['ellipse', ...args]); },
     drawImage(image, ...args) {
@@ -103,6 +104,30 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     const beforeGeometry=backdropCount;
     state.floorZones[0].x+=5;render(context,state,{width:1440,height:900});
     assert.equal(backdropCount-beforeGeometry,1,'changed map geometry must invalidate the floor cache without a room change');
+    const terrainRoom=createRun({seed:20261114});
+    const terrainBounds=roomBounds(terrainRoom);
+    const pit={x:330,y:350,w:65,h:70,kind:'pit'};
+    terrainRoom.obstacles=[pit];
+    geometry=[];render(context,terrainRoom,{width:1440,height:900});
+    const floorTiles=geometry.filter(([method,source,sx,sy])=>method==='drawImage'&&source.endsWith('/floor.png')&&sx>=240&&sy>=192);
+    assert.ok(floorTiles.length>0,'the walkable ground uses the archived floor atlas');
+    const floorRows=new Map();
+    for(const [, , , , sw,sh,x,y,w,h] of floorTiles) {
+      assert.ok(w>=32&&w<=48&&h>=32&&h<=48&&sw*2===w&&sh*2===h,'a stone cluster keeps the same two-pixel scale on both axes');
+      if(!floorRows.has(y))floorRows.set(y,[]);
+      floorRows.get(y).push({x,w,h});
+    }
+    let nextY=terrainBounds.top;
+    for(const [y,row] of floorRows) {
+      assert.equal(y,nextY,'stone courses meet vertically across the room');
+      assert.ok(row[0].x<=terrainBounds.left,'each stone course reaches the left wall');
+      for(let i=1;i<row.length;i++)assert.equal(row[i].x,row[i-1].x+row[i-1].w,'atlas clusters meet horizontally');
+      assert.ok(row.at(-1).x+row.at(-1).w>=terrainBounds.right,'each stone course reaches the right wall');
+      nextY+=row[0].h;
+    }
+    assert.ok(nextY>=terrainBounds.bottom,'the same material reaches the south wall');
+    assert.ok(geometry.some(([method,x,y,w,h])=>method==='rect'&&x===pit.x&&y===pit.y&&w===pit.w&&h===pit.h),'the pit clips every interior face to its collision rectangle');
+    assert.ok(geometry.some(([method,source,sx,sy,sw,sh,x,y])=>method==='drawImage'&&source.endsWith('/relief.png')&&x===pit.x&&y===pit.y),'a rock face descends from the pit rim');
     const bossRoom=createRun({seed:20261114,width:460,height:1000});
     while(bossRoom.room<3) {
       bossRoom.phase='exit';
@@ -135,6 +160,9 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     const closed = doorFrame({doors:{refuge:0,hunt:0,rift:0}});
     const open = doorFrame({doors:{refuge:1,hunt:1,rift:1}});
     assert.notEqual(closed, open, 'gate leaves retract between the closed and open frames');
+    assert.ok(open.includes('["fillRect",-9,-23,18,19]'),'opening a gate reveals a narrow rear landing');
+    assert.ok(open.includes('["fillRect",-26,18,52,2]'),'the sill extends to the crossing center');
+    assert.ok(open.includes('["fillRect",-2,13,4,2]')&&!closed.includes('["fillRect",-2,13,4,2]'),'the sill points inward only while opening');
     const arrival = {route:'refuge',exitX:.68,progress:.25};
     assert.notEqual(doorFrame({arrival}), open, 'an arrival paints a visual transition');
     assert.equal(doorFrame({doors:{refuge:0},arrival,reduceMotion:true}), doorFrame({reduceMotion:true}), 'reduced motion shows open gates and skips the arrival overlay');
@@ -153,16 +181,19 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     assert.ok(spiritSources.some(source=>source.endsWith('/impact.png')),'hits retain their separate impact feedback');
     const hearthRoom=createRun({seed:20261114});
     hearthRoom.enemies=[];hearthRoom.interactables=[];
+    geometry=[];
     render(context,hearthRoom,{width:1280,height:800});
     const hearthCache=backdropCount;
+    const {left:hearthLeft,top:hearthTop,bottom:hearthBottom}=roomBounds(hearthRoom);
+    const hearthX=Math.round(hearthLeft-3),hearthY=Math.round(hearthTop+(hearthBottom-hearthTop)*.23);
+    const hearthRect=(dx,dy,width,height)=>geometry.some(([method,x,y,w,h])=>method==='fillRect'&&x===hearthX+dx&&y===hearthY+dy&&w===width&&h===height);
+    assert.ok(hearthRect(-17,13,34,16)&&hearthRect(-13,-5,26,8),'the hearth has both a thick wall mount and a recessed charcoal bed');
     function hearthFrame(time,reduceMotion) {
       hearthRoom.time=time;geometry=[];
       render(context,hearthRoom,{width:1280,height:800,reduceMotion});
       return geometry;
     }
     const calmHearth=hearthFrame(0,true);
-    const {left:hearthLeft,top:hearthTop,bottom:hearthBottom}=roomBounds(hearthRoom);
-    const hearthX=Math.round(hearthLeft-3),hearthY=Math.round(hearthTop+(hearthBottom-hearthTop)*.23);
     assert.ok(calmHearth.some(([method,x,y,w,h])=>method==='fillRect'&&Math.abs(x-hearthX)<16&&y<hearthY&&y>hearthY-26&&w<4&&h<4),'reduced effects keeps the flame visible at the wall mount');
     assert.deepEqual(hearthFrame(.15,true),calmHearth,'reduced effects pins the flame pose and removes sparks');
     assert.notDeepEqual(hearthFrame(.15,false),hearthFrame(0,false),'normal effects advance the hearth animation');

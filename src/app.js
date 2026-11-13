@@ -8,6 +8,7 @@ import { fieldGuide } from './field-guide.js';
 import { discoveryInfo, focusedDiscovery } from './discovery.js';
 import { ROOM_TITLES } from './rooms.js';
 import { createOnboarding } from './onboarding.js';
+import { furnaceCenter } from './furnaces.js';
 import { ACHIEVEMENTS, awardAchievements, weaponUnlocked } from './achievements.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,6 +27,7 @@ let queue = Promise.resolve(), conflicted = false, titleBeforeMenu = null, pendi
 let menuSection = 'settings', endUnlocks = [], bannerText = null, currentToast = '';
 let artFailed = false, audioActivated = false, audioStarting = false;
 let onboarding = null, guideSignature = '', frameRequest = 0, lastTitlePaint = 0, drawCount = 0;
+let furnaceHintShown = false;
 let arrival = null;
 const doorTimes = new Map();
 const DOOR_OPEN_SECONDS = .24;
@@ -244,11 +246,10 @@ function begin(resume = false) {
   const firstRun = !resume && data.stats.runs === 0;
   onboarding = null; guideSignature = '';
   if (resume) {
-    state = restoreRun(data.checkpoint);
+    state = restoreRun(data.checkpoint, logicalSize());
     if (!state) { toast('This checkpoint could not be read. Your lifetime progress is safe. Start a new descent.'); data.checkpoint = null; syncTitle(); return; }
-    const size = logicalSize(); setWorldSize(state, size.width, size.height);
   } else {
-    state = createRun({ seed: newSeed(), ...logicalSize(), weapon: selectedWeapon, character: selectedCharacter, mapVersion: 4 });
+    state = createRun({ seed: newSeed(), ...logicalSize(), weapon: selectedWeapon, character: selectedCharacter, mapVersion: 5 });
     data.stats.runs++; data.banked = { rooms: 0, kills: 0, embers: 0 };
   }
   if (firstRun) onboarding = createOnboarding(state);
@@ -471,6 +472,13 @@ function tick(dt) {
   const previous = state.phase, oldGates = state.gates;
   step(state, input.read(), dt);
   onboarding?.observe(state);
+  if (!furnaceHintShown && state.phase === 'combat' && state.furnaces.some(f => {
+    const { x, y } = furnaceCenter(f);
+    return f.status === 'cold' && Math.hypot(x - state.player.x, y - state.player.y) < 130;
+  })) {
+    furnaceHintShown = true;
+    toast('Furnace core · Enemy shots charge it. Shoot to ignite, then back away.', 3800);
+  }
   const earned = awardAchievements(data, state.events);
   for (const event of state.events) {
     if (event.type === 'shot') audio.play('shot');
@@ -489,6 +497,8 @@ function tick(dt) {
       announce(t('Wave {wave} of {total}.', { wave: state.wave, total: state.waveTotal }));
     }
     else if (event.type === 'boss-summon') { setBanner('THE RIFT ANSWERS', {}, 1.6); }
+    else if (event.type === 'furnace-ignite') audio.play('hit');
+    else if (event.type === 'furnace-blast') audio.play('relic');
     else if (event.type === 'valve-interrupt') {
       audio.play('relic');
       toast('Volley redirected · Attack the exposed boss', 1700);
