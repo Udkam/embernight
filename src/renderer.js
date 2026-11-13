@@ -733,6 +733,10 @@ function drawEffect(ctx, e, reduceMotion) {
     const f=reduceMotion?4:Math.min(7,Math.floor(frame*8));
     sprite(ctx,'thunder',f*20,0,20,28,e.x-32,e.y-136,64,140);
     strip(ctx,'impact',40,9,Math.min(8,frame*9),e.x,e.y,(e.radius||35)*1.5);
+  } else if (e.type === 'rail-impact') {
+    const size = (e.radius || 38) * (reduceMotion ? 1 : .55 + frame * .65);
+    ctx.globalAlpha = Math.max(.3, ratio);
+    strip(ctx, 'impact', 40, 9, reduceMotion ? 3 : Math.min(8, frame * 9), e.x, e.y, size);
   } else if (e.type === 'meteor-impact' || e.type === 'explosion') {
     strip(ctx, 'impact', 40, 9, Math.min(8, frame * 9), e.x, e.y, (e.radius || 44) * 2.3);
     if (!reduceMotion) for (let i = 0; i < 5; i++) {

@@ -16,7 +16,7 @@ export const WEAPONS = [
   { id: 'cinder', name: 'Cinderbolt', description: 'Steady single firebolts.', unlockRooms: 0 },
   { id: 'scatter', name: 'Scatter', description: 'Three short-range pellets with a longer firing interval.', unlockRooms: 4 },
   { id: 'needle', name: 'Needle', description: 'Faster, lighter shots that pierce one extra enemy.', unlockRooms: 10 },
-  { id: 'rail', name: 'Rail Cannon', description: 'Hold to charge, then release to pierce a line of enemies. Charging slows movement.', unlockRooms: 0, character: 'kindler' },
+  { id: 'rail', name: 'Rail Cannon', description: 'Hold to charge, then release to pierce a line of enemies. A full charge bursts where it stops. Charging slows movement.', unlockRooms: 0, character: 'kindler' },
   { id: 'ring', name: 'Ring Blade', description: 'Throw a ring that cuts outward and on return. Move to steer its return path.', unlockRooms: 0, character: 'armorer' },
 ];
 export const RAIL_CHARGE_TIME = .85;
@@ -736,6 +736,21 @@ function updateHazards(s, dt) {
   }
   s.hazards = s.hazards.filter(h => !h.dead);
 }
+
+function updateProjectiles(s, dt) {
+  for (const b of s.bullets) {
+    if (b.dead) continue;
+    updateBullet(s, b, dt);
+    if (b.dead && b.motion === 'rail' && b.fullCharge) {
+      const radius = 38;
+      effect(s, 'rail-impact', b.x, b.y, .23, { radius });
+      for (const e of s.enemies) {
+        if (e.dead || b.hits.includes(e.id) || distance(b, e) >= radius + e.r) continue;
+        damageEnemy(s, e, b.damage * .34, 'explosion');
+      }
+    }
+  }
+}
 function chooseOptions(s) {
   const pool = RELICS.filter(r => level(s, r.id) < r.maxLevel && (r.id !== 'blood' || s.player.maxHp > 2));
   const choices = [];
@@ -871,7 +886,7 @@ export function step(s, input = {}, dt = 1 / 120) {
     s.novaWard.life -= dt;
     if (s.novaWard.life <= 0) s.novaWard = null;
   }
-  if (s.hitStop <= 0) for (const b of s.bullets) if (!b.dead) updateBullet(s, b, dt);
+  if (s.hitStop <= 0) updateProjectiles(s, dt);
   if (s.hitStop <= 0) updateHazards(s, dt);
   if (s.phase === 'dead') return s;
   const blades = level(s, 'blades');

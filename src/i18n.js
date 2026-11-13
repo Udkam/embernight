@@ -439,7 +439,7 @@ const zh = Object.freeze({
   'Needle': '银针',
   'Faster, lighter shots that pierce one extra enemy.': '弹丸更快、伤害较低，可额外穿透一个敌人。',
   'Rail Cannon': '烬轨炮',
-  'Hold to charge, then release to pierce a line of enemies. Charging slows movement.': '按住蓄力，松开时贯穿一线敌人。蓄力时移动较慢。',
+  'Hold to charge, then release to pierce a line of enemies. A full charge bursts where it stops. Charging slows movement.': '按住蓄力，松手贯穿敌人。满蓄力弹停下时爆裂，蓄力期间移动较慢。',
   'Ring Blade': '回旋环刃',
   'Throw a ring that cuts outward and on return. Move to steer its return path.': '掷出环刃，去程和回程都能斩伤敌人。移动改变回收路径。',
   'Split Flame': '裂焰',

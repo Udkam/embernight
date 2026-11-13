@@ -88,6 +88,25 @@ test('Kindler Nova trades burst radius for a stationary temporary projectile-cle
   assert.equal(s.novaWard, null);
 });
 
+test('only a full rail charge bursts beside the obstruction where the projectile stops', () => {
+  function fire(hold) {
+    const s = chamber('shooter');
+    s.player.weapon = 'rail';
+    s.enemies[0].x = 380; s.enemies[0].y = 380;
+    s.obstacles.push({ x: 410, y: 310, w: 30, h: 85, kind: 'wall' });
+    const aim = { aimX: 800, aimY: 350 };
+    advance(s, hold, { ...aim, fire: true });
+    advance(s, .18, aim);
+    return s;
+  }
+  const partial = fire(.30);
+  assert.equal(partial.enemies[0].hp, 300);
+  const full = fire(.9);
+  assert.ok(full.enemies[0].hp < 300);
+  const burst = full.effects.find(e => e.type === 'rail-impact');
+  assert.ok(burst && burst.x > 395 && burst.x < 410 && burst.y === 350);
+});
+
 test('solid obstacle blocks bullets; ricochet level controls wall bounces', () => {
   const s = chamber(); s.obstacles = [{ x: 330, y: 200, w: 30, h: 320 }];
   shot(s, 1); assert.equal(s.enemies[0].hp, 300); assert.equal(s.stats.hits, 0);
