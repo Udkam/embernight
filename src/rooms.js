@@ -5,6 +5,7 @@ export const ROOM_TITLES = Object.freeze({
   'pillar-court': 'Pillar Court', 'side-cloisters': 'Side Cloisters', crossroads: 'Crossroads', 'broken-hall': 'Broken Hall',
   'altar-ring': 'Altar Ring', 'twin-halls': 'Twin Halls', 'staggered-arcade': 'Staggered Arcade', 'split-courts': 'Split Courts',
   'offset-nave': 'Offset Nave', 'chasm-loop': 'Chasm Loop', 'broken-causeway': 'Broken Causeway', 'sunken-forge': 'Sunken Forge',
+  'column-court': 'Column Court', 'ash-stacks': 'Ash Stacks', 'split-barricades': 'Split Barricades', 'four-posts': 'Four Posts',
 });
 const LEGACY_BLOCKS = [
   [[.17,.27,.12,.13,'pillar'],[.71,.27,.12,.13,'pillar'],[.17,.60,.12,.13,'pillar'],[.71,.60,.12,.13,'pillar']],
@@ -49,6 +50,49 @@ ROOMS_V3[11] = { ...ROOMS[11],
   zones:[[.25,.37,.50,.26,'grate'],[.35,.25,.30,.12,'bridge'],[.35,.63,.30,.12,'bridge'],
     [.35,.10,.30,.15,'stone-path'],[.35,.75,.30,.15,'stone-path'],[.05,.16,.20,.69,'stone-path'],[.75,.16,.20,.69,'stone-path']] };
 
+// Use world-size cover within normalized slots so a desktop post cannot grow
+// into a slab. All cardinal door paths and the shared central lane stay open.
+const EARLY_ROOMS_V6 = [
+  { id: 'column-court', cover: [[.31,.31,42,48,'pillar'], [.69,.31,42,48,'pillar']],
+    zones: [[.32,.45,.36,.43,'stone-path']] },
+  { id: 'ash-stacks', cover: [[.31,.31,58,38,'rubble'], [.69,.69,50,34,'rubble'], [.31,.69,34,32,'rubble']],
+    zones: [[.39,.13,.22,.74,'stone-path']] },
+  { id: 'split-barricades', cover: [[.31,.31,48,38,'wall'], [.69,.69,48,38,'wall']],
+    zones: [[.20,.23,.60,.54,'court']] },
+  { id: 'four-posts', cover: [[.31,.31,34,36,'pillar'], [.69,.31,34,36,'pillar'], [.31,.69,34,36,'pillar'], [.69,.69,34,36,'pillar']],
+    zones: [[.35,.14,.30,.72,'stone-path'], [.15,.40,.70,.20,'stone-path']] },
+];
+
+function earlyRoomV6(seed, room, route) {
+  const first = hash(seed ^ 0xe387566b) % EARLY_ROOMS_V6.length;
+  const routeShift = route === 'refuge' ? 1 : 0;
+  const offset = room === 1 ? 0 : 1 + (hash(seed ^ 0x714a81c5) + routeShift) % (EARLY_ROOMS_V6.length - 1);
+  return EARLY_ROOMS_V6[(first + offset) % EARLY_ROOMS_V6.length];
+}
+
+function coverToWorld([x, y, w, h, kind], bounds, variant) {
+  const coverSpan = (fraction, span, preferred) => {
+    const edge = Math.min(fraction, 1 - fraction) * span;
+    return Math.min(preferred, (edge - 81) * 2, (span / 2 - edge - 41) * 2);
+  };
+  w = coverSpan(x, bounds.right - bounds.left, w);
+  h = coverSpan(y, bounds.bottom - bounds.top, h);
+  const point = rectToWorld([x, y, 0, 0, kind], bounds, variant);
+  return { x: point.x - w / 2, y: point.y - h / 2, w, h, kind };
+}
+
+function splitLongWall(o) {
+  if (o.kind !== 'wall') return [o];
+  const span = Math.max(o.w, o.h);
+  if (span < 150 || span / Math.min(o.w, o.h) < 1.7) return [o];
+  const horizontal = o.w >= o.h;
+  const interval = (span - 80) / 2;
+  const w = horizontal ? Math.min(interval, 54) : Math.min(o.w, 48);
+  const h = horizontal ? Math.min(o.h, 48) : Math.min(interval, 54);
+  const first = { x: o.x + (horizontal ? 0 : (o.w - w) / 2), y: o.y + (horizontal ? (o.h - h) / 2 : 0), w, h, kind: 'pillar' };
+  return [first, { ...first, x: first.x + (horizontal ? span - w : 0), y: first.y + (horizontal ? 0 : span - h) }];
+}
+
 function subtractSolid(zone, obstacle) {
   const left=Math.max(zone.x,obstacle.x),right=Math.min(zone.x+zone.w,obstacle.x+obstacle.w);
   const top=Math.max(zone.y,obstacle.y),bottom=Math.min(zone.y+zone.h,obstacle.y+obstacle.h);
@@ -75,26 +119,29 @@ export function layoutForRoom(seed, room, mapVersion=3) {
 }
 function variantFor(seed,room,mapVersion){const n=hash(seed^Math.imul(room,0x41c64e6d));return{mirrorX:mapVersion>=2&&Boolean(n&1),mirrorY:mapVersion>=2&&Boolean(n&2),decoration:n%3};}
 function rectToWorld(rect,bounds,variant){let[x,y,w,h,kind]=rect;if(variant.mirrorX)x=1-x-w;if(variant.mirrorY)y=1-y-h;return{x:bounds.left+x*(bounds.right-bounds.left),y:bounds.top+y*(bounds.bottom-bounds.top),w:w*(bounds.right-bounds.left),h:h*(bounds.bottom-bounds.top),kind};}
-export function buildRoomGeometry({seed,room,mapVersion=3,bounds,biome='hollow',boss=false}) {
-  const index=layoutForRoom(seed,room,mapVersion),definition=(mapVersion>=3?ROOMS_V3:ROOMS)[index],variant=variantFor(seed,room,mapVersion);
+export function buildRoomGeometry({seed,room,mapVersion=3,bounds,biome='hollow',boss=false,route='hunt'}) {
+  const index=layoutForRoom(seed,room,mapVersion),variant=variantFor(seed,room,mapVersion);
+  const early=mapVersion===6&&!boss&&room<=2?earlyRoomV6(seed,room,route):null;
+  const definition=(mapVersion>=3?ROOMS_V3:ROOMS)[index];
   let blocks=mapVersion>=2?definition.blocks:LEGACY_BLOCKS[index];
   // Keep an uninterrupted boss arena in the upper centre while retaining the
   // room's architecture on the flanks. An 80 px bypass remains on every edge.
   if(mapVersion>=2&&boss) blocks=blocks.map(([x,y,w,h,kind])=>[x,y,w,Math.min(h,.18),kind]).filter(([x])=>x<.37||x>.61);
-  const obstacles=blocks.map(rect=>rectToWorld(rect,bounds,variant));
-  const floorZones=definition.zones.map((rect,i)=>({id:`zone-${i}`,...rectToWorld(rect,bounds,variant)}));
+  const baseObstacles=early?early.cover.map(slot=>coverToWorld(slot,bounds,variant)):blocks.map(rect=>rectToWorld(rect,bounds,variant));
+  const obstacles=mapVersion===6&&!boss&&!early?baseObstacles.flatMap(splitLongWall):baseObstacles;
+  const floorZones=(early?.zones||definition.zones).map((rect,i)=>({id:`zone-${i}`,...rectToWorld(rect,bounds,variant)}));
   if(boss)floorZones.push({id:'boss-court',...rectToWorld([.24,.12,.52,.55,'rune'],bounds,variant)});
   if(biome==='mire') floorZones.push({id:'biome-patch',...rectToWorld([.07,.67,.15,.16,'mud'],bounds,variant)});
   if(biome==='cinder') floorZones.push({id:'biome-patch',...rectToWorld([.79,.38,.14,.20,'grate'],bounds,variant)});
   const motif={hollow:'broken-column',mire:'roots',cinder:'brazier',storm:'chain',void:'obelisk',rift:'obelisk'}[biome]||'broken-column';
   const positions=variant.decoration===0?[[.08,.28],[.92,.59],[.08,.69]]:variant.decoration===1?[[.92,.30],[.08,.51],[.92,.70]]:[[.08,.36],[.92,.47],[.08,.72],[.92,.72]];
-  const landmarks=positions.map(([x,y],i)=>{
+  const landmarks=(mapVersion===6 ? [] : positions).map(([x,y],i)=>{
     const p=rectToWorld([x,y,0,0,motif],bounds,variant);
     return{id:`landmark-${i}`,kind:motif,x:p.x,y:p.y,r:8+(i%3)*2,variant:(variant.decoration+i)%3};
   }).filter(p=>!obstacles.some(o=>p.x>o.x-24&&p.x<o.x+o.w+24&&p.y>o.y-24&&p.y<o.y+o.h+24));
   // Boss flanks are shortened to leave room for attacks; a bridge is meaningful
   // only while it is between the full-length pits. Arena stone is unambiguous.
   const surfaces=mapVersion>=3&&boss?floorZones.map(z=>z.kind==='bridge'?{...z,kind:'stone-path'}:z):floorZones;
-  return{layout:(mapVersion>=2?LAYOUTS:LEGACY_LAYOUTS)[index],layoutVariant:variant,roomShape:definition.shape,
+  return{layout:early?.id||(mapVersion>=2?LAYOUTS:LEGACY_LAYOUTS)[index],layoutVariant:variant,roomShape:early?.id||definition.shape,
     floorZones:mapVersion>=3?clipFloor(surfaces,obstacles):floorZones,landmarks,obstacles};
 }

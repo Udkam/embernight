@@ -83,6 +83,7 @@ dialog{border:1px solid #ba9a7380;background:#161722f5;box-shadow:0 14px 60px #0
   #combat-ui:has(#discovery-panel:not([hidden])) .room-banner{bottom:63px;max-width:60vw;font-size:13px}
 }
 body[data-reduce-motion=true] #boss-fill{transition:none}
+body[data-cardinal-exit=true] #objective {top:60%;bottom:auto}
 
 body[data-compact-room=true] #combat-ui #room-banner {
   top: calc(61px + var(--safe-top));

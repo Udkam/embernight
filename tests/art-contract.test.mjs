@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { createRun, enterRoom, roomBounds } from '../src/engine.js';
+import { createRun, enterRoom, plannedExitGates, roomBounds } from '../src/engine.js';
 import { loadArt, render, assetStatus, directionColumn, BOSS_ANIMATIONS, AUDIO, pixelFrame } from '../src/renderer.js';
 
 // Pixel dimensions are read from the actual PNG headers. This catches bad source
@@ -56,6 +56,8 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     fillRect(...args) { geometry.push(['fillRect', ...args]); },
     strokeRect(...args) { geometry.push(['strokeRect', ...args]); },
     rect(...args) { geometry.push(['rect', ...args]); },
+    transform(...args) { geometry.push(['transform', ...args]); },
+    fillText(...args) { geometry.push(['fillText', ...args]); },
     lineTo(...args) { geometry.push(['lineTo', ...args]); },
     arc(...args) { geometry.push(['arc', ...args]); },
     ellipse(...args) { geometry.push(['ellipse', ...args]); },
@@ -185,6 +187,31 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     assert.notEqual(doorFrame({arrival}), open, 'an arrival paints a visual transition');
     assert.equal(doorFrame({doors:{refuge:0},arrival,reduceMotion:true}), doorFrame({reduceMotion:true}), 'reduced motion shows open gates and skips the arrival overlay');
     assert.equal(JSON.stringify(state), doorBefore, 'door and arrival painting leave the world unchanged');
+    const cardinal = createRun({ seed:14, mapVersion:6, width:390, height:1000 });
+    cardinal.phase = 'exit';
+    cardinal.gates = plannedExitGates(cardinal);
+    const sideVectors = { north:[0,1], east:[-1,0], south:[0,-1], west:[1,0] };
+    const frame = { width:390, height:844, src:'outgoing-frame' };
+    const cardinalBefore = JSON.stringify(cardinal);
+    for (const gate of cardinal.gates) {
+      const [x,y] = sideVectors[gate.side];
+      geometry=[];
+      const roomOffset = render(context, cardinal, { width:390, height:844,
+        arrival:{side:gate.side,route:gate.route,progress:.5,previousFrame:frame} });
+      const wallX = Math.round(gate.x-x*18), wallY = Math.round(gate.y-y*18);
+      assert.ok(geometry.some(([cmd,,,inX,inY,atX,atY]) => cmd==='transform' && inX===x && inY===y && atX===wallX && atY===wallY),
+        'the cutout is mounted to the same edge as the crossing');
+      assert.equal(Math.sign(roomOffset.x), x || 0);
+      assert.equal(Math.sign(roomOffset.y), y || 0);
+      assert.ok(geometry.some(([cmd,src,dx,dy]) => cmd==='drawImage' && src===frame.src && Math.sign(dx)===-x && Math.sign(dy)===-y),
+        'the old canvas moves in the same direction as the new world from the adjacent viewport');
+      assert.ok(geometry.filter(([cmd])=>cmd==='fillText').length >= cardinal.gates.length, 'open doors have upright route labels');
+    }
+    geometry=[];
+    assert.deepEqual(render(context, cardinal, { width:390, height:844, reduceMotion:true,
+      arrival:{side:'west',route:'hunt',progress:0,previousFrame:frame} }), { x:0, y:0 });
+    assert.ok(!geometry.some(([cmd,src])=>cmd==='drawImage'&&src===frame.src), 'the slide also respects reduced motion');
+    assert.equal(JSON.stringify(cardinal), cardinalBefore, 'cardinal drawing leaves gameplay state untouched');
     state.enemies=[{id:1,type:'shooter',x:300,y:280,r:14,hp:30,maxHp:30,phase:'windup',windup:.4,windupMax:.8,angle:.2}];
     render(context,state,{width:1440,height:900}); // Populate the backdrop cache before comparing commands.
     geometry=[]; render(context,state,{width:1440,height:900}); const without=JSON.stringify(geometry);

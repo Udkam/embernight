@@ -40,6 +40,9 @@ export const RELICS = [
 const TAU = Math.PI * 2;
 const MAX_ROOMS = 15;
 const PAD = 28;
+const DOOR_SIDES = ['north', 'east', 'south', 'west'];
+const DOOR_INSET = 18;
+const DOOR_HALF_WIDTH = 24;
 const REINFORCEMENT_DELAY = 1.15;
 const BATTLEFIELD_REINFORCEMENT_DELAY = 1.35;
 const MAX_ENEMIES = 18;
@@ -182,7 +185,7 @@ function clearSpawnLane(s, from, to, radius) {
 }
 const BATTLEFIELD_TEMPLATES = ['screen', 'crossfire', 'furnace-charge'];
 function battlefieldEncounter(s) {
-  if (s.mapVersion !== 5 || s.campaign !== 'five-acts' || s.room > 2) return null;
+  if (s.mapVersion < 5 || s.campaign !== 'five-acts' || s.room > 2) return null;
   const index = hash(s.seed ^ 0x9e3779b1) % BATTLEFIELD_TEMPLATES.length;
   return {
     opening: BATTLEFIELD_TEMPLATES[(index + s.room - 1) % BATTLEFIELD_TEMPLATES.length],
@@ -304,9 +307,11 @@ function nextWave(s) {
 }
 function interactionPoint(s, fx, fy) {
   const b = roomBounds(s), target = { x: b.left + fx * (b.right - b.left), y: b.top + fy * (b.bottom - b.top) };
+  const entrances = doorClearances(s);
   for (let ring = 0; ring < 24; ring++) for (let i = 0; i < 16; i++) {
     const point = { x: target.x + Math.cos(i / 16 * TAU) * ring * 8, y: target.y + Math.sin(i / 16 * TAU) * ring * 8 };
-    if (!blocked(s, point.x, point.y, 20) && !s.interactables.some(o => distance(point, o) < 44)) return point;
+    if (!blocked(s, point.x, point.y, 20) && !s.interactables.some(o => distance(point, o) < 44)
+      && !entrances.some(door => distance(point, door) < 69)) return point;
   }
   return { x: s.player.x, y: s.player.y - 50 };
 }
@@ -416,18 +421,21 @@ function makeRoom(s, capture = true) {
   s.biome = s.route === 'rift' ? 'rift' : s.baseBiome;
   s.riftRule = s.route === 'rift' ? getRiftRule(s.seed, s.room) : null;
   Object.assign(s, buildRoomGeometry({ ...s, bounds: b, boss }));
-  s.player.x = s.width / 2; s.player.y = b.bottom - 46; s.player.vx = 0; s.player.vy = 0;
+  s.arrivalDoor = entranceSide(s);
+  const entry = doorPoint(b, s.arrivalDoor || 'south', s.arrivalDoor ? 55 : 46);
+  s.player.x = entry.x; s.player.y = entry.y; s.player.vx = 0; s.player.vy = 0;
   s.player.invuln = compactRoom(s) ? .55 : 1.1; s.player.dashTime = 0; s.player.dashCooldown = 0; s.player.fireCooldown = 0; s.player.recoil = 0;
   cancelWeaponCharge(s);
   s.dashHits = [];
   s.novaWard = null;
   s.player.slowTime = 0; s.player.slowFactor = 1;
-  s.player.angle = -Math.PI / 2;
+  s.player.angle = s.arrivalDoor ? (DOOR_SIDES.indexOf(s.arrivalDoor) + 1) * Math.PI / 2 : -Math.PI / 2;
   s.adventure.roomDamage = s.stats.damageTaken;
   makeInteractables(s);
   s.landmarks = s.landmarks.filter(p => !s.interactables.some(item => distance(p, item) < 45));
-  s.furnaces = boss || s.mapVersion < 5 ? [] : makeFurnaces(s, b);
+  s.furnaces = boss || s.mapVersion < 5 ? [] : makeFurnaces(s, b, [], doorClearances(s));
   s.obstacles.push(...s.furnaces);
+  if (s.arrivalDoor) resolveBody(s, s.player);
   if (s.furnaces.length) s.landmarks = s.landmarks.filter(p => s.furnaces.every(f => distance(p, furnaceCenter(f)) >= 38));
   if (boss) {
     const point = freeSpawn(s, 0.5, 0.24, 29);
@@ -439,7 +447,7 @@ function makeRoom(s, capture = true) {
   if (capture) s.entrance = entranceData(s);
 }
 function entranceData(s) {
-  return { kind: 'cinder-below-run', version: s.campaign === 'legacy' ? 1 : 2, ...(s.campaign === 'legacy' ? {} : { totalRooms: MAX_ROOMS }), ...([2, 3, 4, 5].includes(s.mapVersion) ? { mapVersion: s.mapVersion } : {}), seed: s.seed, width: s.width, height: s.height,
+  return { kind: 'cinder-below-run', version: s.campaign === 'legacy' ? 1 : 2, ...(s.campaign === 'legacy' ? {} : { totalRooms: MAX_ROOMS }), ...([2, 3, 4, 5, 6].includes(s.mapVersion) ? { mapVersion: s.mapVersion } : {}), seed: s.seed, width: s.width, height: s.height,
     room: s.room, route: s.route, weapon: s.player.weapon, ...(s.player.character ? { character: s.player.character } : {}), relics: clone(s.relics), hp: s.player.hp,
     novaCharge: s.player.novaCharge, stats: clone(s.stats), time: s.time, nextId: s.nextId, adventure: clone(s.adventure) };
 }
@@ -449,7 +457,7 @@ export function createRun({ seed = 20261014, width = 1100, height = 720, weapon,
   const startingWeapon = WEAPONS.find(w => w.id === weapon && (!w.character || w.character === role?.id));
   const s = { width: clamp(finite(width) ? width : 1100, 380, 4000), height: clamp(finite(height) ? height : 720, 560, 4000),
     time: 0, seed: (Number(seed) >>> 0) || 1, rng: 1, room: 1, route: 'hunt', phase: 'combat', nextId: 1,
-    mapVersion: (campaign === 'legacy' ? [2, 3] : [2, 3, 4, 5]).includes(mapVersion) ? mapVersion : 1, campaign: campaign === 'legacy' ? 'legacy' : 'five-acts', totalRooms: campaign === 'legacy' ? 8 : MAX_ROOMS,
+    mapVersion: (campaign === 'legacy' ? [2, 3] : [2, 3, 4, 5, 6]).includes(mapVersion) ? mapVersion : 1, campaign: campaign === 'legacy' ? 'legacy' : 'five-acts', totalRooms: campaign === 'legacy' ? 8 : MAX_ROOMS,
     player: { x: 0, y: 0, r: 13, hp: 6, maxHp: 6, angle: -Math.PI / 2, vx: 0, vy: 0, invuln: 0,
       dashTime: 0, dashCooldown: 0, dashVX: 0, dashVY: 0, fireCooldown: 0, novaCharge: 100, novaMax: 100,
       recoil: 0, slowTime: 0, slowFactor: 1, character: role?.id ?? null, weapon: role && role.id !== 'ranger' ? role.weapon : startingWeapon?.id ?? 'cinder' },
@@ -711,8 +719,8 @@ function updateEnemy(s, e, dt) {
     if (e.type === 'sniper') speed *= dist < 250 ? -1 : dist > 370 ? 1 : 0;
     if (e.type === 'meteor') speed *= dist < 210 ? -1 : dist > 310 ? 1 : 0;
     if (e.type === 'orbiter') { direction += e.orbitDirection * Math.PI / 2; speed = 94; if (dist > 300) direction -= e.orbitDirection * .5; }
-    const ranged = s.mapVersion === 5 && ['shooter', 'sniper', 'orbiter'].includes(e.type);
-    const melee = s.mapVersion === 5 && ['slime', 'tiny', 'brood', 'charger'].includes(e.type);
+    const ranged = s.mapVersion >= 5 && ['shooter', 'sniper', 'orbiter'].includes(e.type);
+    const melee = s.mapVersion >= 5 && ['slime', 'tiny', 'brood', 'charger'].includes(e.type);
     const sightObstacles = ranged && s.furnaces.length ? s.obstacles.filter(o => o.kind !== 'furnace') : s.obstacles;
     if ((ranged || melee) && s.obstacles.length) {
       const open = ranged ? clearTerrainLine(e, s.player, sightObstacles, 5) : clearApproach(e, s.player, s.obstacles, e.r);
@@ -987,15 +995,50 @@ function clearRoom(s) {
 function canOpenSluice(s) {
   return s.campaign === 'five-acts' && s.mapVersion >= 3 && s.room === 2;
 }
+function exitSide(seed, room, route) {
+  const rotation = hash(seed ^ Math.imul(room, 0x9e3779b1)) % DOOR_SIDES.length;
+  const offset = route === 'hunt' ? 0 : route === 'refuge' ? 1 : 2;
+  return DOOR_SIDES[(rotation + offset) % DOOR_SIDES.length];
+}
+function entranceSide(s) {
+  if (s.mapVersion < 6 || s.room === 1) return null;
+  const departure = DOOR_SIDES.indexOf(exitSide(s.seed, s.room - 1, s.route));
+  return DOOR_SIDES[(departure + 2) % DOOR_SIDES.length];
+}
+function doorPoint({ left, right, top, bottom }, side, inset) {
+  const x = (left + right) / 2, y = (top + bottom) / 2;
+  if (side === 'west') return { x: left + inset, y };
+  if (side === 'east') return { x: right - inset, y };
+  return { x, y: side === 'north' ? top + inset : bottom - inset };
+}
+function doorThreshold(p, gate) {
+  const dx = p.x - gate.x, dy = p.y - gate.y;
+  if (gate.side === 'north') return Math.abs(dx) <= DOOR_HALF_WIDTH && dy <= 2 && p.vy < 0;
+  if (gate.side === 'south') return Math.abs(dx) <= DOOR_HALF_WIDTH && dy >= -2 && p.vy > 0;
+  if (gate.side === 'west') return Math.abs(dy) <= DOOR_HALF_WIDTH && dx <= 2 && p.vx < 0;
+  return Math.abs(dy) <= DOOR_HALF_WIDTH && dx >= -2 && p.vx > 0;
+}
+function doorClearances(s) {
+  if (s.mapVersion < 6) return [];
+  const bounds = roomBounds(s);
+  return [...new Set([s.arrivalDoor || 'south', ...plannedExitGates(s).map(gate => gate.side)])]
+    .map(side => ({ ...doorPoint(bounds, side, 46), side }));
+}
 export function plannedExitGates(s) {
   if (s.room >= s.totalRooms) return [];
   const sluice = canOpenSluice(s);
   const rift = s.campaign !== 'legacy' && isBossRoom(s);
   const bounds = roomBounds(s);
-  const gate = (fx, route, label, extra = {}) => ({
-    x: compactRoom(s) ? bounds.left + (bounds.right - bounds.left) * fx : s.width * fx,
-    y: bounds.top + 24, r: 27, route, label, ...extra,
-  });
+  const gate = (fx, route, label, extra = {}) => {
+    if (s.mapVersion >= 6) {
+      const side = exitSide(s.seed, s.room, route);
+      return { ...doorPoint(bounds, side, DOOR_INSET), side, r: 27, route, label, ...extra };
+    }
+    return {
+      x: compactRoom(s) ? bounds.left + (bounds.right - bounds.left) * fx : s.width * fx,
+      y: bounds.top + 24, r: 27, route, label, ...extra,
+    };
+  };
   const gates = [
     gate(rift || sluice ? .18 : .32, 'hunt', 'Hunt · More foes and embers'),
     gate(rift || sluice ? .82 : .68, 'refuge', 'Refuge · Heal one heart'),
@@ -1008,7 +1051,7 @@ export function plannedExitGates(s) {
   return gates;
 }
 function addExitGate(s, gate) {
-  const armed = distance(s.player, gate) > s.player.r + gate.r + 8;
+  const armed = gate.side ? distance(s.player, gate) > DOOR_HALF_WIDTH : distance(s.player, gate) > s.player.r + gate.r + 8;
   s.gates.push({ ...gate, armed });
 }
 function openGates(s) {
@@ -1039,7 +1082,7 @@ export function enterRoom(s, route = 'hunt') {
   }
   s.room++; s.route = route;
   if (route === 'refuge') s.player.hp = Math.min(s.player.maxHp, s.player.hp + 1);
-  makeRoom(s); s.events.push({ type: 'room-enter', room: s.room, route }); return true;
+  makeRoom(s); s.events.push({ type: 'room-enter', room: s.room, route, ...(s.arrivalDoor ? { side: s.arrivalDoor } : {}) }); return true;
 }
 export function step(s, input = {}, dt = 1 / 120) {
   s.events = [];
@@ -1095,7 +1138,7 @@ export function step(s, input = {}, dt = 1 / 120) {
       const d = distance(p, gate);
       // A gate appearing underneath the reward position needs a deliberate leave/re-entry.
       if (!gate.armed && d > p.r + gate.r + 8) gate.armed = true;
-      if (gate.armed && d < p.r + gate.r) { enterRoom(s, gate.route); break; }
+      if (gate.armed && (gate.side ? doorThreshold(p, gate) : d < p.r + gate.r)) { enterRoom(s, gate.route); break; }
     }
     return s;
   }
@@ -1166,7 +1209,7 @@ export function setWorldSize(s, width, height) {
   s.floorZones = geometry.floorZones; s.landmarks = geometry.landmarks;
   if (s.mapVersion >= 2) s.obstacles = [...geometry.obstacles, ...s.obstacles.filter(o => o.temporary)];
   if (s.furnaces.length) {
-    s.furnaces = makeFurnaces(s, next, s.furnaces);
+    s.furnaces = makeFurnaces(s, next, s.furnaces, doorClearances(s));
     s.obstacles.push(...s.furnaces.filter(f => f.status !== 'spent'));
     s.landmarks = s.landmarks.filter(p => s.furnaces.every(f => distance(p, furnaceCenter(f)) >= 38));
   }
@@ -1208,7 +1251,7 @@ function validAdventure(data, checkpoint) {
   const paidSluice = data.claims.includes(SLUICE_CLAIM);
   const expectedSpend = data.claims.filter(key => key.endsWith(':offering')).length * 10 + (paidSluice ? SLUICE_COST : 0);
   if (data.claims.filter(key => key.endsWith(':ghost')).length > 1 || data.spent !== expectedSpend) return false;
-  if (paidSluice && (checkpoint.version !== 2 || ![3, 4, 5].includes(checkpoint.mapVersion))) return false;
+  if (paidSluice && (checkpoint.version !== 2 || ![3, 4, 5, 6].includes(checkpoint.mapVersion))) return false;
   if (checkpoint.room === 3 && paidSluice !== (checkpoint.route === 'sluice')) return false;
   if (data.escort !== null) {
     const escort = data.escort;
@@ -1226,12 +1269,12 @@ export function restoreRun(data, viewport) {
     if (Object.hasOwn(data, 'character') && (data.version !== 2 || !role)) return null;
     const weapon = WEAPONS.find(w => w.id === data.weapon);
     if (weapon?.character && role?.id !== weapon.character || role && role.id !== 'ranger' && role.weapon !== data.weapon) return null;
-    if (Object.hasOwn(data, 'mapVersion') && !(data.version === 2 ? [2, 3, 4, 5] : [2, 3]).includes(data.mapVersion)) return null;
+    if (Object.hasOwn(data, 'mapVersion') && !(data.version === 2 ? [2, 3, 4, 5, 6] : [2, 3]).includes(data.mapVersion)) return null;
     const maxRooms = data.version === 1 ? 8 : MAX_ROOMS;
     if (data.version === 2 && data.totalRooms !== MAX_ROOMS) return null;
     if (!Number.isInteger(data.seed) || data.seed < 1 || data.seed > 4294967295 || !Number.isInteger(data.room) || data.room < 1 || data.room > maxRooms || !['hunt', 'refuge', ...(data.version === 2 ? ['rift', 'sluice'] : [])].includes(data.route) || !WEAPONS.some(w => w.id === data.weapon)) return null;
     if (data.route === 'rift' && (data.room < 4 || data.room % 3 !== 1)) return null;
-    if (data.route === 'sluice' && (data.room !== 3 || ![3, 4, 5].includes(data.mapVersion) || !Object.hasOwn(data, 'adventure'))) return null;
+    if (data.route === 'sluice' && (data.room !== 3 || ![3, 4, 5, 6].includes(data.mapVersion) || !Object.hasOwn(data, 'adventure'))) return null;
     if (!finite(data.width) || !finite(data.height) || data.width < 380 || data.width > 4000 || data.height < 560 || data.height > 4000) return null;
     if (!data.relics || typeof data.relics !== 'object' || Array.isArray(data.relics) || Object.keys(data.relics).some(id => !RELICS.some(r => r.id === id) || !Number.isInteger(data.relics[id]) || data.relics[id] < 1 || data.relics[id] > 3)) return null;
     if (Object.values(data.relics).reduce((a, b) => a + b, 0) !== data.room - 1) return null;
@@ -1254,7 +1297,8 @@ export function describe(s) {
   const round = n => Math.round(n * 100) / 100;
   return { title: 'Cinder Below', coordinates: 'World coordinates; origin top-left; x right, y down. Aim uses absolute world position.',
     width: s.width, height: s.height, bounds: roomBounds(s), seed: s.seed, time: round(s.time), room: s.room, totalRooms: s.totalRooms, campaign: s.campaign, route: s.route, phase: s.phase,
-    mapVersion: s.mapVersion, roomShape: s.roomShape, layoutVariant: clone(s.layoutVariant), floorZones: clone(s.floorZones), landmarks: clone(s.landmarks),
+    mapVersion: s.mapVersion, ...(s.mapVersion >= 6 ? { arrivalDoor: s.arrivalDoor } : {}),
+    roomShape: s.roomShape, layoutVariant: clone(s.layoutVariant), floorZones: clone(s.floorZones), landmarks: clone(s.landmarks),
     ...(s.encounter ? { encounter: { ...s.encounter } } : {}),
     wave: s.wave, waveTotal: s.waveTotal, waveDelay: round(s.waveDelay), layout: s.layout, biome: s.biome, baseBiome: s.baseBiome, act: s.act, actName: s.actName, bossId: s.bossId, riftRule: s.riftRule,
     player: Object.fromEntries(Object.entries(s.player).filter(([k]) => !['fireCooldown', 'dashVX', 'dashVY'].includes(k)).map(([k, v]) => [k, typeof v === 'number' ? round(v) : v])),

@@ -1004,7 +1004,7 @@ test('map versions roundtrip while explicit v2/v3 and omitted legacy geometry st
     assert.ok(restoreRun(snapshot(resumed)));
   }
   const saved = snapshot(createRun());
-  for (const invalid of [0, 1, 6, '3', null, -1]) assert.equal(restoreRun({ ...saved, mapVersion: invalid }), null);
+  for (const invalid of [0, 1, 7, '3', null, -1]) assert.equal(restoreRun({ ...saved, mapVersion: invalid }), null);
 });
 
 test('compact entrances shorten the arena, keep actor scale and put early threats on opposite sides', () => {

@@ -614,7 +614,7 @@ function updateFormationEnemy(s, e, dt, api) {
     }
     const partner = s.enemies.find(other => other.type === 'cinderfly' && alive(other));
     e.angle = playerAngle;
-    if (s.mapVersion === 5 && !partner) {
+    if (s.mapVersion >= 5 && !partner) {
       // The existing brace and recovery finish before the lone guard presses into contact.
       const target = api.approach(e);
       const speed = target ? Math.min(98, api.distance(e, target) / dt) : 0;

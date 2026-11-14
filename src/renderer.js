@@ -4,6 +4,7 @@ import { t } from './i18n.js';
 import { discoveryInfo } from './discovery.js';
 import { MUSIC_CUES } from './audio.js';
 import { BOSS_POOLS, RAIL_CHARGE_TIME, roomBounds, plannedExitGates } from './engine.js';
+import { arrivalDoorGate, cardinalDoorInward, cardinalSlide, drawCardinalArrival, drawCardinalDoor, drawCardinalDoorLabel } from './cardinal-doors.js';
 const FILES = {
   playerIdle: 'player-idle.png', playerWalk: 'player-walk.png', playerAttack: 'player-attack.png', playerDead: 'player-dead.png',
   slime: 'slime.png', shooter: 'shooter.png', charger: 'charger.png', caster: 'caster.png',
@@ -119,13 +120,12 @@ function closestRoutePoint(x, y, run) {
   return { x:run.x1 + dx * at, y:run.y1 + dy * at };
 }
 
-function floorRuns(zones, walls, gates, bounds) {
+function floorRuns(zones, walls, entries, bounds) {
   const runs = zones.filter(z => z.kind === 'stone-path').map(({x,y,w,h}) => {
     const radius = Math.min(51, Math.min(w, h) * .68);
     return w >= h ? {x1:x,y1:y+h/2,x2:x+w,y2:y+h/2,radius} : {x1:x+w/2,y1:y,x2:x+w/2,y2:y+h,radius};
   });
   const mainRuns = runs.slice();
-  const entries = [...gates.map(g => ({x:g.x,y:bounds.top+15})), {x:(bounds.left+bounds.right)/2,y:bounds.bottom-16}];
   for (const entry of entries) {
     let target, nearest = 170;
     for (const run of mainRuns) {
@@ -133,7 +133,7 @@ function floorRuns(zones, walls, gates, bounds) {
       const gap = Math.hypot(entry.x - point.x, entry.y - point.y);
       if (gap < nearest) { target = point; nearest = gap; }
     }
-    target ||= {x:entry.x,y:entry.y+(entry.y<bounds.top+20?73:-73)};
+    target ||= entry.side ? cardinalDoorInward(entry, 73) : {x:entry.x,y:entry.y+(entry.y<bounds.top+20?73:-73)};
     runs.push({x1:entry.x,y1:entry.y,x2:target.x,y2:target.y,radius:53});
   }
   for (const {x,y,w,h} of walls) {
@@ -297,29 +297,6 @@ function drawRoomFrame(ctx,bounds,material,biome) {
     ctx.fillRect(right+3,y,7,2);
   }
 }
-function drawLandmark(ctx,l,biome) {
-  const size=Math.max(24,Math.min(40,(l.r||10)*3)),x=l.x-size/2,y=l.y-size*.75;
-  ctx.save();ctx.globalAlpha=.54;
-  if(l.kind==='brazier') {
-    // A cold cinder stain on the floor remains flat and walkable.
-    ctx.fillStyle='#231a1c';ctx.fillRect(l.x-10,l.y-5,20,10);
-    ctx.fillStyle='#6c4b37';ctx.fillRect(l.x-6,l.y-2,4,3);ctx.fillRect(l.x+3,l.y+1,3,2);
-  } else if(l.kind==='roots') {
-    sprite(ctx,'nature',64,0,32,32,x-5,y-5,size+10,size+10);
-  } else if(l.kind==='chain') {
-    sprite(ctx,'pipes',80,0,16,48,l.x-7,l.y-28,14,42);
-  } else if(l.kind==='obelisk') {
-    sprite(ctx,'nature',256,224,32,32,x,y,size,size);
-  } else if(l.kind==='broken-column') {
-    // The fallen masonry reads as scattered chips rather than a standing pillar.
-    sprite(ctx,'ruins',32,64,16,16,l.x-12,l.y-5,16,16);
-    whole(ctx,'rock',l.x+4,l.y-4,11,12);
-  } else {
-    sprite(ctx,'ruins',128,0,48,32,x-8,y-5,size+16,size);
-  }
-  ctx.restore();
-}
-
 function roomHearths(bounds) {
   const { left, right, top, bottom } = bounds;
   const height = bottom - top;
@@ -448,20 +425,24 @@ function makeBackdrop(state, backingWidth, backingHeight) {
   const { width, height } = state, biome=state.biome||'hollow';
   const walls=(state.obstacles||[]).filter(o=>!o.temporary&&['wall','pillar','altar'].includes(o.kind));
   const gates=plannedExitGates(state);
-  const geometryKey=JSON.stringify([state.mapVersion,state.layoutVariant,state.roomShape,state.floorZones,state.landmarks,
-    walls.map(({x,y,w,h})=>[x,y,w,h]),gates.map(g=>g.x)]);
+  const bounds=roomBounds(state),{left,top,right,bottom}=bounds;
+  const entry=state.mapVersion>=6 ? arrivalDoorGate(state,bounds) : null;
+  const startingLane={x:(left+right)/2,y:bottom-16};
+  const floorEntries=state.mapVersion>=6 ? [...gates, entry || startingLane]
+    : [...gates.map(g=>({x:g.x,y:top+15})),startingLane];
+  const geometryKey=JSON.stringify([state.mapVersion,state.layoutVariant,state.roomShape,state.floorZones,
+    walls.map(({x,y,w,h})=>[x,y,w,h]),floorEntries.map(({x,y,side})=>[x,y,side])]);
   const key=`${backingWidth}:${backingHeight}:${width}:${height}:${state.room}:${state.seed}:${state.layout}:${biome}:${geometryKey}`;
   if(backgroundCache?.key===key)return backgroundCache.canvas;
   const canvas=document.createElement('canvas');canvas.width=backingWidth;canvas.height=backingHeight;
   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
   ctx.setTransform(backingWidth/width,0,0,backingHeight/height,0,0);
   const material=ROOM_MATERIALS[biome]||ROOM_MATERIALS.hollow;
-  const bounds=roomBounds(state),{left,top,right,bottom}=bounds;
   const salt=(state.seed||1)^Math.imul(state.room||1,991);
   const zones=state.floorZones||[];
   ctx.fillStyle='#10151a';ctx.fillRect(0,0,width,height);
   ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
-  drawFloorBed(ctx,bounds,material,salt,floorRuns(zones,walls,gates,bounds));
+  drawFloorBed(ctx,bounds,material,salt,floorRuns(zones,walls,floorEntries,bounds));
   // The shoreline/furnace/chasm stays at the room margin. Main combat surfaces
   // remain neutral so bright projectiles and actual falling-attack warnings read.
   if(biome==='mire') {
@@ -497,7 +478,6 @@ function makeBackdrop(state, backingWidth, backingHeight) {
   }
   for(const parts of seals.values())drawCourtSeal(ctx,parts);
   drawFloorEdge(ctx,bounds,walls,material,salt);
-  for(const l of state.landmarks||[])drawLandmark(ctx,l,biome);
   for(const { x, y, side } of roomHearths(bounds)) {
     halo(ctx,x+side*13,y-3,88,material.lamp);
     halo(ctx,x+side*6,y,33,'rgba(249,136,62,.18)');
@@ -549,6 +529,75 @@ function drawPit(ctx, { x, y, w, h }, material, warm) {
   ctx.restore();
 }
 
+function drawWallCap(ctx, o, capRight, capBottom, material, warm) {
+  const {x,y}=o;
+  const width=capRight-x,height=capBottom-y;
+  const vertical=height>width*1.35;
+  const run=vertical?height:width, span=vertical?width:height;
+  const shoulder=Math.min(14,run*.20),inset=Math.min(10,span*.14);
+  ctx.save();
+  ctx.translate(x,y);
+  if (!vertical) ctx.transform(0,1,1,0,0,0);
+
+  // The parapet joins wider masonry piers at its ends. The recessed band
+  // between them is still part of the solid wall footprint.
+  ctx.fillStyle=material.face;ctx.fillRect(0,0,span,run);
+  ctx.fillStyle=material.wall;ctx.fillRect(inset,0,span-inset*2,run);
+  ctx.fillStyle='rgba(13,18,21,.38)';
+  ctx.fillRect(inset-2,0,2,run);ctx.fillRect(span-inset,0,2,run);
+  ctx.fillStyle='rgba(214,198,154,.09)';ctx.fillRect(inset+3,0,2,run);
+
+  const shaft=run-shoulder*2;
+  const courses=Math.max(1,Math.round(shaft/37));
+  const course=shaft/courses;
+  const salt=Math.imul(Math.round(x),977)^Math.round(y);
+  for(let i=0;i<courses;i++) {
+    const foot=shoulder+i*course,hash=stoneIndex(i,courses,salt);
+    if(course<12) break;
+    const joint=inset+5+(span-inset*2-10)*(.27+(hash%5)*.11);
+    ctx.fillStyle='rgba(13,18,21,.33)';
+    ctx.fillRect(inset+3,foot,span-inset*2-6,2);
+    if(span>32)ctx.fillRect(joint,foot+2,2,course-3);
+    ctx.fillStyle='rgba(199,186,152,.14)';
+    ctx.fillRect(inset+5,foot+2,Math.max(0,joint-inset-6),2);
+    if(span>48&&hash%3===0)ctx.fillRect(span-inset-11,foot+course-5,6,2);
+  }
+
+  ctx.fillStyle=material.wall;
+  ctx.fillRect(0,0,span,shoulder);ctx.fillRect(0,run-shoulder,span,shoulder);
+  ctx.globalAlpha=.32;
+  for(const end of [0,run-shoulder])tiledRegion(ctx,'walls',warm?32:112,warm?0:96,16,16,0,end,span,shoulder,32);
+  ctx.globalAlpha=1;
+  ctx.fillStyle=material.edge;
+  ctx.fillRect(0,0,span,2);ctx.fillRect(0,run-shoulder,span,2);
+  ctx.fillStyle='rgba(12,16,18,.43)';
+  ctx.fillRect(0,shoulder-3,span,3);ctx.fillRect(0,run-3,span,3);
+  ctx.restore();
+}
+
+function drawPierCap(ctx, o, capRight, capBottom, material, warm) {
+  const {x,y}=o,width=capRight-x,height=capBottom-y;
+  const inset=Math.min(8,width*.2,height*.2);
+  ctx.fillStyle=material.face;ctx.fillRect(x,y,width,height);
+  ctx.fillStyle=material.wall;
+  ctx.fillRect(x+inset,y,width-inset*2,height);
+  ctx.fillRect(x,y+inset,width,height-inset*2);
+  ctx.fillStyle=material.edge;
+  ctx.fillRect(x+inset,y,width-inset*2,2);
+  ctx.fillRect(x,y+inset,2,height-inset*2);
+  ctx.fillStyle='rgba(10,15,18,.40)';
+  ctx.fillRect(x+inset,y+inset,width-inset*2,height-inset*2);
+  ctx.fillStyle=material.wall;
+  ctx.fillRect(x+inset+2,y+inset+2,Math.max(0,width-inset*2-4),Math.max(0,height-inset*2-4));
+  if(o.kind==='altar') {
+    const size=Math.min(width*.55,height*.64,40);
+    sprite(ctx,'props',warm?96:64,32,16,16,(x+capRight-size)/2,(y+capBottom-size)/2,size,size);
+  } else {
+    ctx.fillStyle='rgba(196,182,148,.17)';
+    ctx.fillRect(x+inset+3,y+inset+3,Math.max(0,width-inset*2-6),2);
+  }
+}
+
 function drawObstacle(ctx, o, biome) {
   const {x,y,w,h}=o,material=ROOM_MATERIALS[biome]||ROOM_MATERIALS.hollow;
   const warm=biome==='cinder';
@@ -563,17 +612,22 @@ function drawObstacle(ctx, o, biome) {
     return;
   }
   if(o.kind==='rubble') {
-    ctx.fillStyle='rgba(2,5,10,.48)';ctx.fillRect(x+7,y+9,w,h);
+    shadow(ctx,x+w*.52,y+h-1,w*.49,Math.min(9,h/4),.47);
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-    ctx.fillStyle=warm?'#393039':'#344039';ctx.fillRect(x,y,w,h);
-    for(let dy=0;dy<h;dy+=22) for(let dx=0;dx<w;dx+=22) {
-      const size=Math.min(30,w-dx+5,h-dy+5);whole(ctx,'rock',x+dx-2,y+dy-2,size,size);
+    ctx.fillStyle=warm?'#463d3b':'#414640';
+    ctx.fillRect(x+2,y+5,w-4,h-8);
+    ctx.fillRect(x+7,y+2,w-14,h-4);
+    const stones = [[.12,.09,.50],[.53,.13,.45],[.36,.30,.56],[.05,.51,.40],[.70,.56,.33]];
+    for(const [fx,fy,r] of stones) {
+      const size=Math.min(w,h)*r;
+      whole(ctx,'rock',x+w*fx,y+h*fy,size,size);
     }
-    ctx.fillStyle='rgba(6,9,15,.20)';ctx.fillRect(x,y+h-5,w,5);ctx.restore();
-    ctx.strokeStyle='#758276';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);return;
+    ctx.globalCompositeOperation='source-atop';
+    ctx.fillStyle='rgba(40,40,32,.24)';ctx.fillRect(x+2,y+3,w-4,h-6);
+    ctx.restore();return;
   }
   const right=x+w,bottom=y+h;
-  const face=Math.min(34,h*.44),side=Math.min(16,w*.22,face*.62);
+  const face=Math.min(o.kind==='pillar'?38:34,h*.44),side=Math.min(16,w*.22,face*.62);
   const capRight=right-side,capBottom=bottom-face;
   const shadowDepth=Math.min(12,face*.55);
   // Only the cast shadow extends beyond the collision footprint. It starts at
@@ -596,16 +650,8 @@ function drawObstacle(ctx, o, biome) {
   ctx.beginPath();ctx.moveTo(capRight,y);ctx.lineTo(right,y+side);
   ctx.lineTo(right,bottom);ctx.lineTo(capRight,bottom-side);ctx.closePath();ctx.fill();
 
-  ctx.fillStyle=material.wall;ctx.fillRect(x,y,capRight-x,capBottom-y);
-  ctx.fillStyle=material.edge;
-  ctx.fillRect(x,y,capRight-x,3);
-  ctx.fillRect(x,y+3,2,capBottom-y-3);
-  ctx.fillRect(x,capBottom-3,capRight-x,3);
-  ctx.fillStyle='rgba(18,22,24,.30)';
-  ctx.fillRect(capRight-4,y+3,4,capBottom-y-6);
-  for(let yy=y+22;yy<capBottom-5;yy+=31)ctx.fillRect(x+3,yy,capRight-x-6,2);
-  ctx.fillStyle='rgba(176,164,130,.18)';
-  for(let yy=y+24;yy<capBottom-5;yy+=31)ctx.fillRect(x+3,yy,capRight-x-9,2);
+  if(o.kind==='wall')drawWallCap(ctx,o,capRight,capBottom,material,warm);
+  else drawPierCap(ctx,o,capRight,capBottom,material,warm);
 
   const mortarY=capBottom+Math.floor(face/2);
   ctx.fillStyle='rgba(9,13,16,.46)';
@@ -616,9 +662,6 @@ function drawObstacle(ctx, o, biome) {
   ctx.strokeStyle='rgba(153,143,113,.22)';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(capRight,y+1);ctx.lineTo(right,y+side+1);
   ctx.moveTo(capRight,capBottom-2);ctx.lineTo(right,capBottom+side-2);ctx.stroke();
-  if(o.kind==='altar') {
-    const size=Math.min(w*.55,(capBottom-y)*.70,40);sprite(ctx,'props',warm?96:64,32,16,16,(x+capRight-size)/2,(y+capBottom-size)/2,size,size);
-  }
   ctx.restore();
 }
 
@@ -1111,6 +1154,17 @@ function drawGates(ctx, state, reduceMotion, scaleX, scaleY, doorProgress) {
   const planned = plannedExitGates(state);
   const open = available ? state.gates : [];
   const gates = available ? [...open, ...planned.filter(gate => gate.route === 'sluice' && !open.some(exit => exit.route === gate.route))] : planned;
+  if (state.mapVersion >= 6) {
+    const bounds = roomBounds(state), material = ROOM_MATERIALS[state.biome] || ROOM_MATERIALS.hollow;
+    const entry = arrivalDoorGate(state, bounds);
+    if (entry && !gates.some(gate => gate.side === entry.side)) drawCardinalDoor(ctx, entry, bounds, material, 0);
+    for (const gate of gates) {
+      const unlocked = open.includes(gate);
+      drawCardinalDoor(ctx, gate, bounds, material, unlocked ? reduceMotion ? 1 : doorProgress[gate.route] ?? 1 : 0);
+      if (unlocked) drawCardinalDoorLabel(ctx, gate, scaleX, scaleY);
+    }
+    return;
+  }
   const compactLabels = gates.length > 2;
   for (const gate of gates) {
     const refuge = gate.route === 'refuge', rift = gate.route === 'rift', sluice = gate.route === 'sluice';
@@ -1267,16 +1321,24 @@ function drawTitleScene(ctx,state,width,height,reduceMotion,titleWeapon,titleAct
   ctx.restore();
 }
 
-export function render(ctx, state, { width, height, dpr = 1, backingWidth, backingHeight, reduceMotion = false, title = false, titleWeapon = 'cinder', titleAct = 1, doors = {}, arrival = null } = {}) {
+export function render(ctx, state, { width, height, dpr = 1, backingWidth, backingHeight, reduceMotion = false, title = false, titleWeapon = 'cinder', titleAct = 1, doors = {}, arrival = null, previousFrame = arrival?.previousFrame, previousBounds = null, hidePlayer = false } = {}) {
   if (!state || !ctx) return;
   width ||= state.width; height ||= state.height;
   backingWidth ??= Math.round(width * dpr);
   backingHeight ??= Math.round(height * dpr);
   const scaleX = backingWidth / (title ? width : state.width);
   const scaleY = backingHeight / (title ? height : state.height);
+  const bounds = previousBounds ? roomBounds(state) : null;
+  const side = arrival?.side ?? state.arrivalDoor;
+  const gap = 24;
+  const slideWidth = bounds ? Math.round((side === 'west' ? previousBounds.right - bounds.left + gap : bounds.right - previousBounds.left + gap) * scaleX) : backingWidth;
+  const slideHeight = bounds ? Math.round((side === 'north' ? previousBounds.bottom - bounds.top + gap : bounds.bottom - previousBounds.top + gap) * scaleY) : backingHeight;
+  const slide = state.mapVersion >= 6 && !reduceMotion && !title && arrival
+    && previousFrame?.width === backingWidth && previousFrame?.height === backingHeight
+    ? cardinalSlide(side, arrival.progress, slideWidth, slideHeight) : null;
   const shake = !reduceMotion && !title ? Math.min(4, state.shake * 5 || 0) : 0;
-  const dx = shake ? Math.round(Math.sin(state.time * 73) * shake * scaleX) : 0;
-  const dy = shake ? Math.round(Math.cos(state.time * 91) * shake * scaleY) : 0;
+  const dx = slide ? slide.x : shake ? Math.round(Math.sin(state.time * 73) * shake * scaleX) : 0;
+  const dy = slide ? slide.y : shake ? Math.round(Math.cos(state.time * 91) * shake * scaleY) : 0;
   const offset = { x: dx / scaleX, y: dy / scaleY };
   ctx.save(); ctx.imageSmoothingEnabled = false;
   viewportScales.set(ctx,{x:scaleX,y:scaleY,dpr});
@@ -1290,6 +1352,14 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
     drawTitleScene(ctx,state,width,height,reduceMotion,titleWeapon,act);
     ctx.restore();
     return offset;
+  }
+  if (slide) {
+    ctx.drawImage(previousFrame, dx + slide.oldX, dy + slide.oldY);
+    const left = bounds && side === 'west' ? Math.max(0, Math.floor((bounds.left - 13) * scaleX)) : 0;
+    const right = bounds && side === 'east' ? Math.min(backingWidth, Math.ceil((bounds.right + 13) * scaleX)) : backingWidth;
+    const top = bounds && side === 'north' ? Math.max(0, Math.floor((bounds.top - 32) * scaleY)) : 0;
+    const bottom = bounds && side === 'south' ? Math.min(backingHeight, Math.ceil((bounds.bottom + 13) * scaleY)) : backingHeight;
+    ctx.beginPath(); ctx.rect(dx + left, dy + top, right - left, bottom - top); ctx.clip();
   }
   ctx.drawImage(makeBackdrop(state, backingWidth, backingHeight), dx, dy);
   ctx.setTransform(scaleX, 0, 0, scaleY, dx, dy);
@@ -1305,7 +1375,7 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
   for (const furnace of state.furnaces || []) layers.push({ y: furnace.y + furnace.h, furnace });
   for (const e of state.enemies || []) layers.push({ y: e.y, enemy: e });
   for (const o of state.interactables || []) layers.push({ y: o.y, interactable: o });
-  layers.push({ y: state.player.y, player: state.player });
+  if (!hidePlayer) layers.push({ y: state.player.y, player: state.player });
   layers.sort((a, b) => a.y - b.y);
   for (const layer of layers) {
     if (layer.obstacle) drawObstacle(ctx, layer.obstacle, state.biome);
@@ -1316,7 +1386,10 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
   }
   for (const b of state.bullets || []) drawBullet(ctx, b, state.time, reduceMotion);
   for (const e of state.effects || []) drawEffect(ctx, e, reduceMotion);
-  if (arrival && !reduceMotion) drawArrival(ctx, state, arrival);
+  if (arrival && !reduceMotion) {
+    if (state.mapVersion < 6) drawArrival(ctx, state, arrival);
+    else if (!slide) drawCardinalArrival(ctx, state, arrival);
+  }
   if(!title)drawDiscoveryLabels(ctx,state,width/state.width,height/state.height);
   ctx.restore();
   return offset;

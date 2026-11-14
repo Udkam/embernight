@@ -1,4 +1,4 @@
-import { createRun, step, chooseRelic, setWorldSize, snapshot, restoreRun, describe, interact, nearestInteractable, availableEmbers, cancelWeaponCharge, returnValveState, RELICS, WEAPONS, CHARACTERS } from './engine.js';
+import { createRun, step, chooseRelic, setWorldSize, snapshot, restoreRun, describe, interact, nearestInteractable, availableEmbers, cancelWeaponCharge, returnValveState, roomBounds, RELICS, WEAPONS, CHARACTERS } from './engine.js';
 import { loadArt, render, assetStatus } from './renderer.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
@@ -96,8 +96,9 @@ function doorProgress() {
 }
 function arrivalProgress() {
   if (reducedMotion() || !arrival || arrival.room !== state?.room || mode !== 'playing') return null;
-  const progress = (state.time - arrival.time) / ARRIVAL_SECONDS;
-  return progress < 1 ? { route: arrival.route, exitX: arrival.exitX, progress } : null;
+  const progress = (state.time - arrival.time) / (arrival.side ? .21 : ARRIVAL_SECONDS);
+  if (progress >= 1) { arrival = null; return null; }
+  return { route: arrival.route, exitX: arrival.exitX, progress, ...(arrival.side ? { side: arrival.side } : {}) };
 }
 function draw() {
   if (!ready || !currentWorld()) return;
@@ -107,7 +108,7 @@ function draw() {
   cameraOffset = render(ctx, mode === 'title' ? preview : state, {
     ...dims, backingWidth: canvas.width, backingHeight: canvas.height,
     reduceMotion: reducedMotion(), title: mode === 'title', titleWeapon: selectedWeapon, titleAct,
-    doors: doorProgress(), arrival: arrivalProgress(),
+    doors: doorProgress(), arrival: arrivalProgress(), previousFrame: arrival?.previousFrame, previousBounds: arrival?.previousBounds,
   });
   drawCount++;
 }
@@ -249,7 +250,7 @@ function begin(resume = false) {
     state = restoreRun(data.checkpoint, logicalSize());
     if (!state) { toast('This checkpoint could not be read. Your lifetime progress is safe. Start a new descent.'); data.checkpoint = null; syncTitle(); return; }
   } else {
-    state = createRun({ seed: newSeed(), ...logicalSize(), weapon: selectedWeapon, character: selectedCharacter, mapVersion: 5 });
+    state = createRun({ seed: newSeed(), ...logicalSize(), weapon: selectedWeapon, character: selectedCharacter, mapVersion: 6 });
     data.stats.runs++; data.banked = { rooms: 0, kills: 0, embers: 0 };
   }
   if (firstRun) onboarding = createOnboarding(state);
@@ -325,6 +326,7 @@ function updateHUD() {
   updateGuide();
   if (!state || mode === 'title') return;
   const p = state.player, wallet = availableEmbers(state);
+  document.body.dataset.cardinalExit = String(state.mapVersion >= 6 && state.phase === 'exit');
   const sluice = state.gates.find(gate => gate.route === 'sluice');
   const signature = [p.hp, p.maxHp, state.room, state.wave, wallet, state.phase, Boolean(sluice)].join(':');
   if (lastHud !== signature) {
@@ -338,8 +340,10 @@ function updateHUD() {
     const fireHint = p.weapon === 'rail' ? touch ? 'Hold the right stick out, then release to fire' : 'Hold to charge, release to fire' : touch ? 'Left stick moves · Right stick aims and fires' : 'Hold mouse to fire · Space to dash · E unleashes nova';
     $('objective').textContent = state.phase === 'exit' ? t(state.gates.some(g => g.route === 'rift') ? 'Choose HUNT, REFUGE or the optional RIFT' : 'Walk into a gate · HUNT: more enemies + embers · REFUGE: easier + heal 1') : state.room === 1 && state.time < 6 ? t(fireHint) : '';
     const rift = state.gates.find(g => g.route === 'rift');
-    if (rift && state.phase === 'exit') $('objective').textContent += ` · ${riftDescription(rift.riftRule)}`;
-    if (sluice) $('objective').textContent = wallet < sluice.cost
+    if (state.phase === 'exit' && state.mapVersion >= 6) {
+      $('objective').textContent = rift ? riftDescription(rift.riftRule) : '';
+    } else if (rift && state.phase === 'exit') $('objective').textContent += ` · ${riftDescription(rift.riftRule)}`;
+    if (sluice && state.mapVersion < 6) $('objective').textContent = wallet < sluice.cost
       ? t('Sluice needs {count} more embers · Hunt and Refuge remain open', { count: sluice.cost - wallet })
       : t(sluice.returnValve ? 'Sluice · {cost} embers · Valve available · No entry heal' : 'Sluice · {cost} embers · No boss guard or entry heal', { cost: sluice.cost });
   }
@@ -470,6 +474,8 @@ function useNearby() {
 function tick(dt) {
   if (mode !== 'playing' || paused) return;
   const previous = state.phase, oldGates = state.gates;
+  const departure = previous === 'exit' && state.mapVersion >= 6 && !reducedMotion()
+    ? { ...state, player: { ...state.player } } : null;
   step(state, input.read(), dt);
   onboarding?.observe(state);
   if (!furnaceHintShown && state.phase === 'combat' && state.furnaces.some(f => {
@@ -488,7 +494,17 @@ function tick(dt) {
     else if (event.type === 'room-enter') {
       doorTimes.clear();
       const exit = oldGates.find(gate => gate.route === event.route);
-      arrival = { room: state.room, route: event.route, exitX: exit ? exit.x / state.width : .5, time: state.time };
+      let previousFrame;
+      if (event.side && departure) {
+        previousFrame = document.createElement('canvas');
+        previousFrame.width = canvas.width;
+        previousFrame.height = canvas.height;
+        render(previousFrame.getContext('2d', { alpha: false }), departure, {
+          ...dims, backingWidth: canvas.width, backingHeight: canvas.height, hidePlayer: true,
+        });
+      }
+      arrival = { room: state.room, route: event.route, exitX: exit ? exit.x / state.width : .5, side: event.side,
+        previousFrame, previousBounds: departure ? roomBounds(departure) : null, time: state.time };
       syncRoomPresentation();
       checkpoint(); roomBanner(); syncSoundscape();
     }

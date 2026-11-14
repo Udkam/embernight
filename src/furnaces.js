@@ -9,7 +9,7 @@ export function furnaceCenter(furnace) {
   return { x: furnace.x + furnace.w / 2, y: furnace.y + furnace.h / 2 };
 }
 
-export function makeFurnaces(s, bounds, previous = []) {
+export function makeFurnaces(s, bounds, previous = [], doors = []) {
   const width = bounds.right - bounds.left, height = bounds.bottom - bounds.top;
   const fromLeft = Boolean(s.layoutVariant.mirrorX) !== Boolean(s.seed & 1);
   const old = previous[0];
@@ -20,6 +20,10 @@ export function makeFurnaces(s, bounds, previous = []) {
     const x = side < 0 ? bounds.left + inset : bounds.right - inset;
     for (const lane of lanes) {
       const y = bounds.top + lane * height;
+      // Reserve the actual door corridor and the first few steps inside it.
+      if (doors.some(door => door.side === 'north' || door.side === 'south'
+        ? Math.abs(x - door.x) < 54 && Math.abs(y - door.y) < 59
+        : Math.abs(y - door.y) < 54 && Math.abs(x - door.x) < 59)) continue;
       // Keep passage open along both ends, with a wider path on the room side.
       const innerX = x + (side < 0 ? 1 : -1) * (SIZE / 2 + 30);
       const gap = inset === usualInset ? Math.min(60, Math.max(37, height * .11)) : 34;

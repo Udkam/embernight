@@ -106,7 +106,7 @@ test('mapVersion2, 3 and 4 snapshots preserve layout variants and derived semant
     const s=roomFixture(room,41,390,1000,mapVersion),snap=snapshot(s),restored=restoreRun(snap);assert.equal(snap.mapVersion,mapVersion);assert.ok(restored);
     for(const key of ['layout','layoutVariant','roomShape','floorZones','landmarks','obstacles'])assert.deepEqual(restored[key],s[key],key);
     assert.deepEqual(restored.enemies,s.enemies);assert.equal(describe(s).mapVersion,mapVersion);
-    for(const value of [1,0,6,'2',null,{},true])assert.equal(restoreRun({...snap,mapVersion:value}),null);
+    for(const value of [1,0,7,'2',null,{},true])assert.equal(restoreRun({...snap,mapVersion:value}),null);
     assert.equal(s.mapVersion,mapVersion);
   }
 });
@@ -170,6 +170,82 @@ test('battlefield furnaces keep a direct route around room terrain at phone and 
       assert.ok(floor.reachable(body));
     }
   }
+});
+
+test('v6 opening geometry varies by seed and route while leaving cardinal thresholds clear', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 48; seed++) for (const [width, height] of [[380, 560], [380, 1000], [1100, 560], [1100, 720]]) {
+    const bounds = roomBounds({ width, height, campaign: 'five-acts', room: 1, mapVersion: 6 });
+    const variants = [[1, 'hunt'], [2, 'hunt'], [2, 'refuge']].map(([room, route]) => {
+      const input = { seed, room, route, bounds, mapVersion: 6 };
+      const roomGeometry = buildRoomGeometry(input);
+      assert.deepEqual(buildRoomGeometry(input), roomGeometry);
+      return roomGeometry;
+    });
+    assert.equal(new Set(variants.map(g => g.layout)).size, 3, `seed ${seed}`);
+    const center = { x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2 };
+    const thresholds = [
+      { x: center.x, y: bounds.top + 18, dx: 0, dy: 1 },
+      { x: center.x, y: bounds.bottom - 18, dx: 0, dy: -1 },
+      { x: bounds.left + 18, y: center.y, dx: 1, dy: 0 },
+      { x: bounds.right - 18, y: center.y, dx: -1, dy: 0 },
+    ];
+    for (const g of variants) {
+      assert.deepEqual(g.landmarks, []);
+      assert.ok(g.obstacles.every(o => o.w <= 58 && o.h <= 48));
+      const key = `${width}:${height}:${g.layout}:${g.layoutVariant.mirrorX}:${g.layoutVariant.mirrorY}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      assert.ok(floorGraph(g.obstacles, bounds, 40).connected, g.layout);
+      for (const { x, y, dx, dy } of thresholds) for (let depth = 0; depth <= 54; depth += 6) {
+        const point = { x: x + depth * dx, y: y + depth * dy };
+        assert.ok(!g.obstacles.some(o => collides(point, 40, o)), `${g.layout}: cardinal threshold blocked at ${width}×${height}`);
+      }
+    }
+  }
+  assert.equal(new Set([...seen].map(key => key.split(':')[2])).size, 4);
+});
+
+test('v6 cardinal entries retain two safe opening bodies and live room-two reinforcements at narrow sizes', () => {
+  const arrivalSides = new Set();
+  for (let seed = 1; seed <= 24; seed++) for (const [width, height] of [[380, 560], [380, 1000]]) for (const route of ['hunt', 'refuge']) {
+    const s = createRun({ seed, width, height, mapVersion: 6, character: 'ranger' });
+    assert.equal(s.enemies.length, 2);
+    // Fixture moves past the first reward so every subsequent entity is seeded normally.
+    s.phase = 'exit'; s.stats.rooms = 1; s.relics.cold = 1;
+    assert.ok(enterRoom(s, route));
+    arrivalSides.add(s.arrivalDoor);
+    const openingCount = route === 'hunt' ? 3 : 2;
+    assert.equal(s.enemies.length, openingCount);
+    assert.equal(s.furnaces.length, 1);
+    assert.ok(!s.obstacles.some(o => collides(s.player, s.player.r, o)));
+    assert.ok(s.enemies.every(e => Math.hypot(e.x - s.player.x, e.y - s.player.y) > 118));
+    for (let frame = 0; frame < 170; frame++) step(s, {});
+    assert.equal(s.wave, 2);
+    assert.equal(s.enemies.length, openingCount + 2);
+  }
+  assert.deepEqual([...arrivalSides].sort(), ['east', 'north', 'south', 'west']);
+});
+
+test('v6 later ordinary rooms break elongated walls into connected columns while boss collision and v5 geometry remain pinned', () => {
+  const prior = [];
+  const bounds = boundsFor(1100, 720);
+  let split = 0;
+  for (let room = 1; room <= 15; room++) for (let seed = 1; seed <= 48; seed++) for (const boss of [false, true]) {
+    const old = buildRoomGeometry({ seed, room, boss, mapVersion: 5, bounds });
+    prior.push(old);
+    if (!boss && room <= 2) continue;
+    const current = buildRoomGeometry({ seed, room, boss, mapVersion: 6, bounds });
+    assert.equal(current.layout, old.layout);
+    if (boss) assert.deepEqual(current.obstacles, old.obstacles);
+    else if (current.obstacles.length > old.obstacles.length) {
+      split++;
+      assert.ok(current.obstacles.every(o => o.kind !== 'wall' || Math.max(o.w, o.h) < 150 || Math.max(o.w, o.h) / Math.min(o.w, o.h) < 1.7));
+    }
+  }
+  assert.ok(split > 0);
+  // Frozen from fdebc67 before v6. This includes v5 visual layers as well as collision.
+  assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'), 'a13a2bb34e061c65c252c40c091143a2e04d1e9c8a428e406d96a7f434ca3f93');
 });
 
 test('published mapVersion2 geometry remains byte-for-byte frozen across all layouts, acts, boss transformations and mirrors',()=>{
