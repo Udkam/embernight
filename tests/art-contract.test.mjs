@@ -148,6 +148,23 @@ test('every actor phase uses valid rectangles and title never mutates the run', 
     Object.assign(walkRoom.furnaces[0],{status:'spent',charge:0});
     render(context,walkRoom,{width:1440,height:900});
     assert.equal(backdropCount,beforeFurnaceChange,'temporary furnace state stays out of the static floor cache');
+    const fixtureFrame=(kind,used,reduced=true)=>{
+      walkRoom.floorFeature={kind,x:553,y:328,used};
+      geometry=[];
+      render(context,walkRoom,{width:1440,height:900,reduceMotion:reduced});
+      return geometry;
+    };
+    const fixtureRect=(frame,dx,dy,w,h)=>frame.some(([method,x,y,width,height])=>method==='fillRect'&&x===553+dx&&y===328+dy&&width===w&&height===h);
+    assert.ok(fixtureRect(fixtureFrame('cache',false),-4,-11,8,7),'the unused cache shows a visible lock');
+    assert.ok(fixtureRect(fixtureFrame('cache',true),-17,-12,34,12),'the opened cache exposes its empty interior');
+    const resting=fixtureFrame('camp',false);
+    assert.ok(fixtureRect(resting,7,-1,22,8),'a low timber seat identifies the rest hearth');
+    const campFire=frame=>frame.filter(([method,x,y,w,h])=>method==='fillRect'&&Math.abs(x-544)<14&&y>302&&y<320&&w<5&&h<5);
+    assert.ok(campFire(resting).length>0,'reduced motion keeps a visible campfire');
+    assert.equal(campFire(fixtureFrame('camp',true)).length,0,'the used camp keeps coals in place of a flame');
+    const stairs=fixtureFrame('stairs',false);
+    assert.ok([44,40,36,32,28].every((w,index)=>fixtureRect(stairs,-w/2,10-index*5,w,5)),'the stairway treads descend toward a receding opening');
+    assert.equal(backdropCount,beforeFurnaceChange,'floor fixtures update without rebuilding the static floor');
     const bossRoom=createRun({seed:20261114,width:460,height:1000});
     while(bossRoom.room<3) {
       bossRoom.phase='exit';

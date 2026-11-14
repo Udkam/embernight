@@ -248,6 +248,35 @@ test('v6 later ordinary rooms break elongated walls into connected columns while
   assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'), 'a13a2bb34e061c65c252c40c091143a2e04d1e9c8a428e406d96a7f434ca3f93');
 });
 
+test('floor map room uses have distinct architecture and clear cardinal lanes at every supported aspect', () => {
+  const kinds=['start','treasure','rest','elite','boss','combat','combat','combat','combat'];
+  for(const [width,height] of [[380,1000],[1100,560],[1100,720]]) {
+    const bounds=roomBounds({ width,height,room:1,mapVersion:6,campaign:'five-acts' });
+    const center={x:(bounds.left+bounds.right)/2,y:(bounds.top+bounds.bottom)/2};
+    const seen=new Set();
+    for(let seed=1;seed<=12;seed++)for(const [index,floorKind] of kinds.entries()) {
+      const input={seed,room:index+1,mapVersion:6,bounds,floorKind};
+      const geometry=buildRoomGeometry(input);
+      assert.deepEqual(buildRoomGeometry(input),geometry);
+      const key=`${geometry.layout}:${geometry.layoutVariant.mirrorX}:${geometry.layoutVariant.mirrorY}`;
+      if(seen.has(key))continue;
+      seen.add(key);
+      assert.deepEqual(geometry.landmarks,[]);
+      assert.ok(geometry.obstacles.length>0);
+      for(const o of geometry.obstacles) {
+        assert.ok(o.w>0&&o.h>0&&o.x>=bounds.left-.001&&o.y>=bounds.top-.001);
+        assert.ok(o.x+o.w<=bounds.right+.001&&o.y+o.h<=bounds.bottom+.001);
+        if(o.kind==='wall')assert.ok([o.x-bounds.left,o.y-bounds.top,o.x+o.w-bounds.right,o.y+o.h-bounds.bottom].some(gap=>Math.abs(gap)<.001),'masonry is attached to a perimeter wall');
+      }
+      for(let x=bounds.left+18;x<=bounds.right-18;x+=6)assert.ok(!geometry.obstacles.some(o=>collides({x,y:center.y},40,o)),`${key} east-west lane`);
+      for(let y=bounds.top+18;y<=bounds.bottom-18;y+=6)assert.ok(!geometry.obstacles.some(o=>collides({x:center.x,y},40,o)),`${key} north-south lane`);
+      assert.ok(floorGraph(geometry.obstacles,bounds,13).connected,`${key} all walkable floor`);
+      if(['treasure','rest','boss'].includes(floorKind))assert.ok(!geometry.obstacles.some(o=>collides(center,48,o)),`${key} center fixture`);
+    }
+    assert.equal(new Set([...seen].map(key=>key.split(':')[0])).size,9);
+  }
+});
+
 test('published mapVersion2 geometry remains byte-for-byte frozen across all layouts, acts, boss transformations and mirrors',()=>{
   // Captured before this repair, over 360 outputs: this protects collision AND
   // all derived visuals, without using new generation code as its own oracle.

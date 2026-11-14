@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./home.css" />
     <link rel="stylesheet" href="./polish.css" />
+    <link rel="stylesheet" href="./floor.css" />
   </head>
   <body>
     <main id="game" aria-label="Cinder Below 游戏" data-i18n-aria-label="Cinder Below game">
@@ -20,6 +21,7 @@
         <div id="run-hud" hidden>
           <div class="vitals"><div id="hearts" aria-label="生命" data-i18n-aria-label="Health"></div><span id="ember-count">0</span><span class="ember-symbol" aria-hidden="true">◆</span></div>
           <div id="room-strip" aria-label="闯关进度" data-i18n-aria-label="Run progress"></div>
+          <div id="floor-map" role="img" hidden></div>
           <button id="build-menu-toggle" type="button" hidden><span data-i18n="RELICS">遗物</span><b id="build-count">0</b></button>
         </div>
         <div class="tools">
@@ -32,10 +34,10 @@
       <section id="title-screen" class="screen title-screen" aria-labelledby="game-title">
         <div class="title-content">
           <div class="title-heading">
-            <div class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span><span data-i18n="PIXEL ACTION · FIVE RANDOMIZED ACTS">像素动作 · 五段随机冒险</span></div>
+            <div class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span><span data-i18n="PIXEL ACTION · THE HOLLOW">像素动作 · 空洞层</span></div>
             <h1 id="game-title">CINDER<br /><span>BELOW</span></h1>
-            <p class="title-copy" data-i18n="Clear rooms. Stack relics. Descend with a different build.">清房、叠遗物，带着新打法闯过深渊。</p>
-            <p class="home-facts"><span data-i18n="15 ROOMS">15 间战场</span><span data-i18n="11 BOSSES">11 位首领</span><span data-i18n="RANDOM RELIC BUILDS">随机遗物构筑</span></p>
+            <p class="title-copy" data-i18n="Explore branching rooms. Claim relics. Find the stairs beyond the boss.">探索岔路，收集遗物，在首领房找到楼梯。</p>
+            <p class="home-facts"><span data-i18n="10 CONNECTED ROOMS">10 间连通房间</span><span data-i18n="RANDOM RELIC BUILDS">随机遗物构筑</span></p>
           </div>
           <div class="title-play">
             <p class="loadout-label" id="character-label" data-i18n="CHOOSE A CHARACTER">选择角色</p>
@@ -51,13 +53,12 @@
             <p id="load-message" role="status" data-i18n="Loading the dungeon.">正在加载地牢。</p>
             <div class="home-loop" aria-label="三步了解玩法" data-i18n-aria-label="The three-step game loop">
               <div><b aria-hidden="true">01</b><strong data-i18n="Move & shoot">移动射击</strong><span class="desktop-hint" data-i18n="WASD + hold mouse">WASD＋按住鼠标</span><span class="touch-hint" data-i18n="Left move · right aim">左移 · 右瞄准射击</span></div>
-              <div><b aria-hidden="true">02</b><strong data-i18n="Choose a relic">清房选遗物</strong><span data-i18n="Pick one. Grow stronger.">三选一，叠加变强</span></div>
-              <div><b aria-hidden="true">03</b><strong data-i18n="Take a new path">选路战首领</strong><span data-i18n="Hunt, refuge or rift.">猎途、庇所或异界</span></div>
+              <div><b aria-hidden="true">02</b><strong data-i18n="Explore side paths">探索支路</strong><span data-i18n="Find treasure or challenge an elite.">寻找宝藏或挑战精英</span></div>
+              <div><b aria-hidden="true">03</b><strong data-i18n="Defeat the boss">击败首领</strong><span data-i18n="Take the stairs when ready.">准备好后踏上楼梯</span></div>
             </div>
             <div class="title-stats" id="title-stats"></div>
           </div>
         </div>
-        <div class="home-preview-controls" aria-label="五段环境预览" data-i18n-aria-label="Preview the five acts"><span class="preview-label" data-i18n="CHOOSE A WORLD TO PREVIEW">窥见深渊</span><div id="act-preview-options"></div><p id="act-preview-detail"></p></div>
         <div class="home-audio"><button id="music-start" type="button"><span aria-hidden="true">♪</span><span id="music-start-label" data-i18n="Click to start music">点击开启音乐</span></button><span id="music-state" role="status"></span></div>
         <div class="title-foot"><button id="how-to-play" class="text-button"><span class="help-key" aria-hidden="true">?</span><span data-i18n="Controls & rules">操作与规则</span></button><button id="title-import" class="text-button" data-i18n="Import save">导入存档</button><button id="credits-button" class="text-button" data-i18n="Credits">制作名单</button><span class="title-save-note" data-i18n="PLAY INSTANTLY · SAVED ON THIS DEVICE">即开即玩 · 本机保存</span></div>
       </section>
@@ -72,7 +73,7 @@
         <div id="abilities" class="abilities"><button id="dash" class="ability" aria-label="冲刺" data-i18n-aria-label="Dash"><span aria-hidden="true">↠</span><strong data-i18n="DASH">冲刺</strong><kbd data-i18n="SPACE">空格</kbd><i></i></button><button id="nova" class="ability" aria-label="释放星爆" data-i18n-aria-label="Cast nova"><span aria-hidden="true">✳</span><strong data-i18n="NOVA">星爆</strong><kbd>E</kbd><i></i></button></div>
         <div id="touch-controls" aria-label="触控操作" data-i18n-aria-label="Touch controls"><div class="stick" id="move-stick" aria-label="移动摇杆" data-i18n-aria-label="Movement joystick"><span data-i18n="MOVE">移动</span><i></i></div><div class="stick" id="aim-stick" aria-label="瞄准与射击摇杆" data-i18n-aria-label="Aim and fire joystick"><span data-i18n="AIM / FIRE">瞄准／射击</span><i></i></div></div>
       </div>
-      <section id="reward-screen" class="screen reward-screen" hidden aria-labelledby="reward-title"><div class="reward-heading"><p class="eyebrow" data-i18n="CHAMBER CLEARED">房间已清空</p><h2 id="reward-title" data-i18n="Feed the flame.">添一把火。</h2><p data-i18n="Choose one relic. Let it change the way you fight.">选择一件遗物，改变你的战斗方式。</p></div><div id="relic-choices" class="relic-choices"></div><p class="choice-hint" data-i18n="SELECT WITH 1 / 2 / 3">按 1 / 2 / 3 选择</p></section>
+      <section id="reward-screen" class="screen reward-screen" hidden aria-labelledby="reward-title"><div class="reward-heading"><p id="reward-kicker" class="eyebrow">房间已清空</p><h2 id="reward-title" data-i18n="Feed the flame.">添一把火。</h2><p data-i18n="Choose one relic. Let it change the way you fight.">选择一件遗物，改变你的战斗方式。</p></div><div id="relic-choices" class="relic-choices"></div><p class="choice-hint" data-i18n="SELECT WITH 1 / 2 / 3">按 1 / 2 / 3 选择</p></section>
       <section id="end-screen" class="screen end-screen" hidden aria-labelledby="end-title"><div class="end-content"><p id="end-label" class="eyebrow"></p><h2 id="end-title"></h2><p id="end-copy"></p><div id="end-stats" class="end-stats"></div><div id="end-unlocks"></div><button id="retry" class="primary-button"><span data-i18n="One more descent">再闯一次</span><span aria-hidden="true">↗</span></button><button id="back-title" class="text-button" data-i18n="Return to the surface">返回地表</button></div></section>
       <div id="toast" role="status" aria-live="polite" hidden></div>
       <dialog id="menu" aria-labelledby="menu-title"><div class="dialog-head"><p class="eyebrow" data-i18n="TAKE A BREATH">歇一口气</p><div class="dialog-tools"><button class="icon-button language-button" id="menu-language-toggle" type="button" aria-label="切换到英语" data-i18n-aria-label="Switch to English" title="切换到英语" data-i18n-title="Switch to English">EN</button><button class="icon-button" id="close-menu" aria-label="关闭菜单" data-i18n-aria-label="Close menu">×</button></div></div><h2 id="menu-title" data-i18n="Paused.">已暂停</h2><div id="menu-body"></div><div class="menu-actions"><button id="continue" class="primary-button" data-i18n="Back to the rift">继续战斗</button><button id="abandon" class="text-button" data-i18n="Return to title">返回标题</button></div></dialog>

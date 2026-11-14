@@ -1,4 +1,4 @@
-import { createRun, step, chooseRelic, setWorldSize, snapshot, restoreRun, describe, interact, nearestInteractable, availableEmbers, cancelWeaponCharge, returnValveState, roomBounds, RELICS, WEAPONS, CHARACTERS } from './engine.js';
+import { createRun, step, chooseRelic, setWorldSize, snapshot, restoreRun, describe, floorMap, interact, nearestInteractable, availableEmbers, cancelWeaponCharge, returnValveState, roomBounds, RELICS, WEAPONS, CHARACTERS } from './engine.js';
 import { loadArt, render, assetStatus } from './renderer.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
@@ -10,6 +10,7 @@ import { ROOM_TITLES } from './rooms.js';
 import { createOnboarding } from './onboarding.js';
 import { furnaceCenter } from './furnaces.js';
 import { ACHIEVEMENTS, awardAchievements, weaponUnlocked } from './achievements.js';
+import { updateFloorHud } from './floor-hud.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('world'), ctx = canvas.getContext('2d', { alpha: false }), menu = $('menu');
@@ -20,7 +21,7 @@ const icons = { split: '⋔', ricochet: '↱', pierce: '↟', seeking: '✧', ch
 const weaponIcons = { cinder: 'ϟ', scatter: '⋔', needle: '↟', rail: '━', ring: '◈' };
 const initial = loadSave();
 let data = initial.data || createDefaultSave(), saveStatus = initial.status, saveMessage = initial.message || '', storageRaw = initial.raw;
-let mode = 'title', paused = false, ready = false, selectedWeapon = 'cinder', titleAct = 1, state, preview;
+let mode = 'title', paused = false, ready = false, selectedWeapon = 'cinder', state, preview;
 let selectedCharacter = 'ranger', rangerWeapon = 'cinder';
 let manualTime = testMode, accumulator = 0, lastFrame = 0, lastHud = '', lastBuild = '', bannerUntil = 0, toastTimer;
 let queue = Promise.resolve(), conflicted = false, titleBeforeMenu = null, pendingImport = null;
@@ -87,12 +88,18 @@ function setMode(next) {
   input.setActive(next === 'playing' && !paused); accumulator = 0; lastHud = ''; syncSoundscape(); syncMotion(); updateHUD(); draw();
 }
 function syncRoomPresentation() {
-  document.body.dataset.compactRoom = String(state?.mapVersion >= 4 && state.room <= 2);
+  document.body.dataset.compactRoom = String(!state?.floor && state?.mapVersion >= 4 && state.room <= 2);
 }
-function syncSoundscape() { audio.setScene({ title: mode === 'title', biome: state?.biome, boss: !!state?.bossId }); }
+function syncSoundscape() {
+  const boss = state?.floor ? state.enemies.some(enemy => enemy.boss && enemy.hp > 0) : Boolean(state?.bossId);
+  audio.setScene({ title: mode === 'title', biome: state?.biome, boss });
+}
 function doorProgress() {
   if (!state || mode !== 'playing' || state.phase !== 'exit') return {};
-  return Object.fromEntries(state.gates.map(gate => [gate.route, reducedMotion() ? 1 : Math.min(1, (state.time - (doorTimes.get(gate.route) ?? state.time)) / DOOR_OPEN_SECONDS)]));
+  return Object.fromEntries(state.gates.map(gate => {
+    const key = gate.target ?? gate.route;
+    return [key, reducedMotion() ? 1 : Math.min(1, (state.time - (doorTimes.get(key) ?? state.time)) / DOOR_OPEN_SECONDS)];
+  }));
 }
 function arrivalProgress() {
   if (reducedMotion() || !arrival || arrival.room !== state?.room || mode !== 'playing') return null;
@@ -103,11 +110,14 @@ function arrivalProgress() {
 function draw() {
   if (!ready || !currentWorld()) return;
   if (mode === 'playing' && state.phase === 'exit') {
-    for (const gate of state.gates) if (!doorTimes.has(gate.route)) doorTimes.set(gate.route, state.time);
+    for (const gate of state.gates) {
+      const key = gate.target ?? gate.route;
+      if (!doorTimes.has(key)) doorTimes.set(key, state.time);
+    }
   } else doorTimes.clear();
   cameraOffset = render(ctx, mode === 'title' ? preview : state, {
     ...dims, backingWidth: canvas.width, backingHeight: canvas.height,
-    reduceMotion: reducedMotion(), title: mode === 'title', titleWeapon: selectedWeapon, titleAct,
+    reduceMotion: reducedMotion(), title: mode === 'title', titleWeapon: selectedWeapon,
     doors: doorProgress(), arrival: arrivalProgress(), previousFrame: arrival?.previousFrame, previousBounds: arrival?.previousBounds,
   });
   drawCount++;
@@ -159,29 +169,10 @@ function syncTitle() {
   if (data.checkpoint) $('resume-run').innerHTML = `${t('Continue · room {room}', { room: data.checkpoint.room })} <span>↗</span>`;
   const localReady = ['ready', 'empty', 'saved'].includes(saveStatus);
   $('load-message').textContent = artFailed ? t('Some artwork could not load. Reload this page to retry.') : !ready ? t('Loading the dungeon.') : localReady ? t('Auto-saved here · Resume at the room entrance') : `${translateMessage(saveMessage || 'Progress is currently in memory only.')} ${t('Open settings to export a backup.')}`;
-  syncAudioUI(); syncActPreview();
+  syncAudioUI();
   syncMotion();
 }
 
-const ACT_PREVIEWS = [
-  ['THE HOLLOW', 'Broken stone. A guardian blocks the descent.'],
-  ['THE MIRE', 'Roots, drowned passages and a hungry deep.'],
-  ['THE CINDER VAULT', 'Molten ruins. The furnace does not sleep.'],
-  ['THE STORM', 'Lightning and relentless pursuit.'],
-  ['THE VOID', 'Time fractures at the final threshold.'],
-];
-function syncActPreview() {
-  const focused = document.activeElement?.dataset?.act;
-  $('act-preview-options').replaceChildren(...ACT_PREVIEWS.map(([name], i) => {
-    const button = document.createElement('button'); button.type = 'button'; button.dataset.act = String(i + 1);
-    button.setAttribute('aria-pressed', String(titleAct === i + 1));
-    button.innerHTML = `<span aria-hidden="true">0${i + 1}</span><strong>${t(name)}</strong>`;
-    button.addEventListener('click', () => { titleAct = i + 1; syncActPreview(); draw(); });
-    return button;
-  }));
-  if (focused) $('act-preview-options').querySelector(`[data-act="${focused}"]`)?.focus({ preventScroll: true });
-  $('act-preview-detail').textContent = t(ACT_PREVIEWS[titleAct - 1][1]);
-}
 function syncAudioUI() {
   const status = audio.status(), enabled = data.settings.music || data.settings.sfx;
   const playing = status.musicPlaying && data.settings.music;
@@ -225,15 +216,20 @@ function persist() {
   });
   return queue;
 }
-function bankProgress() {
+function bankProgress({ includeUncleared = false } = {}) {
   data.banked ||= { rooms: 0, kills: 0, embers: 0 };
+  const stats = state.floor && state.phase === 'combat' && !includeUncleared ? state.entrance.stats : state.stats;
   for (const field of ['rooms', 'kills', 'embers']) {
-    const now = Math.max(0, Math.floor(state.stats[field] || 0));
+    const now = Math.max(0, Math.floor(stats[field] || 0));
     data.stats[field] += Math.max(0, now - data.banked[field]); data.banked[field] = Math.max(data.banked[field], now);
   }
-  data.stats.bestRoom = Math.max(data.stats.bestRoom, state.room);
+  data.stats.bestRoom = Math.max(data.stats.bestRoom, state.floor ? Object.keys(state.floor.rooms).length : state.room);
 }
-function checkpoint() { if (!state || ['dead', 'won'].includes(state.phase)) return; bankProgress(); data.checkpoint = snapshot(state); void persist(); }
+function checkpoint() {
+  if (!state || ['dead', 'won'].includes(state.phase)) return queue;
+  bankProgress(); data.checkpoint = snapshot(state);
+  return persist();
+}
 function newSeed() {
   const seed = testMode ? Number(query.get('seed')) : 0;
   if (Number.isInteger(seed) && seed > 0 && seed <= 0xffffffff) return seed;
@@ -250,12 +246,17 @@ function begin(resume = false) {
     state = restoreRun(data.checkpoint, logicalSize());
     if (!state) { toast('This checkpoint could not be read. Your lifetime progress is safe. Start a new descent.'); data.checkpoint = null; syncTitle(); return; }
   } else {
-    state = createRun({ seed: newSeed(), ...logicalSize(), weapon: selectedWeapon, character: selectedCharacter, mapVersion: 6 });
+    state = createRun({ seed: newSeed(), ...logicalSize(), weapon: selectedWeapon, character: selectedCharacter, campaign: 'floor' });
     data.stats.runs++; data.banked = { rooms: 0, kills: 0, embers: 0 };
   }
-  if (firstRun) onboarding = createOnboarding(state);
-  lastBuild = ''; setMode('playing'); canvas.focus({ preventScroll: true });
-  roomBanner(); checkpoint(); audioActivated = true; void audio.resume(); void audio.configure(data.settings); announce(t('Room {room}. Move, aim and shoot. Space to dash.', { room: state.room }));
+  if (firstRun && !state.floor) onboarding = createOnboarding(state);
+  lastBuild = '';
+  if (state.phase === 'reward') showReward();
+  else {
+    setMode('playing'); canvas.focus({ preventScroll: true }); roomBanner(); checkpoint();
+    announce(state.floor ? 'Walk through an open door to explore.' : t('Room {room}. Move, aim and shoot. Space to dash.', { room: state.room }));
+  }
+  audioActivated = true; void audio.resume(); void audio.configure(data.settings);
 }
 function setBanner(key, values = {}, duration = 2.5) {
   bannerText = { key, values }; bannerUntil = state.time + duration;
@@ -275,6 +276,7 @@ function roomBanner() {
     bannerText = null; bannerUntil = state.time; $('room-banner').textContent = '';
     announce(t('BOSS · {name}', { name: fieldGuide().find(entry => entry.id === boss.type)?.name || boss.type }));
   }
+  else if (state.floor) setBanner('{layout}', { layout: ROOM_TITLES[state.layout] || state.layout }, 1.35);
   else if (state.biome === 'rift') setBanner(({ echo: 'RIFT · ECHO', surge: 'RIFT · SURGE', glass: 'RIFT · GLASS' })[state.riftRule] || 'THE OTHER SIDE', {}, state.mapVersion >= 4 ? 2.2 : 4.2);
   else if (state.totalRooms === 15 && state.room % 3 === 1) setBanner('ACT {act} · {name}', { act: state.act, actKey: state.actName }, state.mapVersion >= 4 ? 1.1 : 2.5);
   else {
@@ -287,12 +289,17 @@ function riftDescription(rule) {
   if (rule === 'glass') return t('Glass: your shots deal 50% more damage; hostile shots cost two hearts.');
   return '';
 }
-function showReward() {
-  checkpoint(); setMode('reward'); audio.play('relic');
+async function showReward() {
+  const run = state;
+  await checkpoint();
+  if (state !== run || state.phase !== 'reward') return;
+  setMode('reward'); audio.play('relic');
   renderRewards();
-  $('relic-choices').querySelector('button')?.focus({ preventScroll: true }); announce('Room cleared. Choose one of three relics.');
+  $('relic-choices').querySelector('button')?.focus({ preventScroll: true });
+  announce(state.floorKind === 'treasure' ? 'Choose one relic.' : 'Room cleared. Choose one of three relics.');
 }
 function renderRewards() {
+  $('reward-kicker').textContent = t(state.floorKind === 'treasure' ? 'TREASURE ROOM' : 'CHAMBER CLEARED');
   $('relic-choices').replaceChildren(...state.choices.map((id, index) => {
     const relic = localizeRelic(RELICS.find((r) => r.id === id)), level = (state.relics[id] || 0) + 1;
     const button = document.createElement('button'); button.className = 'relic-card'; button.style.setProperty('--card-color', relic.color);
@@ -304,26 +311,29 @@ function selectRelic(index) {
   if (mode !== 'reward' || paused) return;
   const id = state.choices[index]; if (!id || !chooseRelic(state, id)) return;
   audio.play('relic'); lastBuild = ''; setMode('playing'); canvas.focus({ preventScroll: true }); checkpoint();
-  announce('Relic acquired. Walk into an exit: Hunt or Refuge.');
+  announce(state.floor ? 'Relic acquired.' : 'Relic acquired. Walk into an exit: Hunt or Refuge.');
 }
 function finish() {
   const before = WEAPONS.filter(unlocked).map((w) => w.id);
-  bankProgress(); if (state.phase === 'won') data.stats.wins++;
+  bankProgress({ includeUncleared: true }); if (state.phase === 'won' && !state.floor) data.stats.wins++;
   data.checkpoint = null; data.banked = { rooms: 0, kills: 0, embers: 0 }; void persist();
   setMode('end'); audio.play(state.phase === 'won' ? 'relic' : 'death');
   endUnlocks = WEAPONS.filter((w) => unlocked(w) && !before.includes(w.id)).map((w) => w.id);
   renderEnd();
-  $('retry').focus({ preventScroll: true }); announce(t(state.phase === 'won' ? 'Victory. {rooms} rooms cleared.' : 'Defeated. {rooms} rooms cleared.', { rooms: state.stats.rooms }));
+  $('retry').focus({ preventScroll: true }); announce(t(state.phase === 'won' ? state.floor ? 'Floor complete.' : 'Victory. {rooms} rooms cleared.' : 'Defeated. {rooms} rooms cleared.', { rooms: state.stats.rooms }));
 }
 function renderEnd() {
-  $('end-label').textContent = state.phase === 'won' ? t('THE VAULT IS BROKEN') : t('FALLEN IN CHAMBER {room}', { room: String(state.room).padStart(2, '0') });
-  $('end-title').textContent = t(state.phase === 'won' ? 'You brought the dawn.' : 'The flame returns.');
-  $('end-copy').textContent = t(state.phase === 'won' ? 'The descent is complete. A different world awaits your next seed.' : 'Your unlocks remain. The next descent is one click away.');
-  $('end-stats').innerHTML = `<span><strong>${state.stats.rooms}/${state.totalRooms}</strong>${t('ROOMS')}</span><span><strong>${state.stats.kills}</strong>${t('DEFEATED')}</span><span><strong>${fmtTime(state.stats.elapsed)}</strong>${t('TIME')}</span><span><strong>${state.stats.embers}</strong>${t('EMBERS')}</span>`;
+  const floorComplete = state.floor && state.phase === 'won';
+  $('end-label').textContent = state.phase === 'won' ? t(floorComplete ? state.actName : 'THE VAULT IS BROKEN') : t('FALLEN IN CHAMBER {room}', { room: String(state.room).padStart(2, '0') });
+  $('end-title').textContent = t(floorComplete ? 'Floor complete.' : state.phase === 'won' ? 'You brought the dawn.' : 'The flame returns.');
+  $('end-copy').textContent = floorComplete ? '' : t(state.phase === 'won' ? 'The descent is complete. A different world awaits your next seed.' : 'Your unlocks remain. The next descent is one click away.');
+  const rooms = state.floor ? Object.keys(state.floor.rooms).length : state.stats.rooms;
+  $('end-stats').innerHTML = `<span><strong>${rooms}/${state.totalRooms}</strong>${t(state.floor ? 'ROOMS EXPLORED' : 'ROOMS')}</span><span><strong>${state.stats.kills}</strong>${t('DEFEATED')}</span><span><strong>${fmtTime(state.stats.elapsed)}</strong>${t('TIME')}</span><span><strong>${state.stats.embers}</strong>${t('EMBERS')}</span>`;
   $('end-unlocks').replaceChildren(...WEAPONS.filter((w) => endUnlocks.includes(w.id)).map((w) => { const p = document.createElement('p'); p.className = 'unlock-note'; p.textContent = t('{name} unlocked — select it on the title screen.', { name: localizeWeapon(w).name }); return p; }));
 }
 function updateHUD() {
   updateGuide();
+  updateFloorHud(mode !== 'title' && mode !== 'end' ? floorMap(state) : null);
   if (!state || mode === 'title') return;
   const p = state.player, wallet = availableEmbers(state);
   document.body.dataset.cardinalExit = String(state.mapVersion >= 6 && state.phase === 'exit');
@@ -340,7 +350,10 @@ function updateHUD() {
     const fireHint = p.weapon === 'rail' ? touch ? 'Hold the right stick out, then release to fire' : 'Hold to charge, release to fire' : touch ? 'Left stick moves · Right stick aims and fires' : 'Hold mouse to fire · Space to dash · E unleashes nova';
     $('objective').textContent = state.phase === 'exit' ? t(state.gates.some(g => g.route === 'rift') ? 'Choose HUNT, REFUGE or the optional RIFT' : 'Walk into a gate · HUNT: more enemies + embers · REFUGE: easier + heal 1') : state.room === 1 && state.time < 6 ? t(fireHint) : '';
     const rift = state.gates.find(g => g.route === 'rift');
-    if (state.phase === 'exit' && state.mapVersion >= 6) {
+    if (state.floor) {
+      $('objective').textContent = state.floorFeature?.kind === 'stairs' ? t('Step onto the stairs to finish the floor.')
+        : state.floorKind === 'start' ? t('Walk through an open door to explore.') : '';
+    } else if (state.phase === 'exit' && state.mapVersion >= 6) {
       $('objective').textContent = rift ? riftDescription(rift.riftRule) : '';
     } else if (rift && state.phase === 'exit') $('objective').textContent += ` · ${riftDescription(rift.riftRule)}`;
     if (sluice && state.mapVersion < 6) $('objective').textContent = wallet < sluice.cost
@@ -469,6 +482,8 @@ function useNearby() {
   if (result.ok) audio.play('relic');
   if (result.message) toast(result.message, 3000);
   else if (!result.ok && result.reason) toast(result.reason, 3000);
+  if (result.ok && state.phase === 'reward') { showReward(); return; }
+  if (result.ok && state.floor) checkpoint();
   lastHud = ''; updateHUD(); draw();
 }
 function tick(dt) {
@@ -493,7 +508,7 @@ function tick(dt) {
     else if (event.type === 'player-hit') audio.play('hit');
     else if (event.type === 'room-enter') {
       doorTimes.clear();
-      const exit = oldGates.find(gate => gate.route === event.route);
+      const exit = oldGates.find(gate => event.target ? gate.target === event.target : gate.route === event.route);
       let previousFrame;
       if (event.side && departure) {
         previousFrame = document.createElement('canvas');
@@ -513,6 +528,7 @@ function tick(dt) {
       announce(t('Wave {wave} of {total}.', { wave: state.wave, total: state.waveTotal }));
     }
     else if (event.type === 'boss-summon') { setBanner('THE RIFT ANSWERS', {}, 1.6); }
+    else if (state.floor && event.type === 'room-clear' && state.floorKind === 'boss') syncSoundscape();
     else if (event.type === 'furnace-ignite') audio.play('hit');
     else if (event.type === 'furnace-blast') audio.play('relic');
     else if (event.type === 'valve-interrupt') {
@@ -525,6 +541,7 @@ function tick(dt) {
     if (state.phase === 'reward') showReward();
     if (state.phase === 'dead' || state.phase === 'won') finish();
   }
+  if (state.floor && state.phase === 'exit' && state.events.some(event => event.type === 'room-clear')) checkpoint();
   if (earned.length) {
     if (state.phase === previous) void persist();
     void queue.then(() => {
@@ -553,11 +570,17 @@ function frame(now) {
 
 function controlsMarkup() {
   const controls = [['WASD', 'Move'], ['MOUSE + HOLD CLICK', 'Aim and fire'], ['ARROW KEYS', 'Keyboard aim and fire'], ['SPACE / RIGHT CLICK', 'Dash through danger'], ['E', 'Nova: damage + clear bullets'], ['Q', 'Interact with nearby objects'], ['ESC / P · F · M', 'Pause · fullscreen · audio']];
-  return `<div class="controls-grid">${controls.map(([key, description]) => `<span><b>${t(key)}</b>${t(description)}</span>`).join('')}</div><p class="menu-prose">${t('On touchscreens, move with the left stick and aim/fire with the right. Dash and Nova have separate buttons. Enter a glowing gate after choosing your relic.')}</p><p class="menu-prose">${t('Five acts, fifteen rooms. Each act has two battles and a randomly selected boss. Hunt means more enemies and embers; Refuge heals one heart. After a boss, an optional Rift leads through an altered world.')}</p>`;
+  const linear = state && !state.floor;
+  return `<div class="controls-grid">${controls.map(([key, description]) => `<span><b>${t(key)}</b>${t(description)}</span>`).join('')}</div><p class="menu-prose">${t('On touchscreens, move with the left stick and aim/fire with the right. Dash and Nova have separate buttons.')}</p><p class="menu-prose">${t(linear
+    ? 'Enter a glowing gate after choosing your relic. Hunt means more enemies and embers. Refuge heals one heart.'
+    : 'Win the fight to open the doors. Walk through them in either direction. Find relics in treasure rooms or by defeating the elite and the boss. Take the boss-room stairs when ready to finish the floor.')}</p>`;
 }
 function journalMarkup() {
   const entries = fieldGuide();
-  return `<p class="menu-prose">${t('Five acts with 22 enemy species and 11 bosses. Each seed changes the encounters.')}</p><p class="menu-prose">${t('Side paths are optional. Rescue a traveler and clear the next room; light lamps in order 1, 2, 3; or offer 10 embers for healing and a full nova.')}</p><p class="menu-prose">${t('The sluice opens after room 2. Taking it costs 10 embers and bypasses the first boss’s starting guard. Refuge heals one heart.')}</p><p class="menu-prose">${t('Look for cracked masonry and watch what changes after three untouched rooms.')}</p>${[false, true].map(boss => `<h3>${t(boss ? 'Bosses' : 'Enemies')}</h3>${entries.filter(e => e.boss === boss).map(e => `<p><strong>${escapeHTML(e.name)}</strong><br>${escapeHTML(e.description)}</p>`).join('')}`).join('')}`;
+  const help = state && !state.floor
+    ? ['Side paths are optional. Rescue a traveler and clear the next room; light lamps in order 1, 2, 3; or offer 10 embers for healing and a full nova.', 'The sluice opens after room 2. Taking it costs 10 embers and bypasses the first boss’s starting guard. Refuge heals one heart.', 'Look for cracked masonry and watch what changes after three untouched rooms.']
+    : ['Explore side paths for a treasure chest, an elite challenge, and a hearth. The hearth costs 10 embers and can be used once.'];
+  return help.map(line => `<p class="menu-prose">${t(line)}</p>`).join('') + [false, true].map(boss => `<h3>${t(boss ? 'Bosses' : 'Enemies')}</h3>${entries.filter(e => e.boss === boss).map(e => `<p><strong>${escapeHTML(e.name)}</strong><br>${escapeHTML(e.description)}</p>`).join('')}`).join('');
 }
 function achievementsMarkup() {
   const count = data.achievements.length;
@@ -587,7 +610,7 @@ function renderMenu() {
   if (section === 'help') $('menu-body').innerHTML = controlsMarkup();
   else if (section === 'journal') $('menu-body').innerHTML = journalMarkup();
   else if (section === 'achievements') $('menu-body').innerHTML = achievementsMarkup();
-  else if (section === 'credits') $('menu-body').innerHTML = `<p>${t('Cinder Below · a five-act browser action roguelite by 4c.')}</p><ul class="credits-links"><li>${t('Pixel art and sound effects:')} <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack" target="_blank" rel="noopener">Ninja Adventure — Pixel-boy &amp; AAA</a>, CC0.</li><li>${t('Music:')} <a href="https://opengameart.org/content/jrpg-pack-3-evil" target="_blank" rel="noopener">Juhani Junkala — JRPG Pack 3: Evil</a> / <a href="https://opengameart.org/content/boss-battle-music" target="_blank" rel="noopener">Epic Boss Battle</a>, CC0.</li><li>${t('Game code and design created for this site. No assets from The Binding of Isaac are used.')}</li></ul><p class="menu-prose">${t('Audio uses original downloaded recordings. Asset source paths, hashes and licenses are preserved with the editable source.')}</p>`;
+  else if (section === 'credits') $('menu-body').innerHTML = `<p>${t('Cinder Below · a browser action roguelite by 4c.')}</p><ul class="credits-links"><li>${t('Pixel art and sound effects:')} <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack" target="_blank" rel="noopener">Ninja Adventure — Pixel-boy &amp; AAA</a>, CC0.</li><li>${t('Music:')} <a href="https://opengameart.org/content/jrpg-pack-3-evil" target="_blank" rel="noopener">Juhani Junkala — JRPG Pack 3: Evil</a> / <a href="https://opengameart.org/content/boss-battle-music" target="_blank" rel="noopener">Epic Boss Battle</a>, CC0.</li><li>${t('Game code and design created for this site. No assets from The Binding of Isaac are used.')}</li></ul><p class="menu-prose">${t('Audio uses original downloaded recordings. Asset source paths, hashes and licenses are preserved with the editable source.')}</p>`;
   else if (section === 'build') $('menu-body').innerHTML = Object.entries(state.relics).map(([id, level]) => { const relic = localizeRelic(RELICS.find((r) => r.id === id)); return `<p><strong style="color:${relic.color}">${escapeHTML(relic.name)} · ${level}</strong><br>${escapeHTML(relic.description)}</p>`; }).join('') || `<p>${t('Your first relic waits after the first chamber.')}</p>`;
   else $('menu-body').innerHTML = settingsMarkup();
   if (section === 'settings' || section === 'help') $('menu-body').insertAdjacentHTML('beforeend', `<button id="menu-journal" class="text-button">${t('Field guide & discoveries')}</button>`);
@@ -727,7 +750,7 @@ function accessibleWorld() {
     gates: world.gates.map(gate => ({ ...gate, label: t(gate.label) })),
     choices: world.choices.map(localizeRelic) };
 }
-window.render_game_to_text = () => JSON.stringify({ ...accessibleWorld(), ui: { mode, paused, ready, language: getLanguage(), menuOpen: menu.open, selectedWeapon, selectedCharacter, titleAct, storageStatus: saveStatus, lifetime: data.stats, achievements: data.achievements, unlockedWeapons: WEAPONS.filter(w => !w.character && unlocked(w)).map(w => w.id), input: input.status(), audio: audio.status(), art: assetStatus, guide: onboarding?.status() || null, motion: { reduced: reducedMotion(), animating: !!frameRequest, drawCount, titleTime: preview?.time || 0, doors: doorProgress(), arrival: arrivalProgress() } }, viewport: { ...dims, world: logicalSize() } });
+window.render_game_to_text = () => JSON.stringify({ ...accessibleWorld(), ui: { mode, paused, ready, language: getLanguage(), menuOpen: menu.open, selectedWeapon, selectedCharacter, storageStatus: saveStatus, lifetime: data.stats, achievements: data.achievements, unlockedWeapons: WEAPONS.filter(w => !w.character && unlocked(w)).map(w => w.id), input: input.status(), audio: audio.status(), art: assetStatus, guide: onboarding?.status() || null, motion: { reduced: reducedMotion(), animating: !!frameRequest, drawCount, titleTime: preview?.time || 0, doors: doorProgress(), arrival: arrivalProgress() } }, viewport: { ...dims, world: logicalSize() } });
 window.advanceTime = async (ms) => {
   manualTime = true; const duration = Math.max(0, Math.min(Number(ms) || 0, 60000)) / 1000;
   syncMotion();

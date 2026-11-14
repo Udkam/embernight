@@ -12,6 +12,13 @@ const ROUTES = {
   sluice: { light: '#a9dbff', iron: '#415b6e', shadow: '#273947' },
   rift: { light: '#e1bdff', iron: '#5c4969', shadow: '#332a40' },
 };
+const HALLS = {
+  passage: { light: '#b4d9d1', iron: '#414d4e', shadow: '#263233' },
+  elite: { light: '#e2ad78', iron: '#58504b', shadow: '#332d2b' },
+  treasure: { light: '#ebc47c', iron: '#5b5242', shadow: '#342e26' },
+  rest: { light: '#9fd9ba', iron: '#445348', shadow: '#26352f' },
+  boss: { light: '#e5a295', iron: '#5b454b', shadow: '#39282d' },
+};
 
 export function arrivalDoorGate(state, bounds) {
   const side = state.arrivalDoor, direction = SIDES[side];
@@ -40,9 +47,30 @@ function polygon(ctx, points, color) {
   ctx.fill();
 }
 
+function drawHallSign(ctx, kind, light, rear) {
+  // The signs are inset into masonry next to the opening, separate from lock state.
+  const y = rear + 5;
+  ctx.fillStyle = '#1a2023';
+  ctx.fillRect(33, y - 2, 13, 13);
+  ctx.fillStyle = light;
+  if (kind === 'treasure') {
+    polygon(ctx, [[35,y+4],[39,y],[43,y+4],[39,y+8]], light);
+    ctx.fillStyle = '#423528'; ctx.fillRect(38,y+3,2,2);
+  } else if (kind === 'rest') {
+    ctx.fillRect(38,y,2,8); ctx.fillRect(35,y+3,8,2);
+  } else if (kind === 'elite') {
+    ctx.fillRect(36,y,2,8); ctx.fillRect(41,y,2,8);
+  } else if (kind === 'boss') {
+    polygon(ctx, [[34,y+8],[39,y],[44,y+8]], light);
+    ctx.fillStyle = '#542c31'; ctx.fillRect(38,y+5,2,3);
+  }
+}
+
 export function drawCardinalDoor(ctx, gate, bounds, material, open) {
   const { inwardX, inwardY, edge, wallDepth } = SIDES[gate.side];
-  const color = ROUTES[gate.route];
+  const hall = gate.route === 'hall';
+  const hallDetail = hall && ['elite', 'treasure', 'rest', 'boss'].includes(gate.kind);
+  const color = hall ? (HALLS[gate.kind] || HALLS.passage) : ROUTES[gate.route];
   const x = Math.round(inwardX ? bounds[edge] : gate.x);
   const y = Math.round(inwardY ? bounds[edge] : gate.y);
   const progress = 1 - (1 - open) ** 2;
@@ -63,6 +91,12 @@ export function drawCardinalDoor(ctx, gate, bounds, material, open) {
   polygon(ctx, [[-22, rear], [22, rear], [27, 7], [-27, 7]], '#101619');
   ctx.fillStyle = '#1a2226';
   ctx.fillRect(-21, rear + 2, 42, Math.max(2, -rear));
+  if (hall && aperture) {
+    polygon(ctx, [[-14, rear + 2], [14, rear + 2], [22, 9], [-22, 9]], color.shadow);
+    ctx.fillStyle = color.iron;
+    ctx.fillRect(-17, 1, 34, 1);
+    if (wallDepth > 10) ctx.fillRect(-12, rear + 7, 24, 1);
+  }
   ctx.fillStyle = material.wall;
   ctx.fillRect(-32, rear + 2, 6, 8 - rear);
   ctx.fillRect(26, rear + 2, 6, 8 - rear);
@@ -96,6 +130,10 @@ export function drawCardinalDoor(ctx, gate, bounds, material, open) {
   ctx.fillRect(28, 4, 3, 6);
   if (aperture) {
     polygon(ctx, [[-7, 34], [0, 27], [7, 34], [3, 34], [0, 31], [-3, 34]], color.light);
+  }
+  if (hallDetail) {
+    ctx.globalAlpha = aperture ? .9 : .65;
+    drawHallSign(ctx, gate.kind, color.light, rear);
   }
   ctx.restore();
 }

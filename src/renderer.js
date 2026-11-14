@@ -379,6 +379,100 @@ function drawRoomBraziers(ctx, state, reduceMotion) {
   }
 }
 
+function drawFloorStairs(ctx, feature, biome) {
+  const x = Math.round(feature.x), y = Math.round(feature.y);
+  const material = ROOM_MATERIALS[biome] || ROOM_MATERIALS.hollow;
+  // The flush approach is wide on the player's side and descends away.
+  ctx.fillStyle = '#15191d';
+  ctx.fillRect(x - 31, y - 21, 62, 41);
+  ctx.fillStyle = material.face;
+  ctx.fillRect(x - 29, y - 19, 58, 37);
+  ctx.fillStyle = material.edge;
+  ctx.fillRect(x - 29, y - 19, 58, 2);
+  ctx.fillRect(x - 29, y - 17, 3, 34);
+  ctx.fillRect(x + 26, y - 17, 3, 34);
+  ctx.fillStyle = '#15191d';
+  ctx.fillRect(x - 24, y - 15, 48, 30);
+  ctx.fillStyle = '#090d15';
+  ctx.fillRect(x - 13, y - 15, 26, 7);
+  const treads = ['#393b3c', '#353638', '#2b2e32', '#23272d', '#1c2229'];
+  for (const [index, tread] of treads.entries()) {
+    const span = 44 - index * 4, top = y + 10 - index * 5;
+    ctx.fillStyle = tread;
+    ctx.fillRect(x - span / 2, top, span, 5);
+    ctx.fillStyle = index > 2 ? '#363d42' : '#65625a';
+    ctx.fillRect(x - span / 2, top + 3, span, 1);
+  }
+  ctx.fillStyle = material.wall;
+  ctx.fillRect(x - 28, y + 16, 56, 3);
+  ctx.fillStyle = material.edge;
+  ctx.fillRect(x - 12, y + 16, 24, 2);
+}
+
+function drawFloorFixture(ctx, feature, time, reduceMotion) {
+  const x = Math.round(feature.x), y = Math.round(feature.y);
+  if (feature.kind === 'cache') {
+    shadow(ctx, x, y + 8, 24, 6, .62);
+    ctx.fillStyle = '#191719';
+    ctx.fillRect(x - 21, y - 24, 42, 35);
+    ctx.fillStyle = '#705442';
+    ctx.fillRect(x - 19, y - 8, 38, 16);
+    ctx.fillStyle = '#483027';
+    ctx.fillRect(x - 16, y - 3, 32, 9);
+    ctx.fillStyle = feature.used ? '#594539' : '#9b7351';
+    ctx.fillRect(x - 18, y - 22, 36, 13);
+    ctx.fillStyle = '#3e2b23';
+    ctx.fillRect(x - 17, y - 15, 34, 2);
+    ctx.fillStyle = feature.used ? '#8d7355' : '#b89360';
+    for (const dx of [-16, 13]) {
+      ctx.fillRect(x + dx, y - 21, 3, 27);
+      ctx.fillRect(x + dx, y - 1, 3, 2);
+    }
+    if (feature.used) {
+      ctx.fillStyle = '#17181b';
+      ctx.fillRect(x - 17, y - 12, 34, 12);
+      ctx.fillStyle = '#413735';
+      ctx.fillRect(x - 15, y - 3, 30, 3);
+    } else {
+      ctx.fillStyle = '#d6aa63';
+      ctx.fillRect(x - 4, y - 11, 8, 7);
+      ctx.fillStyle = '#483021';
+      ctx.fillRect(x - 1, y - 9, 2, 3);
+    }
+    return;
+  }
+  // A low stone hearth and timber seat distinguish the room from wall torches.
+  shadow(ctx, x, y + 10, 30, 6, .52);
+  ctx.fillStyle = '#1b1b20';
+  ctx.fillRect(x - 26, y - 4, 52, 15);
+  ctx.fillStyle = '#3c3c37';
+  ctx.fillRect(x - 24, y - 7, 30, 15);
+  ctx.fillRect(x - 21, y + 7, 24, 4);
+  ctx.fillStyle = '#666057';
+  ctx.fillRect(x - 22, y - 7, 26, 2);
+  ctx.fillRect(x - 22, y + 4, 26, 3);
+  ctx.fillStyle = '#221b1b';
+  ctx.fillRect(x - 18, y - 4, 18, 8);
+  ctx.fillStyle = '#4e362c';
+  ctx.fillRect(x - 17, y, 6, 3);
+  ctx.fillRect(x - 10, y - 2, 7, 4);
+  ctx.fillStyle = '#3d2c25';
+  ctx.fillRect(x + 9, y + 4, 4, 9);
+  ctx.fillRect(x + 23, y + 4, 4, 9);
+  ctx.fillStyle = '#644938';
+  ctx.fillRect(x + 7, y - 1, 22, 8);
+  ctx.fillStyle = '#8a684b';
+  ctx.fillRect(x + 8, y - 1, 20, 2);
+  if (!feature.used) {
+    halo(ctx, x - 9, y, 43, 'rgba(238,115,57,.16)');
+    drawHearthFlame(ctx, x - 9, y + 2, reduceMotion ? 0 : Math.floor(time * 8) % HEARTH_FRAMES.length);
+  } else {
+    ctx.fillStyle = '#a5573b';
+    ctx.fillRect(x - 14, y, 3, 2);
+    ctx.fillRect(x - 7, y - 1, 2, 2);
+  }
+}
+
 function drawFurnace(ctx, furnace, time, reduceMotion) {
   const x = Math.round(furnace.x), y = Math.round(furnace.y), w = furnace.w, h = furnace.h;
   const cx = x + w / 2;
@@ -426,9 +520,10 @@ function makeBackdrop(state, backingWidth, backingHeight) {
   const walls=(state.obstacles||[]).filter(o=>!o.temporary&&['wall','pillar','altar'].includes(o.kind));
   const gates=plannedExitGates(state);
   const bounds=roomBounds(state),{left,top,right,bottom}=bounds;
-  const entry=state.mapVersion>=6 ? arrivalDoorGate(state,bounds) : null;
+  const entry=state.mapVersion>=6 && !state.floor ? arrivalDoorGate(state,bounds) : null;
   const startingLane={x:(left+right)/2,y:bottom-16};
-  const floorEntries=state.mapVersion>=6 ? [...gates, entry || startingLane]
+  const floorEntries=state.floor ? gates
+    : state.mapVersion>=6 ? [...gates, entry || startingLane]
     : [...gates.map(g=>({x:g.x,y:top+15})),startingLane];
   const geometryKey=JSON.stringify([state.mapVersion,state.layoutVariant,state.roomShape,state.floorZones,
     walls.map(({x,y,w,h})=>[x,y,w,h]),floorEntries.map(({x,y,side})=>[x,y,side])]);
@@ -1150,8 +1245,17 @@ function drawDoor(ctx, gate, open) {
 }
 
 function drawGates(ctx, state, reduceMotion, scaleX, scaleY, doorProgress) {
-  const available = state.phase === 'exit';
   const planned = plannedExitGates(state);
+  if (state.floor) {
+    const bounds = roomBounds(state), material = ROOM_MATERIALS[state.biome] || ROOM_MATERIALS.hollow;
+    for (const gate of planned) {
+      const live = state.gates.find(exit => exit.target === gate.target);
+      const progress = live ? (reduceMotion ? 1 : doorProgress[gate.target] ?? 1) : 0;
+      drawCardinalDoor(ctx, live ? { ...gate, armed: live.armed } : gate, bounds, material, progress);
+    }
+    return;
+  }
+  const available = state.phase === 'exit';
   const open = available ? state.gates : [];
   const gates = available ? [...open, ...planned.filter(gate => gate.route === 'sluice' && !open.some(exit => exit.route === gate.route))] : planned;
   if (state.mapVersion >= 6) {
@@ -1365,6 +1469,8 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
   ctx.setTransform(scaleX, 0, 0, scaleY, dx, dy);
   drawRoomBraziers(ctx, state, reduceMotion);
   drawGates(ctx, state, reduceMotion, width/state.width, height/state.height, doors);
+  const feature = state.floorFeature;
+  if (feature?.kind === 'stairs') drawFloorStairs(ctx, feature, state.biome);
   for (const pickup of state.pickups || []) {
     const bob = reduceMotion ? 0 : Math.sin(state.time * 4 + pickup.x) * 2;
     shadow(ctx, pickup.x, pickup.y + 4, 6, 2, .3);
@@ -1373,13 +1479,17 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
   for (const hazard of state.hazards || []) drawHazard(ctx, hazard, state.time, reduceMotion);
   const layers = (state.obstacles || []).filter(o => o.kind !== 'furnace').map(o => ({ y: o.y + o.h, obstacle: o }));
   for (const furnace of state.furnaces || []) layers.push({ y: furnace.y + furnace.h, furnace });
+  if (feature?.kind === 'cache' || feature?.kind === 'camp') layers.push({ y: feature.y + 10, feature });
   for (const e of state.enemies || []) layers.push({ y: e.y, enemy: e });
-  for (const o of state.interactables || []) layers.push({ y: o.y, interactable: o });
+  for (const o of state.interactables || []) {
+    if (o.kind !== feature?.kind) layers.push({ y: o.y, interactable: o });
+  }
   if (!hidePlayer) layers.push({ y: state.player.y, player: state.player });
   layers.sort((a, b) => a.y - b.y);
   for (const layer of layers) {
     if (layer.obstacle) drawObstacle(ctx, layer.obstacle, state.biome);
     else if (layer.furnace) drawFurnace(ctx, layer.furnace, state.time, reduceMotion);
+    else if (layer.feature) drawFloorFixture(ctx, layer.feature, state.time, reduceMotion);
     else if (layer.interactable) drawInteractable(ctx, layer.interactable, state, reduceMotion);
     else if (layer.enemy) drawEnemy(ctx, layer.enemy, state.time, reduceMotion);
     else drawPlayer(ctx, layer.player, state, reduceMotion);
@@ -1390,7 +1500,7 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
     if (state.mapVersion < 6) drawArrival(ctx, state, arrival);
     else if (!slide) drawCardinalArrival(ctx, state, arrival);
   }
-  if(!title)drawDiscoveryLabels(ctx,state,width/state.width,height/state.height);
+  if (!state.floor) drawDiscoveryLabels(ctx, state, width/state.width, height/state.height);
   ctx.restore();
   return offset;
 }

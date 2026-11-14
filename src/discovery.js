@@ -23,8 +23,8 @@ export function discoveryInfo(state, item) {
     info.marker = complete ? '✓' : String(item.order);
     if (item.status === 'lit') info.statusLabel = t('Lit');
     if (complete) info.detail = t('Puzzle complete · +6 embers, +25 nova');
-  } else if (item.kind === 'offering') {
-    info.title = t('Ember shrine'); info.action = t('Offer 10 embers');
+  } else if (item.kind === 'offering' || item.kind === 'camp') {
+    info.title = t(item.kind === 'camp' ? 'Resting hearth' : 'Ember shrine'); info.action = t('Offer 10 embers');
     const wallet = Math.max(0, state.stats.embers - (state.adventure?.spent || 0));
     info.detail = wallet < 10 ? t('Need {count} more embers', { count: 10 - wallet }) : t('Recover up to 2 hearts + fill nova · costs 10 embers');
     if (state.player.hp >= state.player.maxHp && state.player.novaCharge >= 100) {
@@ -50,6 +50,8 @@ export function discoveryInfo(state, item) {
   } else if (item.kind === 'cracked-wall') {
     info.title = t('Cracked masonry'); info.action = t('Shoot the crack'); info.available = false; info.marker = '?';
     info.detail = t('{count} more hits to break it open', { count: Math.max(0, 3 - (item.hits || 0)) });
+  } else if (item.kind === 'cache') {
+    info.title = t('Treasure chest'); info.action = t('Open treasure chest'); info.detail = t('Choose one relic.');
   } else if (item.kind === 'chest') {
     info.title = t('Hidden cache'); info.action = t('Open hidden chest'); info.detail = t('Take 12 embers');
   } else if (item.kind === 'ghost') {

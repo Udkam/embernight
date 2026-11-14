@@ -6,6 +6,8 @@ export const ROOM_TITLES = Object.freeze({
   'altar-ring': 'Altar Ring', 'twin-halls': 'Twin Halls', 'staggered-arcade': 'Staggered Arcade', 'split-courts': 'Split Courts',
   'offset-nave': 'Offset Nave', 'chasm-loop': 'Chasm Loop', 'broken-causeway': 'Broken Causeway', 'sunken-forge': 'Sunken Forge',
   'column-court': 'Column Court', 'ash-stacks': 'Ash Stacks', 'split-barricades': 'Split Barricades', 'four-posts': 'Four Posts',
+  'floor-entry': 'Entry', 'floor-treasure': 'Treasure', 'floor-rest': 'Rest', 'floor-boss': 'Boss', 'floor-elite': 'Elite',
+  'floor-cloister': 'Side Cloisters', 'floor-gallery': 'Staggered Arcade', 'floor-crossing': 'Crossroads', 'floor-hall': 'Twin Halls',
 });
 const LEGACY_BLOCKS = [
   [[.17,.27,.12,.13,'pillar'],[.71,.27,.12,.13,'pillar'],[.17,.60,.12,.13,'pillar'],[.71,.60,.12,.13,'pillar']],
@@ -81,6 +83,47 @@ function coverToWorld([x, y, w, h, kind], bounds, variant) {
   return { x: point.x - w / 2, y: point.y - h / 2, w, h, kind };
 }
 
+// Floor-map rooms use architecture tied to the perimeter. All four midpoint
+// crossings and the central fixture position share continuous, open lanes.
+const FLOOR_CROSS = [[.42,.06,.16,.88,'stone-path'], [.06,.42,.88,.16,'stone-path']];
+const FLOOR_COMBAT_ROOMS = [
+  { id:'floor-cloister', wings:[['north',.24,108,42],['north',.76,108,42],['south',.24,74,38],['south',.76,74,38]] },
+  { id:'floor-gallery', wings:[['west',.25,110,42],['east',.75,110,42],['north',.76,68,38]] },
+  { id:'floor-crossing', wings:[['north',.25,90,44],['south',.75,90,44]], posts:[[.70,.31,38,46,'pillar'],[.30,.69,38,46,'pillar']] },
+  { id:'floor-hall', wings:[['west',.25,110,44],['west',.75,110,44],['east',.25,76,38],['east',.75,76,38]] },
+];
+const FLOOR_SPECIAL_ROOMS = {
+  start: { id:'floor-entry', wings:[['north',.24,64,36],['north',.76,64,36]] },
+  treasure: { id:'floor-treasure', wings:[['north',.24,104,44],['north',.76,104,44]], center:[.34,.33,.32,.34,'court'] },
+  rest: { id:'floor-rest', wings:[['west',.25,68,40],['west',.75,68,40]], center:[.34,.33,.32,.34,'court'] },
+  boss: { id:'floor-boss', wings:[['west',.20,82,44],['east',.20,82,44],['west',.80,82,44],['east',.80,82,44]], center:[.28,.24,.44,.52,'rune'] },
+  elite: { id:'floor-elite', wings:[['north',.24,102,48],['south',.76,102,48],['east',.24,92,46],['west',.76,92,46]], center:[.25,.29,.50,.42,'court'] },
+};
+
+function floorWingToWorld([side, fraction, length, thickness], bounds, variant) {
+  const width=bounds.right-bounds.left,height=bounds.bottom-bounds.top;
+  const vertical=side==='north'||side==='south';
+  const cross=vertical?width:height,depth=vertical?height:width;
+  const reach=Math.max(0,Math.min(length,depth/2-54))/depth;
+  const half=Math.max(0,Math.min(thickness/2,Math.abs(.5-fraction)*cross-54))/cross;
+  const start=side==='south'||side==='east'?1-reach:0;
+  return rectToWorld(vertical
+    ? [fraction-half,start,half*2,reach,'wall']
+    : [start,fraction-half,reach,half*2,'wall'],bounds,variant);
+}
+
+function buildFloorRoom(seed, room, floorKind, bounds, variant) {
+  const definition=floorKind==='combat'
+    ? FLOOR_COMBAT_ROOMS[(hash(seed^0x98dd43c7)+room)%FLOOR_COMBAT_ROOMS.length]
+    : FLOOR_SPECIAL_ROOMS[floorKind];
+  const obstacles=[...definition.wings.map(wing=>floorWingToWorld(wing,bounds,variant)),
+    ...(definition.posts||[]).map(slot=>coverToWorld(slot,bounds,variant))].filter(o=>o.w>0&&o.h>0);
+  const zones=FLOOR_CROSS.map((rect,index)=>({id:`floor-path-${index}`,...rectToWorld(rect,bounds,variant)}));
+  if(definition.center)zones.push({ id:'floor-court',...rectToWorld(definition.center,bounds,variant) });
+  return { layout:definition.id,layoutVariant:variant,roomShape:definition.id,
+    obstacles,floorZones:clipFloor(zones,obstacles),landmarks:[] };
+}
+
 function splitLongWall(o) {
   if (o.kind !== 'wall') return [o];
   const span = Math.max(o.w, o.h);
@@ -119,7 +162,8 @@ export function layoutForRoom(seed, room, mapVersion=3) {
 }
 function variantFor(seed,room,mapVersion){const n=hash(seed^Math.imul(room,0x41c64e6d));return{mirrorX:mapVersion>=2&&Boolean(n&1),mirrorY:mapVersion>=2&&Boolean(n&2),decoration:n%3};}
 function rectToWorld(rect,bounds,variant){let[x,y,w,h,kind]=rect;if(variant.mirrorX)x=1-x-w;if(variant.mirrorY)y=1-y-h;return{x:bounds.left+x*(bounds.right-bounds.left),y:bounds.top+y*(bounds.bottom-bounds.top),w:w*(bounds.right-bounds.left),h:h*(bounds.bottom-bounds.top),kind};}
-export function buildRoomGeometry({seed,room,mapVersion=3,bounds,biome='hollow',boss=false,route='hunt'}) {
+export function buildRoomGeometry({seed,room,mapVersion=3,bounds,biome='hollow',boss=false,route='hunt',floorKind}) {
+  if(floorKind==='combat'||Object.hasOwn(FLOOR_SPECIAL_ROOMS,floorKind))return buildFloorRoom(seed,room,floorKind,bounds,variantFor(seed,room,mapVersion));
   const index=layoutForRoom(seed,room,mapVersion),variant=variantFor(seed,room,mapVersion);
   const early=mapVersion===6&&!boss&&room<=2?earlyRoomV6(seed,room,route):null;
   const definition=(mapVersion>=3?ROOMS_V3:ROOMS)[index];
