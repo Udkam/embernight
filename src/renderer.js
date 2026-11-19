@@ -5,6 +5,7 @@ import { discoveryInfo } from './discovery.js';
 import { MUSIC_CUES } from './audio.js';
 import { BOSS_POOLS, RAIL_CHARGE_TIME, roomBounds, plannedExitGates } from './engine.js';
 import { arrivalDoorGate, cardinalDoorInward, cardinalSlide, drawCardinalArrival, drawCardinalDoor, drawCardinalDoorLabel } from './cardinal-doors.js';
+import { computeStageViewport } from './viewport.js';
 const FILES = {
   playerIdle: 'player-idle.png', playerWalk: 'player-walk.png', playerAttack: 'player-attack.png', playerDead: 'player-dead.png',
   slime: 'slime.png', shooter: 'shooter.png', charger: 'charger.png', caster: 'caster.png',
@@ -1425,18 +1426,34 @@ function drawTitleScene(ctx,state,width,height,reduceMotion,titleWeapon,titleAct
   ctx.restore();
 }
 
-export function render(ctx, state, { width, height, dpr = 1, backingWidth, backingHeight, reduceMotion = false, title = false, titleWeapon = 'cinder', titleAct = 1, doors = {}, arrival = null, previousFrame = arrival?.previousFrame, previousBounds = null, hidePlayer = false } = {}) {
+export function render(ctx, state, { width, height, dpr = 1, backingWidth, backingHeight, reduceMotion = false, title = false, titleWeapon = 'cinder', titleAct = 1, doors = {}, arrival = null, previousFrame = arrival?.previousFrame, previousBounds = null, hidePlayer = false, coarse = false, onViewport = null } = {}) {
   if (!state || !ctx) return;
   width ||= state.width; height ||= state.height;
   backingWidth ??= Math.round(width * dpr);
   backingHeight ??= Math.round(height * dpr);
-  const scaleX = backingWidth / (title ? width : state.width);
-  const scaleY = backingHeight / (title ? height : state.height);
+  const compactStage = !title && state.floorVersion === 2;
+  const rawViewport = computeStageViewport({
+    canvasWidth: width,
+    canvasHeight: height,
+    worldWidth: title ? width : state.width,
+    worldHeight: title ? height : state.height,
+    compact: compactStage,
+    coarse,
+  });
+  const vx = compactStage ? Math.round(rawViewport.x * dpr) : 0;
+  const vy = compactStage ? Math.round(rawViewport.y * dpr) : 0;
+  const vw = compactStage ? Math.max(1, Math.round(rawViewport.width * dpr)) : backingWidth;
+  const vh = compactStage ? Math.max(1, Math.round(rawViewport.height * dpr)) : backingHeight;
+  const scaleX = vw / (title ? width : state.width);
+  const scaleY = vh / (title ? height : state.height);
+  const effectiveViewport = compactStage
+    ? { ...rawViewport, x: vx / dpr, y: vy / dpr, width: vw / dpr, height: vh / dpr, scaleX: scaleX / dpr, scaleY: scaleY / dpr }
+    : rawViewport;
   const bounds = previousBounds ? roomBounds(state) : null;
   const side = arrival?.side ?? state.arrivalDoor;
   const gap = 24;
-  const slideWidth = bounds ? Math.round((side === 'west' ? previousBounds.right - bounds.left + gap : bounds.right - previousBounds.left + gap) * scaleX) : backingWidth;
-  const slideHeight = bounds ? Math.round((side === 'north' ? previousBounds.bottom - bounds.top + gap : bounds.bottom - previousBounds.top + gap) * scaleY) : backingHeight;
+  const slideWidth = bounds ? Math.round((side === 'west' ? previousBounds.right - bounds.left + gap : bounds.right - previousBounds.left + gap) * scaleX) : vw;
+  const slideHeight = bounds ? Math.round((side === 'north' ? previousBounds.bottom - bounds.top + gap : bounds.bottom - previousBounds.top + gap) * scaleY) : vh;
   const slide = state.mapVersion >= 6 && !reduceMotion && !title && arrival
     && previousFrame?.width === backingWidth && previousFrame?.height === backingHeight
     ? cardinalSlide(side, arrival.progress, slideWidth, slideHeight) : null;
@@ -1444,6 +1461,7 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
   const dx = slide ? slide.x : shake ? Math.round(Math.sin(state.time * 73) * shake * scaleX) : 0;
   const dy = slide ? slide.y : shake ? Math.round(Math.cos(state.time * 91) * shake * scaleY) : 0;
   const offset = { x: dx / scaleX, y: dy / scaleY };
+  if (typeof onViewport === 'function') onViewport(effectiveViewport);
   ctx.save(); ctx.imageSmoothingEnabled = false;
   viewportScales.set(ctx,{x:scaleX,y:scaleY,dpr});
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1457,18 +1475,24 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
     ctx.restore();
     return offset;
   }
+  if (compactStage) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(vx, vy, vw, vh);
+    ctx.clip();
+  }
   if (slide) {
     ctx.drawImage(previousFrame, dx + slide.oldX, dy + slide.oldY);
     const left = bounds && side === 'west' ? Math.max(0, Math.floor((bounds.left - 13) * scaleX)) : 0;
-    const right = bounds && side === 'east' ? Math.min(backingWidth, Math.ceil((bounds.right + 13) * scaleX)) : backingWidth;
+    const right = bounds && side === 'east' ? Math.min(vw, Math.ceil((bounds.right + 13) * scaleX)) : vw;
     const top = bounds && side === 'north' ? Math.max(0, Math.floor((bounds.top - 32) * scaleY)) : 0;
-    const bottom = bounds && side === 'south' ? Math.min(backingHeight, Math.ceil((bounds.bottom + 13) * scaleY)) : backingHeight;
-    ctx.beginPath(); ctx.rect(dx + left, dy + top, right - left, bottom - top); ctx.clip();
+    const bottom = bounds && side === 'south' ? Math.min(vh, Math.ceil((bounds.bottom + 13) * scaleY)) : vh;
+    ctx.beginPath(); ctx.rect(vx + dx + left, vy + dy + top, right - left, bottom - top); ctx.clip();
   }
-  ctx.drawImage(makeBackdrop(state, backingWidth, backingHeight), dx, dy);
-  ctx.setTransform(scaleX, 0, 0, scaleY, dx, dy);
+  ctx.drawImage(makeBackdrop(state, vw, vh), vx + dx, vy + dy);
+  ctx.setTransform(scaleX, 0, 0, scaleY, vx + dx, vy + dy);
   drawRoomBraziers(ctx, state, reduceMotion);
-  drawGates(ctx, state, reduceMotion, width/state.width, height/state.height, doors);
+  drawGates(ctx, state, reduceMotion, effectiveViewport.scaleX, effectiveViewport.scaleY, doors);
   const feature = state.floorFeature;
   if (feature?.kind === 'stairs') drawFloorStairs(ctx, feature, state.biome);
   for (const pickup of state.pickups || []) {
@@ -1500,7 +1524,14 @@ export function render(ctx, state, { width, height, dpr = 1, backingWidth, backi
     if (state.mapVersion < 6) drawArrival(ctx, state, arrival);
     else if (!slide) drawCardinalArrival(ctx, state, arrival);
   }
-  if (!state.floor) drawDiscoveryLabels(ctx, state, width/state.width, height/state.height);
+  if (!state.floor) drawDiscoveryLabels(ctx, state, effectiveViewport.scaleX, effectiveViewport.scaleY);
+  if (compactStage) {
+    ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.strokeStyle = '#3c3446';
+    ctx.lineWidth = Math.max(1, Math.round(dpr));
+    ctx.strokeRect(vx + 0.5, vy + 0.5, vw - 1, vh - 1);
+  }
   ctx.restore();
   return offset;
 }

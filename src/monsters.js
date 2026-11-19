@@ -278,7 +278,8 @@ function release(s, e, api) {
     for (const offset of [-.2, 0, .2]) fire(e, api, e.angle + offset, 185, { slowFactor: .55, slowDuration: 1.4, color: '#92ddec', style: 'frost' });
     rest(e, .45, 1.4);
   } else if (action === 'duelist' || action === 'sentinel-charge') {
-    beginCharge(e, action === 'duelist' ? 390 : 440, action === 'duelist' ? .18 : clamp(api.distance(e, s.player) / 440 + .18, .6, 1.05));
+    const speed = action === 'duelist' ? 390 : s.floorVersion === 2 ? 320 : 440;
+    beginCharge(e, speed, action === 'duelist' ? .18 : clamp(api.distance(e, s.player) / speed + (s.floorVersion === 2 ? .24 : .18), .6, 1.15));
   } else if (action === 'sentinel-cross') {
     beginBurst(e, 'sentinel-cross', e.stage === 2 ? 8 : 6, .2);
   } else if (action === 'warden-blink') {
@@ -504,7 +505,8 @@ function updateAction(s, e, dt, api) {
 function updateSentinel(s, e, dt, api) {
   if (e.hp <= e.maxHp * .5 && e.stage !== 2) {
     e.stage = 2;
-    for (let i = 0; i < 2; i++) api.spawn('shieldbearer');
+    const guards = s.floorVersion === 2 ? 1 : 2;
+    for (let i = 0; i < guards; i++) api.spawn('shieldbearer');
     s.events.push({ type: 'boss-summon', id: e.id, enemyType: e.type, stage: 2 });
   }
   if (updateAction(s, e, dt, api)) return;

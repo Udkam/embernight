@@ -117,3 +117,156 @@ body[data-floor-map=true] #room-strip { display: none; }
     right: max(28px, env(safe-area-inset-right));
   }
 }
+
+/* Floor v2 compact 640x384 centered-stage layout: zero HUD or joystick overlap on stage or doors. */
+body[data-floor-v2=true] #floor-map {
+  --map-node: clamp(12px, calc(var(--map-step) - 2px), 16px);
+}
+
+body[data-floor-v2=true] #topbar {
+  inset: calc(14px + var(--safe-top)) 24px auto;
+}
+
+body[data-floor-v2=true] #boss-hud {
+  top: calc(18px + var(--safe-top));
+  width: min(360px, 38vw);
+}
+
+body[data-floor-v2=true] .abilities {
+  bottom: calc(16px + var(--safe-bottom));
+  right: 24px;
+}
+
+body[data-floor-v2=true] .build-strip {
+  bottom: calc(22px + var(--safe-bottom));
+  left: 24px;
+}
+
+body[data-floor-v2=true] .objective {
+  bottom: calc(20px + var(--safe-bottom));
+}
+
+@media (max-width: 700px) {
+  body[data-floor-v2=true] #topbar {
+    inset: calc(10px + var(--safe-top)) 14px auto;
+  }
+
+  body[data-floor-v2=true] #floor-map {
+    top: calc(58px + var(--safe-top));
+    right: max(14px, env(safe-area-inset-right));
+    width: 96px;
+    height: 62px;
+  }
+
+  body[data-floor-v2=true] #boss-hud {
+    top: calc(64px + var(--safe-top));
+    bottom: auto;
+    height: auto;
+    left: 14px;
+    transform: none;
+    width: calc(100vw - 130px);
+    text-align: left;
+  }
+
+  body[data-floor-v2=true] .objective {
+    top: calc(130px + var(--safe-top));
+    bottom: auto;
+    max-width: 84vw;
+  }
+
+  body[data-floor-v2=true] .abilities {
+    bottom: calc(162px + var(--safe-bottom));
+    right: 20px;
+  }
+
+  body[data-floor-v2=true] .build-strip {
+    bottom: calc(168px + var(--safe-bottom));
+    left: 20px;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 701px) {
+  body[data-floor-v2=true] #topbar {
+    inset: calc(6px + var(--safe-top)) 14px auto;
+    gap: 10px;
+  }
+
+  body[data-floor-v2=true] #run-hud {
+    gap: 10px;
+  }
+
+  body[data-floor-v2=true] #run-hud .vitals {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+
+  body[data-floor-v2=true] .tools .icon-button {
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+  }
+
+  body[data-floor-v2=true] #run-hud #boss-hud {
+    position: static;
+    transform: none;
+    width: min(210px, 28vw);
+    padding: 3px 8px;
+    text-align: center;
+  }
+
+  body[data-floor-v2=true] #run-hud #boss-hud #boss-name,
+  body[data-floor-v2=true] #run-hud #boss-hud #boss-status {
+    line-height: 1.25;
+  }
+
+  body[data-floor-v2=true] #run-hud #boss-hud .boss-track {
+    height: 5px;
+    margin-top: 3px;
+  }
+
+  body[data-floor-v2=true] #floor-map {
+    position: fixed;
+    top: calc(66px + var(--safe-top));
+    left: max(14px, env(safe-area-inset-left));
+    right: auto;
+    width: 98px;
+    height: 58px;
+  }
+
+  body[data-floor-v2=true] .build-strip {
+    left: max(14px, env(safe-area-inset-left));
+    top: calc(130px + var(--safe-top));
+    bottom: auto;
+    max-width: 98px;
+  }
+
+  body[data-floor-v2=true] #touch-controls {
+    bottom: calc(14px + var(--safe-bottom));
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+  }
+
+  body[data-floor-v2=true] .stick {
+    width: 86px;
+    height: 86px;
+  }
+
+  body[data-floor-v2=true] .abilities {
+    bottom: calc(110px + var(--safe-bottom));
+    right: max(12px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+
+  body[data-floor-v2=true] .ability {
+    width: 48px;
+    height: 48px;
+  }
+
+  body[data-floor-v2=true] .objective {
+    top: calc(8px + var(--safe-top));
+    bottom: auto;
+    max-width: 40vw;
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+}

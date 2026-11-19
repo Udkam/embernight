@@ -51,6 +51,36 @@ export function createFloor(seed) {
   return { start: 'start', rooms };
 }
 
+// Milestone 1 vertical slice: two connected rooms (normal combat -> furnace boss)
+// deterministically rotated/reflected by seed while preserving stable room IDs.
+const V2_SLICE_ROOMS = [
+  ['combat-1', 0, 0, 'combat'],
+  ['boss', 1, 0, 'boss'],
+];
+
+export function createFloorV2Slice(seed) {
+  const orientation = mix((seed >>> 0) ^ 0x2f6e2b1);
+  const turns = orientation & 3;
+  const reflected = Boolean(orientation & 4);
+  const rooms = {};
+  const positions = new Map();
+  for (const [index, [id, slotX, slotY, kind]] of V2_SLICE_ROOMS.entries()) {
+    let x = reflected ? -slotX : slotX;
+    let y = slotY;
+    for (let turn = 0; turn < turns; turn++) [x, y] = [-y, x];
+    const room = { id, x: x || 0, y: y || 0, kind, index: index + 1, neighbors: {} };
+    rooms[id] = room;
+    positions.set(`${room.x},${room.y}`, id);
+  }
+  for (const room of Object.values(rooms)) {
+    for (const [side, dx, dy] of DIRECTIONS) {
+      const neighbor = positions.get(`${room.x + dx},${room.y + dy}`);
+      if (neighbor) room.neighbors[side] = neighbor;
+    }
+  }
+  return { start: 'combat-1', rooms, version: 2 };
+}
+
 export function visibleFloor(graph, current, visited, cleared) {
   const explored = new Set(visited);
   explored.add(current);

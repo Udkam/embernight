@@ -162,6 +162,8 @@ const zh = Object.freeze({
   'Chasm Loop': '裂隙环道',
   'Broken Causeway': '断桥石道',
   'Sunken Forge': '沉降熔炉',
+  'Hollow Antechamber': '空洞前厅',
+  'Furnace Sanctum': '炉芯圣殿',
   'RIFT · ECHO': '裂隙 · 回声',
   'RIFT · SURGE': '裂隙 · 过载',
   'RIFT · GLASS': '裂隙 · 玻璃',

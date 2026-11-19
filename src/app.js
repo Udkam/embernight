@@ -11,12 +11,14 @@ import { createOnboarding } from './onboarding.js';
 import { furnaceCenter } from './furnaces.js';
 import { ACHIEVEMENTS, awardAchievements, weaponUnlocked } from './achievements.js';
 import { updateFloorHud } from './floor-hud.js';
+import { COMPACT_WORLD_WIDTH, COMPACT_WORLD_HEIGHT } from './viewport.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('world'), ctx = canvas.getContext('2d', { alpha: false }), menu = $('menu');
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const query = new URLSearchParams(location.search);
 const testMode = query.get('test') === '1';
+const floorV2Mode = query.get('floor') === 'v2';
 const icons = { split: '⋔', ricochet: '↱', pierce: '↟', seeking: '✧', chain: 'ϟ', burn: '♨', cold: '❄', explosive: '✹', blades: '✥', trail: '≋', nova: '✳', blood: '♦' };
 const weaponIcons = { cinder: 'ϟ', scatter: '⋔', needle: '↟', rail: '━', ring: '◈' };
 const initial = loadSave();
@@ -36,7 +38,8 @@ const ARRIVAL_SECONDS = .24;
 const dims = { width: 0, height: 0, dpr: 1 };
 const audio = createAudio(() => toast('Audio could not start. You can keep playing and retry with the music button.'), () => syncAudioUI());
 let cameraOffset = { x: 0, y: 0 };
-const input = createInput(canvas, () => state || preview, command, () => cameraOffset, () => cancelWeaponCharge(state));
+let stageViewport = null;
+const input = createInput(canvas, () => state || preview, command, () => cameraOffset, () => cancelWeaponCharge(state), () => stageViewport);
 const currentWorld = () => state || preview;
 const reducedMotion = () => motionQuery.matches || data.settings.reduceMotion;
 const shouldAnimate = () => ready && !document.hidden && !paused && !manualTime && (mode === 'playing' || (mode === 'title' && !reducedMotion()));
@@ -75,7 +78,7 @@ function resize() {
   if (canvas.height !== backingHeight) canvas.height = backingHeight;
   placeBossHud();
   const size = logicalSize();
-  if (state && (state.width !== size.width || state.height !== size.height)) setWorldSize(state, size.width, size.height);
+  if (state && state.floorVersion !== 2 && (state.width !== size.width || state.height !== size.height)) setWorldSize(state, size.width, size.height);
   if (preview && (preview.width !== size.width || preview.height !== size.height)) setWorldSize(preview, size.width, size.height);
   input.clear(); onboarding?.observe(state, { paused: true }); draw();
 }
@@ -89,6 +92,7 @@ function setMode(next) {
 }
 function syncRoomPresentation() {
   document.body.dataset.compactRoom = String(!state?.floor && state?.mapVersion >= 4 && state.room <= 2);
+  document.body.dataset.floorV2 = String(state?.floorVersion === 2);
 }
 function syncSoundscape() {
   const boss = state?.floor ? state.enemies.some(enemy => enemy.boss && enemy.hp > 0) : Boolean(state?.bossId);
@@ -119,7 +123,9 @@ function draw() {
     ...dims, backingWidth: canvas.width, backingHeight: canvas.height,
     reduceMotion: reducedMotion(), title: mode === 'title', titleWeapon: selectedWeapon,
     doors: doorProgress(), arrival: arrivalProgress(), previousFrame: arrival?.previousFrame, previousBounds: arrival?.previousBounds,
-  });
+    coarse: matchMedia('(pointer:coarse)').matches,
+    onViewport: (viewport) => { stageViewport = viewport; },
+  }) || { x: 0, y: 0 };
   drawCount++;
 }
 function syncTitle() {
@@ -246,7 +252,15 @@ function begin(resume = false) {
     state = restoreRun(data.checkpoint, logicalSize());
     if (!state) { toast('This checkpoint could not be read. Your lifetime progress is safe. Start a new descent.'); data.checkpoint = null; syncTitle(); return; }
   } else {
-    state = createRun({ seed: newSeed(), ...logicalSize(), weapon: selectedWeapon, character: selectedCharacter, campaign: 'floor' });
+    const startDims = floorV2Mode ? { width: COMPACT_WORLD_WIDTH, height: COMPACT_WORLD_HEIGHT } : logicalSize();
+    state = createRun({
+      seed: newSeed(),
+      ...startDims,
+      weapon: selectedWeapon,
+      character: selectedCharacter,
+      campaign: 'floor',
+      ...(floorV2Mode ? { floorVersion: 2 } : {}),
+    });
     data.stats.runs++; data.banked = { rooms: 0, kills: 0, embers: 0 };
   }
   if (firstRun && !state.floor) onboarding = createOnboarding(state);
@@ -378,7 +392,7 @@ function updateHUD() {
     $('boss-status').textContent = `${boss.stage > 1 && compact ? `${boss.stage} · ` : ''}${t(statusKey)}`;
     $('boss-name').title = $('boss-name').textContent;
   }
-  $('dash').dataset.ready = String(p.dashCooldown <= 0); $('dash').querySelector('i').style.height = `${Math.min(100, p.dashCooldown / 1.35 * 100)}%`;
+  $('dash').dataset.ready = String(p.dashCooldown <= 0); $('dash').querySelector('i').style.height = `${Math.min(100, p.dashCooldown / (state.floorVersion === 2 ? 0.85 : 1.35) * 100)}%`;
   $('nova').dataset.ready = String(p.novaCharge >= p.novaMax); $('nova').querySelector('i').style.height = `${Math.max(0, 100 - p.novaCharge / p.novaMax * 100)}%`;
   $('dash').setAttribute('aria-label', p.dashCooldown > 0 ? t('Dash recovering, {seconds} seconds', { seconds: p.dashCooldown.toFixed(1) }) : t('Dash ready'));
   $('nova').setAttribute('aria-label', t('Nova {percent} percent charged', { percent: Math.floor(p.novaCharge / p.novaMax * 100) }));
@@ -516,6 +530,7 @@ function tick(dt) {
         previousFrame.height = canvas.height;
         render(previousFrame.getContext('2d', { alpha: false }), departure, {
           ...dims, backingWidth: canvas.width, backingHeight: canvas.height, hidePlayer: true,
+          coarse: matchMedia('(pointer:coarse)').matches,
         });
       }
       arrival = { room: state.room, route: event.route, exitX: exit ? exit.x / state.width : .5, side: event.side,
@@ -750,7 +765,7 @@ function accessibleWorld() {
     gates: world.gates.map(gate => ({ ...gate, label: t(gate.label) })),
     choices: world.choices.map(localizeRelic) };
 }
-window.render_game_to_text = () => JSON.stringify({ ...accessibleWorld(), ui: { mode, paused, ready, language: getLanguage(), menuOpen: menu.open, selectedWeapon, selectedCharacter, storageStatus: saveStatus, lifetime: data.stats, achievements: data.achievements, unlockedWeapons: WEAPONS.filter(w => !w.character && unlocked(w)).map(w => w.id), input: input.status(), audio: audio.status(), art: assetStatus, guide: onboarding?.status() || null, motion: { reduced: reducedMotion(), animating: !!frameRequest, drawCount, titleTime: preview?.time || 0, doors: doorProgress(), arrival: arrivalProgress() } }, viewport: { ...dims, world: logicalSize() } });
+window.render_game_to_text = () => JSON.stringify({ ...accessibleWorld(), ui: { mode, paused, ready, language: getLanguage(), menuOpen: menu.open, selectedWeapon, selectedCharacter, storageStatus: saveStatus, lifetime: data.stats, achievements: data.achievements, unlockedWeapons: WEAPONS.filter(w => !w.character && unlocked(w)).map(w => w.id), input: input.status(), audio: audio.status(), art: assetStatus, guide: onboarding?.status() || null, motion: { reduced: reducedMotion(), animating: !!frameRequest, drawCount, titleTime: preview?.time || 0, doors: doorProgress(), arrival: arrivalProgress() } }, viewport: { ...dims, world: state ? { width: state.width, height: state.height } : logicalSize(), stage: stageViewport } });
 window.advanceTime = async (ms) => {
   manualTime = true; const duration = Math.max(0, Math.min(Number(ms) || 0, 60000)) / 1000;
   syncMotion();

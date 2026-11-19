@@ -8,6 +8,7 @@ export const ROOM_TITLES = Object.freeze({
   'column-court': 'Column Court', 'ash-stacks': 'Ash Stacks', 'split-barricades': 'Split Barricades', 'four-posts': 'Four Posts',
   'floor-entry': 'Entry', 'floor-treasure': 'Treasure', 'floor-rest': 'Rest', 'floor-boss': 'Boss', 'floor-elite': 'Elite',
   'floor-cloister': 'Side Cloisters', 'floor-gallery': 'Staggered Arcade', 'floor-crossing': 'Crossroads', 'floor-hall': 'Twin Halls',
+  'floor-v2-combat': 'Hollow Antechamber', 'floor-v2-boss': 'Furnace Sanctum',
 });
 const LEGACY_BLOCKS = [
   [[.17,.27,.12,.13,'pillar'],[.71,.27,.12,.13,'pillar'],[.17,.60,.12,.13,'pillar'],[.71,.60,.12,.13,'pillar']],
@@ -124,6 +125,75 @@ function buildFloorRoom(seed, room, floorKind, bounds, variant) {
     obstacles,floorZones:clipFloor(zones,obstacles),landmarks:[] };
 }
 
+// Compact floor v2 (640x384 logical world, 32-unit grid): every passage around
+// pillars, piers and cardinal doorways preserves >= 64 world units (hard floor 58).
+function buildCompactFloorV2Room(floorKind, bounds, variant) {
+  const width = bounds.right - bounds.left;
+  const height = bounds.bottom - bounds.top;
+  const cx = (bounds.left + bounds.right) / 2;
+  const cy = (bounds.top + bounds.bottom) / 2;
+  const obstacles = [];
+  const zones = FLOOR_CROSS.map((rect, index) => ({
+    id: `floor-path-${index}`,
+    ...rectToWorld(rect, bounds, variant),
+  }));
+
+  if (floorKind === 'boss') {
+    // Two compact corner piers far from center boss lane and all four door lanes,
+    // leaving >= 72u clearance and two independent escape bands.
+    const pier = 28;
+    const insetX = 76;
+    const insetY = 74;
+    const topLeft = { x: bounds.left + insetX, y: bounds.top + insetY, w: pier, h: pier, kind: 'pillar' };
+    const bottomRight = {
+      x: bounds.right - insetX - pier,
+      y: bounds.bottom - insetY - pier,
+      w: pier,
+      h: pier,
+      kind: 'pillar',
+    };
+    const topRight = { x: bounds.right - insetX - pier, y: bounds.top + insetY, w: pier, h: pier, kind: 'pillar' };
+    const bottomLeft = { x: bounds.left + insetX, y: bounds.bottom - insetY - pier, w: pier, h: pier, kind: 'pillar' };
+    obstacles.push(...(variant.mirrorX ? [topRight, bottomLeft] : [topLeft, bottomRight]));
+    zones.push({
+      id: 'floor-court',
+      ...rectToWorld([.27, .22, .46, .56, 'rune'], bounds, variant),
+    });
+    return {
+      layout: 'floor-v2-boss',
+      layoutVariant: variant,
+      roomShape: 'floor-v2-boss',
+      obstacles,
+      floorZones: clipFloor(zones, obstacles),
+      landmarks: [],
+    };
+  }
+
+  // Normal combat room: two symmetric 32x32 pillars offset from cardinal centerlines.
+  // Bounds are 584x312 -> wall-to-pillar >= 96u, pillar-to-pillar >= 200u,
+  // pillar-to-door-centerline >= 76u (>= 64u template target everywhere).
+  const size = 32;
+  const dx = Math.round(Math.min(132, width * 0.23));
+  const dy = Math.round(Math.min(68, height * 0.22));
+  const sign = variant.mirrorX ? -1 : 1;
+  obstacles.push(
+    { x: Math.round(cx - dx * sign - size / 2), y: Math.round(cy - dy - size / 2), w: size, h: size, kind: 'pillar' },
+    { x: Math.round(cx + dx * sign - size / 2), y: Math.round(cy + dy - size / 2), w: size, h: size, kind: 'pillar' },
+  );
+  zones.push({
+    id: 'floor-court',
+    ...rectToWorld([.30, .28, .40, .44, 'court'], bounds, variant),
+  });
+  return {
+    layout: 'floor-v2-combat',
+    layoutVariant: variant,
+    roomShape: 'floor-v2-combat',
+    obstacles,
+    floorZones: clipFloor(zones, obstacles),
+    landmarks: [],
+  };
+}
+
 function splitLongWall(o) {
   if (o.kind !== 'wall') return [o];
   const span = Math.max(o.w, o.h);
@@ -162,7 +232,8 @@ export function layoutForRoom(seed, room, mapVersion=3) {
 }
 function variantFor(seed,room,mapVersion){const n=hash(seed^Math.imul(room,0x41c64e6d));return{mirrorX:mapVersion>=2&&Boolean(n&1),mirrorY:mapVersion>=2&&Boolean(n&2),decoration:n%3};}
 function rectToWorld(rect,bounds,variant){let[x,y,w,h,kind]=rect;if(variant.mirrorX)x=1-x-w;if(variant.mirrorY)y=1-y-h;return{x:bounds.left+x*(bounds.right-bounds.left),y:bounds.top+y*(bounds.bottom-bounds.top),w:w*(bounds.right-bounds.left),h:h*(bounds.bottom-bounds.top),kind};}
-export function buildRoomGeometry({seed,room,mapVersion=3,bounds,biome='hollow',boss=false,route='hunt',floorKind}) {
+export function buildRoomGeometry({seed,room,mapVersion=3,bounds,biome='hollow',boss=false,route='hunt',floorKind,floorVersion=1}) {
+  if(floorVersion===2&&(floorKind==='combat'||floorKind==='boss'))return buildCompactFloorV2Room(floorKind,bounds,variantFor(seed,room,mapVersion));
   if(floorKind==='combat'||Object.hasOwn(FLOOR_SPECIAL_ROOMS,floorKind))return buildFloorRoom(seed,room,floorKind,bounds,variantFor(seed,room,mapVersion));
   const index=layoutForRoom(seed,room,mapVersion),variant=variantFor(seed,room,mapVersion);
   const early=mapVersion===6&&!boss&&room<=2?earlyRoomV6(seed,room,route):null;

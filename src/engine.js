@@ -6,9 +6,29 @@
 import * as monsters from './monsters.js';
 import { LAYOUTS, LEGACY_LAYOUTS, buildRoomGeometry } from './rooms.js';
 import { clearApproach, clearTerrainLine, terrainWaypoint } from './enemy-navigation.js';
-import { makeFurnaces, furnaceCenter, absorbFurnaceShot, updateFurnaces } from './furnaces.js';
-import { createFloor, visibleFloor } from './floor-map.js';
+import { makeFurnaces, makeCompactFurnaces, furnaceCenter, absorbFurnaceShot, updateFurnaces } from './furnaces.js';
+import { createFloor, createFloorV2Slice, visibleFloor } from './floor-map.js';
+import { COMPACT_WORLD_WIDTH, COMPACT_WORLD_HEIGHT, COMPACT_TILE_SIZE } from './viewport.js';
 export { LAYOUTS, LEGACY_LAYOUTS };
+export const COMPACT_V2_CONFIG = Object.freeze({
+  worldWidth: COMPACT_WORLD_WIDTH,
+  worldHeight: COMPACT_WORLD_HEIGHT,
+  tileSize: COMPACT_TILE_SIZE,
+  playerRadius: 13,
+  minPassageWidth: 58,
+  templatePassageWidth: 64,
+  dashSpeed: 460,
+  dashDuration: 0.14,
+  dashCooldown: 0.85,
+  dashBufferSeconds: 0.08,
+  hitStopEdgeBufferSeconds: 0.10,
+  hitStopLight: 0.04,
+  hitStopHeavy: 0.05,
+  enemyBulletSpeedScale: 0.72,
+  bossChargeSpeed: 320,
+  touchAimHoldSeconds: 0.22,
+  behaviorRelicPool: Object.freeze(['ricochet', 'split', 'pierce', 'trail', 'chain', 'explosive']),
+});
 const { SPECIAL_ENEMIES, FORMATION_ENEMIES, updateSpecialEnemy, adjustIncomingDamage, interruptSentinelVolley, vanguardBlocks } = monsters;
 export const CHARACTERS = [
   { id: 'ranger', name: 'Ranger', weapon: 'cinder', ability: 'Short dash, quick reset. Keep moving between volleys.' },
@@ -69,6 +89,7 @@ function bossForAct(seed, act, character) {
 }
 function selectedBoss(s) {
   if (!isBossRoom(s)) return null;
+  if (s.floorVersion === 2) return 'sentinel';
   if (s.campaign === 'legacy') return s.room === 4 ? 'sentinel' : 'warden';
   return bossForAct(s.seed, s.act, s.player.character);
 }
@@ -90,6 +111,9 @@ function random(s) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 export function roomBounds(s) {
+  if (s.floorVersion === 2) {
+    return { left: PAD, right: s.width - PAD, top: 44, bottom: s.height - PAD };
+  }
   const bounds = { left: PAD, right: s.width - PAD, top: 66, bottom: s.height - (s.height > s.width ? 150 : PAD) };
   if (!compactRoom(s)) return bounds;
   const width = bounds.right - bounds.left, height = bounds.bottom - bounds.top;
@@ -160,6 +184,7 @@ function freeSpawn(s, fx, fy, radius, playerGap = 135, suitable = () => true) {
   return null;
 }
 function normalWaveCount(s) {
+  if (s.floorVersion === 2) return 3;
   if (s.floor) return s.floorKind === 'elite' ? 3 : s.room < 5 ? 2 : 3;
   if (battlefieldEncounter(s)) return s.room === 2 && s.route === 'hunt' ? 3 : 2;
   if (s.room === 1) return 3;
@@ -172,6 +197,21 @@ function initialEnemyCount(s) {
   return 1 + (s.campaign === 'legacy' ? (s.room === 8 ? 3 : 2) : Math.min(3, Math.ceil(s.room / 3)));
 }
 function spawnEnemies(s, count) {
+  if (s.floorVersion === 2) {
+    const roster = ['slime', 'shooter', 'charger'];
+    const anchors = [[.24, .28], [.76, .28], [.50, .24]];
+    for (let i = 0; i < Math.min(count, roster.length); i++) {
+      const type = roster[i];
+      const radius = type === 'charger' ? 17 : 14;
+      const [fx, fy] = anchors[i];
+      const point = freeSpawn(s, fx, fy, radius, 115);
+      if (!point) continue;
+      const foe = enemy(s, type, point.x, point.y);
+      foe.spawnTime = 0.65;
+      s.enemies.push(foe);
+    }
+    return;
+  }
   const types = s.floor && s.room < 5 ? ['slime', 'shooter', 'charger', 'weaver']
     : s.room === 1 ? ['slime', 'shooter'] : s.room === 2 ? ['charger', 'sniper', 'brood', 'shooter', 'weaver', 'bomber', 'frost', 'medic'] : ['sniper', 'orbiter', 'brood', 'meteor', 'charger', 'caster', 'shooter', 'slime', ...Object.keys(SPECIAL_ENEMIES)];
   if (s.room > 1) for (let i = types.length - 1; i > 0; i--) { const j = Math.floor(random(s) * (i + 1)); [types[i], types[j]] = [types[j], types[i]]; }
@@ -432,7 +472,7 @@ export function interact(s, id) {
 function makeRoom(s, capture = true) {
   const entranceId = s.nextId;
   s.phase = 'combat'; s.enemies = []; s.bullets = []; s.pickups = []; s.effects = []; s.choices = []; s.gates = []; s.hazards = []; s.interactables = [];
-  s.hitStop = 0; s.shake = 0; s.inputLatch = { dash: false, nova: false };
+  s.hitStop = 0; s.shake = 0; s.inputLatch = { dash: false, nova: false }; s.inputBuffer = { dash: 0, nova: 0 };
   s.rng = (s.seed ^ Math.imul(s.room, 0x9e3779b1) ^ (s.route === 'refuge' ? 0x71a53d09 : s.route === 'rift' ? 0x3948329d : 0)) >>> 0;
   const b = roomBounds(s);
   s.act = s.floor ? 1 : s.campaign === 'legacy' ? Math.ceil(s.room / 4) : Math.ceil(s.room / 3);
@@ -444,11 +484,11 @@ function makeRoom(s, capture = true) {
   s.waveDelay = s.encounter?.reinforcement ? BATTLEFIELD_REINFORCEMENT_DELAY : compactRoom(s) ? s.room === 2 ? REINFORCEMENT_DELAY : 0 : .9;
   s.biome = s.route === 'rift' ? 'rift' : s.baseBiome;
   s.riftRule = s.route === 'rift' ? getRiftRule(s.seed, s.room) : null;
-  Object.assign(s, buildRoomGeometry({ ...s, bounds: b, boss }));
+  Object.assign(s, buildRoomGeometry({ ...s, bounds: b, boss, floorVersion: s.floorVersion || 1 }));
   s.arrivalDoor = entranceSide(s);
-  const entry = doorPoint(b, s.arrivalDoor || 'south', s.arrivalDoor ? 55 : 46);
+  const entry = doorPoint(b, s.arrivalDoor || 'south', s.floorVersion === 2 ? 42 : s.arrivalDoor ? 55 : 46);
   s.player.x = entry.x; s.player.y = entry.y; s.player.vx = 0; s.player.vy = 0;
-  s.player.invuln = compactRoom(s) ? .55 : 1.1; s.player.dashTime = 0; s.player.dashCooldown = 0; s.player.fireCooldown = 0; s.player.recoil = 0;
+  s.player.invuln = compactRoom(s) || s.floorVersion === 2 ? .55 : 1.1; s.player.dashTime = 0; s.player.dashCooldown = 0; s.player.fireCooldown = 0; s.player.recoil = 0;
   cancelWeaponCharge(s);
   s.dashHits = [];
   s.novaWard = null;
@@ -461,13 +501,18 @@ function makeRoom(s, capture = true) {
   const record = s.floor?.rooms[s.floor.current];
   const fight = !s.floor || (FLOOR_FIGHTS.includes(s.floorKind) && !record.cleared);
   const furnaceRoom = s.floorKind === 'elite' || [2, 4, 6].includes(s.room);
-  s.furnaces = boss || s.mapVersion < 5 || (s.floor && !furnaceRoom) ? []
-    : makeFurnaces(s, b, record?.furnace ? [record.furnace] : [], doorClearances(s));
+  if (s.floorVersion === 2) {
+    const savedFurnaces = record?.furnaces || (record?.furnace ? [record.furnace] : []);
+    s.furnaces = makeCompactFurnaces(s, b, savedFurnaces, doorClearances(s));
+  } else {
+    s.furnaces = boss || s.mapVersion < 5 || (s.floor && !furnaceRoom) ? []
+      : makeFurnaces(s, b, record?.furnace ? [record.furnace] : [], doorClearances(s));
+  }
   s.obstacles.push(...s.furnaces.filter(f => f.status !== 'spent'));
   if (s.arrivalDoor) resolveBody(s, s.player);
   if (s.furnaces.length) s.landmarks = s.landmarks.filter(p => s.furnaces.every(f => distance(p, furnaceCenter(f)) >= 38));
   if (boss && fight) {
-    const point = freeSpawn(s, 0.5, 0.24, 29);
+    const point = s.floorVersion === 2 ? freeSpawn(s, 0.5, 0.30, 29, 105) : freeSpawn(s, 0.5, 0.24, 29);
     s.enemies.push(enemy(s, s.bossId, point.x, point.y));
   }
   if (!fight) {
@@ -514,22 +559,27 @@ function entranceData(s) {
     room: s.room, route: s.route, weapon: s.player.weapon, ...(s.player.character ? { character: s.player.character } : {}), relics: clone(s.relics), hp: s.player.hp,
     novaCharge: s.player.novaCharge, stats: clone(s.stats), time: s.time, nextId: s.nextId, adventure: clone(s.adventure) };
 }
-export function createRun({ seed = 20261014, width = 1100, height = 720, weapon, character, meta = {}, campaign = 'five-acts', mapVersion = campaign === 'legacy' ? 1 : 3 } = {}) {
+export function createRun({ seed = 20261014, width = 1100, height = 720, weapon, character, meta = {}, campaign = 'five-acts', mapVersion = campaign === 'legacy' ? 1 : 3, floorVersion = 1 } = {}) {
   void meta;
+  const compactV2 = campaign === 'floor' && floorVersion === 2;
   const role = campaign !== 'legacy' && CHARACTERS.find(c => c.id === character);
   const startingWeapon = WEAPONS.find(w => w.id === weapon && (!w.character || w.character === role?.id));
-  const s = { width: clamp(finite(width) ? width : 1100, 380, 4000), height: clamp(finite(height) ? height : 720, 560, 4000),
+  const s = {
+    width: compactV2 ? COMPACT_WORLD_WIDTH : clamp(finite(width) ? width : 1100, 380, 4000),
+    height: compactV2 ? COMPACT_WORLD_HEIGHT : clamp(finite(height) ? height : 720, 560, 4000),
     time: 0, seed: (Number(seed) >>> 0) || 1, rng: 1, room: 1, route: 'hunt', phase: 'combat', nextId: 1,
-    mapVersion: (campaign === 'legacy' ? [2, 3] : [2, 3, 4, 5, 6]).includes(mapVersion) ? mapVersion : 1, campaign: campaign === 'legacy' ? 'legacy' : 'five-acts', totalRooms: campaign === 'legacy' ? 8 : MAX_ROOMS,
+    mapVersion: (campaign === 'legacy' ? [2, 3] : [2, 3, 4, 5, 6]).includes(mapVersion) ? mapVersion : 1,
+    floorVersion: compactV2 ? 2 : campaign === 'floor' ? 1 : null,
+    campaign: campaign === 'legacy' ? 'legacy' : 'five-acts', totalRooms: campaign === 'legacy' ? 8 : MAX_ROOMS,
     player: { x: 0, y: 0, r: 13, hp: 6, maxHp: 6, angle: -Math.PI / 2, vx: 0, vy: 0, invuln: 0,
       dashTime: 0, dashCooldown: 0, dashVX: 0, dashVY: 0, fireCooldown: 0, novaCharge: 100, novaMax: 100,
       recoil: 0, slowTime: 0, slowFactor: 1, character: role?.id ?? null, weapon: role && role.id !== 'ranger' ? role.weapon : startingWeapon?.id ?? 'cinder' },
     enemies: [], bullets: [], obstacles: [], pickups: [], effects: [], relics: {}, choices: [], gates: [], hazards: [], interactables: [], adventure: newAdventure(),
     stats: { kills: 0, rooms: 0, embers: 0, shots: 0, hits: 0, damageTaken: 0, elapsed: 0 },
-    events: [], shake: 0, hitStop: 0, inputLatch: { dash: false, nova: false }, entrance: null };
+    events: [], shake: 0, hitStop: 0, inputLatch: { dash: false, nova: false }, inputBuffer: { dash: 0, nova: 0 }, entrance: null };
   if (campaign === 'floor') {
     s.campaign = 'floor'; s.mapVersion = 6; s.route = 'hall';
-    s.floor = { graph: createFloor(s.seed), rooms: {} };
+    s.floor = { version: compactV2 ? 2 : 1, graph: compactV2 ? createFloorV2Slice(s.seed) : createFloor(s.seed), rooms: {} };
     s.totalRooms = Object.keys(s.floor.graph.rooms).length;
     activateFloorRoom(s, s.floor.graph.start);
   } else makeRoom(s);
@@ -540,7 +590,7 @@ function playerHit(s, amount = 1) {
   const p = s.player;
   if (p.invuln > 0 || p.dashTime > 0 || s.phase !== 'combat') return false;
   const actual = Math.min(p.hp, amount); p.hp -= actual; p.invuln = 1; s.stats.damageTaken += actual;
-  s.shake = 7; s.hitStop = Math.max(s.hitStop, 0.065);
+  s.shake = 7; s.hitStop = Math.max(s.hitStop, s.floorVersion === 2 ? COMPACT_V2_CONFIG.hitStopHeavy : 0.065);
   s.events.push({ type: 'player-hit', damage: actual, hp: p.hp });
   effect(s, 'hit', p.x, p.y, 0.3, { radius: 24, color: '#ff7589' });
   if (p.hp <= 0) { p.hp = 0; s.phase = 'dead'; s.events.push({ type: 'death', room: s.room }); }
@@ -560,7 +610,7 @@ function kill(s, e) {
   if (e.dead) return;
   if (e.mirrorDecoy) { e.dead = true; e.hp = 0; effect(s, 'death', e.x, e.y, .25, { radius: e.r * 1.5, color: '#afa1e1' }); return; }
   e.dead = true; e.hp = 0; s.stats.kills++; s.player.novaCharge = Math.min(100, s.player.novaCharge + 7 + level(s, 'nova') * 2);
-  s.hitStop = Math.max(s.hitStop, 0.025); s.shake = Math.max(s.shake, 1.8);
+  s.hitStop = Math.max(s.hitStop, s.floorVersion === 2 ? COMPACT_V2_CONFIG.hitStopLight : 0.025); s.shake = Math.max(s.shake, s.floorVersion === 2 ? 2.6 : 1.8);
   const value = BOSS_IDS.has(e.type) ? 12 : s.route === 'refuge' ? 1 : 2;
   s.pickups.push({ id: s.nextId++, x: e.x, y: e.y, value, r: 5, age: 0 });
   s.events.push({ type: 'kill', id: e.id, enemyType: e.type, value });
@@ -584,6 +634,7 @@ function kill(s, e) {
   }
 }
 function bullet(s, owner, x, y, angle, speed, damage, extra = {}) {
+  if (owner === 'enemy' && s.floorVersion === 2) speed *= COMPACT_V2_CONFIG.enemyBulletSpeedScale;
   if (owner === 'enemy' && s.route === 'rift') speed *= s.riftRule === 'surge' ? 1.22 : 1.12;
   const b = { id: s.nextId++, owner, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: owner === 'player' ? 4 : 5,
     damage, life: 3.5, color: owner === 'player' ? '#ffbe68' : '#c69bff', hits: [], bounces: 0, pierces: 0, ...extra };
@@ -1039,9 +1090,13 @@ function updateProjectiles(s, dt) {
   }
 }
 function chooseOptions(s) {
-  const pool = RELICS.filter(r => level(s, r.id) < r.maxLevel && (r.id !== 'blood' || s.player.maxHp > 2));
+  const basePool = s.floorVersion === 2
+    ? RELICS.filter(r => COMPACT_V2_CONFIG.behaviorRelicPool.includes(r.id))
+    : RELICS;
+  const pool = basePool.filter(r => level(s, r.id) < r.maxLevel && (r.id !== 'blood' || s.player.maxHp > 2));
+  const fallback = pool.length >= 3 ? pool : RELICS.filter(r => level(s, r.id) < r.maxLevel && (r.id !== 'blood' || s.player.maxHp > 2));
   const choices = [];
-  while (pool.length && choices.length < 3) choices.push(pool.splice(Math.floor(random(s) * pool.length), 1)[0].id);
+  while (fallback.length && choices.length < 3) choices.push(fallback.splice(Math.floor(random(s) * fallback.length), 1)[0].id);
   return choices;
 }
 function offerFloorRelic(s) {
@@ -1067,6 +1122,13 @@ function clearRoom(s) {
   if (s.floor) {
     const record = s.floor.rooms[s.floor.current];
     record.cleared = true;
+    if (s.floorVersion === 2) {
+      record.furnaces = s.furnaces.map(floorFurnace);
+      record.furnace = record.furnaces[0] || null;
+      if (s.floorKind === 'combat' || s.floorKind === 'boss') offerFloorRelic(s);
+      else openGates(s);
+      return;
+    }
     record.furnace = floorFurnace(s.furnaces[0]);
     if (FLOOR_REWARDS.includes(s.floorKind)) offerFloorRelic(s);
     else openGates(s);
@@ -1179,7 +1241,10 @@ export function enterRoom(s, route = 'hunt') {
     const gate = s.gates.find(gate => gate.target === route);
     if (s.phase !== 'exit' || !gate) return false;
     const oldId = s.floor.current;
-    if (s.furnaces[0]) s.floor.rooms[oldId].furnace = floorFurnace(s.furnaces[0]);
+    if (s.floorVersion === 2) {
+      s.floor.rooms[oldId].furnaces = s.furnaces.map(floorFurnace);
+      s.floor.rooms[oldId].furnace = s.floor.rooms[oldId].furnaces[0] || null;
+    } else if (s.furnaces[0]) s.floor.rooms[oldId].furnace = floorFurnace(s.furnaces[0]);
     const side = DOOR_SIDES[(DOOR_SIDES.indexOf(gate.side) + 2) % DOOR_SIDES.length];
     activateFloorRoom(s, gate.target, side);
     s.events.push({ type: 'room-enter', room: s.room, route: 'hall', side, target: gate.target, fromSide: gate.side });
@@ -1196,11 +1261,46 @@ export function enterRoom(s, route = 'hunt') {
   if (route === 'refuge') s.player.hp = Math.min(s.player.maxHp, s.player.hp + 1);
   makeRoom(s); s.events.push({ type: 'room-enter', room: s.room, route, ...(s.arrivalDoor ? { side: s.arrivalDoor } : {}) }); return true;
 }
+function breakBossArmorFromFurnace(s, e) {
+  if (!e.boss || e.dead) return false;
+  e.phase = 'recover';
+  e.recoverTime = Math.max(e.recoverTime || 0, 1.35);
+  e.staggered = true;
+  e.windup = 0;
+  e.telegraph = null;
+  e.vx = 0;
+  e.vy = 0;
+  e.aimLocked = false;
+  effect(s, 'hit', e.x, e.y - e.r, 0.32, { radius: 34, color: '#a7ead5' });
+  return true;
+}
+
 export function step(s, input = {}, dt = 1 / 120) {
   s.events = [];
   if (!finite(dt) || dt <= 0) return s;
   dt = Math.min(dt, 1 / 30);
   if (s.phase !== 'combat' && s.phase !== 'exit') return s;
+  const compactV2 = s.floorVersion === 2;
+  if (compactV2) {
+    s.inputBuffer ||= { dash: 0, nova: 0 };
+    const dashEdge = Boolean(input.dash) && !s.inputLatch.dash;
+    const novaEdge = Boolean(input.nova) && !s.inputLatch.nova;
+    s.inputLatch.dash = Boolean(input.dash);
+    s.inputLatch.nova = Boolean(input.nova);
+    if (s.hitStop > 0) {
+      // Hitstop freezes combat movement, AI, projectiles, furnace fuse, and invuln,
+      // while latching dash/nova rising edges for 100ms so thawing consumes them once.
+      if (dashEdge) s.inputBuffer.dash = Math.max(s.inputBuffer.dash, COMPACT_V2_CONFIG.hitStopEdgeBufferSeconds);
+      if (novaEdge) s.inputBuffer.nova = Math.max(s.inputBuffer.nova, COMPACT_V2_CONFIG.hitStopEdgeBufferSeconds);
+      s.time += dt;
+      s.stats.elapsed += dt;
+      s.hitStop = Math.max(0, s.hitStop - dt);
+      s.shake = Math.max(0, s.shake - dt * 28);
+      return s;
+    }
+    if (dashEdge) s.inputBuffer.dash = Math.max(s.inputBuffer.dash, COMPACT_V2_CONFIG.dashBufferSeconds);
+    if (novaEdge) s.inputBuffer.nova = Math.max(s.inputBuffer.nova, COMPACT_V2_CONFIG.dashBufferSeconds);
+  }
   s.time += dt; s.stats.elapsed += dt;
   s.waveDelay = Math.max(0, s.waveDelay - dt);
   for (const o of s.obstacles) if (o.temporary) o.life -= dt;
@@ -1217,17 +1317,29 @@ export function step(s, input = {}, dt = 1 / 120) {
   let mx = finite(input.moveX) ? clamp(input.moveX, -1, 1) : 0, my = finite(input.moveY) ? clamp(input.moveY, -1, 1) : 0;
   const magnitude = Math.hypot(mx, my); if (magnitude > 1) { mx /= magnitude; my /= magnitude; }
   if (finite(input.aimX) && finite(input.aimY) && Math.hypot(input.aimX - p.x, input.aimY - p.y) > 1) p.angle = Math.atan2(input.aimY - p.y, input.aimX - p.x);
-  if (input.dash && !s.inputLatch.dash && p.dashCooldown <= 0) {
+  const wantDash = compactV2 ? s.inputBuffer.dash > 0 : Boolean(input.dash) && !s.inputLatch.dash;
+  const wantNova = compactV2 ? s.inputBuffer.nova > 0 : Boolean(input.nova) && !s.inputLatch.nova;
+  if (wantDash && p.dashCooldown <= 0) {
     const a = magnitude > 0.1 ? Math.atan2(my, mx) : p.angle;
-    p.dashVX = Math.cos(a) * 620; p.dashVY = Math.sin(a) * 620;
-    p.dashTime = p.character === 'ranger' ? .14 : .18;
-    p.dashCooldown = p.character === 'ranger' ? .92 : p.character === 'armorer' ? 1.5 : 1.15;
+    const dashSpeed = compactV2 ? COMPACT_V2_CONFIG.dashSpeed : 620;
+    p.dashVX = Math.cos(a) * dashSpeed; p.dashVY = Math.sin(a) * dashSpeed;
+    p.dashTime = compactV2 ? COMPACT_V2_CONFIG.dashDuration : p.character === 'ranger' ? .14 : .18;
+    p.dashCooldown = compactV2 ? COMPACT_V2_CONFIG.dashCooldown : p.character === 'ranger' ? .92 : p.character === 'armorer' ? 1.5 : 1.15;
+    if (compactV2) s.inputBuffer.dash = 0;
     cancelWeaponCharge(s);
     s.dashHits = [];
     s.events.push({ type: 'dash', x: p.x, y: p.y });
   }
-  if (s.phase === 'combat' && input.nova && !s.inputLatch.nova && p.novaCharge >= p.novaMax) nova(s);
-  s.inputLatch.dash = Boolean(input.dash); s.inputLatch.nova = Boolean(input.nova);
+  if (s.phase === 'combat' && wantNova && p.novaCharge >= p.novaMax) {
+    if (compactV2) s.inputBuffer.nova = 0;
+    nova(s);
+  }
+  if (compactV2) {
+    s.inputBuffer.dash = Math.max(0, s.inputBuffer.dash - dt);
+    s.inputBuffer.nova = Math.max(0, s.inputBuffer.nova - dt);
+  } else {
+    s.inputLatch.dash = Boolean(input.dash); s.inputLatch.nova = Boolean(input.nova);
+  }
   const dashing = p.dashTime > 0;
   const chargeReady = s.phase === 'combat' && p.weapon === 'rail' && p.fireCooldown <= 0 && !dashing;
   const chargingRail = chargeReady && input.fire;
@@ -1281,7 +1393,9 @@ export function step(s, input = {}, dt = 1 / 120) {
     if (s.novaWard.life <= 0) s.novaWard = null;
   }
   if (s.hitStop <= 0) updateProjectiles(s, dt);
-  if (s.phase === 'combat' && s.furnaces.length) updateFurnaces(s, dt, { damageEnemy, playerHit, effect });
+  if (s.phase === 'combat' && s.furnaces.length && (!compactV2 || s.hitStop <= 0)) {
+    updateFurnaces(s, dt, { damageEnemy, playerHit, effect, onBossBlast: breakBossArmorFromFurnace });
+  }
   if (s.hitStop <= 0) updateHazards(s, dt);
   if (s.phase === 'dead') return s;
   const blades = level(s, 'blades');
@@ -1308,6 +1422,7 @@ export function step(s, input = {}, dt = 1 / 120) {
   return s;
 }
 export function setWorldSize(s, width, height) {
+  if (s.floorVersion === 2) return false;
   if (!finite(width) || !finite(height) || width < 380 || height < 560 || width > 4000 || height > 4000) return false;
   const old = roomBounds(s), oldWidth = s.width, oldHeight = s.height;
   s.width = width; s.height = height; const next = roomBounds(s);
@@ -1367,14 +1482,16 @@ export function setWorldSize(s, width, height) {
 }
 function floorFurnace(furnace) {
   if (!furnace) return null;
-  const { status, charge, fuse, source, side, lane } = furnace;
-  return { status, charge, fuse, source, side, lane };
+  const { id, status, charge, fuse, source, side, lane } = furnace;
+  return id ? { id, status, charge, fuse, source, side, lane } : { status, charge, fuse, source, side, lane };
 }
 function floorSnapshot(s) {
   const rooms = clone(s.floor.rooms);
   const progress = s.phase === 'combat' ? s.entrance : floorProgress(s);
-  return { kind: 'cinder-below-floor', version: 1, seed: s.seed, room: s.room,
-    width: s.width, height: s.height, current: s.floor.current, entrySide: s.floor.entrySide, rooms,
+  const version = s.floorVersion === 2 ? 2 : 1;
+  return { kind: 'cinder-below-floor', version, seed: s.seed, room: s.room,
+    width: version === 2 ? COMPACT_WORLD_WIDTH : s.width, height: version === 2 ? COMPACT_WORLD_HEIGHT : s.height,
+    current: s.floor.current, entrySide: s.floor.entrySide, rooms,
     weapon: s.player.weapon, character: s.player.character, relics: clone(s.relics), spent: s.adventure.spent, ...clone(progress) };
 }
 export function snapshot(s) {
@@ -1391,7 +1508,61 @@ function validFloorFurnace(furnace) {
     && (furnace.status === 'lit' ? furnace.fuse > 0 : furnace.fuse === 0)
     && [-1, 1].includes(furnace.side) && finite(furnace.lane) && furnace.lane >= .3 && furnace.lane <= .84;
 }
+function restoreFloorV2(data) {
+  if (data.version !== 2 || data.width !== COMPACT_WORLD_WIDTH || data.height !== COMPACT_WORLD_HEIGHT
+    || !Number.isSafeInteger(data.seed) || data.seed < 1 || data.seed > 0xffffffff) return null;
+  const role = CHARACTERS.find(c => c.id === data.character);
+  const weapon = WEAPONS.find(w => w.id === data.weapon);
+  if (!weapon || (data.character !== null && !role)
+    || (weapon.character && role?.id !== weapon.character) || (role && role.id !== 'ranger' && role.weapon !== data.weapon)) return null;
+  const graph = createFloorV2Slice(data.seed);
+  const chamber = graph.rooms[data.current];
+  const records = data.rooms;
+  if (!chamber?.neighbors || chamber.index !== data.room || !records || Array.isArray(records)
+    || !Object.hasOwn(records, graph.start) || !Object.hasOwn(records, chamber.id)) return null;
+  if (data.entrySide === null ? chamber.id !== graph.start
+    : !Object.hasOwn(chamber.neighbors, data.entrySide) || !Object.hasOwn(records, chamber.neighbors[data.entrySide])) return null;
+  const relics = data.relics;
+  if (!relics || typeof relics !== 'object' || Array.isArray(relics) || Object.entries(relics).some(([id, count]) => {
+    const relic = RELICS.find(item => item.id === id);
+    return !relic || !Number.isInteger(count) || count < 1 || count > relic.maxLevel;
+  })) return null;
+  let clears = 0, picks = 0;
+  for (const [id, record] of Object.entries(records)) {
+    const room = graph.rooms[id];
+    const furnaceList = Array.isArray(record?.furnaces) ? record.furnaces : [];
+    if (!room?.neighbors || !record || typeof record.cleared !== 'boolean' || typeof record.used !== 'boolean'
+      || !Array.isArray(record.choices) || !validFloorFurnace(record.furnace ?? null)
+      || furnaceList.length > 2 || furnaceList.some(f => !validFloorFurnace(f) || f.status === 'lit')) return null;
+    if (record.furnace && (!record.cleared || record.furnace.status === 'lit')) return null;
+    if (furnaceList.length && !record.cleared) return null;
+    const rewardReady = (room.kind === 'combat' || room.kind === 'boss') && record.cleared;
+    if (record.used && !rewardReady) return null;
+    if (record.choices.length && (!rewardReady || record.used || id !== chamber.id || record.choices.length !== 3
+      || new Set(record.choices).size !== 3 || record.choices.some(rid => !RELICS.some(r => r.id === rid && (relics[rid] || 0) < r.maxLevel)))) return null;
+    if (record.cleared && !record.used && !record.choices.length) return null;
+    clears += Number(record.cleared);
+    picks += Number(record.used && rewardReady);
+  }
+  if (Object.values(relics).reduce((sum, count) => sum + count, 0) !== picks) return null;
+  const { hp, novaCharge, stats, time, nextId, spent } = data;
+  const maxHp = 6 - (relics.blood || 0);
+  if (!Number.isInteger(hp) || hp < 1 || hp > maxHp || !finite(novaCharge) || novaCharge < 0 || novaCharge > 100
+    || !finite(time) || time < 0 || time > 1e7 || !Number.isSafeInteger(nextId) || nextId < 1 || nextId > 1e9) return null;
+  const countKeys = ['kills', 'rooms', 'embers', 'shots', 'hits', 'damageTaken'];
+  if (!stats || Object.keys(stats).length !== countKeys.length + 1 || countKeys.some(key => !Number.isSafeInteger(stats[key]) || stats[key] < 0 || stats[key] > 1e9)
+    || stats.rooms !== clears || !finite(stats.elapsed) || Math.abs(stats.elapsed - time) > 1e-7
+    || spent !== 0 || spent > stats.embers) return null;
+  const s = createRun({ seed: data.seed, width: COMPACT_WORLD_WIDTH, height: COMPACT_WORLD_HEIGHT, character: data.character, weapon: data.weapon, campaign: 'floor', floorVersion: 2 });
+  s.floor.rooms = clone(records);
+  s.relics = clone(relics); s.stats = clone(stats); s.time = time; s.nextId = nextId;
+  s.player.maxHp = maxHp; s.player.hp = hp; s.player.novaCharge = novaCharge; s.adventure.spent = spent;
+  activateFloorRoom(s, chamber.id, data.entrySide);
+  s.events = [];
+  return s;
+}
 function restoreFloor(data, viewport) {
+  if (data?.version === 2) return restoreFloorV2(data);
   const size = viewport || data;
   if ([data, size].some(v => !finite(v.width) || !finite(v.height) || v.width < 380 || v.width > 4000 || v.height < 560 || v.height > 4000)
     || data.version !== 1 || !Number.isSafeInteger(data.seed) || data.seed < 1 || data.seed > 0xffffffff) return null;
@@ -1503,7 +1674,7 @@ export function describe(s) {
   return { title: 'Cinder Below', coordinates: 'World coordinates; origin top-left; x right, y down. Aim uses absolute world position.',
     width: s.width, height: s.height, bounds: roomBounds(s), seed: s.seed, time: round(s.time), room: s.room, totalRooms: s.totalRooms, campaign: s.campaign, route: s.route, phase: s.phase,
     mapVersion: s.mapVersion, ...(s.mapVersion >= 6 ? { arrivalDoor: s.arrivalDoor } : {}),
-    ...(s.floor ? { floor: floorMap(s), floorRoom: s.floor.current, floorKind: s.floorKind, floorFeature: s.floorFeature && clone(s.floorFeature) } : {}),
+    ...(s.floor ? { floor: floorMap(s), floorRoom: s.floor.current, floorKind: s.floorKind, floorFeature: s.floorFeature && clone(s.floorFeature), ...(s.floorVersion === 2 ? { floorVersion: 2, hitStop: round(s.hitStop) } : {}) } : {}),
     roomShape: s.roomShape, layoutVariant: clone(s.layoutVariant), floorZones: clone(s.floorZones), landmarks: clone(s.landmarks),
     ...(s.encounter ? { encounter: { ...s.encounter } } : {}),
     wave: s.wave, waveTotal: s.waveTotal, waveDelay: round(s.waveDelay), layout: s.layout, biome: s.biome, baseBiome: s.baseBiome, act: s.act, actName: s.actName, bossId: s.bossId, riftRule: s.riftRule,
