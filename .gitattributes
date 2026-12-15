@@ -1,12 +1,5 @@
-# Source snapshots must have the same bytes in Git, the local build and the portal.
+# Preserve identical release bytes across Git, Windows and the portal.
 src/** text=auto eol=lf
 src/**/*.glb binary
-src/**/*.png binary
 src/**/*.mp3 binary
-src/**/*.ogg binary
-src/**/*.wav binary
-# The upstream attribution files are covered by the art manifest's SHA-256.
-src/assets/LICENSE-Ninja-Adventure.txt -text whitespace=cr-at-eol
-src/assets/README-Ninja-Adventure.md -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
-# Embedded upstream shader strings must survive the vendored build byte for byte.
-src/prologue/three.min.js -whitespace
+src/vendor/three.min.js -whitespace

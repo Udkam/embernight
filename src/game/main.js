@@ -1,0 +1,654 @@
+import { keymap, directions, mouseActions, guideTabs, bindings } from './bindings.js';
+import { Journey, describe, SAVE, STEP, defaults, validate } from './journey.js';
+import { theatre } from './theatre.js';
+import { inputMode, underCursor } from './intent.js';
+import { Controller } from './controller.js';
+import { Concert } from './concert.js';
+import { pen } from './ink.js';
+import { hud } from './hud.js';
+import { combatArt } from './warnings.js';
+import { title, cinema, modal } from './menus.js';
+import { clamp, direction, max, min } from './land.js';
+
+const world = document.querySelector('#world'),
+  ui = document.querySelector('#script'),
+  loading = document.querySelector('#loading');
+const access = document.querySelector('#access'),
+  announce = document.querySelector('#announce');
+const params = new URLSearchParams(location.search),
+  manual = params.get('test') === '1';
+const qa = manual || params.get('verify') === '1';
+const music = new Concert(qa),
+  ink = pen(ui);
+const key = qa ? SAVE + '.qa' : SAVE;
+const settingsKey = key + '.opts';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const coarse = matchMedia('(pointer: coarse)');
+const errors = [];
+let testSave = null;
+function read(k) {
+  try {
+    return JSON.parse(localStorage.getItem(k) || 'null');
+  } catch {
+    return null;
+  }
+}
+function write(k, data) {
+  if (manual) {
+    if (k === key) testSave = JSON.parse(JSON.stringify(data));
+    return true;
+  }
+  try {
+    localStorage.setItem(k, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function preferences() {
+  const o = manual ? null : read(settingsKey);
+  const r = { ...defaults };
+  if (reduced.matches) r.shake = 0;
+  for (const k of Object.keys(r)) {
+    if (typeof o?.[k] === typeof r[k])
+      r[k] =
+        typeof r[k] === 'boolean'
+          ? o[k]
+          : clamp(Math.round(o[k]), 0, k === 'quality' || k === 'aimHelp' ? 2 : 100);
+  }
+  return r;
+}
+const seed = qa ? Number(params.get('seed') || 214) : crypto.getRandomValues(new Uint32Array(1))[0];
+const held = new Map(),
+  touches = new Map();
+const pad = new Controller();
+let freeAim = null,
+  readPads = true,
+  portraitDrag = null;
+let stick = null,
+  aim = null,
+  nudge = null,
+  hover = null,
+  a11y = '',
+  buttons = [],
+  touch = coarse.matches,
+  ready = false;
+let stage,
+  lastQuality = 1,
+  frameId = 0,
+  muted = false,
+  clock = 0;
+const opt = preferences();
+const journey = new Journey(seed, manual ? null : read(key), opt, {
+  flush: clear,
+  device: () => (pad.active ? 1 : touch ? 2 : 0),
+  save: (data) => write(key, data),
+  options: (o) => write(settingsKey, o),
+});
+const holding = new Set(['light', 'heavy', 'guard']);
+function clear() {
+  held.clear();
+  touches.clear();
+  stick = null;
+  hover = null;
+  aim = null;
+  nudge = null;
+  freeAim = null;
+  portraitDrag = null;
+  pad.flush();
+}
+function controls() {
+  let x = stick?.u || pad.frame.x,
+    y = stick?.v || pad.frame.y;
+  const pressed = new Set([...held.values(), ...pad.frame.held]);
+  // The most recently pressed key on an axis wins during a reversal.
+  for (const code of held.keys())
+    if (directions[code]) {
+      if (directions[code][0]) x = directions[code][0];
+      if (directions[code][1]) y = directions[code][1];
+    }
+  const d = Math.max(1, Math.hypot(x, y));
+  // Reproject a still cursor against the moving camera until the player
+  // switches to a movement key or the touch stick.
+  const look = freeAim?.angle ?? pad.frame.aim;
+  const mouse = look == null && aim ? pointAt(aim.pt) : null;
+  const last = !x && !y && !aim && look == null ? nudge : null;
+  const yaw = look ?? mouse?.angle ?? last?.angle ?? null;
+  return {
+    x: x / d,
+    y: y / d,
+    aim: yaw,
+    intent: last?.mode,
+    over: mouse ? underCursor(journey.s, stage, mouse.pt) : 0,
+    light: pressed.has('light'),
+    guard: pressed.has('guard'),
+    heavy: pressed.has('heavy'),
+  };
+}
+function frameOptions() {
+  const o = journey.settings;
+  return {
+    pad: pad.active,
+    freeAim,
+    held: new Set([...held.values(), ...pad.frame.held]),
+    reduced: reduced.matches,
+    shake: o.shake,
+    hover,
+    muted,
+    stick,
+    touch: !pad.active && (touch || o.touch),
+    numbers: o.numbers,
+    zoom: 1,
+  };
+}
+function locationOf(e) {
+  const box = ui.getBoundingClientRect();
+  return { x: e.clientX - box.left, y: e.clientY - box.top };
+}
+function pointAt(pt) {
+  const s = journey.s;
+  if (!s.run || s.cut || s.panel || !stage) return null;
+  const q = stage.ground(pt.x, pt.y, 0.93);
+  if (Math.hypot(q.x - s.p.x, q.y - s.p.y) < 0.34) return null;
+  return { angle: direction(s.p, q), pt };
+}
+function manualFrame() {
+  if (manual && ready) paint();
+}
+function dispatch(name, aim = null) {
+  const s = journey.s,
+    m = s.panel;
+  if (!name) return;
+  if (name.startsWith('loc/')) {
+    if (m?.type === 'map') {
+      m.cursor = name.slice(4);
+      journey.sound('click', 0.34);
+    }
+  } else if (name === 'spin+' || name === 'spin-') journey.navigate(name === 'spin+' ? 1 : -1, 0);
+  else if (name === 'mark' || name === 'warp') journey.mark(m?.cursor, name === 'warp');
+  else if (name.startsWith('minus/')) {
+    if (m?.type === 'options') {
+      m.index = Number(name.split('/')[1]);
+      journey.changeOption(m.items[m.index].key, -1);
+    }
+  } else if (name.startsWith('scroll')) journey.navigate(0, name === 'scroll+' ? 1 : -1);
+  else if (name === 'back') journey.close();
+  else if (name === 'mute') {
+    muted = !muted;
+    music.muted = muted;
+  } else if (aim != null) {
+    const input = controls();
+    journey.press(name, aim, inputMode(input), input.over);
+  } else journey.press(name);
+}
+function keyboard(e) {
+  if (!ready || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const code = e.code,
+    k = keymap[code],
+    dir = directions[code];
+  if (!k && !dir) return;
+  e.preventDefault();
+  if (e.type === 'keyup') {
+    held.delete(code);
+    manualFrame();
+    return;
+  }
+  if (e.repeat && !(['bag', 'manual'].includes(journey.s.panel?.type) && dir)) return;
+  pad.yield();
+  music.unlock();
+  touch = false;
+  hover = null;
+  const m = journey.s.panel;
+  if (dir && m) journey.navigate(...dir);
+  else {
+    if (dir && !held.has('mouse0') && !held.has('mouse1') && !held.has('mouse2')) aim = null;
+    if (!m && !journey.s.cut && (dir || holding.has(k))) held.set(code, k || code);
+    const input = controls();
+    if (dir && !m && !journey.s.cut && (input.x || input.y))
+      nudge = { angle: Math.atan2(input.y, input.x), mode: 'move' };
+    if (k) dispatch(k, input.aim ?? (input.x || input.y ? Math.atan2(input.y, input.x) : undefined));
+  }
+  manualFrame();
+}
+function drag(e, pt) {
+  const x = pt.x - stick.x,
+    y = pt.y - stick.y;
+  const r = clamp(ui.clientWidth * 0.074, 38, 63),
+    n = Math.hypot(x, y);
+  let push = clamp((n - 6) / (r - 6));
+  stick.u = n ? (x / n) * push : 0;
+  stick.v = n ? (y / n) * push : 0;
+}
+function pointer(e) {
+  if (!ready) return;
+  if (e.cancelable) e.preventDefault();
+  const pt = locationOf(e),
+    hit = ink.hit(pt.x, pt.y);
+  const touchEvent = e.pointerType !== 'mouse',
+    id = e.pointerId,
+    handle = touchEvent ? 'tip' + id : 'mouse' + e.button;
+  if (e.type === 'pointermove') {
+    if (portraitDrag?.id === id && journey.s.panel?.type === 'bag') {
+      const d = pt.x - portraitDrag.x;
+      const scale = Math.min(ui.clientWidth * 0.472, ui.clientHeight * 0.616, 563);
+      journey.s.panel.rotation = portraitDrag.origin + (d * 2 * Math.PI) / scale;
+      manualFrame();
+    } else if (touchEvent && freeAim?.id === id) {
+      const dx = pt.x - freeAim.x,
+        dy = pt.y - freeAim.y;
+      // This direction stick is relative to the thumb, independent from
+      // where the avatar is on the screen or where the camera is looking.
+      const rad = Math.hypot(dx, dy);
+      freeAim.angle = rad > 9 ? Math.atan2(dy, dx) : null;
+      freeAim.strength = clamp(rad / 48);
+    } else if (touchEvent && stick?.id === id) drag(e, pt);
+    else if (!touchEvent) {
+      if (e.movementX || e.movementY) pad.yield();
+      hover = hit?.key || null;
+      ui.style.cursor = hit ? 'pointer' : journey.s.fight ? 'crosshair' : 'default';
+      if (!hit || e.buttons) aim = pointAt(pt);
+      // A second mouse button pressed while the first is held generates
+      // pointermove. Treat it as a real press or release, including parry.
+      if (!journey.s.panel && !journey.s.cut && e.button >= 0 && e.button <= 2) {
+        const mask = [1, 4, 2][e.button];
+        if (e.buttons & mask) {
+          if (!held.has(handle)) {
+            const k = mouseActions[e.button];
+            held.set(handle, k);
+            dispatch(k, aim?.angle);
+          }
+        } else held.delete(handle);
+      }
+    }
+    return;
+  }
+  if (e.type === 'pointerup' || e.type === 'pointercancel' || e.type === 'lostpointercapture') {
+    if (portraitDrag?.id === id) portraitDrag = null;
+    if (stick?.id === id) stick = null;
+    if (freeAim?.id === id) {
+      if (freeAim.angle != null) nudge = { angle: freeAim.angle, mode: 'look' };
+      freeAim = null;
+    }
+    held.delete(handle);
+    if (!touchEvent && e.buttons === 0) {
+      held.delete('mouse0');
+      held.delete('mouse1');
+      held.delete('mouse2');
+    }
+    touches.delete(id);
+    manualFrame();
+    return;
+  }
+  if (e.type !== 'pointerdown') return;
+  if (!touchEvent && e.button > 2) return;
+  pad.yield();
+  music.unlock();
+  ui.focus({ preventScroll: true });
+  try {
+    ui.setPointerCapture(id);
+  } catch {}
+  const s = journey.s;
+  touch = touchEvent;
+  if (touchEvent) {
+    hover = null;
+    aim = null;
+  }
+  if (s.cut) {
+    dispatch(hit?.key === 'skip' || e.button === 2 ? 'skip' : 'accept');
+    manualFrame();
+    return;
+  }
+  if (s.panel) {
+    // Do not let a tap aimed at an enemy claim a relic on the very next frame.
+    if (['spoils', 'seal', 'choice', 'retry'].includes(s.panel.type) && (s.panel.elapsed || 0) < 0.248) return;
+    if (!touchEvent && e.button === 2) journey.close();
+    else if (hit?.key === 'model') portraitDrag = { id, x: pt.x, origin: s.panel.rotation || 0 };
+    else if (hit) dispatch(hit.key);
+    manualFrame();
+    return;
+  }
+  if (hit) {
+    if (holding.has(hit.key)) held.set(handle, hit.key);
+    aim = null;
+    nudge = null;
+    touches.set(id, hit.key);
+    const stickDirection =
+      stick && Math.abs(stick.u) + Math.abs(stick.v) > 0.076 ? Math.atan2(stick.v, stick.u) : undefined;
+    if (touchEvent && holding.has(hit.key) && !freeAim)
+      freeAim = { id, x: pt.x, y: pt.y, angle: null, strength: 0 };
+    dispatch(hit.key, freeAim?.angle ?? stickDirection);
+  } else if (touchEvent) {
+    if (!stick && pt.x < ui.clientWidth * 0.54) stick = { id, x: pt.x, y: pt.y, u: 0, v: 0 };
+    else if (!freeAim && pt.x >= ui.clientWidth * 0.54)
+      freeAim = { id, x: pt.x, y: pt.y, angle: null, strength: 0 };
+  } else {
+    const k = mouseActions[e.button];
+    aim = pointAt(pt);
+    held.set(handle, k);
+    dispatch(k, aim?.angle);
+  }
+  manualFrame();
+}
+function wheel(e) {
+  const panel = journey.s.panel;
+  if (!panel || !['bag', 'manual', 'credit'].includes(panel.type)) return;
+  e.preventDefault();
+  journey.navigate(0, Math.sign(e.deltaY));
+  manualFrame();
+}
+function bind() {
+  window.addEventListener('keydown', keyboard);
+  window.addEventListener('keyup', keyboard);
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) {
+    ui.addEventListener(type, pointer, { passive: false });
+  }
+  ui.addEventListener('contextmenu', (e) => e.preventDefault());
+  ui.addEventListener('wheel', wheel, { passive: false });
+  ui.addEventListener('pointerleave', (e) => {
+    if (!e.buttons && e.pointerType === 'mouse') aim = null;
+  });
+  function quiet() {
+    const s = journey.s;
+    pad.yield();
+    clear();
+    if (manual || !s.run || s.panel || s.cut || s.death) return;
+    journey.press('pause');
+  }
+  window.addEventListener('blur', quiet);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) quiet();
+    if (!manual) music.blur(document.hidden);
+    previous = performance.now();
+  });
+  window.addEventListener('pagehide', () => {
+    const s = journey.s;
+    if (s.run && !s.ending && !s.fight && !s.cut && s.p.hp > 0) journey.save();
+  });
+  window.addEventListener('resize', resize);
+  window.visualViewport?.addEventListener('resize', resize);
+  world.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    quiet();
+    loading.hidden = false;
+    loading.querySelector('span').textContent = '画面中断，正在重连';
+  });
+  world.addEventListener('webglcontextrestored', () => {
+    resize();
+    loading.hidden = true;
+  });
+}
+function syncAccess(s) {
+  const m = s.panel;
+  const label =
+    m?.type === 'manual'
+      ? m.title +
+        '。' +
+        guideTabs[m.sheet] +
+        '。' +
+        (m.sheet === 3
+          ? m.items.map((i) => i.title + '。' + i.text).join('。')
+          : bindings(m.sheet)
+              .map((q) => q.label + '，' + q.keys.join(' 或 ') + '。' + q.note)
+              .join('。'))
+      : s.panel?.title || s.cut?.rows[s.cut.index][2] || s.banner?.id || '';
+  const signature = label + '~' + ink.hot.map((q) => q.key + q.label).join('~');
+  if (signature !== a11y) {
+    announce.textContent = label;
+    a11y = signature;
+    buttons = ink.hot.map((q) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.tabIndex = -1;
+      button.textContent = q.label;
+      button.addEventListener('click', () => {
+        music.unlock();
+        dispatch(q.key);
+        manualFrame();
+      });
+      return button;
+    });
+    access.replaceChildren(...buttons);
+  }
+  ink.hot.forEach((q, i) => {
+    const placement =
+      'left:' +
+      Math.round(q.x) +
+      'px;top:' +
+      Math.round(q.y) +
+      'px;width:' +
+      Math.round(q.w) +
+      'px;height:' +
+      Math.round(q.h) +
+      'px';
+    const button = buttons[i];
+    if (button.dataset.pos !== placement) {
+      button.dataset.pos = placement;
+      button.style.cssText = placement;
+    }
+  });
+}
+function paint() {
+  const s = journey.s,
+    v = frameOptions();
+  if (lastQuality !== journey.settings.quality) {
+    lastQuality = journey.settings.quality;
+    stage.resize(lastQuality);
+  }
+  const L = ink.begin(),
+    m = s.panel;
+  stage.draw(s, v);
+  if (!s.run && m?.type === 'title') title(ink, s, L, v);
+  else if (s.cut) cinema(ink, s, L, v);
+  else {
+    if (s.run && !s.ending) {
+      if (m?.type !== 'bag') combatArt(ink, s, stage, L, v);
+      if (!m) hud(ink, s, stage, L, v);
+    }
+    if (m) modal(ink, s, L, v);
+  }
+  if (!m && !s.cut && s.transition > 0) {
+    ink.group(() => ink.rect(0, 0, L.w, L.h, '#030816'), 0, 0, 0, clamp(s.transition * 1.586));
+  }
+  syncAccess(s);
+  music.sync(s, journey.settings);
+  frameId++;
+}
+function resize() {
+  if (!stage) return;
+  lastQuality = journey.settings.quality;
+  stage.resize(lastQuality);
+  ink.resize();
+  paint();
+}
+let accumulator = 0,
+  previous = 0;
+const perf = { frames: 0, elapsed: 0, maxDelta: 0, queue: 0, fps: 0 };
+function simulate(seconds) {
+  accumulator += seconds;
+  while (accumulator >= STEP - 0.000000001) {
+    journey.step(controls());
+    nudge = null;
+    accumulator -= STEP;
+    clock += STEP;
+  }
+}
+function pollPad(dt) {
+  if (!readPads || !navigator.getGamepads || document.hidden || (!manual && !document.hasFocus())) return;
+  let pads;
+  try {
+    pads = navigator.getGamepads();
+  } catch {
+    readPads = false;
+    return;
+  }
+  const s = journey.s,
+    f = pad.sample(pads, dt, s);
+  if (f.disconnected) {
+    clear();
+    if (s.run && !s.cut && !s.panel && !s.death) journey.press('pause');
+    return;
+  }
+  if (f.changed) {
+    held.clear();
+    touches.clear();
+    freeAim = null;
+    touch = false;
+    stick = null;
+    aim = null;
+    hover = null;
+    nudge = null;
+  }
+  if (f.changed || f.commands.length) music.unlock();
+  if (f.nav) journey.navigate(...f.nav);
+  if (f.changed) lastPanel = null;
+  for (const key of f.commands) {
+    const m = s.panel,
+      c = s.cut;
+    if (
+      key === 'accept' &&
+      m &&
+      ['spoils', 'seal', 'choice', 'retry'].includes(m.type) &&
+      (m.elapsed || 0) < 0.248
+    )
+      continue;
+    dispatch(key, f.aim ?? (f.x || f.y ? Math.atan2(f.y, f.x) : undefined));
+    if (journey.s !== s || s.panel !== m || s.cut !== c) break;
+  }
+}
+function loop(t) {
+  if (document.hidden) {
+    previous = t;
+    requestAnimationFrame(loop);
+    return;
+  }
+  try {
+    const dt = clamp((t - previous) / 1000, 0, 0.126);
+    previous = t;
+    pollPad(dt);
+    if (
+      journey.s.panel &&
+      journey.s.panel.type !== 'bag' &&
+      journey.s.panel.elapsed >= 0.275 &&
+      journey.s.run &&
+      !journey.s.ending &&
+      hover === lastHover &&
+      journey.s.panel === lastPanel &&
+      !journey.s.notes.length &&
+      muted === lastMuted
+    ) {
+      requestAnimationFrame(loop);
+      return;
+    }
+    simulate(dt);
+    paint();
+    lastPanel = journey.s.panel;
+    lastHover = hover;
+    lastMuted = muted;
+    perf.frames++;
+    perf.elapsed += dt;
+    perf.queue++;
+    perf.maxDelta = max(perf.maxDelta, dt);
+    if (perf.elapsed >= 1.033) {
+      perf.fps = +(perf.queue / perf.elapsed).toFixed(1);
+      perf.queue = 0;
+      perf.elapsed = 0;
+    }
+    requestAnimationFrame(loop);
+  } catch (error) {
+    report(error);
+  }
+}
+let lastPanel = null,
+  lastHover = null,
+  lastMuted = false;
+function report(error) {
+  const message = String(error.message || error);
+  errors.push(message);
+  console.error(error);
+  if (loading) {
+    loading.hidden = false;
+    loading.querySelector('span').textContent = '画面未能加载。请开启 WebGL 2 与硬件加速后重新打开。';
+  }
+}
+function state() {
+  const current = JSON.parse(describe(journey.s));
+  return JSON.stringify({
+    ...current,
+    frame: frameId,
+    audio: music.info(),
+    renderer: stage?.stats,
+    angles: stage?.bearings(),
+    modelFacing: stage?.facing(),
+    touch: frameOptions().touch,
+    controller: pad.active,
+    storage: journey.s.saved,
+    errors,
+  });
+}
+async function open() {
+  stage = await theatre(world);
+  ink.resize();
+  ready = true;
+  bind();
+  resize();
+  document.documentElement.dataset.state = 'ready';
+  loading.hidden = true;
+  window.render_game_to_text = state;
+  window.advanceTime = (ms = 1000 / 60) => {
+    if (Number.isFinite(ms) && ms >= 0) {
+      pollPad(ms * 0.001);
+      simulate(ms * 0.001);
+      paint();
+    }
+    previous = performance.now();
+  };
+  if (qa) {
+    window.embernightQA = {
+      info: () => ({
+        ready,
+        perf,
+        events: music.counters,
+        buttons: ink.hot.map((q) => ({ ...q })),
+        clock,
+        saveReady: manual ? validate(testSave) : validate(read(key)),
+      }),
+      stream: () => music.stream?.stream,
+      project: (x, y, h = 0) => stage.project(x, y, h),
+      frame: () => paint(),
+      // Offline test tapes contain digital presses or runs of the same stick and
+      // held buttons. All inputs pass through the normal 120 Hz simulation.
+      ...(manual
+        ? {
+            play(commands, render = true) {
+              for (const cmd of commands) {
+                if (typeof cmd === 'string') {
+                  journey.press(cmd);
+                  continue;
+                }
+                const [ticks, x = 0, y = 0, mask = 0] = cmd;
+                if (
+                  !Number.isSafeInteger(ticks) ||
+                  ticks < 1 ||
+                  ticks > 3600 ||
+                  !Number.isFinite(x) ||
+                  !Number.isFinite(y) ||
+                  Math.hypot(x, y) > 1.0001
+                )
+                  throw Error('Invalid stick sample');
+                const input = { x, y, light: !!(mask & 1), heavy: !!(mask & 2), guard: !!(mask & 4) };
+                for (let i = 0; i < ticks; i++) {
+                  journey.step(input);
+                  clock += STEP;
+                }
+              }
+              if (render) paint();
+              else journey.s.notes.length = 0;
+            },
+          }
+        : {}),
+    };
+  }
+  previous = performance.now();
+  if (!manual) requestAnimationFrame(loop);
+}
+open().catch(report);

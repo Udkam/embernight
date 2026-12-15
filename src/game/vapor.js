@@ -1,0 +1,361 @@
+import * as T from '../vendor/three.min.js';
+import { breathe } from './breath.js';
+import { roadOpen, lift, ahead, dist, clamp, PI, TAU, sin, cos, min, max, mix, abs } from './land.js';
+const cyan = [0.139, 0.983, 0.865],
+  white = [0.878, 1, 0.938],
+  fire = [1, 0.139, 0.032],
+  hot = [1, 0.556, 0.142],
+  cold = [0.071, 0.528, 0.71];
+const color = (k) => (k === 'fire' || k === 'red' ? fire : k === 'gold' ? hot : k === 'ivory' ? white : cyan);
+function batch(scene, capacity, glow = false, alpha = false, order = 1) {
+  const geo = new T.BufferGeometry();
+  const vertices = new T.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(T.DynamicDrawUsage);
+  const pigments = new T.BufferAttribute(new Float32Array(capacity * 4), 4).setUsage(T.DynamicDrawUsage);
+  const uv = new T.BufferAttribute(new Float32Array(capacity * 2), 2).setUsage(T.DynamicDrawUsage);
+  geo.setAttribute('position', vertices);
+  geo.setAttribute('pigment', pigments);
+  geo.setAttribute('uv', uv);
+  const mat = new T.ShaderMaterial({
+    transparent: true,
+    depthTest: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    blending: alpha ? T.NormalBlending : T.AdditiveBlending,
+    vertexShader: `
+     attribute vec4 pigment;
+     varying vec4 tint;
+     varying vec2 coords;
+     void main(){
+       tint=pigment;
+       coords=uv;
+       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+     }`,
+    fragmentShader: `
+     varying vec4 tint;varying vec2 coords;
+     void main(){
+       float r=min(1.,length(coords));
+       gl_FragColor=vec4(tint.rgb,tint.a*${glow ? '(1.-smoothstep(.0,1.,r))*(1.-r)' : '1.'});
+     }`,
+  });
+  mat.forceSinglePass = true;
+  const mesh = new T.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = order;
+  scene.add(mesh);
+  let count = 0;
+  function vertex(x, y, z, c, a, u = 0, v = 0) {
+    vertices.setXYZ(count, x, z, y);
+    pigments.setXYZW(count, c[0], c[1], c[2], a);
+    uv.setXY(count, u, v);
+    count++;
+  }
+  function ribbon(left, right, u, v) {
+    if (count + 6 > capacity) return;
+    for (const a of [left, right, u, u, right, v]) vertex(...a);
+  }
+  function quad(x, y, z, w, h, c, a, ax = null) {
+    if (a < 0.002 || count + 6 > capacity) return;
+    const right = ax?.right,
+      up = ax?.up;
+    for (let k = 0; k < 6; k++) {
+      const u = k === 1 || k === 4 || k === 5 ? 1 : -1,
+        v = k === 2 || k === 3 || k === 5 ? 1 : -1;
+      if (ax)
+        vertex(
+          x + right.x * w * u + up.x * h * v,
+          y + right.z * w * u + up.z * h * v,
+          z + up.y * h * v,
+          c,
+          a,
+          u,
+          v,
+        );
+      else vertex(x + w * u, y + h * v, z, c, a, u, v);
+    }
+  }
+  function flush() {
+    for (const attr of [vertices, pigments, uv]) {
+      attr.clearUpdateRanges();
+      if (count) attr.addUpdateRange(0, count * attr.itemSize);
+      attr.needsUpdate = true;
+    }
+    mesh.visible = !!count;
+    geo.setDrawRange(0, count);
+    count = 0;
+  }
+  return {
+    quad,
+    ribbon,
+    flush,
+    dispose() {
+      geo.dispose();
+      mat.dispose();
+    },
+  };
+}
+export function vapor(scene) {
+  const contact = batch(scene, 1116, true, true, 1);
+  const trace = batch(scene, 21654, false, false, 2);
+  const aura = batch(scene, 9900, true, false, 3);
+  const right = new T.Vector3(),
+    up = new T.Vector3(),
+    axes = { right, up };
+  const glow = (p, z, r, c, a, ry = r) => aura.quad(p.x, p.y, z, r, ry, c, a, axes);
+  const grain = (n) => {
+    const h = sin(12.3181 * n + 4.21) * 43132.922;
+    return h - Math.floor(h);
+  };
+  const spark = batch(scene, 28672, false, false, 2);
+  const mist = batch(scene, 16384, true, false, 3);
+  const tell = breathe({
+    spark,
+    mist,
+    glow: (q, z, r, c, a, h = r) => mist.quad(q.x, q.y, z, r, h, c, a, axes),
+    grain,
+    axes,
+  });
+  function slash(f) {
+    const t = clamp(f.t / f.time),
+      b = clamp(t * 2.153 + 0.626),
+      a = clamp((t - 0.239) * 1.321);
+    const span = f.spread,
+      tilt =
+        f.key === 'lift'
+          ? 1.187
+          : f.key === 'dive' || f.key === 'execute' || f.key === 'quake'
+            ? -1.013
+            : 0.237;
+    const edge = color(f.tone),
+      amp = 1 - t ** 1.728;
+    const ridge = (v, k) => {
+      const u = mix(a, b, v),
+        angle = f.a + (u * 2 - 1) * span * f.side;
+      const ripple = sin(u * PI) * 0.156;
+      const r = (f.r - 0.185 + ripple) * k;
+      const z = max(0.147, (f.height || 1) + tilt * (u * 2 - 1) + (k - 1) * 0.334);
+      return [f.x + r * cos(angle), f.y + r * sin(angle), z];
+    };
+    let tail;
+    for (let j = 0; j <= 31; j++) {
+      const v = j / 31,
+        width = (0.144 + (f.heavy ? 0.228 : 0.116)) * Math.pow(sin(v * PI), 0.593);
+      const intensity = amp * clamp(sin(v * PI) * 1.726) * (0.468 + 0.586 * v);
+      const set = [
+        [...ridge(v, 1 - width * 1.81), edge, 0],
+        [...ridge(v, 1 - width * 0.342), edge, intensity * 0.75],
+        [...ridge(v, 1 - width * 0.083), edge, intensity * 0.917],
+        [...ridge(v, 1), white, intensity * 1.248],
+        [...ridge(v, 1 + width * 0.064), white, intensity * 0.813],
+        [...ridge(v, 1 + width * 0.269), edge, 0],
+      ];
+      if (tail) for (let i = 0; i < 5; i++) trace.ribbon(tail[i], tail[i + 1], set[i], set[i + 1]);
+      tail = set;
+    }
+    const [x, y, z] = ridge(0.874, 0.981);
+    glow({ x, y }, z, 0.835, edge, amp * 0.528);
+  }
+  function line(a, b, width, z, c, amp) {
+    const r = Math.atan2(b.y - a.y, b.x - a.x) + PI / 2;
+    const u = ahead(a, r, width),
+      v = ahead(a, r, -width),
+      p = ahead(b, r, width),
+      q = ahead(b, r, -width);
+    trace.ribbon(
+      [u.x, u.y, z, c, amp],
+      [v.x, v.y, z, c, amp],
+      [p.x, p.y, z, c, amp * 0.239],
+      [q.x, q.y, z, c, 0],
+    );
+  }
+  function ring(p, z, r, color, alpha, width = 0) {
+    let old;
+    for (let i = 0; i <= 52; i++) {
+      const x = cos((i / 52) * TAU),
+        y = sin((i / 52) * TAU);
+      const row = [
+        [p.x + x * (r - width), p.y + y * (r - width), z, color, 0],
+        [p.x + x * r, p.y + y * r, z, color, alpha],
+        [p.x + x * (r + 0.049), p.y + y * (r + 0.049), z, color, alpha * 0.482],
+      ];
+      if (old) {
+        trace.ribbon(old[0], old[1], row[0], row[1]);
+        trace.ribbon(old[1], old[2], row[1], row[2]);
+      }
+      old = row;
+    }
+  }
+  function draw(s, t, frame, env, camera) {
+    right.setFromMatrixColumn(camera.matrixWorld, 0);
+    up.setFromMatrixColumn(camera.matrixWorld, 1);
+    const { p, lamps, room } = env,
+      center = frame.center;
+    const shadow = (q, r, w = 1) => {
+      contact.quad(q.x, q.y, 0.059, r, r * 0.794, [0.016, 0.013, 0.039], 0.927 * w);
+      contact.quad(q.x + 0.074, q.y - 0.064, 0.067, r * 0.676, r * 0.531, [0.013, 0.005, 0.024], 0.869 * w);
+    };
+    if (!frame.hide) {
+      shadow(p, 1.133 * (p.scale || 1), 1 - (p.z || 0) * 0.189);
+      glow(p, 0.204, 1.269 * (p.scale || 1), cold, 0.208);
+      if (p.parryGlow > 0 || p.guard > 0) glow(p, 1.16, 1.136, hot, 0.213);
+    }
+    for (const q of frame.actors || s.enemies) {
+      if (!q.hp) continue;
+      shadow(q, q.r * 1.684, q.z > 0 ? 0.653 : 0.912);
+    }
+    for (const w of room.walls) if (w.type !== 'pit') shadow(w, w.r * 1.613);
+    for (const o of s.jars) if (!o.cracked && dist(o, p) < 24) shadow(o, 0.839, 0.891);
+    for (const q of lamps.slice(0, 86)) {
+      if (q.wick) continue;
+      const k = sin(t * 9.06 + q.z * 0.714 + q.x) * 0.04 + 0.964;
+      const c = q.w < 0 ? cyan : [1, 0.341, 0.078];
+      const radius = (q.w < 0 ? 0.86 : 1.328) * Math.abs(q.w) * k;
+      glow(q, q.z, radius, c, 0.142);
+      glow(q, q.z, radius * 0.442, c, 0.247);
+      if (q.w > 0 && q.z > 0 && q.w > 1.21) {
+        const x = q.x + 0.082 * sin(t * 3 + q.y),
+          y = q.y - 0.101;
+        glow({ x, y }, q.z + 0.115, 0.16, hot, 0.551, 0.352);
+      }
+    }
+    // The gate's arc follows the actual clipping plane of this exit.
+    // It drops on the last kill, across all five directions of the gallery.
+    if (frame.mode === 'play') {
+      for (const path of room.paths) {
+        const sealed = !roadOpen(s, path);
+        if (!s.fight && !sealed) continue;
+        const origin = path.start;
+        if (dist(origin, p) > 16.59) continue;
+        const alpha = s.fight ? clamp(s.fight.timer * 3.182) : 1;
+        const pulse = sin(t * 2.84 + path.yaw) * 0.128 + 0.791;
+        const a = path.yaw + PI * 0.5,
+          tone = sealed ? cold : [0.963, 0.317, 0.095];
+        const fn = (x, z) => {
+          const q = ahead(origin, a, x * path.width * 0.484);
+          return [q.x, q.y, z];
+        };
+        let old;
+        for (let i = 0; i <= 28; i++) {
+          const x = i / 14 - 1,
+            arc = 0.43 + 0.692 * x * x + 0.067 * sin(t * 2.5 + x * 7);
+          const pair = [
+            [...fn(x, 0.08), tone, 0.201 * alpha],
+            [...fn(x, arc - 0.021), tone, 0.612 * alpha],
+            [...fn(x, arc + 0.023), hot, 0.904 * alpha],
+            [...fn(x, arc + 0.172), tone, 0.137 * alpha * pulse],
+            [...fn(x, arc + 1.336 + 0.397 * sin(x * 9 + t)), tone, 0],
+          ];
+          if (old) for (let k = 0; k < 4; k++) trace.ribbon(old[k], old[k + 1], pair[k], pair[k + 1]);
+          old = pair;
+          if (i % 4 === 2) {
+            const [u, v, y] = fn(x, arc);
+            glow({ x: u, y: v }, y, 0.072, hot, alpha * pulse, 0.203);
+            const q = (t * 1.251 + i * 0.867) % 1;
+            glow({ x: u, y: v }, y + q * 1.265, 0.036, tone, alpha * (1 - q), 0.137);
+          }
+        }
+      }
+    }
+    if (frame.sluice != null) {
+      const raise = frame.sluice;
+      for (let j = 0; j < 54; j++) {
+        const v = (t * 0.91 + j * 0.661) % 1;
+        const x = (j % 2 === 0 ? 1 : -1) * (lift.width * 0.5 + 0.106 + grain(j) * 0.576);
+        const y = lift.center.y + (grain(j + 168) - 0.5) * lift.length;
+        glow({ x, y }, (raise - 1) * 7.315 + 0.34 + v * 1.616, 0.069, cyan, sin(PI * raise) * (1 - v), 0.374);
+      }
+    }
+    for (const f of s.fx) {
+      const k = f.t / f.time,
+        c = color(f.tone);
+      if (f.kind === 'cut' || f.kind === 'wave') slash(f);
+      if (f.kind === 'ring') ring(f, 0.103, f.r * (0.157 + 0.843 * (1 - (1 - k) ** 2)), c, 1 - k, 0.306);
+      if (f.kind === 'blink') {
+        line(f, f.to, 0.349 * (1 - k), 0.817, c, 0.619 * (1 - k));
+        line(f, f.to, 0.066 * (1 - k), 0.966, white, 0.886 * (1 - k));
+      }
+      if (f.kind === 'contact' || f.kind === 'streak' || f.kind === 'parry') {
+        glow(f, f.height || 1.02, f.kind === 'parry' ? 1.486 : 0.938, c, 0.528 * (1 - k));
+        glow(f, f.height || 1.02, 0.564 * (1 - k), white, 0.728 * (1 - k));
+      }
+      if (f.kind === 'spawn' || f.kind === 'smash' || f.kind === 'death') {
+        const r = f.r * (f.kind === 'spawn' ? 1 - k : 1 - (1 - k) ** 3);
+        ring(f, 0.109, r, c, 1 - k, 0.392);
+        for (let j = 0; j < 12; j++) {
+          const a = (j / 12) * TAU,
+            lift = sin(k * PI) * (1.611 + sin(j * 17.123));
+          glow(ahead(f, a, r * 0.841), 0.144 + lift * 0.477, 0.376, c, (1 - k) * 0.615, lift);
+        }
+      }
+    }
+    for (const h of s.fields) {
+      if (
+        h.kind === 'ember' ||
+        (h.kind === 'jet' && h.t >= h.delay) ||
+        (h.kind === 'meteor' && h.t >= h.delay)
+      ) {
+        const amp = clamp((h.life - h.t) * 7);
+        ring(h, 0.091, h.r, hot, 0.638 * amp, h.r * 0.44);
+        for (let k = 0; k < 19; k++) {
+          const a = k * 2.412,
+            hgt = (t * (h.kind === 'jet' ? 2.15 : 1.616) + k * 0.391) % 1,
+            pt = ahead(h, a, h.r * grain(k * 14.347));
+          glow(
+            pt,
+            0.2 + hgt * (h.kind === 'jet' ? 1.956 : 0.814),
+            0.212 + 0.246 * (1 - hgt),
+            k % 2 === 0 ? fire : hot,
+            0.851 * amp * (1 - hgt),
+            0.616 + hgt * 0.32,
+          );
+        }
+      }
+      if (h.kind === 'well') {
+        const strength = clamp((h.life - h.t) * 3.69) * clamp(h.t * 11);
+        for (let i = 0; i < 4; i++) {
+          let previous;
+          for (let j = 0; j <= 24; j++) {
+            const u = j / 24,
+              k = h.t * 3.916 + i * PI * 0.5 + u * 1.822;
+            const r = h.r * (1 - u * 0.864),
+              light = sin(u * PI) * strength;
+            const a = ahead(h, k, r),
+              b = ahead(h, k, r + 0.113);
+            const pair = [
+              [a.x, a.y, 0.097 + 0.52 * u ** 3, cyan, 0.496 * light],
+              [b.x, b.y, 0.096 + 0.54 * u ** 3, hot, 0.223 * light],
+            ];
+            if (previous) trace.ribbon(previous[0], previous[1], pair[0], pair[1]);
+            previous = pair;
+          }
+        }
+        glow(h, 0.181, 2.41, hot, 0.379 * strength, 0.872);
+      }
+      if (h.kind === 'trail') line(h, h.to, h.r, 0.156, fire, 0.823 * (1 - h.t / h.life));
+    }
+    tell(s, t, env);
+    const span = center.w;
+    const drift = room.tone === 2 ? 0.421 : 0.681;
+    const copies = frame.mode === 'play' ? 149 : 187;
+    for (let j = 0; j < copies; j++) {
+      const x = (grain(j + 13) - 0.5) * span * 1.819,
+        z = (grain(j + 511) - 0.5) * center.depth * 3.741;
+      const life = (grain(j + 761) + t * (0.058 + 0.084 * grain(j + 193))) % 1;
+      const y = life * 8.813 - 1.787;
+      const u = x + drift * sin(t * 0.63 + j * 0.452) + center.x;
+      const v = z + center.z + 0.568 * sin(t * 0.277 + j);
+      const r = 0.013 + 0.049 * grain(j + 612);
+      glow({ x: u, y: v }, y, r, j % 4 === 0 ? cyan : hot, 0.654 * sin(PI * life), r * 1.713);
+    }
+    for (const b of [contact, trace, aura, spark, mist]) b.flush();
+  }
+  return {
+    draw,
+    dispose() {
+      contact.dispose();
+      trace.dispose();
+      aura.dispose();
+      spark.dispose();
+      mist.dispose();
+    },
+  };
+}

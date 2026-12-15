@@ -1,6 +1,6 @@
 {
   "name": "embernight",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "断钟长夜 · Embernight — 3D 近战动作冒险序幕",
   "type": "module",
@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Udkam/MyWeb.git"
+    "url": "https://github.com/Udkam/embernight.git"
   },
   "homepage": "https://foreseer.site/embernight/"
 }
