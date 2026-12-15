@@ -1,5 +1,8 @@
-import { keymap, directions, mouseActions, guideTabs, bindings } from './bindings.js';
+import { bindingEditor } from './remap.js';
+import { applyLayout } from './layout.js';
+import { keymap, directions, mouseActions, guideTabs, bindings, openingTips } from './bindings.js';
 import { Journey, describe, SAVE, STEP, defaults, validate } from './journey.js';
+import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
 import { inputMode, underCursor } from './intent.js';
 import { Controller } from './controller.js';
@@ -15,6 +18,12 @@ const world = document.querySelector('#world'),
   loading = document.querySelector('#loading');
 const access = document.querySelector('#access'),
   announce = document.querySelector('#announce');
+const fullscreen = fullscreenControl(
+  document,
+  document.querySelector('#fullscreen'),
+  document.querySelector('#display-message'),
+  resize,
+);
 const params = new URLSearchParams(location.search),
   manual = params.get('test') === '1';
 const qa = manual || params.get('verify') === '1';
@@ -22,13 +31,19 @@ const music = new Concert(qa),
   ink = pen(ui);
 const key = qa ? SAVE + '.qa' : SAVE;
 const settingsKey = key + '.opts';
+const bindingsKey = key + '.controls';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const coarse = matchMedia('(pointer: coarse)');
 const errors = [];
 let testSave = null;
 function read(k) {
   try {
-    return JSON.parse(localStorage.getItem(k) || 'null');
+    let data = localStorage.getItem(k);
+    // Read the previous prologue slots only when this browser has no new slot.
+    // Normal save and option validation runs before the first write under the new key.
+    if (!qa && data === null && (k === key || k === settingsKey))
+      data = localStorage.getItem('embernight.vigil.r3' + k.slice(key.length));
+    return JSON.parse(data || 'null');
   } catch {
     return null;
   }
@@ -78,10 +93,13 @@ let stage,
   frameId = 0,
   muted = false,
   clock = 0;
+if (!manual) applyLayout(read(bindingsKey));
+const editor = bindingEditor(document.querySelector('#key-editor'), (value) => write(bindingsKey, value), clear);
 const opt = preferences();
 const journey = new Journey(seed, manual ? null : read(key), opt, {
   flush: clear,
-  device: () => (pad.active ? 1 : touch ? 2 : 0),
+  device,
+  remap: () => editor.open(pad.active),
   save: (data) => write(key, data),
   options: (o) => write(settingsKey, o),
 });
@@ -125,6 +143,9 @@ function controls() {
     heavy: pressed.has('heavy'),
   };
 }
+function device() {
+  return pad.active ? 1 : touch || journey.settings.touch ? 2 : 0;
+}
 function frameOptions() {
   const o = journey.settings;
   return {
@@ -136,7 +157,8 @@ function frameOptions() {
     hover,
     muted,
     stick,
-    touch: !pad.active && (touch || o.touch),
+    touch: device() === 2,
+    tips: openingTips(journey.s, device()),
     numbers: o.numbers,
     zoom: 1,
   };
@@ -182,14 +204,15 @@ function dispatch(name, aim = null) {
   } else journey.press(name);
 }
 function keyboard(e) {
-  if (!ready || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if (e.type === 'keyup') held.delete(e.code);
+  if (!ready || editor.active || fullscreen.key(e) || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if (e.target?.id === 'fullscreen' && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) return;
   const code = e.code,
-    k = keymap[code],
+    k = journey.s.cut && code === 'Space' ? 'accept' : keymap[code],
     dir = directions[code];
   if (!k && !dir) return;
   e.preventDefault();
   if (e.type === 'keyup') {
-    held.delete(code);
     manualFrame();
     return;
   }
@@ -254,6 +277,7 @@ function pointer(e) {
         if (e.buttons & mask) {
           if (!held.has(handle)) {
             const k = mouseActions[e.button];
+            if (!k) return;
             held.set(handle, k);
             dispatch(k, aim?.angle);
           }
@@ -323,6 +347,7 @@ function pointer(e) {
       freeAim = { id, x: pt.x, y: pt.y, angle: null, strength: 0 };
   } else {
     const k = mouseActions[e.button];
+    if (!k) return;
     aim = pointAt(pt);
     held.set(handle, k);
     dispatch(k, aim?.angle);
@@ -377,7 +402,7 @@ function bind() {
     loading.hidden = true;
   });
 }
-function syncAccess(s) {
+function syncAccess(s, tips) {
   const m = s.panel;
   const label =
     m?.type === 'manual'
@@ -390,7 +415,7 @@ function syncAccess(s) {
           : bindings(m.sheet)
               .map((q) => q.label + '，' + q.keys.join(' 或 ') + '。' + q.note)
               .join('。'))
-      : s.panel?.title || s.cut?.rows[s.cut.index][2] || s.banner?.id || '';
+      : s.panel?.title || s.cut?.rows[s.cut.index][2] || tips?.map((q) => q.text).join('。') || s.banner?.id || '';
   const signature = label + '~' + ink.hot.map((q) => q.key + q.label).join('~');
   if (signature !== a11y) {
     announce.textContent = label;
@@ -449,7 +474,8 @@ function paint() {
   if (!m && !s.cut && s.transition > 0) {
     ink.group(() => ink.rect(0, 0, L.w, L.h, '#030816'), 0, 0, 0, clamp(s.transition * 1.586));
   }
-  syncAccess(s);
+  fullscreen.show(m?.type, L);
+  syncAccess(s, v.tips);
   music.sync(s, journey.settings);
   frameId++;
 }
@@ -486,6 +512,10 @@ function pollPad(dt) {
   if (f.disconnected) {
     clear();
     if (s.run && !s.cut && !s.panel && !s.death) journey.press('pause');
+    return;
+  }
+  if (editor.active) {
+    editor.gamepad(f, pad.pressed);
     return;
   }
   if (f.changed) {
@@ -574,6 +604,7 @@ function state() {
   const current = JSON.parse(describe(journey.s));
   return JSON.stringify({
     ...current,
+    ...(editor.active ? { mode: 'remap' } : {}),
     frame: frameId,
     audio: music.info(),
     renderer: stage?.stats,
@@ -581,7 +612,10 @@ function state() {
     modelFacing: stage?.facing(),
     touch: frameOptions().touch,
     controller: pad.active,
+    openingTips: openingTips(journey.s, device())?.map((item) => item.text) ?? [],
     storage: journey.s.saved,
+    fullscreen: fullscreen.active(),
+    fullscreenAvailable: fullscreen.supported,
     errors,
   });
 }

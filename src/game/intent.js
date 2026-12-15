@@ -40,9 +40,41 @@ export function underCursor(s, view, pt) {
   return id;
 }
 
-// Keep input ownership separate from target memory. Selecting a different
-// enemy takes one new direction, without a lock button or a dwell timer.
+// A deliberate lock owns the facing direction only. It never grants reach,
+// moves the feet, or redirects a strike through the edge of a pillar.
+export function acquireLock(s, heading = null, over = 0) {
+  if (!s.fight) return null;
+  let best = Infinity, target = null;
+  for (const e of s.enemies) {
+    const edge = max(0, dist(s.p, e) - e.r);
+    if (!alive(e) || edge > 12 || !onScreenLine(s, s.p, e)) continue;
+    if (e.id === over) return e;
+    const angle = abs(wrap(direction(s.p, e) - (heading ?? s.p.a)));
+    const cost = edge + angle * (heading == null ? 0.85 : 2.4);
+    if (cost < best) {
+      best = cost;
+      target = e;
+    }
+  }
+  return target;
+}
+
+export function lockedFoe(s) {
+  if (!s.locked || !s.fight || s.death || s.p.hp <= 0) return null;
+  const e = s.enemies.find((foe) => foe.id === s.locked);
+  // Hysteresis keeps the marker stable as the target moves along the boundary.
+  return e && alive(e) && dist(s.p, e) - e.r <= 14 && onScreenLine(s, s.p, e) ? e : null;
+}
+
 export function selectMark(s, heading, range, mode = 'free', opts = {}) {
+  if (s.locked) {
+    const e = lockedFoe(s);
+    if (e) {
+      if ((opts.broken && !e.stagger) || opts.ignore?.includes(e.id) || dist(s.p, e) - e.r > range)
+        return null;
+      return e;
+    }
+  }
   const raw = s.aimHelp === 0,
     close = s.aimHelp === 2;
   const p = s.p,

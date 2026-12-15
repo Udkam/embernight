@@ -771,3 +771,76 @@ test('changing aim help in a paused fight affects the same fight and survives a 
   copy.press('accept');
   assert.equal(copy.s.aimHelp, 0);
 });
+
+test('a deliberate lock keeps facing and attacks on one enemy while sidestepping', () => {
+  for (const aimHelp of [0, 1, 2]) {
+    const { j, s, e, p } = spar('Shade', 2.38, { aimHelp });
+    const behind = A.spawn(s, 'Moth', W.ahead(p, Math.PI, 1.89), 91);
+    behind.gather = 0;
+    j.press('lock', Math.PI, 'look', e.id);
+    assert.equal(s.locked, e.id);
+    const y = p.y;
+    j.advance(60, { y: 1, aim: Math.PI, over: behind.id });
+    assert.ok(p.y > y);
+    assert.ok(Math.abs(W.wrap(W.direction(p, e) - p.a)) < 0.12);
+    j.press('light', Math.PI, 'look', behind.id);
+    j.step({ x: -1, aim: Math.PI, over: behind.id });
+    assert.equal(p.swing.target, e.id);
+    const hp = e.hp;
+    j.advance(220, { x: -1 });
+    assert.ok(e.hp < hp);
+    j.press('lock');
+    assert.equal(s.locked, 0);
+    assert.equal(JSON.parse(describe(s)).lockedTarget, null);
+  }
+});
+test('lock stays separate from dash steering, reachable distance and saved progress', () => {
+  const { j, s, e, p } = spar('Moth', 6.5);
+  j.press('lock');
+  assert.equal(s.locked, e.id);
+  const save = snapshot(s);
+  assert.ok(!Object.hasOwn(save, 'locked') && !Object.hasOwn(save.hero, 'locked'));
+  j.press('dash');
+  j.step({ y: 1 });
+  assert.ok(Math.abs(W.wrap(p.dodge.a - Math.PI / 2)) < 0.01);
+  assert.equal(selectMark(s, p.a, 1), null);
+  j.press('pause');
+  j.press('lock');
+  assert.equal(s.locked, e.id);
+  j.press('pause');
+  j.advance(90, { x: -1 });
+  assert.ok(p.y > p.dodge.start.y);
+});
+test('lock never targets through a pillar, across the city or after a death', () => {
+  for (const reason of ['dead', 'pillar', 'far', 'phase', 'clear']) {
+    const { s, j, e, p } = spar('Moth', 2.1);
+    j.press('lock');
+    assert.equal(s.locked, e.id);
+    if (reason === 'dead') e.hp = 0;
+    if (reason === 'clear') j.arrive('Docks');
+    if (reason === 'phase') Object.assign(e, { phaseTime: 1, leap: 1, depart: W.copy(e), land: W.copy(e) });
+    if (reason === 'far') e.x += 24;
+    if (reason === 'pillar') {
+      const wall = W.areas.Steps.walls[0];
+      Object.assign(p, { x: wall.x - wall.r - 1, y: wall.y });
+      Object.assign(e, { x: wall.x + wall.r + 1, y: wall.y });
+      assert.ok(!C.onScreenLine(s, p, e));
+    }
+    if (reason !== 'clear') j.step();
+    assert.equal(s.locked, 0, reason);
+    if (reason === 'pillar' || reason === 'far') {
+      j.press('lock');
+      assert.equal(s.locked, 0);
+    }
+  }
+});
+test('without a lock a player can still attack directly behind a released target', () => {
+  const { j, s, p } = spar('Shade', 2.1);
+  j.press('lock');
+  j.press('lock');
+  j.press('light', Math.PI, 'look');
+  j.step({ x: -1 });
+  assert.equal(s.locked, 0);
+  assert.equal(p.swing.target, 0);
+  assert.ok(Math.abs(W.wrap(p.a - Math.PI)) < 0.01);
+});

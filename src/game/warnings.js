@@ -160,7 +160,7 @@ export function combatArt(d, s, view, L, runtime) {
         y = clamp(h * 0.5 + dy * v, portrait ? 181 : 95, h - (runtime.touch ? (portrait ? 277 : 89) : 54));
       const cue = e.attack?.cue;
       if (cue) glow(x, y, 31, '#ffa934ce');
-      icon('arrow', x, y, cue ? 17 : 13, cue ? pale : rose, rot);
+      icon('arrow', x, y, cue ? 17 : 13, cue ? pale : s.locked === e.id ? mint : rose, rot);
       continue;
     }
     const trunk = at(e, e.z + hgt * e.size * 0.47);
@@ -173,6 +173,14 @@ export function combatArt(d, s, view, L, runtime) {
       rect(q.x - r, q.y + 0.28, 2 * r * clamp(1 - e.poise / e.maxPoise), 2.51, '#ffd475');
       if (e.elite) diamond(q.x - r - 2, q.y - 2, 4.538, '#fabaee', '#421735', 1.3);
       if (e.marks) for (let k = 0; k < e.marks; k++) diamond(q.x + r - 9 * k, q.y - 12, 3, mint);
+    }
+    if (s.locked === e.id) {
+      // Point to the actual head in screen space, including wing height.
+      const y = max(portrait ? (boss ? 196 : 128) : boss ? 103 : 81, q.y - 22);
+      reserve(q.x, y, 14, 13);
+      glow(q.x, y, 16, '#58e7df63');
+      diamond(q.x, y, 9, ink, mint, 1.7);
+      diamond(q.x, y, 4, mint);
     }
     if (e.stagger > 0) {
       const a = at(e, 1.039 + e.z);

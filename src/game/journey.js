@@ -1,3 +1,4 @@
+import { acquireLock, lockedFoe } from './intent.js';
 import { guideTabs } from './bindings.js';
 import * as W from './land.js';
 import { forms, relics, squad, echoes, moves, replayMove } from './catalog.js';
@@ -40,7 +41,7 @@ import {
 const { areas, local, dist, clamp, min, max, copy, pick, random } = W;
 
 export const STEP = 1 / 120;
-export const SAVE = 'embernight.vigil.r3';
+export const SAVE = 'embernight.r3';
 export const defaults = {
   music: 77,
   sound: 82,
@@ -54,6 +55,10 @@ export const defaults = {
 const chaptersWithDoors = new Set(['Hunt', 'Spire', 'Crown']);
 const cutOf = { Hunt: 'hound', Spire: 'heron', Crown: 'crown' };
 const active = Object.keys(squad).filter((id) => !['Hollow', 'Crypt', 'Chapel'].includes(id));
+function openingHint(s, tip, msg, seconds) {
+  hint(s, msg, seconds);
+  s.toast.tip = tip;
+}
 const startPoint = () => local('Docks', areas.Docks.spawn);
 const fields = [
   'seed',
@@ -144,6 +149,7 @@ function initial(seed) {
     fields: [],
     notes: [],
     fight: null,
+    locked: 0,
     now: 0,
     played: 0,
     freeze: 0,
@@ -331,11 +337,11 @@ const closure = () => {
 const freeWarp = (s, id) => s.seen[id] && s.done[id] && id !== 'Crown' && !s.fight && id !== s.id;
 function options(o, back) {
   const items = [
-    option('music', '配乐', '', o.music + '%', 'wave'),
-    option('sound', '音效', '', o.sound + '%', 'disc'),
-    option('shake', '镜头震动', '', o.shake + '%', 'fire'),
-    option('numbers', '伤害数字', '', o.numbers ? '开' : '关', 'star'),
-    option('quality', '画面精度', '', ['流畅', '均衡', '精细'][o.quality], 'star'),
+    option('music', '配乐', '调整探索与战斗的音乐音量。', o.music + '%', 'wave'),
+    option('sound', '音效', '调整脚步、出招与命中声。', o.sound + '%', 'disc'),
+    option('shake', '镜头震动', '设为 0% 可关闭命中时的震动。', o.shake + '%', 'fire'),
+    option('numbers', '伤害数字', '显示每一击造成的伤害。', o.numbers ? '开' : '关', 'star'),
+    option('quality', '画面精度', '画面卡顿时可以选择流畅。', ['流畅', '均衡', '精细'][o.quality], 'star'),
     option('assist', '助战', '金光持续更久，受到的伤害降低约三成。', o.assist ? '开' : '关', 'cross'),
     option(
       'aimHelp',
@@ -348,9 +354,10 @@ function options(o, back) {
       ['手动', '轻柔', '追身'][o.aimHelp],
       'blade',
     ),
-    option('touch', '显示触控', '触碰屏幕会自动显示。', o.touch ? '常开' : '自动', 'wing'),
+    option('touch', '显示触控', '自动模式下，触碰屏幕即可显示触控。', o.touch ? '常开' : '自动', 'wing'),
+    option('remap', '自定义按键', '更改键鼠和手柄操作，或恢复默认按键。', '更改', 'disc'),
   ];
-  return panel('options', '设置', items, '使用左右方向键或点按两侧调整。', '播放与辅助', back);
+  return panel('options', '设置', items, '', '', back);
 }
 export class Journey {
   constructor(seed = Date.now(), data = null, settings = {}, callbacks = {}) {
@@ -561,6 +568,7 @@ export class Journey {
     s.shots = [];
     s.fields = [];
     s.fight = null;
+    s.locked = 0;
     s.freeze = 0;
     s.slow = 0;
     clearAction(s);
@@ -578,6 +586,7 @@ export class Journey {
   arrive(id, again = false) {
     const s = this.s;
     if (!areas[id]) return;
+    s.locked = 0;
     if (s.id !== id) s.toast = null;
     s.id = id;
     s.seen[id] = true;
@@ -601,7 +610,7 @@ export class Journey {
     if (id === 'Docks' || (s.done[id] && id !== 'Crown')) s.camp = id;
     if (id === 'Docks' && !s.heard.dock) {
       s.heard.dock = true;
-      hint(s, '沿灯桥向北 · 靠近左侧渡灯可以选择武技', 4.289);
+      openingHint(s, 'draw', '移动与连斩', 4.5);
     }
     if (id === 'Crown' && s.done.Crown && !s.ending) hint(s, '去裂钟前听一听。', 3.5);
     this.save();
@@ -629,9 +638,9 @@ export class Journey {
     const b = s.fight;
     if (b.duel || practice) s.banner = null;
     else if (s.banner) s.banner.duration = 1.41;
-    if (id === 'Steps' && !s.heard.basic) {
+    if (!practice && !s.heard.basic) {
       s.heard.basic = true;
-      hint(s, '轻击接重击挑空 · 敌人闪金时按弹反', 3.52);
+      openingHint(s, 'read', '闪金弹反，赤焰闪避', 4.2);
     }
     if (id === 'Mirror' && !s.heard.echo) {
       s.heard.echo = true;
@@ -644,6 +653,7 @@ export class Journey {
       old = s.fight.practiceOld,
       lesson = s.fight.lesson;
     s.fight = null;
+    s.locked = 0;
     s.shots = [];
     s.fields = [];
     s.enemies = [];
@@ -684,6 +694,7 @@ export class Journey {
       p = s.p,
       id = b.id;
     s.fight = null;
+    s.locked = 0;
     s.fields = [];
     s.shots = [];
     s.enemies = [];
@@ -946,7 +957,11 @@ export class Journey {
     const { key } = item;
     const [action, data] = key.split('/');
     const back = m.type;
-    if (back === 'options') return this.changeOption(key, 1);
+    if (back === 'options') {
+      m.index = index ?? m.index;
+      if (key === 'remap') return this.handlers.remap?.();
+      return this.changeOption(key, 1);
+    }
     this.sound('click', 0.395);
     switch (action) {
       case 'resume':
@@ -962,7 +977,7 @@ export class Journey {
                 option('fresh', '重新启程', '从渡口开始，新进度会替换这一版旧的进度。', '', 'star'),
                 option('cancel', '取消'),
               ],
-              '不会影响之前版本的存档。',
+              '确定要从沉舟埠重新开始吗？',
               '断钟长夜',
               back === 'ending' ? 'ending' : 'title',
             ),
@@ -1218,6 +1233,13 @@ export class Journey {
       this.show(v);
       return;
     }
+    if (key === 'lock') {
+      const wasLocked = !!lockedFoe(s);
+      s.locked = wasLocked ? 0 : acquireLock(s, aim, over)?.id || 0;
+      if (!wasLocked && !s.locked) hint(s, '靠近敌人再锁定', 1.15);
+      else this.sound('click', 0.36, wasLocked ? 0.83 : 1.32);
+      return;
+    }
     if (key === 'interact' || key === 'accept') {
       this.interact();
       return;
@@ -1272,7 +1294,20 @@ export class Journey {
       return;
     }
     s.played += dt;
-    if (s.toast && (s.toast.left -= dt) <= 0) s.toast = null;
+    if (s.toast) {
+      const t = s.toast;
+      t.left -= dt;
+      if (t.tip === 'draw' && ['cut', 'draw', 'finish'].includes(s.p.swing?.key)) {
+        // Let an actual first slash bring the chase tip forward, with time to read.
+        const elapsed = t.total - t.left;
+        t.total = min(t.total, max(1.6, elapsed + 0.42));
+        t.left = t.total - elapsed;
+      }
+      if (t.left <= 0) {
+        s.toast = null;
+        if (t.tip === 'draw') openingHint(s, 'chase', '追斩与挑空落斩', 4.8);
+      }
+    }
     if (s.banner && (s.banner.t += dt) > s.banner.duration) s.banner = null;
     if (s.freeze > 0) {
       s.freeze = max(0, s.freeze - dt);
@@ -1291,11 +1326,20 @@ export class Journey {
     s.fx = s.fx.filter((o) => (o.t += tick) < o.time);
     const controls = { x: 0, y: 0, ...input };
     const before = copy(p);
+    if (s.locked) {
+      const target = lockedFoe(s);
+      if (target) {
+        controls.aim = W.direction(p, target);
+        controls.intent = 'look';
+        controls.over = target.id;
+      } else s.locked = 0;
+    }
     swordsman(s, controls, tick);
     p.pace = p.speed > 4 ? p.pace + tick : 0;
     if (b) {
       fieldsTick(s, tick, enemyTick);
       const won = foesStep(s, enemyTick);
+      if (s.locked && !lockedFoe(s)) s.locked = 0;
       if (p.hp <= 0) {
         s.death = 0.001;
         s.stats.deaths++;
@@ -1393,6 +1437,7 @@ export function describe(s) {
   return JSON.stringify({
     title: '断钟长夜 · Embernight',
     mode: m?.type || (s.cut ? 'movie' : s.death ? 'defeat' : s.fight ? 'battle' : 'explore'),
+    lockedTarget: lockedFoe(s)?.id ?? null,
     coordinates: 'metres, +x east, +y south. angle radians clockwise from east',
     seed: s.seed,
     where: s.id,

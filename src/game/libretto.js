@@ -1,3 +1,4 @@
+import { primary } from './layout.js';
 import { brief, chainText } from './bindings.js';
 import * as W from './land.js';
 import { forms, variations, relics, echoes, relicKeys } from './catalog.js';
@@ -64,7 +65,7 @@ export const skillText = (device) => [
     '连击　' + chainText(['light', 'light', 'light'], device),
     '按住轻击连刀。' +
       ['鼠标定向。', '右摇杆定向。', '在右侧空白处拖动转身。'][device] +
-      '不给方向才会自动索敌。',
+      '设置中可调索敌。',
   ],
   ...brief.map(([name, actions, how]) => [name + '　' + chainText(actions, device), how]),
   [
@@ -75,7 +76,7 @@ export const skillText = (device) => [
   [
     '武技与兽印',
     '命中和弹反积攒刀意。渡灯或无眠集可以换招。战胜守关者后，' +
-      ['按 E', '按 B', '点「印」'][device] +
+      (device === 2 ? '点「印」' : '按 ' + primary('interact', device === 1)) +
       '召唤兽印。',
   ],
   ...Object.entries(variations).map(([key, item]) => [forms[key].name + '  →  ' + item.name, item.text]),
@@ -91,20 +92,6 @@ export const lore = {
   Crypt: '我把碑上的字拓在刀鞘里。兴许有人还记得。',
   Bower: '家书折好时，起了风。',
 };
-export const lessons = [
-  ['WASD  移动', 'J  轻击', 'L  重击', '空格  冲刺', 'K  弹反', 'Q  武技', 'E  交互', 'H  灯油', 'M  地图'],
-  [
-    '摇杆  移动',
-    '轻 · 连刀',
-    '重 · 蓄力',
-    '冲 · 追斩',
-    '反 · 弹回',
-    '技 · 武技',
-    '印 · 交互',
-    '油 · 回复',
-    '图 · 路线',
-  ],
-];
 export function objective(s) {
   const b = s.fight;
   if (b?.lesson) return '四式  ' + (b.lesson.part + 1) + ' / 4   ·   交互可离开';

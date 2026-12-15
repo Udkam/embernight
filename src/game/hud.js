@@ -1,3 +1,4 @@
+import { primary } from './layout.js';
 import { coach } from './training.js';
 import * as W from './land.js';
 import { bestiary, forms, variations, echoes, styleNames, moves } from './catalog.js';
@@ -160,7 +161,7 @@ function life(d, s, opts) {
     icon('oil', x + j * 21.532, 63.6, 8.349, j < p.flasks ? '#ffcd6f' : '#42606b');
   }
   if (!opts.touch)
-    text(opts.pad ? '↑' : 'H', x + p.maxFlasks * 21.532, 64, 13, pale, 'center', 'latin', 600, null, 3.041);
+    text(primary('heal', opts.pad).replace('十字键 ', ''), x + p.maxFlasks * 21.532, 64, 13, pale, 'center', 'latin', 600, null, 3.041);
   const cashX = 258;
   diamond(cashX, 64, 7.102, ink, gold, 1.391);
   diamond(cashX, 64, 3.684, gold);
@@ -203,7 +204,7 @@ function needle(d, s, L, opts) {
       });
       diamond(0, -r, 3.53, gold, ink, 1.34, 1.81);
       if (!opts.touch)
-        text(opts.pad ? 'VIEW' : 'M', 0, r + 11.327, 14.216, bone, 'center', 'latin', 650, null, 3);
+        text(primary('map', opts.pad).replace('十字键 ', ''), 0, r + 11.327, 14.216, bone, 'center', 'latin', 650, null, 3);
     },
     x,
     y,
@@ -320,18 +321,18 @@ function controls(d, s, L, opts) {
   const fIcon = { tide: 'fire', flurry: 'moon', veil: 'star' }[s.form];
   if (!touch) {
     const commands = [
-      ['guard', pad ? 'LB' : 'K', '弹反', 'guard', gold, 1 - p.guardCD / 0.48],
-      ['dash', pad ? 'A' : '空格', '冲刺', 'wing', mint, p.steps > 0 ? 1 : 1 - p.reload],
+      ['guard', primary('guard', pad), '弹反', 'guard', gold, 1 - p.guardCD / 0.48],
+      ['dash', primary('dash', pad), '冲刺', 'wing', mint, p.steps > 0 ? 1 : 1 - p.reload],
       [
         'art',
-        pad ? 'RB' : 'Q',
+        primary('art', pad),
         flow ? branch.name : forms[s.form].name,
         fIcon,
         flow ? pale : mint,
         p.artCD ? 1 - p.artCD / 2.166 : p.focus / art,
       ],
     ];
-    if (echo) commands.push(['interact', pad ? 'B' : 'E', echoes[echo].name, 'fire', gold, 1 - p.echoCD / 12]);
+    if (echo) commands.push(['interact', primary('interact', pad), echoes[echo].name, 'fire', gold, 1 - p.echoCD / 12]);
     const size = small ? 25 : 29.861,
       step = small ? 81 : 93.722;
     const len = step * (commands.length - 1);
@@ -420,6 +421,8 @@ function controls(d, s, L, opts) {
       gold,
     ],
   ];
+  if (s.fight)
+    actions.push(['lock', s.locked ? '解' : '锁', 'lock', rx - 3.84 * r, ry - 2.93 * r, 0.763, 1, s.locked ? mint : pale]);
   if (echo || active)
     actions.push([
       'interact',
@@ -432,7 +435,7 @@ function controls(d, s, L, opts) {
       pale,
     ]);
   for (const [key, label, id, x, y, k, f, col] of actions) {
-    const lit = f >= 1 && ['art', 'interact'].includes(key);
+    const lit = f >= 1 && (['art', 'interact'].includes(key) || (key === 'lock' && !!s.locked));
     const n = k * r;
     medallion(id, x, y, n, col, clamp(f), lit, held.has(key));
     if (flow && key === 'art') {
@@ -533,7 +536,7 @@ function guide(d, s, view, L, opts) {
           y = clamp(a.y - 13, 101, h - 96);
         shade(x, y, 274, 44, 0.957);
         text(
-          (opts.touch ? '✦  ' : opts.pad ? 'B   ' : 'E   ') + interact.action,
+          (opts.touch ? '✦  ' : primary('interact', opts.pad) + '   ') + interact.action,
           x,
           y,
           19.417,
@@ -608,6 +611,36 @@ function lessonRibbon(d, s, L, opts) {
     if (i < keys.length - 1) d.icon('arrow', px + pitch * 0.5, y, 7.85, i < focus ? mint : edge);
   }
 }
+// A single line in the normal hint area. It never intercepts movement or attacks.
+function openingLine(d, s, L, opts) {
+  const { w, h, mx, portrait, small } = L;
+  const { total, left } = s.toast;
+  const wideTouch = opts.touch && !portrait;
+  const available = wideTouch ? w - 475 : w - 28;
+  const width = clamp(available, 200, 544);
+  const stacked = width < 355;
+  const y = opts.touch
+    ? portrait ? h - 321 : h - 63
+    : h - (w < 640 ? 187 : small ? 112 : 140);
+  const x = wideTouch ? mx - 52 : mx;
+  const size = portrait ? 18.2 : small ? 17.7 : 19;
+  const alpha = opts.reduced ? 1 : clamp(min(left * 4.4, (total - left) * 5));
+  d.group(() => {
+    d.shade(0, 0, width * 1.32, stacked ? 80 : 51, 0.97);
+    d.rule(0, stacked ? 38 : 25, width * 0.95, edge, 0.86);
+    if (!stacked) d.diamond(0, 0, 3.4, gold);
+    for (const [i, item] of opts.tips.entries()) {
+      const cx = stacked ? 0 : (i ? 1 : -1) * width * 0.25;
+      const cy = stacked ? (i ? 15 : -15) : 0;
+      const col = item.icon === 'guard' ? pale : item.icon === 'fire' ? '#ff987c' : i ? bone : mint;
+      const cap = (stacked ? width : width * 0.5) - 42;
+      d.type(size, 'body', 600);
+      const span = min(cap, d.c.measureText(item.text).width);
+      d.icon(item.icon, cx - span * 0.5 - 12, cy, 10.7, col);
+      d.text(item.text, cx + 14, cy, size, col, 'center', 'body', 600, cap, 2.5);
+    }
+  }, x, y, 0, alpha);
+}
 export function hud(d, s, view, L, opts) {
   const { p } = s,
     { touch } = opts,
@@ -647,7 +680,7 @@ export function hud(d, s, view, L, opts) {
         const line = s.fight?.practice
           ? objective(s).replace(
               '交互可离开',
-              opts.touch ? '点「应」离开' : opts.pad ? '按 B 离开' : '按 E 离开',
+              opts.touch ? '点「应」离开' : '按 ' + primary('interact', opts.pad) + ' 离开',
             )
           : objective(s);
         const x = portrait ? mx : margin + 9;
@@ -708,7 +741,8 @@ export function hud(d, s, view, L, opts) {
         );
       }
       const toast = s.toast;
-      if (toast) {
+      if (opts.tips) openingLine(d, s, L, opts);
+      else if (toast) {
         const msg = toast.msg;
         const size = portrait ? 16.72 : 18.168;
         const width = portrait ? w - 53 : touch ? min(577, w - 486) : min(692, w * 0.673);
@@ -741,15 +775,14 @@ export function hud(d, s, view, L, opts) {
           clamp(min(toast.left * 3.715, 1 - (toast.left - toast.total) * 5)),
         );
       }
-      if (!touch) {
+      if (!touch && (!opts.tips || s.fight)) {
         const q = w - (s.seals.length ? 478 : 397);
-        const row = opts.pad
-          ? s.fight
-            ? 'X  轻击     Y  重击     LB  弹反     ↑  灯油'
-            : '左杆  移动     右杆  转身     X  轻击     B  交互     VIEW  地图'
-          : s.fight
-            ? 'J  轻击     L  重击     K  弹反     H  灯油'
-            : 'WASD  移动     J  轻击     L  重击     E  交互     M  地图';
+        const key = (name) => primary(name, opts.pad).replace('十字键 ', '');
+        const row = s.fight
+          ? [key('lock') + (s.locked ? '  解锁' : '  锁敌'), key('light') + '  轻击', key('heavy') + '  重击',
+            key('guard') + '  弹反', key('heal') + '  灯油'].join('     ')
+          : [opts.pad ? '左杆  移动' : key('move') + '  移动', key('light') + '  轻击',
+            key('heavy') + '  重击', key('interact') + '  交互', key('map') + '  地图'].join('     ');
         if (q > 222) {
           shade(q * 0.383, h - 37.772, q * 0.978, 38, 0.742);
           text(
@@ -770,7 +803,7 @@ export function hud(d, s, view, L, opts) {
         }
         if (w > 1128)
           text(
-            opts.pad ? '←   按键与刀谱     ↓   行囊' : 'Tab   按键与刀谱',
+            key('manual') + '   按键与刀谱     ' + key('bag') + '   行囊',
             margin + 5.716,
             h - 68.339,
             14.976,

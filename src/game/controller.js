@@ -40,6 +40,7 @@ export class Controller {
     this.active = false;
     this.id = null;
     this.last = 0;
+    this.pressed = 0;
     this.swallow = 0;
     this.block = false;
     this.clock = 0;
@@ -64,6 +65,7 @@ export class Controller {
   }
   sample(list, dt, scene) {
     const out = (this.frame = empty());
+    this.pressed = 0;
     const choices = [];
     for (const p of list || []) {
       if (p?.connected && p.mapping === 'standard' && p.axes?.length >= 4 && p.buttons?.length >= 16)
@@ -83,7 +85,7 @@ export class Controller {
     }
     q = q || choices.find(significant);
     if (!q) return out;
-    const rise = q.mask & ~this.last;
+    const rise = (this.pressed = q.mask & ~this.last);
     this.last = q.mask;
     this.swallow &= q.mask;
     if (!significant(q)) {

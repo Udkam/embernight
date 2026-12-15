@@ -15,15 +15,18 @@ import { Journey, describe } from '../src/game/journey.js';
 test('the reference covers all commands and the live alternate inputs without losing the fourth shortcut', () => {
   const sheets = [0, 1, 2].map(bindings);
   for (const rows of sheets) {
-    assert.equal(rows.length, 16);
+    assert.equal(rows.length, 18);
     assert.deepEqual(
       rows.map((q) => q.id),
       sheets[0].map((q) => q.id),
     );
-    assert.equal(new Set(rows.map((q) => q.id)).size, 16);
+    assert.equal(new Set(rows.map((q) => q.id)).size, 18);
     assert.ok(rows.every((r) => r.keys.length && r.keys.every(Boolean) && r.note));
   }
   const keys = (id, s = 0) => sheets[s].find((q) => q.id === id).keys;
+  assert.deepEqual(keys('lock'), ['X']);
+  assert.deepEqual(keys('lock', 1), ['R3']);
+  assert.deepEqual(keys('lock', 2), ['锁']);
   assert.deepEqual(keys('light'), ['J', '左键']);
   assert.deepEqual(keys('heavy'), ['L', 'R', '中键']);
   assert.deepEqual(keys('guard'), ['K', 'F', '右键']);

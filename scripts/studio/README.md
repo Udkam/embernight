@@ -9,7 +9,7 @@ node scripts/pack-embernight.mjs (Join-Path $run 'Embernight.html')
 node scripts/studio/guide.mjs (Join-Path $run '按键映射.html')
 ```
 
-[控制布局](../../src/game/bindings.js)定义键鼠、标准手柄与触屏操作。运行时输入、游戏内按键说明、训练提示、连段谱和[离线打印页](guide.mjs)共用这些数据。调整按键后运行 `node --test tests/guide.test.mjs tests/controls.test.mjs`，再用同一份源码生成上述两个 HTML 文件。
+[控制布局](../../src/game/bindings.js)定义键鼠、标准手柄与触屏操作。运行时输入、游戏内按键说明、训练提示、连段谱和[离线打印页](guide.mjs)共用这些数据。[默认布局和可改键位](../../src/game/layout.js)供游戏和打印页读取。玩家自定义布局只在本机生效。调整按键后运行 `node --test tests/guide.test.mjs tests/controls.test.mjs tests/interface.test.mjs`，再用同一份源码生成上述两个 HTML 文件。
 
 ## 实体与关节
 

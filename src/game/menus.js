@@ -1,4 +1,5 @@
-import { guideTabs, groups, bindings, brief, chainText } from './bindings.js';
+import { primary } from './layout.js';
+import { guideTabs, groups, groupSize, bindings } from './bindings.js';
 import { ink, bone, gold, pale, edge, shadow, silver, mint, ash, rose } from './ink.js';
 import {
   PI,
@@ -350,7 +351,7 @@ export function cinema(d, s, L, opts) {
   const x = portrait ? mx : w - 34,
     y = h - band * 0.504;
   text(
-    opts.pad ? 'A　继续' : opts.touch ? '轻触继续' : '空格　继续',
+    opts.pad ? 'A　继续' : opts.touch ? '轻触继续' : '回车　继续',
     portrait ? mx * 0.524 : 45,
     y,
     16.444,
@@ -833,6 +834,63 @@ function cards(d, s, L, opts, top, bottom) {
     region('#' + i, x - X, y - Y, width, height, it.title);
   }
 }
+// A complete row shares one axis. Descriptions use a reserved line outside the table.
+export function optionGrid(L, count) {
+  const { w, h, mx, small, portrait } = L;
+  const split = small && w >= 930 && count === 9;
+  const size = small ? 40 : portrait ? 48 : 56;
+  const title = small ? 50 : min(109, h * 0.117);
+  const top = title + size * 1.26 + (small ? 7 : 15);
+  const bottom = h - (small ? 86 : portrait ? 131 : 119);
+  const rows = split ? 5 : count;
+  const step = min((bottom - top) / rows, portrait ? 75 : 65);
+  const first = (top + bottom - (rows - 1) * step) * 0.5;
+  const width = min(split ? w * 0.47 : w - 28, split ? 552 : 706);
+  const inset = width * 0.109;
+  const offset = clamp(width * 0.124, 45, 62);
+  const items = Array.from({ length: count }, (_, i) => {
+    const pair = split && i < 8;
+    const center = pair ? mx + (i < 4 ? -1 : 1) * (width * 0.5 + 13) : mx;
+    const y = first + (pair ? i % 4 : split ? 4 : i) * step;
+    const x = center - width * 0.5;
+    const value = x + width - inset - offset;
+    return { x, center, y, left: x + inset, value, minus: value - offset, plus: value + offset };
+  });
+  return { title, size, items, step, width, note: first + (rows - 0.5) * step + (small ? 23 : 38) };
+}
+function settings(d, m, L, opts) {
+  const { w, h, mx, small, portrait } = L;
+  const { title, size, items, step, width, note } = optionGrid(L, m.items.length);
+  const hover = /^(?:#|minus\/)(\d+)$/.exec(opts.hover || '');
+  const selected = hover ? Number(hover[1]) : m.index;
+  const fs = clamp(step * 0.42, 17, portrait ? 24 : 23);
+  heading(d, m.title, mx, title, size, min(w - 160, 330));
+  ornate(d, mx, title + size * 0.81, min(w * 0.62, 360), gold);
+  for (const [i, entry] of m.items.entries()) {
+    const { x, center, y, left, value, minus, plus } = items[i];
+    const live = selected === i;
+    itemRule(d, center, y, width, step, live);
+    d.text(entry.title, left, y, fs, live ? pale : silver, 'left', 'serif', live ? 700 : 550, minus - left - 20);
+    d.text(entry.tag, value, y, fs * 0.91, live ? pale : gold, 'center', 'body', 600, plus - minus - 35);
+    const ht = step * 0.98;
+    d.region('#' + i, x, y - ht / 2, width, ht, entry.title + '　' + entry.tag);
+    if (entry.key !== 'remap') {
+      const half = min(36, (value - minus) * 0.55);
+      d.icon('arrow', minus, y, fs * 0.475, gold, PI);
+      d.region('minus/' + i, minus - half, y - ht / 2, half * 2, ht, entry.title + ' 减少');
+    }
+    d.icon('arrow', plus, y, fs * 0.475, gold);
+  }
+  const hint = m.items[selected]?.text;
+  if (hint) {
+    d.rule(mx, note - (small ? 21 : 28), width * 0.89, edge);
+    d.text(hint, mx, note, small ? 16 : 18.3, bone, 'center', 'body', 500, min(width, w - 38), 2.4);
+  }
+  const instructions = opts.touch ? '点箭头调整　·　点左上角返回' :
+    opts.pad ? '↑ ↓  选择　　 ← →  调整　　 A  确认　　 B  返回' :
+      '↑ ↓  选择　　 ← →  调整　　 Enter  确认　　 Esc  返回';
+  d.text(instructions, mx, h - (small ? 22 : 40), small ? 15 : 16, silver, 'center', 'body', 500, w - 38);
+}
 function rows(d, s, L, opts, top, bottom) {
   const { w, mx, small, portrait } = L,
     m = s.panel;
@@ -855,9 +913,8 @@ function rows(d, s, L, opts, top, bottom) {
   const count = m.items.length;
   const cap = bottom - top;
   const withDetails = ['market', 'seal', 'talk', 'retry', 'confirm'].includes(m.type);
-  const values = m.type === 'options';
-  const spacing = min(cap / count, withDetails ? 93.541 : values ? 66.913 : 71.366);
-  const width = min(w - 47, withDetails ? 771 : values ? 737 : 468);
+  const spacing = min(cap / count, withDetails ? 93.541 : 71.366);
+  const width = min(w - 47, withDetails ? 771 : 468);
   for (const [i, it] of m.items.entries()) {
     let active = !it.disabled && current(opts, m, i);
     const y = (top + bottom) * 0.5 + spacing * (i - (count - 1) * 0.5),
@@ -866,11 +923,11 @@ function rows(d, s, L, opts, top, bottom) {
     group(
       () => {
         itemRule(d, mx, y, width, spacing, active);
-        if (withDetails || values) {
-          const margin = portrait ? 22 : 58,
+        if (withDetails) {
+          const margin = portrait ? 39 : 58,
             left = x + margin,
             right = x + width - margin;
-          const drawIcon = withDetails && !portrait;
+          const drawIcon = !portrait;
           if (drawIcon) {
             circle(left + 17, y, 19.128, ink, col, 1.863);
             if (it.key === 'buy' && s.offer) emblem(d, s.offer, left + 17, y, 18.743, !it.disabled);
@@ -895,21 +952,15 @@ function rows(d, s, L, opts, top, bottom) {
             );
           text(
             it.tag,
-            values ? right - 45 : right,
+            right,
             label,
-            values ? 19.33 : 17.54,
+            17.54,
             it.disabled ? ash : gold,
             'right',
             'body',
             550,
             width * 0.32,
           );
-          if (values) {
-            for (const k of [-1, 1]) {
-              const xx = right - 67 + k * 59;
-              icon('arrow', xx, label, 10.191, gold, k === 1 ? 0 : PI);
-            }
-          }
         } else {
           const fs = clamp(spacing * 0.499, 22, 31.61);
           spaced(it.title, mx, y, active ? fs : fs * 0.89, col, 3.22, 'kai', active ? 750 : 600);
@@ -922,15 +973,6 @@ function rows(d, s, L, opts, top, bottom) {
     );
     if (!it.disabled) {
       region('#' + i, x, y - spacing * 0.471, width, spacing * 0.942, it.title);
-      if (values)
-        region(
-          'minus/' + i,
-          x + width - (portrait ? 185 : 219),
-          y - spacing * 0.49,
-          82,
-          spacing * 0.98,
-          it.title + ' 减少',
-        );
     }
   }
 }
@@ -990,19 +1032,19 @@ function controlsBook(d, s, L, opts) {
   const width = (spread - gap * (columns - 1)) / columns;
   const content = bindings(m.device);
   const head = dense ? 26 : small ? 36 : 44;
-  const minStep = small ? 38 : 50;
-  const arrows = reading || chrome || footer - 19 - start - head < 8 * minStep;
+  const minStep = width >= 502 ? (small ? 37 : 47) : (small ? 48 : 56);
+  const arrows = reading || chrome || footer - 19 - start - head < groupSize * minStep;
   let pages = 1;
   const bottom = footer - (arrows ? 57 : 19);
   if (reading) {
     book(d, s, L, start + 4, bottom);
   } else {
     const cap = Math.max(120, bottom - start - head);
-    const rows = Math.max(2, Math.min(8, Math.floor(cap / minStep)));
-    pages = Math.ceil(8 / rows) * (chrome ? 2 : 1);
+    const rows = Math.max(2, Math.min(groupSize, Math.floor(cap / minStep)));
+    pages = Math.ceil(groupSize / rows) * (chrome ? 2 : 1);
     m.scroll = clamp(m.scroll, 0, pages - 1);
     const step = cap / rows;
-    const offset = (m.scroll % Math.ceil(8 / rows)) * rows;
+    const offset = (m.scroll % Math.ceil(groupSize / rows)) * rows;
     const left = mx - spread * 0.5;
     const y0 = start + head;
     const compact = step < 56;
@@ -1012,7 +1054,7 @@ function controlsBook(d, s, L, opts) {
       diamond(mx, bottom, 2.856, edge);
     }
     for (let j = 0; j < columns; j++) {
-      const section = chrome ? Math.floor(m.scroll / Math.ceil(8 / rows)) : j;
+      const section = chrome ? Math.floor(m.scroll / Math.ceil(groupSize / rows)) : j;
       const xx = left + j * (width + gap);
       const cy = y0 - head * 0.53;
       const title = groups[section];
@@ -1022,14 +1064,16 @@ function controlsBook(d, s, L, opts) {
         segment(x, cy, x + k * (width * 0.5 - 87), cy, '#9f845e63', 0.823);
         diamond(x, cy, 2.821, gold);
       }
-      for (let i = 0; i < rows && offset + i < 8; i++) {
-        const record = content[section * 8 + offset + i];
+      for (let i = 0; i < rows && offset + i < groupSize; i++) {
+        const record = content[section * groupSize + offset + i];
         const py = y0 + (i + 0.5) * step;
         const badge = width > 527 ? 19 : 15;
-        const split = width > 562 ? 171 : width > 458 ? 151 : 133;
+        const inline = width >= 502;
+        const split = inline ? 149 : Math.min(133, width * 0.34);
         const nameX = xx + badge * 2 + 10;
         const x = xx + split;
-        const line = py - (compact ? 9.45 : 12.333);
+        const noteWidth = inline ? width * 0.315 : width - split - 3;
+        const line = inline ? py : py - (compact ? 9.8 : 13.4);
         icon(record.icon, xx + badge, py, compact ? 10.331 : 12.334, section === 0 ? gold : mint);
         text(
           record.label,
@@ -1042,22 +1086,27 @@ function controlsBook(d, s, L, opts) {
           640,
           split - (nameX - xx) - 10,
         );
-        const fs = compact ? 15.66 : 16.852;
+        const fs = compact ? 16 : 17;
         const capH = compact ? 20.433 : 26.63;
+        const gap = 22;
+        const room = width - split - (inline ? noteWidth + 13 : 5);
+        d.type(fs, 'body', 600);
+        const sizes = record.keys.map((key) => Math.max(32, c.measureText(key).width + 17));
+        const total = sizes.reduce((sum, n) => sum + n, 0);
+        const pack = Math.min(1, (room - (sizes.length - 1) * gap) / total);
         let pos = x;
         for (const [k, key] of record.keys.entries()) {
           if (k) {
             text(
               ['interact', 'path', 'cut'].includes(record.id) ? '／' : '或',
-              pos + 13.5,
+              pos + gap / 2,
               line,
               compact ? 12.252 : 13.477,
               ash,
             );
-            pos += 27.5;
+            pos += gap;
           }
-          d.type(fs, 'body', 600);
-          const wide = Math.max(32, c.measureText(key).width + (compact ? 16 : 21));
+          const wide = sizes[k] * pack;
           const right = pos + wide;
           const y = line - capH * 0.5;
           const lo = line + capH * 0.5;
@@ -1078,21 +1127,21 @@ function controlsBook(d, s, L, opts) {
             0.903,
           );
           segment(pos + part + 2, lo - 1, right - part - 2, lo - 1, '#5a7d8385', 1.184);
-          text(key, pos + wide * 0.5, line - 0.268, fs, mint, 'center', 'body', 600);
+          text(key, pos + wide * 0.5, line, fs, mint, 'center', 'body', 600, wide - 7);
           pos = right;
         }
         text(
           record.note,
-          x + 1,
-          py + (compact ? 11.381 : 14.96),
+          inline ? xx + width - noteWidth : x + 1,
+          inline ? py : py + (compact ? 11.4 : 15.8),
           compact ? 14.362 : 15.665,
           silver,
           'left',
           'body',
           450,
-          width - split - 3,
+          noteWidth,
         );
-        if (i + 1 < rows && offset + i < 7)
+        if (i + 1 < rows && offset + i + 1 < groupSize)
           segment(xx, py + step * 0.5, xx + width, py + step * 0.5, '#a4c4c32f', 0.914);
       }
     }
@@ -1110,12 +1159,12 @@ function controlsBook(d, s, L, opts) {
   const foot = opts.touch
     ? arrows
       ? '点上方换栏   ·   点箭头翻页'
-      : '轻触上方栏目切换说明'
+      : '点上方换栏'
     : '← →  换栏' +
       (arrows ? '　　 ↑ ↓  翻页' : '') +
       (opts.pad ? '　　 A  ' : '　　 Enter  ') +
       (reading ? '按键' : '刀谱') +
-      (opts.pad ? '　　 B  返回' : '　　 Tab 或 Esc  返回');
+      (opts.pad ? '　　 B  返回' : '　　 ' + primary('manual') + '  返回');
   text(foot, mx, footer, small ? 14.2 : 15.783, silver, 'center', 'body', 500, w - 51);
 }
 
@@ -1380,7 +1429,7 @@ function satchel(d, s, L, opts) {
       if (enabled) region(k < 0 ? 'scroll-' : 'scroll+', x - 32, base - 26, 64, 52, k < 0 ? '上翻' : '下翻');
     }
     text(m.scroll + 1 + '  /  ' + (last + 1), cx, base, 15.97, silver, 'center', 'latin', 600);
-  } else if (!opts.touch) text(opts.pad ? 'B   返回' : 'B   或   Esc   返回', cx, base, 15.578, ash);
+  } else if (!opts.touch) text(opts.pad ? 'B   返回' : primary('bag') + '   或   Esc   返回', cx, base, 15.578, ash);
 }
 export function modal(d, s, L, opts) {
   if (s.panel.type === 'bag') return satchel(d, s, L, opts);
@@ -1421,6 +1470,7 @@ export function modal(d, s, L, opts) {
     ]),
   );
   navigation(d, m, L, opts);
+  if (m.type === 'options') return settings(d, m, L, opts);
   if (m.type === 'manual') return controlsBook(d, s, L, opts);
   if (map) {
     mapSheet(d, s, L, opts);
@@ -1446,12 +1496,7 @@ export function modal(d, s, L, opts) {
   const width = portrait ? w - 58 : min(w * 0.847, 1008);
   if (m.text) {
     const size = small ? 16.3 : portrait ? 17.221 : 19.134;
-    const message =
-      m.type === 'options' && opts.pad
-        ? '十字键左右调整。'
-        : m.type === 'options' && opts.touch
-          ? '点按选项两侧调整。'
-          : m.text;
+    const message = m.text;
     const intro = d.lines(message, width, size);
     for (let k = 0; k < intro.length; k++)
       text(intro[k], mx, begin + size * 1.428 * k, size, silver, 'center', 'body', 500, width);
