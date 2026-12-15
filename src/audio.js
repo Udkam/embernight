@@ -10,7 +10,11 @@ export const MUSIC_SCENES = Object.freeze({
   void: 'whispers', rift: 'whispers', fight: 'boss',
 });
 
-export function createAudio(onUnavailable = () => {}, onStateChange = () => {}) {
+export function createAudio(onUnavailable = () => {}, onStateChange = () => {}, library = {}) {
+  const cues = { ...MUSIC_CUES, ...library.cues };
+  const scenes = { ...MUSIC_SCENES, ...library.scenes };
+  const extras = library.effects || {};
+  const url = library.resolve || (file => `./assets/${file}`);
   let context, master, music = false, sfx = false, loaded = false, pending;
   let warned = false, activeVoices = 0, lastShot = 0;
   let suspended = false, musicRevision = 0, desiredTrack = 'dungeon', currentTrack = null;
@@ -25,8 +29,8 @@ export function createAudio(onUnavailable = () => {}, onStateChange = () => {}) 
       if (!master) { master = context.createGain(); master.gain.value = .65; master.connect(context.destination); }
       // A late effect decode must never undo a pause or hidden-tab suspension.
       if (!suspended) await context.resume();
-      if (!pending) pending = Promise.all(['shot', 'dash', 'hit', 'death', 'relic'].map(async (name) => {
-        const response = await fetch(`./assets/${name}.wav`); if (!response.ok) throw new Error(`Missing ${name}`);
+      if (!pending) pending = Promise.all(['shot', 'dash', 'hit', 'death', 'relic', ...Object.keys(extras)].map(async (name) => {
+        const response = await fetch(url(extras[name]?.file || `${name}.wav`)); if (!response.ok) throw new Error(`Missing ${name}`);
         buffers.set(name, await context.decodeAudioData(await response.arrayBuffer()));
       })).then(() => { loaded = true; });
       await pending;
@@ -39,7 +43,9 @@ export function createAudio(onUnavailable = () => {}, onStateChange = () => {}) 
     if (name === 'shot' && context.currentTime - lastShot < .07) return;
     if (name === 'shot') lastShot = context.currentTime;
     const source = context.createBufferSource(), volume = context.createGain();
-    source.buffer = buffers.get(name); volume.gain.value = name === 'shot' ? .1 : name === 'hit' ? .25 : .3;
+    source.buffer = buffers.get(name);
+    source.playbackRate.value = extras[name]?.rate || 1;
+    volume.gain.value = extras[name]?.gain ?? (name === 'shot' ? .1 : name === 'hit' ? .25 : .3);
     source.connect(volume); volume.connect(master); activeVoices++;
     source.onended = () => { activeVoices--; source.disconnect(); volume.disconnect(); }; source.start();
   }
@@ -79,7 +85,7 @@ export function createAudio(onUnavailable = () => {}, onStateChange = () => {}) 
       incoming.media.pause(); incoming.generation++;
       incoming.gain.gain.cancelScheduledValues(context.currentTime);
       incoming.gain.gain.setValueAtTime(0, context.currentTime);
-      incoming.media.src = `./assets/${MUSIC_CUES[cue].file}`; incoming.cue = cue;
+      incoming.media.src = url(cues[cue].file); incoming.cue = cue;
     }
     const generation = incoming.generation;
     incoming.request = revision;
@@ -93,7 +99,7 @@ export function createAudio(onUnavailable = () => {}, onStateChange = () => {}) 
       activeDeck = incoming; currentTrack = track;
       blocked = false;
       // Shared cues retain position; different cues overlap without a silent gap.
-      ramp(incoming, MUSIC_CUES[cue].gain, outgoing === incoming ? .18 : FADE_SECONDS);
+      ramp(incoming, cues[cue].gain, outgoing === incoming ? .18 : FADE_SECONDS);
       if (outgoing && outgoing !== incoming) {
         ramp(outgoing, 0, FADE_SECONDS);
         const outgoingGeneration = outgoing.generation;
@@ -117,8 +123,8 @@ export function createAudio(onUnavailable = () => {}, onStateChange = () => {}) 
   return {
     unlock, play,
     setScene({ biome = 'hollow', boss = false, title = false } = {}) {
-      const next = title ? 'dungeon' : boss ? 'fight' : biome in MUSIC_SCENES ? biome : 'dungeon';
-      const cue = title ? 'whispers' : MUSIC_SCENES[next];
+      const next = title ? 'dungeon' : boss ? 'fight' : Object.hasOwn(scenes, biome) ? biome : 'dungeon';
+      const cue = title ? 'whispers' : scenes[next];
       if (next === desiredTrack && cue === desiredCue) return;
       desiredTrack = next; desiredCue = cue;
       void startMusic();
@@ -137,9 +143,9 @@ export function createAudio(onUnavailable = () => {}, onStateChange = () => {}) 
         musicPlaying: !!activeDeck && decks.some(deck => !deck.media.paused) && context?.state === 'running' && !suspended,
         track: currentTrack, desiredTrack, cue: activeDeck?.cue || null, desiredCue,
         position: activeDeck ? +activeDeck.media.currentTime.toFixed(3) : 0,
-        recording: activeDeck ? MUSIC_CUES[activeDeck.cue].title : null,
+        recording: activeDeck ? cues[activeDeck.cue].title : null,
         activeMusicPlayers: decks.filter(deck => !deck.media.paused).length,
-        source: 'Juhani Junkala CC0 original music / Ninja Adventure original sound effects',
+        source: library.credit || 'Juhani Junkala CC0 original music / Ninja Adventure original sound effects',
       };
     },
   };

@@ -17,7 +17,7 @@ from browser_navigation import die_from_real_damage, waypoint_to
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'.qa/polish-ui'
-URL=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:4330/src/?test=1'
+URL=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:4330/src/classic.html?test=1'
 KEY='cinder-below-v1'
 REPORT={'url':URL,'checks':[],'errors':[],'console_errors':[],'screenshots':[], 'specimens':[],
         'scope':'Preloaded, explicitly declared entrance/loadout save fixtures; subsequent actions use actual UI/input. No live-world writes. Desktop and emulated mobile viewport matrix, Chinese and English.'}
@@ -334,7 +334,7 @@ def boss_combat(p,stop_at_stage2=False):
 
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
-    sources=['app.js','index.html','home.css','polish.css','renderer.js','engine.js','rooms.js']
+    sources=['app.js','classic.html','home.css','polish.css','renderer.js','engine.js','rooms.js']
     hashes=lambda:{name:hashlib.sha256((ROOT/'src'/name).read_bytes()).hexdigest() for name in sources}
     REPORT['source_sha256']=hashes()
     try:

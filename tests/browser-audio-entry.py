@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'.qa/repair-entry'
 OUT.mkdir(parents=True,exist_ok=True)
-URL=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:4330/src/'
+URL=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:4330/src/classic.html'
 checks=[];errors=[]
 def state(p):return json.loads(p.evaluate('window.render_game_to_text()'))
 def check(ok,name):

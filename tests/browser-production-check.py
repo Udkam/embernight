@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT/'tests'))
 from browser_navigation import waypoint_to
 OUT = ROOT / '.qa' / 'production-v7'
 OUT.mkdir(parents=True, exist_ok=True)
-URL = (sys.argv[1] if len(sys.argv)>1 else 'https://foreseer.site/cinder-below/').rstrip('/')
+URL = (sys.argv[1] if len(sys.argv)>1 else 'https://foreseer.site/embernight/classic.html').rstrip('/')
 REPORT = {'url': URL, 'date': '2026-10-15', 'expected_source_commit': sys.argv[2] if len(sys.argv)>2 else None, 'method': 'Anonymous browser contexts, normal RAF and mouse/keyboard/native multitouch; render_game_to_text read only', 'checks': [], 'page_errors': [], 'console_errors': [], 'resource_failures': [], 'screenshots': []}
 DIST = ROOT / 'dist'
 
@@ -50,8 +50,8 @@ def open_game(context, label):
     response = page.goto(URL, wait_until='domcontentloaded', timeout=60000)
     check(response.status == 200, f'{label}: anonymous public HTTP 200', {'status': response.status, 'final_url': page.url})
     page.wait_for_function("typeof window.render_game_to_text === 'function' && JSON.parse(window.render_game_to_text()).ui.ready", timeout=45000)
-    check(page.title() == 'Cinder Below', f'{label}: English document title', page.title())
-    check('CINDER' in page.locator('#game-title').inner_text() and 'BELOW' in page.locator('#game-title').inner_text(), f'{label}: actual title screen visible')
+    check(page.title() == '断钟长夜 · Embernight Classic', f'{label}: English document title', page.title())
+    check('EMBER' in page.locator('#game-title').inner_text() and 'NIGHT' in page.locator('#game-title').inner_text(), f'{label}: actual title screen visible')
     check(page.locator('html').get_attribute('lang') == 'zh-CN', f'{label}: new visitor sees Chinese by default')
     art=state(page)['ui']['art']
     check(art['loaded']==art['total'] and art['total']>=91, f'{label}: all original sprite sheets load', art)
@@ -230,7 +230,7 @@ REPORT['wall_seconds'] = round(time.perf_counter()-started,2)
 # cancellation separately only after the exact recording's hash and actual
 # post-resume playback have both passed; all other failures remain blocking.
 playback_ok = any(c['name']=='desktop: downloaded music plays after pause and resume' and c['passed'] for c in REPORT['checks'])
-verified = {URL+'/'+h['file'] for h in REPORT.get('public_hashes',[]) if h.get('matches')}
+verified = {URL.rsplit('/',1)[0]+'/'+h['file'] for h in REPORT.get('public_hashes',[]) if h.get('matches')}
 canceled = [r for r in REPORT['resource_failures'] if playback_ok and r.get('resource_type')=='media' and r['failure']=='net::ERR_ABORTED' and r['url'] in verified]
 REPORT['verified_media_cancellations'] = canceled
 REPORT['resource_failures'] = [r for r in REPORT['resource_failures'] if r not in canceled]

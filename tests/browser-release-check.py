@@ -15,10 +15,10 @@ import time
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-OLD = pathlib.Path('E:/Proj/Active/MyWeb/cinder-below')
+OLD = pathlib.Path('E:/Proj/Active/Personal/MyWeb/embernight')
 OUT = ROOT / '.qa' / 'release-check'
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('url', nargs='?', default='http://127.0.0.1:4328/src/?test=1')
+parser.add_argument('url', nargs='?', default='http://127.0.0.1:4328/src/classic.html?test=1')
 parser.add_argument('--regenerate-legacy', action='store_true', help='Generate the legacy fixture only when OLD still points to the original v1 source.')
 OPTIONS = parser.parse_args()
 URL = OPTIONS.url

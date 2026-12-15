@@ -15,4 +15,4 @@ async function count(dir) {
   }
 }
 await count(output);
-console.log(`Cinder Below: ${files} static files, ${(bytes / 1024 / 1024).toFixed(2)} MiB.`);
+console.log(`Embernight: ${files} static files, ${(bytes / 1024 / 1024).toFixed(2)} MiB.`);

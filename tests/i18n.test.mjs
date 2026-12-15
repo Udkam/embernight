@@ -169,7 +169,7 @@ function translationCallKeys(source) {
 const readSource = (file) => readFile(new URL(`../src/${file}`, import.meta.url), 'utf8');
 
 test('all current HTML translation attributes and literal app/renderer translation calls have Chinese entries', async () => {
-  const [html, app, renderer, discovery] = await Promise.all(['index.html', 'app.js', 'renderer.js', 'discovery.js'].map(readSource));
+  const [html, app, renderer, discovery] = await Promise.all(['classic.html', 'app.js', 'renderer.js', 'discovery.js'].map(readSource));
   const htmlKeys = [...html.matchAll(/data-i18n(?:-aria-label|-title|-content)?="([^"]*)"/g)].map((match) => match[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"));
   const keys = new Set([...htmlKeys, ...translationCallKeys(app), ...translationCallKeys(renderer), ...translationCallKeys(discovery)]);
   assert.ok(htmlKeys.length >= 45, 'The real HTML attributes must be inspected');
@@ -237,14 +237,14 @@ test('applyTranslations updates root, descendants and all three attributes using
   const label = new FakeElement({ 'data-i18n': 'Music' });
   const button = new FakeElement({ 'data-i18n-aria-label': 'Enable audio', 'data-i18n-title': 'Audio' });
   const meta = new FakeElement({ 'data-i18n-content': 'Loading the dungeon.' });
-  const root = new FakeElement({ 'data-i18n-aria-label': 'Cinder Below game' }, [label, new FakeElement({}, [button, meta])]);
+  const root = new FakeElement({ 'data-i18n-aria-label': 'Embernight game' }, [label, new FakeElement({}, [button, meta])]);
   await withModule(memoryStorage(), ({ applyTranslations, setLanguage }) => {
     assert.equal(applyTranslations(root), 5);
     assert.equal(label.textContent, '音乐');
     assert.equal(button.getAttribute('aria-label'), '开启声音');
     assert.equal(button.getAttribute('title'), '声音');
     assert.equal(meta.getAttribute('content'), '正在加载地牢。');
-    assert.equal(root.getAttribute('aria-label'), 'Cinder Below 游戏');
+    assert.equal(root.getAttribute('aria-label'), 'Embernight 游戏');
     assert.equal(label.getAttribute('data-i18n'), 'Music');
     setLanguage('en');
     assert.equal(applyTranslations(root), 5);

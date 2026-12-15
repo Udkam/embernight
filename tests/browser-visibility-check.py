@@ -13,7 +13,7 @@ from browser_navigation import state, advance, waypoint_to
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.qa/home-refresh/visibility'
 OUT.mkdir(parents=True, exist_ok=True)
-URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4328/src/'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4328/src/classic.html'
 checks, errors = [], []
 
 def check(ok, name):

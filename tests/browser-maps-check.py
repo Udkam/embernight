@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.qa' / 'maps'
-URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4328/src/?test=1'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4328/src/classic.html?test=1'
 REPORT = {'url': URL, 'evidence': 'Fresh room-one seed fixture followed by real keyboard input; mobile viewport emulation.', 'checks': [], 'errors': [], 'console_errors': [], 'screenshots': []}
 
 def check(ok, name):

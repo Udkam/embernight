@@ -1,4 +1,62 @@
-# Cinder Below — asset provenance
+# 断钟长夜 · Embernight — asset provenance
+
+## 断钟长夜 · Embernight
+
+### Scene and software
+
+The playable world in [vigil.glb](src/vigil/vigil.glb) comes from 33 original Sculta 0.4.6 assemblies. [The production sources](scripts/vigil/README.md) reuse the project's own pottery profiles and fittings. The actors and mechanisms have local pivots. In-game shadows, underwater light, mirror rendering, postprocessing, camera movement and animation run in WebGL. The UI is drawn in the game. Concept art is absent from the runtime.
+
+The [Three.js 0.183.2 bundle](src/prologue/three.min.js), GLTFLoader and meshoptimizer decoder retain their MIT notices. The offline pack embeds these modules with their notices. Sculta and the toolchain remain separate.
+
+### Music
+
+Music by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au
+
+[Monomyth by Scott Buckley](https://www.scottbuckley.com.au/library/album/monomyth/) · [Author's usage terms](https://www.scottbuckley.com.au/library/using-this-music/) · [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
+
+| Original recording | In-game cues |
+| --- | --- |
+| The Distant Sun | pier |
+| The Encounter | echo, gold |
+| The Endurance | hunt |
+| The Fury | rush, siege, throne, dawn |
+| The Vision | rest |
+
+The recordings are excerpts edited, equalized, levelled and looped for this game. They crossfade and duck in response to play. The recording credits apply to the offline file and gameplay video, including the closing music. Composition and original recording remain credited to Scott Buckley. There is no endorsement by the artist.
+
+### Sound design
+
+- [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) and [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) by artisticdude.
+- [50 RPG Sound Effects](https://opengameart.org/content/50-rpg-sound-effects) by Kenney.
+- [20 Sword Sound Effects](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) by StarNinjas.
+
+These source effects use [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Selected attacks and impacts were trimmed, pitched, layered and mixed with synthesized effects. See [input files and hashes](scripts/vigil/sources.json), [cue construction](scripts/vigil/score.py) and [recording ledger](src/assets/vigil/recordings.json). This prologue has its own sound bank.
+
+## A Seat for Tomorrow · Before the Bell
+
+The playable prologue uses original solid models authored with Sculta 0.4.6. The editable profiles and generators live in [scripts/prologue](scripts/prologue/README.md). The game loads a [compressed GLB](src/prologue/clockworks.glb) with vertex pigments and pivots for rooms, actors and props. Its materials, lighting, ink lines, secondary motion and animation are computed at runtime. The title lettering, icon and UI illustrations are original vector shapes. No concept image or Blender draft is loaded in the game.
+
+The browser bundle includes Three.js 0.183.2, its GLTFLoader and the meshoptimizer decoder under their MIT notices at the start of [three.min.js](src/prologue/three.min.js). Sculta is a separate authoring tool and is not shipped with the game.
+
+### Prelude score and effects
+
+The nine loop recordings are by **PeriTune / むつき醒 (Sei Mutsuki)**. They are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with credit under the [author's terms](https://peritune.com/blog/2026/03/01/terms-update/). The source Ogg files are unchanged. The game adjusts gain, resumes playback, crossfades, and mixes the music with ambient and action sounds. These credits also cover the gameplay recording.
+
+| Scene | Music and original release |
+| --- | --- |
+| Hearth and the unfinished chord | [Hesitation · Piano Solo](https://peritune.com/blog/2022/02/26/hesitation/) |
+| Wind Court | [Bewitched Forest](https://peritune.com/blog/2024/04/10/bewitched_forest/) |
+| Rain Mill | [Lost Place 4](https://peritune.com/blog/2017/01/11/lost_place4/) |
+| Kiln and the crossing trial | [Battle RetroRoman](https://peritune.com/blog/2021/04/29/taishoroman_battle/) |
+| Sun Court | [Cryptic Canvas](https://peritune.com/blog/2023/09/15/cryptic_canvas/) |
+| Quay | [Enchanter 3 · Celesta](https://peritune.com/blog/2020/07/16/enchanter3/) |
+| Belfry, first phase | [Enchanter 3](https://peritune.com/blog/2020/07/16/enchanter3/) |
+| Belfry, cocoon and second phase | [Midnight Masquerade](https://peritune.com/blog/2023/06/15/midnight_masquerade/) |
+| After three voices | [Hesitation](https://peritune.com/blog/2022/02/26/hesitation/) |
+
+Thirty effects come from [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) by Pixel-boy and AAA. The recorded bell is [Meditation Gong](https://commons.wikimedia.org/wiki/File:Meditation_Gong.ogg) by Marble Toast. Both sources use CC0 1.0. The runtime varies playback rates and volume. [Recording provenance](src/assets/prelude/recordings.json) gives individual file names, source entries, gains, sizes and SHA-256 hashes. The first prologue and the earlier campaign have separate soundtracks.
+
+## Original campaign
 
 The game uses original **Ninja Adventure** artwork and sound effects by **Pixel-boy and AAA**, downloaded from the [author's pack page](https://pixel-boy.itch.io/ninja-adventure-asset-pack). The included README explicitly covers package assets, including commercial games, under **CC0 1.0**. We preserve the original [license](src/assets/LICENSE-Ninja-Adventure.txt) and [README](src/assets/README-Ninja-Adventure.md). Music is existing CC0 work by **Juhani Junkala / SubspaceAudio**, documented separately below.
 

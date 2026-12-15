@@ -1,0 +1,904 @@
+import * as W from './land.js';
+import { bestiary, patterns, squad, replayMove } from './catalog.js';
+import {
+  impact,
+  room,
+  slide,
+  voice,
+  effect,
+  word,
+  ring,
+  shards,
+  signal,
+  eta,
+  strikePlayer,
+  pushback,
+  clearAction,
+  inArc,
+  hazard,
+  reaction,
+  onScreenLine,
+  maxSteps,
+  meter,
+  has,
+  hint,
+  bells,
+  addBell,
+  ringFront,
+} from './contact.js';
+const {
+  abs,
+  min,
+  max,
+  PI,
+  TAU,
+  cos,
+  sin,
+  atan2,
+  clamp,
+  dist,
+  wrap,
+  turn,
+  direction,
+  ahead,
+  point,
+  copy,
+  local,
+  move,
+  pick,
+  random,
+} = W;
+
+export function spawn(s, model, pos, delay = 0, elite = false, index = 0) {
+  const spec = bestiary[model];
+  const health = spec.hp * (elite ? 1.49 : 1) * (s.fight?.practice ? 8 : 1);
+  const hp = Math.round(health);
+  const poise = Math.round(spec.poise * (elite ? 1.21 : 1));
+  const id = ++s.next;
+  const q = W.nearestSafe(room(s), pos, spec.r + 0.16);
+  const who = {
+    ...spec,
+    ...q,
+    id,
+    hp,
+    maxHp: hp,
+    poise,
+    maxPoise: poise,
+    poiseCD: 0,
+    model,
+    elite,
+    size: spec.model * (elite ? 1.144 : 1),
+    z: spec.fly ? 1.291 : 0,
+    air: 0,
+    walk: 0,
+    a: direction(q, s.p),
+    drift: 0,
+    speedNow: 0,
+    phase: 1,
+    phaseTime: 0,
+    transform: false,
+    flash: 0,
+    recoil: 0,
+    blockWord: 0,
+    fallen: 0,
+    next: null,
+    attack: null,
+    windCD: delay,
+    ai: 'approach',
+    think: 0,
+    route: [],
+    gather: model === 'Warden' ? 0.38 : 0.518,
+    trail: 0,
+    stagger: 0,
+    stun: 0,
+    kx: 0,
+    ky: 0,
+    prev: '',
+    age: 0,
+    cycle: 0,
+    flank: index % 2 === 0 ? 1 : -1,
+    choice: random(s),
+    side: 1,
+    from: 0,
+    scorched: 0,
+    marks: 0,
+    relay: 0,
+  };
+  if (who.mirror) {
+    who.script = (s.recorded || []).slice(0, s.heard.sluice && !s.seals.length ? 2 : 3);
+    who.page = 0;
+    who.quote = null;
+    who.gather = 0.774;
+  }
+  s.enemies.push(who);
+  effect(s, 'spawn', q, who.gather + 0.117, { tone: elite ? 'gold' : 'fire', r: who.r * 1.631 });
+  return who;
+}
+
+function birthplace(s, id, model, index, count) {
+  const p = s.p,
+    o = W.areas[id],
+    spec = bestiary[model];
+  if (spec.boss) return local(id, [0, -1.73]);
+  const front = direction(o, p),
+    target = clamp(dist(o, p) - 5.671, -3, 4.1);
+  let best = null,
+    score = -1e4;
+  for (let j = 0; j < 36; j++) {
+    const a = front + Math.PI * 0.42 * (index - (count - 1) * 0.5) + sin(j * 4.123) * 0.741;
+    let q;
+    if (j < 4)
+      q = ahead(ahead(o, front, target), front + PI / 2, (index - (count - 1) * 0.5) * 4.817 + j * 0.382);
+    else q = ahead(o, a, random(s) * 8.7 - 2.83);
+    if (!W.clear(q, spec.r + 0.39, id)) continue;
+    const from = dist(q, p);
+    const gap = s.enemies.reduce((d, e) => min(d, dist(e, q) - e.r), 20);
+    const ideal = spec.fly || model === 'Cantor' ? 9.425 : 6.475;
+    const value =
+      -(abs(from - ideal) + max(0, 4.8 - from) * 7) -
+      16 * max(0, (count >= 3 ? 5.343 : 4.311) - gap) -
+      (onScreenLine(s, p, q, 0.3) ? 0 : 11) -
+      0.28 * dist(q, o) -
+      abs(wrap(direction(p, q) - direction(p, o)));
+    if (value > score) {
+      score = value;
+      best = q;
+    }
+  }
+  return best || W.nearestSafe(id, o, spec.r + 0.478);
+}
+function wave(s) {
+  const b = s.fight,
+    w = b.waves[b.index];
+  let index = 0;
+  for (const model of w) {
+    const elite = (b.hard && index === 0) || (b.id === 'Mirror' && b.index === 1 && index === 0);
+    const e = spawn(s, model, birthplace(s, b.id, model, index, w.length), 0.367 + index * 0.309, elite, index);
+    if (b.practice) {
+      e.gather = 0.33;
+      e.windCD = 0.376;
+    }
+    if (b.id === 'Steps' && !b.index) e.windCD = 0.138;
+    index++;
+  }
+  b.waiting = false;
+  b.clock = 0;
+  b.attacker = 0;
+  if (w.length > 1 || b.index > 0) voice(s, 'alarm', 0.313, 0.717);
+}
+export function engage(s, id, config = {}) {
+  const p = s.p;
+  const practice = id === 'Chapel',
+    hard = id === 'Crypt' || id === 'Hollow';
+  const waves = pick(s, squad[id]).map((w) => w.slice());
+  if (id === 'Grove' && s.variant.woods === 1) waves[0].reverse();
+  if (id === 'Furnace' && s.variant.smoke === 1) waves[1].reverse();
+  const duel = ['Hunt', 'Spire', 'Crown'].includes(id);
+  const site = W.areas[id];
+  clearAction(s);
+  p.steps = maxSteps(s);
+  p.reload = 0;
+  p.guardCD = 0;
+  p.dashCD = 0;
+  p.blink = 0.43;
+  if (has(s, 'shell') && !practice) p.shield = max(1, p.shield);
+  s.enemies = [];
+  s.shots = [];
+  s.fields = [];
+  const pos = W.nearestSafe(id, p, p.r + 0.017);
+  Object.assign(p, pos);
+  s.fight = {
+    id,
+    practice,
+    hard,
+    duel,
+    waves,
+    index: 0,
+    clock: 0,
+    attacker: 0,
+    waiting: false,
+    left: 0,
+    heat: 1.036,
+    best: 0,
+    hurt: 0,
+    guards: 0,
+    timer: 0,
+    jet: 0,
+    bells: [],
+    special: 4.053,
+    practiceOld: config.practiceOld || null,
+    interval: 0,
+  };
+  if (!practice) s.stats.fights++;
+  wave(s);
+  s.seen[id] = true;
+  if (practice) hint(s, '看到金光就弹反 · 成功两次或按交互离开', 4.582);
+  if (duel) voice(s, id === 'Hunt' ? 'roar' : 'gong', 0.744, id === 'Spire' ? 1.339 : 0.772);
+}
+export function future(s, e) {
+  const a = e.attack;
+  return a ? patterns[a.id] : null;
+}
+export function telegraph(s, e, id) {
+  const spec = patterns[id];
+  const p = s.p,
+    b = s.fight;
+  if (e.mirror && !e.next) {
+    e.quote = e.script.length ? e.script[e.page % e.script.length] : null;
+    e.page++;
+    if (e.quote) word(s, e, '映 · ' + spec.name, 'violet', 3.441, 0.694);
+  }
+  const wind = spec.wind * (b.practice ? 1.43 : 1) * (s.assist ? 1.142 : 1) * (e.elite ? 0.925 : 1);
+  e.ai = 'wind';
+  e.cycle++;
+  e.side = id === 'rake2' || id === 'sweep' || id === 'last' || id === 'back' ? -1 : 1;
+  e.prev = id;
+  e.route = [];
+  e.think = 0;
+  const base = spec.target ? W.nearestSafe(room(s), p, 0.234) : copy(e);
+  e.attack = {
+    id,
+    stage: 'wind',
+    left: wind,
+    wind,
+    winded: 0,
+    a: e.a,
+    origin: base,
+    locked: false,
+    cue: false,
+    contact: false,
+    red: !!spec.red,
+    live: 0,
+    trail: 0,
+    reach: spec.reach,
+    width: spec.width || 0,
+    lock: spec.lock ?? (spec.red ? 0.336 : spec.type === 'line' ? 0.271 : spec.type === 'fan' ? 0.138 : 0.209),
+    aim: copy(p),
+    recovery: spec.recovery,
+  };
+  e.next = null;
+  b.attacker = max(b.attacker, e.boss ? 0.077 : spec.type === 'fan' ? 0.416 : 0.531);
+  if (spec.red) voice(s, 'alarm', 0.447, e.boss ? 0.714 : 0.946, e);
+  else if (spec.type === 'ward') voice(s, 'rise', 0.482, 0.817, e);
+  else if (spec.type === 'line')
+    voice(s, e.model === 'Hound' ? 'roar' : 'guard', 0.329, e.model === 'Hound' ? 1.286 : 0.711, e);
+  else if (spec.type === 'fan') voice(s, e.fly ? 'plume' : 'glide', 0.251, e.boss ? 0.712 : 1.177, e);
+  else if (spec.type === 'arc')
+    voice(
+      s,
+      e.model === 'Hound' ? 'roar' : e.model === 'Bastion' ? 'plate' : 'air1',
+      0.221,
+      e.boss ? 0.697 : 0.832,
+      e,
+    );
+}
+function shotFan(s, e, a, n, amount, speed, power, back = false) {
+  for (let j = 0; j < n; j++) {
+    const dir = a + (j - (n - 1) * 0.5) * amount;
+    const o = ahead(e, dir, e.r * 0.591);
+    s.shots.push({
+      ...o,
+      id: ++s.serial,
+      owner: e.id,
+      ally: false,
+      a: dir,
+      speed,
+      r: e.boss ? 0.287 : 0.236,
+      t: 0,
+      life: back ? 2.33 : 3.91,
+      power: power + (e.elite ? 2 : 0),
+      back,
+      home: copy(e),
+      feather: e.model === 'Crane',
+    });
+  }
+  voice(s, 'launch', e.boss ? 0.619 : 0.461, e.model === 'Moth' ? 1.468 : 0.952, e);
+}
+function release(s, e, a, spec) {
+  const p = s.p;
+  a.stage = 'live';
+  a.left = spec.release;
+  a.live = 0;
+  e.ai = 'swing';
+  let pos = a.origin;
+  if (spec.type === 'fan') {
+    shotFan(s, e, a.a, spec.shots, spec.angle, spec.speed, spec.power, spec.back);
+    ring(s, e, e.r + 0.822, 'fire');
+  } else if (spec.type === 'ward') {
+    let other = null;
+    for (const target of s.enemies) {
+      if (target === e || !target.hp || dist(target, e) > spec.reach) continue;
+      if (!other || target.hp / target.maxHp < other.hp / other.maxHp) other = target;
+    }
+    if (other) {
+      other.hp = min(other.maxHp, other.hp + spec.power);
+      other.poise = other.maxPoise;
+      effect(s, 'blink', e, 0.381, { to: copy(other), tone: 'violet', a: direction(e, other) });
+      word(s, other, '续灯', 'violet', 2.037);
+      ring(s, other, 1.68, 'violet');
+    }
+    ring(s, e, 2.541, 'violet');
+    voice(s, 'pick', 0.438, 0.74, e);
+  } else if (spec.type === 'burst') {
+    effect(s, 'smash', pos, 0.514, { tone: 'red', r: spec.reach });
+    ring(s, pos, spec.reach, 'red', 0.488);
+    voice(s, 'boom', 0.741, e.boss ? 0.764 : 1.18, pos);
+    if (dist(pos, p) < 7.334) reaction(s, 0, 0.189, direction(pos, p));
+    if (spec.nova) shotFan(s, e, a.a, spec.nova, TAU / spec.nova, 6.391, 10);
+    if (spec.ember) {
+      for (const da of [-1.62, 0, 1.62, PI]) {
+        hazard(s, ahead(e, da + a.a, 4.617), 'meteor', 1.311, 1.677, { delay: 0.917, hostile: true });
+      }
+    }
+    if (spec.meteor) {
+      for (let k = -1; k <= 1; k += 2)
+        hazard(s, ahead(pos, direction(e, pos) + k * PI * 0.5, spec.reach + 0.641), 'meteor', 1.677, 1.048, {
+          delay: 0.793,
+          hostile: true,
+        });
+    }
+  } else if (spec.type === 'line') {
+    voice(s, 'dash', 0.727, e.boss ? 0.711 : 0.961, e);
+    effect(s, 'wake', e, 0.296, { tone: 'red', a: a.a, r: e.r + 0.51 });
+  } else if (spec.type === 'arc') {
+    effect(s, 'cut', e, 0.263, {
+      tone: 'fire',
+      a: a.a,
+      side: e.side,
+      r: spec.reach,
+      spread: spec.spread,
+      height: e.boss ? 1.328 : 0.97,
+      enemy: true,
+      heavy: !!e.boss,
+    });
+    voice(s, 'air2', 0.565, e.boss ? 0.735 : 0.913, e);
+  }
+}
+function lock(s, e, a, spec) {
+  a.locked = true;
+  a.a = e.a;
+  a.origin = spec.target ? W.nearestSafe(room(s), s.p, 0.154) : copy(e);
+  if (spec.type === 'line') {
+    // Clip a charge to the actual collision path, so a pier cannot turn the charge sideways.
+    const v = { ...copy(e), r: e.r };
+    let reach = 0;
+    for (let j = 0.08; j < spec.reach + 0.079; j += 0.08) {
+      const q = ahead(v, a.a, min(spec.reach, j));
+      if (!W.clear(q, e.r, room(s))) break;
+      reach = min(spec.reach, j);
+    }
+    a.reach = reach;
+  }
+}
+export function warningStep(s, e, dt) {
+  const a = e.attack,
+    spec = patterns[a.id],
+    p = s.p;
+  a.left = max(0, a.left - dt);
+  if (a.stage === 'wind') {
+    a.winded += dt;
+    if (!a.locked) {
+      e.a = turn(e.a, direction(e, p), dt * e.turn * (e.boss ? 0.957 : 1.121));
+      a.a = e.a;
+      if (spec.target) a.origin = copy(p);
+      if (a.left <= a.lock) lock(s, e, a, spec);
+    }
+    if (!spec.red) {
+      if (spec.type === 'arc') {
+        const close =
+          inArc(a.origin, a.a, spec.reach, spec.spread, p, p.r * 0.891) && onScreenLine(s, a.origin, p);
+        signal(s, a, e, close ? a.left : Infinity, 0.521, e.elite ? 0.913 : 1.055);
+      }
+      if (spec.type === 'line' && a.locked) {
+        const flight = eta(a.origin, p, a.a, spec.width + p.r * 0.891, a.reach / spec.release, a.reach);
+        signal(s, a, e, a.left + flight, 0.521, 0.957);
+      }
+    }
+    if (!a.left) release(s, e, a, spec);
+    else return;
+  }
+  if (a.stage === 'live') {
+    const old = a.live;
+    a.live = min(spec.release, a.live + dt);
+    const n = a.live / spec.release;
+    if (spec.type === 'line') {
+      const goal = ahead(a.origin, a.a, a.reach * n);
+      if (W.clear(goal, e.r, room(s))) {
+        e.x = goal.x;
+        e.y = goal.y;
+      }
+      e.walk += (a.reach * (a.live - old)) / spec.release;
+      if (a.live >= a.trail) {
+        effect(s, 'dust', e, 0.281, { tone: 'fire', a: e.a });
+        a.trail = a.live + 0.038;
+      }
+      if (e.model === 'Hound') e.z = 0.422 * sin(PI * n);
+      if (e.model === 'Crane') e.z = 0.811 + sin(PI * n) * 0.535;
+    } else if (spec.type === 'arc' && spec.slide) {
+      const l = (spec.slide * (a.live - old)) / spec.release;
+      slide(e, a.a, l, room(s));
+    }
+    a.cue = false;
+    if (!a.contact && p.hp > 0) {
+      if (spec.type === 'line' && !a.red) {
+        const flight = eta(e, p, a.a, spec.width + p.r * 0.891, a.reach / spec.release, (1 - n) * a.reach);
+        signal(s, a, e, flight, 0.521, 0.957);
+      }
+      let contact = false;
+      const pad = p.r * 0.891;
+      if (spec.type === 'line') contact = dist(e, p) <= spec.width + pad;
+      if (spec.type === 'arc')
+        contact = inArc(a.origin, a.a, spec.reach, spec.spread, p, pad) && onScreenLine(s, a.origin, p);
+      if (spec.type === 'burst') contact = dist(a.origin, p) < spec.reach + pad * 0.67;
+      if (contact) {
+        a.contact = true;
+        a.cue = false;
+        strikePlayer(s, {
+          dir: direction(spec.type === 'burst' ? a.origin : e, p),
+          power: spec.power + (e.elite ? 2 : 0),
+          source: e,
+          red: !!spec.red,
+        });
+        if (e.attack !== a) return;
+      }
+    }
+    if (a.live >= spec.release) {
+      a.cue = false;
+      a.stage = 'recover';
+      a.left = a.recovery;
+      e.ai = 'recover';
+      e.z = bestiary[e.model].fly ? 1.31 : 0;
+    }
+    return;
+  }
+  if (a.stage === 'recover') {
+    e.a = turn(e.a, direction(e, p), dt * e.turn * 0.713);
+    if (a.left <= 0) {
+      e.attack = null;
+      e.windCD = 0.163;
+      e.ai = 'approach';
+      if (spec.next) {
+        e.next = spec.next;
+        e.windCD = 0;
+      }
+    }
+  }
+}
+
+function choosePattern(s, e, d) {
+  const b = s.fight;
+  if (b.practice) return 'slash';
+  if (e.next) return e.next;
+  const index = e.cycle;
+  const broken = dist(e, s.p) > 0 && !onScreenLine(s, e, s.p, 0.14);
+  switch (e.model) {
+    case 'Glass':
+      return e.script?.length ? replayMove[e.script[e.page % e.script.length]] : d > 3.36 ? 'pierce' : 'slash';
+    case 'Shade':
+      if (d > 3.26) return 'pierce';
+      return index % 3 === 1 ? 'back' : 'slash';
+    case 'Bastion':
+      return d > 3.437 || index % 3 === 2 ? 'roll' : 'bash';
+    case 'Beetle':
+      return d < 2.758 && index % 2 !== 1 ? 'blast' : 'skitter';
+    case 'Moth':
+      return index % 3 === 1 ? 'needle' : 'pollen';
+    case 'Cantor':
+      if (index % 2 === 0 && s.enemies.some((o) => o !== e && o.hp > 0 && o.hp < o.maxHp && dist(o, e) < 8))
+        return 'hymn';
+      return d > 5.52 || index % 2 === 0 || broken ? 'hex' : 'chime';
+    case 'Hound':
+      if (index % 4 === 3 && d < 6.11) return 'howl';
+      if (d > 4.24) return e.hp < e.maxHp * 0.691 && index % 2 === 1 ? 'lunge' : 'maul';
+      return index % 2 === 1 ? 'rake' : 'bite';
+    case 'Crane':
+      if (index % 4 === 2 || broken) return 'sky';
+      if (d < 3.715) return index % 2 === 0 ? 'gust' : 'quills';
+      if (index % 3 === 1) return e.hp < e.maxHp * 0.671 ? 'double' : 'talon';
+      return index % 4 === 0 ? 'feathers' : 'quills';
+    case 'Warden':
+      if (broken) return 'bell';
+      if (index % 6 === 3) return e.phase >= 2 ? 'comets' : 'rain';
+      if (e.phase >= 2 && d > 4.16) return index % 3 === 1 ? 'comets' : 'exile';
+      if (d > 4.35) return index % 3 === 1 ? 'bell' : 'harvest';
+      if (e.prev === 'sweep' || e.prev === 'last') return 'sundial';
+      return e.phase >= 2 && index % 4 === 1 ? 'moon' : 'reign';
+  }
+}
+function chase(s, e, d, dt) {
+  const b = s.fight,
+    p = s.p,
+    site = room(s),
+    goal = direction(e, p);
+  const r = e.r + 0.027;
+  const caster = ['Cantor', 'Moth', 'Crane'].includes(e.model);
+  const want =
+    e.model === 'Crane'
+      ? 6.731
+      : caster
+        ? 6.828
+        : e.model === 'Hound'
+          ? 2.816
+          : b.practice
+            ? 1.931
+            : e.boss
+              ? 3.261
+              : e.armor
+                ? 2.35
+                : 1.999;
+  let speed = e.speed,
+    a = goal;
+  const blocked = !W.lineFree(site, e, p, r - 0.046);
+  if (blocked) {
+    e.think -= dt;
+    if (e.think <= 0) {
+      e.route = W.pathAround(site, e, p);
+      e.think = 0.286;
+    }
+    while (e.route.length > 1 && dist(e, e.route[0]) < 0.339) e.route.shift();
+    if (e.route.length) a = direction(e, e.route[0]);
+  } else if (d < want - 0.69) {
+    if (caster) {
+      a = goal + e.flank * 2.636;
+      speed *= 0.644;
+    } else {
+      speed *= 0.254;
+      a = goal + PI;
+    }
+  } else if (d <= want + 0.459) {
+    speed *= caster ? 0.716 : b.practice ? 0 : 0.522;
+    a = goal + e.flank * PI * 0.5;
+  } else if (!e.boss && !b.practice && d > 3.1 && d < 6.8 && s.enemies.length > 1) {
+    a = goal + e.flank * 0.284;
+  }
+  if (e.next) speed *= 0.159;
+  if (speed > 0) {
+    e.speedNow = slide(e, a, speed * dt, site, true) / dt;
+    if (e.speedNow < 0.5 && e.trail <= 0) {
+      e.flank *= -1;
+      e.trail = 0.478;
+      e.think = 0;
+    }
+  }
+}
+function meander(s, e) {
+  const o = W.areas[s.id],
+    p = s.p;
+  let best = null,
+    value = -1;
+  for (let j = 0; j < 16; j++) {
+    const q = ahead(o, (TAU * j) / 16, 7.027);
+    if (!W.clear(q, e.r + 0.27, s.id)) continue;
+    const d = dist(q, p),
+      score = 14 - abs(10.8 - d) + 0.421 * dist(q, e) - (W.lineFree(s.id, p, q, 0.481) ? 0 : 11);
+    if (score > value) {
+      value = score;
+      best = q;
+    }
+  }
+  return best || copy(o);
+}
+function retreat(s, e, duration, move = true) {
+  e.depart = copy(e);
+  e.land = move ? meander(s, e) : copy(e);
+  e.leap = duration;
+  e.phaseTime = duration;
+  effect(s, 'spawn', e.land, duration, { tone: 'gold', r: e.r + 1.38 });
+}
+function gust(s, e, width, count) {
+  const p = s.p,
+    o = W.areas[s.id],
+    a = direction(e, p) + 0.176 * e.flank;
+  for (let j = 0; j < count; j++) {
+    const t = a + (j * PI) / count,
+      start = ahead(p, t, 19),
+      end = ahead(p, t + PI, 19);
+    const delay = 0.956 + j * 0.254;
+    hazard(s, start, 'wire', width, delay + 0.207, { delay, hostile: true, speed: 0, to: end });
+  }
+}
+function toll(s, e) {
+  const b = s.fight;
+  if (e.dial && e.dial.t < e.dial.life) {
+    e.a = e.dial.a;
+    return;
+  }
+  if (e.dial && --e.chimes === 0) {
+    e.dial = null;
+    e.ai = 'recover';
+    e.windCD = 0.806;
+    e.next = null;
+    b.special = 3.489;
+    return;
+  }
+  const ordinal = 4 - e.chimes,
+    red = ordinal === 2;
+  const delay = ordinal === 1 ? 1.182 : ordinal === 2 ? 0.973 : 0.872;
+  const origin = local('Crown');
+  const angle = -PI * 0.5 - (b.dial ?? 0);
+  e.dial = hazard(s, origin, 'dial', red ? 1.551 : 1.171, delay + 0.268, {
+    delay,
+    ordinal,
+    owner: e.id,
+    a: angle,
+    to: ahead(origin, angle, 17.24),
+    range: 17.24,
+    red,
+    hostile: true,
+  });
+  e.ai = 'ringing';
+  e.a = angle;
+  voice(s, 'guard', 0.417, red ? 0.671 : 0.872, e);
+}
+function transform(s, e) {
+  const third = e.model === 'Warden' && e.phase === 2;
+  e.transform = false;
+  e.phase = third ? 3 : 2;
+  e.attack = null;
+  e.next = null;
+  e.stagger = 0;
+  e.stun = 0;
+  e.poise = e.maxPoise;
+  e.cycle = 0;
+  e.ai = 'eclipse';
+  e.z = 0;
+  e.kx = 0;
+  e.ky = 0;
+  e.air = 0;
+  s.shots = [];
+  s.fields = [];
+  const b = s.fight;
+  s.p.steps = maxSteps(s);
+  b.special = 3.174;
+  if (third) {
+    b.bells = [];
+    e.chimes = 3;
+    e.dial = null;
+    e.depart = copy(e);
+    e.land = local('Crown');
+    e.leap = e.phaseTime = 1.148;
+    e.poise = e.maxPoise;
+    e.z = 0;
+    e.lastLeap = true;
+    b.special = 6.338;
+    s.formShift = 1.323;
+    voice(s, 'gong', 0.864, 0.637, e);
+    effect(s, 'spawn', e.land, 1.126, { tone: 'gold', r: 2.511 });
+    hint(s, '分针会追着你。闪金时弹反，烧红时冲出火流。', 5.239);
+  } else if (e.model === 'Warden') {
+    retreat(s, e, 1.904, false);
+    s.formShift = 1.931;
+    voice(s, 'gong', 1.064, 0.776, e);
+    for (const k of [-1, 1]) {
+      const seal = addBell(s, local(s.id, [k * 6.602, k * 3.531]), '缚魂钟');
+      seal.charge = k > 0 ? 3.72 : 1.353;
+    }
+    hint(s, '击破两口缚魂钟，或弹回它们的金色音波。', 5.635);
+  } else if (e.model === 'Hound') {
+    retreat(s, e, 1.298);
+    voice(s, 'roar', 0.879, 0.723, e);
+    const lantern = addBell(s, W.lerp(e.land, s.p, 0.482), '食灯台');
+    lantern.charge = 2.124;
+    hint(s, '灯台在保护它。引它冲撞、重击灯台或弹回音波。', 4.98);
+  } else {
+    retreat(s, e, 1.226);
+    voice(s, 'launch', 0.913, 0.722, e);
+    gust(s, e, 0.716, 3);
+    hint(s, '绯羽劈开了风 · 冲出赤色风痕，再追上它。', 3.817);
+  }
+  effect(s, 'smash', e, 0.798, { r: 4.922, tone: 'gold' });
+  ring(s, e, 7.711, 'gold', 1.29);
+  reaction(s, 0.099, 0.478, direction(s.p, e), 0.197);
+}
+function arena(s, e, dt) {
+  const b = s.fight;
+  b.special -= dt;
+  if (b.special > 0 || e.stagger || e.chimes || e.phaseTime || b.waiting) return;
+  switch (e.model) {
+    case 'Hound':
+      if (e.phase === 2 && e.hp < 0.333 * e.maxHp && !e.lastLeap && !e.attack) {
+        e.lastLeap = true;
+        retreat(s, e, 0.718);
+        e.next = 'lunge';
+        voice(s, 'roar', 0.683, 0.811, e);
+      } else {
+        const c = copy(s.p);
+        hazard(s, c, 'meteor', 1.944, 1.394, { delay: 1.034, hostile: true });
+        b.special = e.phase === 2 ? 4.69 : 6.715;
+      }
+      break;
+    case 'Crane':
+      gust(s, e, e.phase === 2 ? 0.669 : 0.619, e.phase === 1 ? 1 : 2);
+      b.special = e.phase === 2 ? 4.883 : 6.528;
+      break;
+    case 'Warden':
+      if (e.phase === 1) {
+        const pos = local(b.id, [e.flank * 5.83, -2.941]);
+        ringFront(s, pos, 18.71, 0.872, false, 6.788);
+        e.flank *= -1;
+      } else if (e.phase === 3) {
+        gust(s, e, 0.589, 2);
+        voice(s, 'bell', 0.673, 0.716, e);
+      } else if (!bells(s).length) {
+        ringFront(s, local(b.id), 16.5, 1.024, true, 6.918);
+      }
+      b.special = e.phase === 3 ? 4.479 : e.phase === 2 ? 4.991 : 5.594;
+      break;
+  }
+}
+function brain(s, e, dt) {
+  if (!e.hp) {
+    e.fallen = max(0, e.fallen - dt);
+    return;
+  }
+  if (e.transform) {
+    transform(s, e);
+    return;
+  }
+  e.age += dt;
+  e.speedNow = 0;
+  const p = s.p,
+    b = s.fight;
+  for (const k of [
+    'gather',
+    'windCD',
+    'flash',
+    'recoil',
+    'stun',
+    'poiseCD',
+    'blockWord',
+    'air',
+    'trail',
+    'scorched',
+  ])
+    e[k] = max(0, e[k] - dt);
+  if (e.boss) arena(s, e, dt);
+  if (e.phaseTime > 0) {
+    e.phaseTime = max(0, e.phaseTime - dt);
+    const u = 1 - e.phaseTime / e.leap;
+    if (dist(e.depart, e.land) > 0.461) {
+      Object.assign(e, W.lerp(e.depart, e.land, clamp((u - 0.093) / 0.811)));
+      e.z = sin(u * PI) * (e.model === 'Crane' ? 3.662 : 2.132) + (bestiary[e.model].fly ? 1.311 : 0);
+    }
+    e.a = turn(e.a, direction(e, p), dt * e.turn);
+    if (!e.phaseTime) {
+      e.next = e.next || (e.model === 'Warden' ? 'comets' : e.model === 'Crane' ? 'double' : 'maul');
+      e.windCD = 0;
+      e.ai = 'approach';
+      e.z = bestiary[e.model].fly ? 1.31 : 0;
+      if (e.model === 'Hound') effect(s, 'smash', e, 0.473, { r: 2.149, tone: 'fire' });
+    }
+    return;
+  }
+  if (e.chimes) {
+    e.z = 0;
+    e.kx = e.ky = 0;
+    Object.assign(e, local('Crown'));
+    toll(s, e);
+    return;
+  }
+  if (!e.attack || e.attack.stage !== 'live')
+    e.z =
+      (bestiary[e.model].fly ? 1.236 + 0.162 * sin(e.age * 4.16) : 0) +
+      (e.air > 0 ? 1.176 * sin((PI * e.air) / 0.681) : 0);
+  pushback(s, e, dt);
+  if (e.stagger > 0) {
+    e.stagger = max(0, e.stagger - dt);
+    if (!e.stagger) {
+      e.poise = e.maxPoise;
+      e.ai = 'recover';
+      e.windCD = 0.171;
+    }
+    return;
+  }
+  if (!e.poiseCD) e.poise = min(e.maxPoise, e.poise + dt * 7.258);
+  if (e.gather || e.stun || e.air) return;
+  if (e.attack) {
+    warningStep(s, e, dt);
+    return;
+  }
+  if (e.model === 'Crane' && !e.next && e.age - e.relay > 5.721 && dist(e, p) < 3.487) {
+    e.relay = e.age;
+    e.flank *= -1;
+    retreat(s, e, 0.742);
+    e.next = 'feathers';
+    return;
+  }
+  e.a = turn(e.a, direction(e, p), dt * e.turn);
+  const diff = abs(wrap(e.a - direction(e, p))),
+    d = dist(e, p);
+  const key = choosePattern(s, e, d),
+    spec = patterns[key];
+  const sight =
+    spec.target || spec.type === 'ward' || onScreenLine(s, e, p, e.model === 'Hound' ? 0.627 : 0.166);
+  let reach =
+    spec.type === 'burst' && !spec.target
+      ? spec.reach
+      : spec.type === 'arc'
+        ? spec.reach - 0.307
+        : spec.type === 'line'
+          ? spec.reach - 0.367
+          : spec.target
+            ? 14
+            : spec.reach;
+  if (b.practice) reach = 2.571;
+  if (b.lesson?.part < 3) {
+    chase(s, e, d, dt);
+    return;
+  }
+  if (b.id === 'Steps' && !b.index) reach = min(reach, 3.235);
+  const can = b.attacker <= 0 || e.boss || e.next;
+  if (e.windCD <= 0 && can && diff < 0.419 && sight && (d <= reach || e.next)) {
+    telegraph(s, e, key);
+  } else {
+    e.ai = 'approach';
+    chase(s, e, d, dt);
+    if (e.next && d > reach + 2.176 && !sight) e.next = null;
+  }
+}
+function separate(s) {
+  const p = s.p,
+    id = room(s),
+    all = s.enemies.filter((e) => e.hp > 0 && !e.gather);
+  for (let j = 0; j < all.length; j++) {
+    const e = all[j];
+    if (e.attack?.stage === 'live' && patterns[e.attack.id].type === 'line') continue;
+    for (let k = j + 1; k < all.length; k++) {
+      const other = all[k];
+      const d = e.r + other.r + 0.19 - dist(e, other);
+      if (d > 0) {
+        const a = direction(e, other);
+        if (!e.attack && !e.chimes) slide(e, a + PI, d * 0.366, id);
+        if (!other.attack) slide(other, a, d * 0.366, id);
+      }
+    }
+    if (p.dodge || p.swing?.key === 'flurry') continue;
+    const d = e.r + p.r + 0.126 - dist(e, p);
+    if (d > 0) {
+      const a = direction(e, p);
+      const force = e.attack || e.boss ? 0.84 : p.swing ? 0.231 : 0.532;
+      slide(p, a, d * force, id);
+      if (!e.attack) slide(e, a + PI, d * (1 - force), id);
+    }
+  }
+}
+export function foesStep(s, dt) {
+  const b = s.fight;
+  if (!b) return;
+  b.timer += dt;
+  b.attacker = max(0, b.attacker - dt);
+  b.clock += dt;
+  if (b.id === 'Crown') {
+    const master = s.enemies[0];
+    const rate = master?.phase === 2 ? (bells(s).length ? 0.521 : -0.574) : -0.169;
+    if (!master?.dial) b.dial = (b.dial ?? -0.756) + rate * dt;
+  }
+  const jets = W.areas[b.id].jets;
+  if (jets && !b.waiting) {
+    b.heat -= dt;
+    if (b.heat <= 0) {
+      const [x, y, r] = jets[(b.jet++ + (s.variant.smoke ? 1 : 0)) % jets.length];
+      hazard(s, local(b.id, [x, y]), 'jet', r, 2.08, { delay: 1.019, hostile: true });
+      b.heat = b.id === 'Spire' ? 3.141 : 2.303;
+    }
+  }
+  for (const e of s.enemies) brain(s, e, dt);
+  separate(s);
+  s.enemies = s.enemies.filter((e) => e.hp || e.fallen > 0);
+  if (b.practice) return;
+  if (!b.waiting && s.enemies.every((e) => !e.hp)) {
+    b.waiting = true;
+    b.left = b.duel ? 1.127 : 0.898;
+    s.shots = s.shots.filter((q) => q.ally);
+    s.fields = s.fields.filter((q) => !q.hostile);
+  }
+  if (b.waiting) {
+    b.left -= dt;
+    if (b.left <= 0) {
+      b.index++;
+      if (b.index >= b.waves.length) return 'won';
+      wave(s);
+      if (b.id === 'Mirror' && b.index === 1) return 'reflection';
+    }
+  }
+}

@@ -1,0 +1,91 @@
+:root {
+  color-scheme: dark;
+  background: #050d18;
+  font-family: 'Microsoft YaHei UI', system-ui, sans-serif;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  margin: 0;
+}
+#playfield {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  isolation: isolate;
+  overflow: hidden;
+}
+canvas,
+#loading,
+#access {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+#access,
+#announce {
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+}
+#access button {
+  position: absolute;
+  pointer-events: none;
+}
+#loading {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1.41rem;
+  color: #ffdd9d;
+  letter-spacing: 0.19em;
+  font-family: 'STKaiti', 'KaiTi', serif;
+  font-size: clamp(17px, 2vw, 25px);
+  text-align: center;
+  padding: 36px;
+  background: radial-gradient(ellipse at 50% 49%, #15263a, #050d18 72%);
+}
+#loading[hidden] {
+  display: none;
+}
+#loading svg {
+  width: 89px;
+  animation: glow 2.6s ease-in-out infinite;
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 17px #ffa52988);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loading svg {
+    animation: none;
+  }
+}
+@media print {
+  @page {
+    margin: 0;
+  }
+  * {
+    print-color-adjust: exact;
+  }
+}

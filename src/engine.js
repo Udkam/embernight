@@ -1671,7 +1671,7 @@ export function restoreRun(data, viewport) {
 }
 export function describe(s) {
   const round = n => Math.round(n * 100) / 100;
-  return { title: 'Cinder Below', coordinates: 'World coordinates; origin top-left; x right, y down. Aim uses absolute world position.',
+  return { title: 'Embernight', coordinates: 'World coordinates; origin top-left; x right, y down. Aim uses absolute world position.',
     width: s.width, height: s.height, bounds: roomBounds(s), seed: s.seed, time: round(s.time), room: s.room, totalRooms: s.totalRooms, campaign: s.campaign, route: s.route, phase: s.phase,
     mapVersion: s.mapVersion, ...(s.mapVersion >= 6 ? { arrivalDoor: s.arrivalDoor } : {}),
     ...(s.floor ? { floor: floorMap(s), floorRoom: s.floor.current, floorKind: s.floorKind, floorFeature: s.floorFeature && clone(s.floorFeature), ...(s.floorVersion === 2 ? { floorVersion: 2, hitStop: round(s.hitStop) } : {}) } : {}),

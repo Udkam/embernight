@@ -625,7 +625,7 @@ function renderMenu() {
   if (section === 'help') $('menu-body').innerHTML = controlsMarkup();
   else if (section === 'journal') $('menu-body').innerHTML = journalMarkup();
   else if (section === 'achievements') $('menu-body').innerHTML = achievementsMarkup();
-  else if (section === 'credits') $('menu-body').innerHTML = `<p>${t('Cinder Below · a browser action roguelite by 4c.')}</p><ul class="credits-links"><li>${t('Pixel art and sound effects:')} <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack" target="_blank" rel="noopener">Ninja Adventure — Pixel-boy &amp; AAA</a>, CC0.</li><li>${t('Music:')} <a href="https://opengameart.org/content/jrpg-pack-3-evil" target="_blank" rel="noopener">Juhani Junkala — JRPG Pack 3: Evil</a> / <a href="https://opengameart.org/content/boss-battle-music" target="_blank" rel="noopener">Epic Boss Battle</a>, CC0.</li><li>${t('Game code and design created for this site. No assets from The Binding of Isaac are used.')}</li></ul><p class="menu-prose">${t('Audio uses original downloaded recordings. Asset source paths, hashes and licenses are preserved with the editable source.')}</p>`;
+  else if (section === 'credits') $('menu-body').innerHTML = `<p>${t('Embernight · a browser action roguelite by 4c.')}</p><ul class="credits-links"><li>${t('Pixel art and sound effects:')} <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack" target="_blank" rel="noopener">Ninja Adventure — Pixel-boy &amp; AAA</a>, CC0.</li><li>${t('Music:')} <a href="https://opengameart.org/content/jrpg-pack-3-evil" target="_blank" rel="noopener">Juhani Junkala — JRPG Pack 3: Evil</a> / <a href="https://opengameart.org/content/boss-battle-music" target="_blank" rel="noopener">Epic Boss Battle</a>, CC0.</li><li>${t('Game code and design created for this site. No assets from The Binding of Isaac are used.')}</li></ul><p class="menu-prose">${t('Audio uses original downloaded recordings. Asset source paths, hashes and licenses are preserved with the editable source.')}</p>`;
   else if (section === 'build') $('menu-body').innerHTML = Object.entries(state.relics).map(([id, level]) => { const relic = localizeRelic(RELICS.find((r) => r.id === id)); return `<p><strong style="color:${relic.color}">${escapeHTML(relic.name)} · ${level}</strong><br>${escapeHTML(relic.description)}</p>`; }).join('') || `<p>${t('Your first relic waits after the first chamber.')}</p>`;
   else $('menu-body').innerHTML = settingsMarkup();
   if (section === 'settings' || section === 'help') $('menu-body').insertAdjacentHTML('beforeend', `<button id="menu-journal" class="text-button">${t('Field guide & discoveries')}</button>`);
@@ -660,18 +660,18 @@ function pauseForConflict() { if (!menu.open) openMenu(); else { menuSection = '
 function exportProgress() {
   if (state && !['dead', 'won'].includes(state.phase)) { bankProgress(); data.checkpoint = snapshot(state); }
   const blob = new Blob([exportSave(data)], { type: 'application/json' }); const url = URL.createObjectURL(blob), link = document.createElement('a');
-  link.href = url; link.download = 'cinder-below-save.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Save exported. Keep this file to restore your progress.');
+  link.href = url; link.download = 'embernight-classic-save.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Save exported. Keep this file to restore your progress.');
 }
 async function importFile(e) {
   const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
-  if (file.size > 200000) { toast('That file is too large to be a Cinder Below save.'); return; }
+  if (file.size > 200000) { toast('That file is too large to be a Embernight save.'); return; }
   const parsed = parseImport(await file.text()); if (!parsed.data) { toast(parsed.error || 'Invalid save file.'); return; }
   pendingImport = parsed.data;
   const latest = loadSave(); storageRaw = latest.raw;
   renderImportConfirmation();
 }
 function renderImportConfirmation() {
-  $('menu-body').innerHTML = `<div class="warning-box">${t("Replace this browser's Cinder Below progress with the imported save? It contains {rooms} cleared rooms and {wins} escapes. Export the current save first if you want to keep it.", { rooms: pendingImport.stats.rooms, wins: pendingImport.stats.wins })}<button id="confirm-import">${t('Replace with imported save')}</button><button id="cancel-import">${t('Cancel')}</button></div>`;
+  $('menu-body').innerHTML = `<div class="warning-box">${t("Replace this browser's Embernight progress with the imported save? It contains {rooms} cleared rooms and {wins} escapes. Export the current save first if you want to keep it.", { rooms: pendingImport.stats.rooms, wins: pendingImport.stats.wins })}<button id="confirm-import">${t('Replace with imported save')}</button><button id="cancel-import">${t('Cancel')}</button></div>`;
   $('confirm-import').addEventListener('click', async () => {
     if (!navigator.locks?.request) { toast('Safe local saving is unavailable in this browser. The current progress was kept; export it before closing.'); return; }
     let result;

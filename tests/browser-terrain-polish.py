@@ -16,7 +16,7 @@ from browser_navigation import waypoint_to
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.qa' / 'terrain-polish'
-URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4330/src/?test=1'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4330/src/classic.html?test=1'
 REPORT = {'url': URL, 'checks': [], 'errors': [], 'console_errors': [], 'screenshots': [], 'routes': [],
           'scope': 'Labelled isolated renderer/landing fixtures; separately, fresh entrance save fixtures followed by actual keyboard navigation. No changes to an active application world; phone viewport emulation.'}
 

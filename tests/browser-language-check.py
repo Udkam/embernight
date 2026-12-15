@@ -17,7 +17,7 @@ from browser_navigation import waypoint_to, die_from_real_damage
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / '.qa' / 'language'
-URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4329/src/?test=1'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4329/src/classic.html?test=1'
 SAVE_KEY = 'cinder-below-v1'
 REPORT = {'url': URL, 'browser_locale': 'en-US', 'checks': [], 'errors': [], 'console_errors': [], 'screenshots': [], 'scenarios': {}}
 HAN = re.compile(r'[\u3400-\u9fff]')

@@ -17,7 +17,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / '.qa'
 OUT.mkdir(parents=True, exist_ok=True)
-URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4328/src/?test=1'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4328/src/classic.html?test=1'
 ATTEMPTS = min(3, max(1, int(sys.argv[2]) if len(sys.argv) > 2 else 3))
 TAG = sys.argv[3] if len(sys.argv) > 3 else ''
 if TAG and not re.fullmatch(r'[a-z0-9-]+', TAG): raise ValueError('Evidence tag must use lowercase letters, numbers or hyphens')

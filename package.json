@@ -1,7 +1,8 @@
 {
-  "name": "cinder-below",
+  "name": "embernight",
   "version": "3.0.0",
   "private": true,
+  "description": "断钟长夜 · Embernight — 3D 近战动作冒险序幕",
   "type": "module",
   "scripts": {
     "check": "node scripts/check.mjs",
@@ -12,5 +13,5 @@
     "type": "git",
     "url": "https://github.com/Udkam/MyWeb.git"
   },
-  "homepage": "https://foreseer.site/cinder-below/"
+  "homepage": "https://foreseer.site/embernight/"
 }

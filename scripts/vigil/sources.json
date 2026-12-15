@@ -1,0 +1,42 @@
+{
+  "rpg_sound_pack.zip": {
+    "sha256": "f80754a9c04854e30c9da89d0186540ad097309d98b41387b6e83029e2601421",
+    "source": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip"
+  },
+  "RPGsounds_Kenney.zip": {
+    "sha256": "3ae398ad63e293f9c450bda22d5d81c3af69c74df66fc1400f33c012c0bbc231",
+    "source": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip"
+  },
+  "swishes.zip": {
+    "sha256": "7980215241b739a787dcf26f660ce510bb237900968789395a86911619795693",
+    "source": "https://opengameart.org/sites/default/files/swishes.zip"
+  },
+  "sword_-_starninjas_1.zip": {
+    "sha256": "87a1fe1cfeee5f282fe06a7a9c25ab9ebf24b7674fe19171b7f2762dffb628c1",
+    "source": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip"
+  },
+  "sword_clash_-_starninjas_0.zip": {
+    "sha256": "f363c80ea1627548d336370750651b0d2d092978148ecfb3642717c2efb54b6b",
+    "source": "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip"
+  },
+  "the-distant-sun.mp3": {
+    "sha256": "d36718692cbc0fddb36700dc754b90a5205495d3b89eb0b3ab8f4af0cbf6c57e",
+    "source": "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/07/sb_monomyth_1_thedistantsun.mp3"
+  },
+  "the-encounter.mp3": {
+    "sha256": "d105d6b984260e38be9ab8da8d5057bcb7bdcd889e40fff4fe7f396472d6e883",
+    "source": "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/07/sb_monomyth_7_theencounter.mp3"
+  },
+  "the-endurance.mp3": {
+    "sha256": "3e79962939d290b80da7f848f976a829a676eebc31d75a4afed0ecbb8cb5e91e",
+    "source": "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/07/sb_monomyth_8_theendurance.mp3"
+  },
+  "the-fury.mp3": {
+    "sha256": "c0d266b8af8c2d11f102c79fbdbd3d0156e65b3e0231ebe790ca00eecab1cbe5",
+    "source": "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/07/sb_monomyth_11_thefury.mp3"
+  },
+  "the-vision.mp3": {
+    "sha256": "d977b626880db284b45c50c38e1a48a4bcef0400db6557f80f5685badea86032",
+    "source": "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/07/sb_monomyth_4_thevision.mp3"
+  }
+}

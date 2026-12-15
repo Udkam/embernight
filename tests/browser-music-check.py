@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.qa/music-browser'
 OUT.mkdir(parents=True, exist_ok=True)
-URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4328/src/?test=1'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4328/src/classic.html?test=1'
 report = {'url': URL, 'checks': [], 'errors': [], 'scope': 'Real Chromium audio module plus unmodified application start/pause/title/settings/credits navigation; no subjective listening claim.'}
 
 def check(ok, name, detail=None):

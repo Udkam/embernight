@@ -3,7 +3,7 @@
 Fixtures are generated offline through engine/storage exports and loaded into isolated
 browser contexts. After resume, only real keyboard/mouse/tap inputs and public time/read
 hooks are used. No live game state is changed. This is not full-run/balance evidence.
-Usage: python tests/browser-adventure-check.py http://127.0.0.1:4328/src/?test=1
+Usage: python tests/browser-adventure-check.py http://127.0.0.1:4328/src/classic.html?test=1
 """
 import heapq
 import json
@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 OUT=ROOT/'.qa'/'adventure'
-URL=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:4328/src/?test=1'
+URL=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:4328/src/classic.html?test=1'
 REPORT={'url':URL,'evidence':'Explicit seed/room-entry fixtures, then real visible controls; not a full run.','checks':[],'errors':[],'console_errors':[],'fixtures':[],'screenshots':[]}
 
 def check(ok,name,detail=None):

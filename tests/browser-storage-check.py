@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / '.qa' / 'storage'
 OUT.mkdir(parents=True, exist_ok=True)
-URL = next((value for value in sys.argv[1:] if value.startswith(('http://','https://'))), 'http://127.0.0.1:4328/src/?test=1')
+URL = next((value for value in sys.argv[1:] if value.startswith(('http://','https://'))), 'http://127.0.0.1:4328/src/classic.html?test=1')
 KEY = 'cinder-below-v1'
 results, errors = [], []
 

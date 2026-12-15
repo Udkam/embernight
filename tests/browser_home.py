@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '.qa/home-refresh'
 OUT.mkdir(parents=True, exist_ok=True)
-BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4328/src/'
+BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4328/src/classic.html'
 SAVE_KEY = 'cinder-below-v1'
 REPORT = {'url': BASE, 'checks': [], 'errors': [], 'console_errors': [], 'screenshots': [],
           'scope': 'Normal application navigation, real input onboarding and read-only motion counters. Only the unlocked-weapon scenario uses a declared preloaded save fixture.'}

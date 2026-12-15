@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--url', default='http://127.0.0.1:4328/src/?test=1')
+parser.add_argument('--url', default='http://127.0.0.1:4328/src/classic.html?test=1')
 parser.add_argument('--out', default='.qa/ui-check')
 args = parser.parse_args()
 out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
