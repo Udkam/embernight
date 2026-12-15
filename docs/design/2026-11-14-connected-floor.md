@@ -27,6 +27,6 @@
 
 楼层使用 `cinder-below-floor` 版本 1 检查点，记录种子、当前房间和进入方向、已访问房间、清场与设施使用记录、炉芯、待选择的遗物及玩家进度。未清场时续局从当前房入口重开战斗，敌群、炉芯、玩家生命与星爆、战斗统计一起恢复到入场状态。已完成的房间与已领取内容由房间记录恢复。标题页新开局使用楼层规则，旧检查点沿用各自的线性战役和路线门规则。地图、门和设施位置随加载时的横竖屏尺寸重建。
 
-本轮交付为本地试玩包 [cinder-below-final.html](../../.qa/connected-floor/cinder-below-final.html)。源码位于独立游戏目录 `E:\Proj\Active\MyWeb\cinder-below`。楼层连接见 `src/floor-map.js`，房间净空和建筑见 `src/rooms.js`，交互、进房和续局见 `src/engine.js`。
+本轮交付为本地试玩包 [cinder-below-final.html](../../.qa/connected-floor/cinder-below-final.html)。源码位于独立游戏目录 `E:\Proj\Active\Personal\MyWeb\embernight`。楼层连接见 `src/floor-map.js`，房间净空和建筑见 `src/rooms.js`，交互、进房和续局见 `src/engine.js`。
 
 本地验收用真实键鼠和浏览器触控事件配合 `advanceTime` 推进两个固定种子。第一条路线经总控独立完成回环、首领后补探宝藏、刷新后正常时钟走下楼梯。第二条路线验证先休整、领宝箱、返回首领房和下楼。宝箱界面显示后立即刷新仍恢复同一组候选。用 390 × 844、844 × 390 检查小地图与触控区域，独立验收另覆盖 320 × 740 和 1280 × 800。一并运行的模型回归覆盖未清战斗入口重置、清场后的炉芯持久化、十次往返收益去重及旧检查点恢复。

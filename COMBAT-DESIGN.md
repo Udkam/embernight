@@ -1,4 +1,6 @@
-# Cinder Below — 战斗与探索更新
+# 断钟长夜 · Embernight Classic · 战斗与探索
+
+[游玩像素旧版](https://foreseer.site/embernight/classic.html) · [3D 序幕设计](docs/design/2026-12-15-vigil.md) · [返回项目首页](README.md)
 
 本轮要求：默认中文，保留英文游戏名并可即时切换英文；至少 20 种非重复普通怪物；五段随机冒险与更多独立 Boss；地形、异界岔路、支线和彩蛋有实际变化；移除普通攻击的地面矩形、扇形预警；从天而降的攻击可保留落点提示。
 

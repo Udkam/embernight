@@ -1,6 +1,8 @@
-# Cinder Below — 实现与验证
+# 断钟长夜 · Embernight Classic · 实现与验证
 
-静态 HTML、CSS 与原生 JavaScript，无运行时 npm 依赖。`build.mjs` 将 `src` 复制为 `dist`；ChatGPT Sites 使用已跟踪的 `.openai/hosting.json` 部署静态目录。研究、源码测试、截图和原始素材包不进入公开构建。
+[游玩像素旧版](https://foreseer.site/embernight/classic.html) · [3D 序幕设计](docs/design/2026-12-15-vigil.md) · [返回项目首页](README.md)
+
+像素旧版从 [src/classic.html](src/classic.html) 启动，使用静态 HTML、CSS 与原生 JavaScript。它与 3D 序幕共用静态资源目录，分别保存进度。[构建与发布](README.md#源码与发布) 说明了当前的托管方式。
 
 ## 模块边界
 

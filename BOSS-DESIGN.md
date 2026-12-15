@@ -1,4 +1,6 @@
-# Boss behaviour contract
+# 断钟长夜 · Embernight Classic · 首领行为
+
+[游玩像素旧版](https://foreseer.site/embernight/classic.html) · [3D 序幕设计](docs/design/2026-12-15-vigil.md) · [返回项目首页](README.md)
 
 Eleven implemented bosses across five acts. Runs with an explicit character can meet Refractor in Act I. Earlier checkpoints retain their original seeded opponents. The engine owns room selection, collision, projectile updates and safe spawning. `monsters.js` owns boss actions and transitions. Passing module tests alone does not establish browser visual acceptance.
 

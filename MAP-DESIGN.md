@@ -1,4 +1,6 @@
-# Cinder Below 地图设计
+# 断钟长夜 · Embernight Classic · 地图设计
+
+[游玩像素旧版](https://foreseer.site/embernight/classic.html) · [3D 序幕设计](docs/design/2026-12-15-vigil.md) · [返回项目首页](README.md)
 
 ## 空间变化
 

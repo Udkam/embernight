@@ -1,4 +1,6 @@
-# 本地工具与素材准备
+# 断钟长夜 · Embernight Classic · 工具与素材准备
+
+[游玩像素旧版](https://foreseer.site/embernight/classic.html) · [3D 序幕设计](docs/design/2026-12-15-vigil.md) · [返回项目首页](README.md)
 
 2026-10-14，按本轮游戏需求检查 `E:\Proj\Tools` 的入口文档与相关工具。未安装软件、改动全局配置、启动 GPU 模型或自动生成美术／音乐。
 

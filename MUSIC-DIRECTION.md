@@ -1,4 +1,6 @@
-# Cinder Below 配乐方向与来源
+# 断钟长夜 · Embernight Classic · 配乐方向与来源
+
+[游玩像素旧版](https://foreseer.site/embernight/classic.html) · [3D 序幕设计](docs/design/2026-12-15-vigil.md) · [返回项目首页](README.md)
 
 2026-10-14。目标是暗黑地牢、低频紧张感、Boss 更强烈。直接使用作曲者发布的已有音乐；不生成音乐，不用振荡器、不合成音效、不拼接生成新乐段。
 

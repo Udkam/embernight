@@ -1,4 +1,6 @@
-# Cinder Below 首页与指引
+# 断钟长夜 · Embernight Classic · 首页与指引
+
+[游玩像素旧版](https://foreseer.site/embernight/classic.html) · [3D 序幕设计](docs/design/2026-12-15-vigil.md) · [返回项目首页](README.md)
 
 首页围绕三个动作组织：看懂游戏、选择武器、立即开局或继续。保留英文游戏名，其他内容跟随中文／英文切换。累计数据只在玩过之后展示，手机较短画面省去统计，页面自身可滚动。
 
