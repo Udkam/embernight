@@ -1,3 +1,4 @@
+import {keepTell,reactionLook} from './strike-read.js';
 import { threads } from './tide/threads.js';
 import { bellPulse } from './tide/sparks.js';
 import * as T from '../vendor/three.min.js';
@@ -118,7 +119,7 @@ export function vapor(scene) {
     grain,
     axes,
   });
-  function slash(f) {
+  function slash(f,level=1) {
     const t = clamp(f.t / f.time),
       b = clamp(t * 2.153 + 0.626),
       a = clamp((t - 0.239) * 1.321);
@@ -130,7 +131,7 @@ export function vapor(scene) {
             ? -1.013
             : 0.237;
     const edge = color(f.tone),
-      amp = 1 - t ** 1.728;
+      amp = (1 - t ** 1.728)*level;
     const ridge = (v, k) => {
       const u = mix(a, b, v),
         angle = f.a + (u * 2 - 1) * span * f.side;
@@ -272,23 +273,36 @@ export function vapor(scene) {
         glow({ x, y }, (raise - 1) * 7.315 + 0.34 + v * 1.616, 0.069, cyan, sin(PI * raise) * (1 - v), 0.374);
       }
     }
-    threads(s, t, env, { trace, dye, glow, hot, cyan, white, fire, line, grain, ring });
+    const warningWindow=keepTell(s);
+    threads(s, t, env, { trace, dye, glow, hot, cyan, white, fire, line, grain, ring,reduced:frame.reduced,tell:warningWindow });
     bellPulse(s, { trace, glow, hot, cyan, white, fire, ring, line, grain });
+    const marked=s.fx.filter(f=>f.response&&f.target&&f.t<.183);
     for (const f of s.fx) {
       trace.base(f.floor);
       aura.base(f.floor);
       spark.base(f.floor);
       const k = f.t / f.time,
         c = color(f.tone);
-      if (f.kind === 'cut' || f.kind === 'wave') slash(f);
+      if (f.kind === 'cut' || f.kind === 'wave'){
+        const nearby=f.kind==='cut'&&marked.some(q=>dist(f,q)<(f.r||0)+.52);
+        slash(f,nearby?(frame.reduced?.56:warningWindow?.63:.773):1);
+      }
       if (f.kind === 'ring') ring(f, 0.103, f.r * (0.157 + 0.843 * (1 - (1 - k) ** 2)), c, 1 - k, 0.306);
       if (f.kind === 'blink') {
         line(f, f.to, 0.349 * (1 - k), 0.817, c, 0.619 * (1 - k));
         line(f, f.to, 0.066 * (1 - k), 0.966, white, 0.886 * (1 - k));
       }
       if (f.kind === 'contact' || f.kind === 'streak' || f.kind === 'parry') {
-        glow(f, f.height || 1.02, f.kind === 'parry' ? 1.486 : 0.938, c, 0.528 * (1 - k));
-        glow(f, f.height || 1.02, 0.564 * (1 - k), white, 0.728 * (1 - k));
+        const profile=reactionLook(f),scale=warningWindow?.53:1;
+        if(profile){
+          const keep=frame.reduced?.52:scale;
+          glow(f,f.height||1.02,profile.blur,c,profile.glow*(1-k)*keep);
+          if(!frame.reduced&&!warningWindow&&(f.response==='perfect'||f.response==='break'))
+            glow(f,f.height||1.02,.216*(1-k),white,.346*(1-k));
+        }else{
+          glow(f, f.height || 1.02, f.kind === 'parry' ? 1.486 : 0.938, c, 0.528 * (1 - k));
+          glow(f, f.height || 1.02, 0.564 * (1 - k), white, 0.728 * (1 - k));
+        }
       }
       if (f.kind === 'spawn' || f.kind === 'smash' || f.kind === 'death') {
         const r = f.r * (f.kind === 'spawn' ? 1 - k : 1 - (1 - k) ** 3);

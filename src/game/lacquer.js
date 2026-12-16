@@ -573,11 +573,11 @@ export function lighting(renderer) {
     hit.z = 0;
     if (!reduced && s.tide?.voyage && s.fx?.length) {
       const point = s.fx.findLast((f) => f.t < 0.062 &&
-        (f.kind === 'parry' || (f.kind === 'contact' && f.size > 1.2)));
+        (f.response?f.response==='perfect'||f.response==='break':(f.kind==='parry'||f.kind==='contact'&&f.size>1.2)));
       if (point) {
         hit.set(point.x, point.height + (point.floor || 0), point.y).project(camera);
         hit.set(hit.x * 0.5 + 0.5, hit.y * 0.5 + 0.5,
-          (1 - point.t / 0.062) * (point.kind === 'parry' ? 1 : 0.622));
+          (1 - point.t / 0.062) * (point.response?(point.response==='perfect'?.469:.326):point.kind==='parry'?1:.622));
       }
     }
     renderer.info.reset();

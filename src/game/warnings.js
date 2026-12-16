@@ -1,5 +1,7 @@
 import { PI, TAU, clamp, sin, cos, max, min, abs, dist, ahead, mix } from './land.js';
 import { bells } from './contact.js';
+import { drawStrikeMark } from './strike-mark.js';
+import { keepTell } from './strike-read.js';
 import {lockWitness} from './lock-memory.js';
 import { ink, bone, gold, pale, mint, rose } from './ink.js';
 const hue = { violet: '#e6aeff', red: '#ff6551', fire: '#ff8a3f', mint, ivory: bone, gold };
@@ -42,6 +44,7 @@ export function combatArt(d, s, view, L, runtime) {
   const { group, shape, circle, arc, diamond, glow, text, icon, rect } = d;
   const { w, h, u, portrait } = L;
   const p = s.p;
+  const surface={reduced:runtime.reduced,tell:keepTell(s)};
   const at = (q, z = 0) => {
     const a = view.project(q.x, q.y, z);
     return { x: a.x / u, y: a.y / u };
@@ -302,6 +305,7 @@ export function combatArt(d, s, view, L, runtime) {
         }
       }
     } else if (f.kind === 'parry' || f.kind === 'contact' || f.kind === 'streak' || f.kind === 'brace') {
+      if(drawStrikeMark(d,f,b.x,b.y,px,u,surface))continue;
       const a = f.kind === 'parry',
         r = px * (a ? 1.423 : 0.696) * (f.size || 1) * k;
       if (f.kind === 'brace') {

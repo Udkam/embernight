@@ -644,7 +644,7 @@ export async function theatre(canvas) {
     const { x, z, phi, w } = info;
     const h = w / ratio;
     const center = { x, z, w, depth: (h * 0.66) / max(0.267, sin(phi)) };
-    return { ...info, mode, h, center, portrait };
+    return { ...info, mode, h, center, portrait,reduced:!!view.reduced };
   }
   function Wroom(s) {
     return s.fight?.id || s.id;

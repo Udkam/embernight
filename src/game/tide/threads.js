@@ -2,6 +2,7 @@ import { PI, TAU, sin, cos, clamp, mix, ahead, lerp, dist } from '../land.js';
 import { playhouse } from './playhouse.js';
 import { weather } from './weather.js';
 import { cable, lampPosts } from './foes.js';
+import {reactionLook} from '../strike-read.js';
 
 const china = [0.46, 0.689, 0.83], sun = [1, 0.707, 0.191], rust = [0.456, 0.122, 0.036];
 // Build ribbons in three dimensions. Their edges move with the physical sockets.
@@ -14,25 +15,28 @@ function filament(mesh, sample, n) {
     last = row;
   }
 }
-function shards(f, { trace, glow, grain, white, hot, cyan }) {
+function shards(f, { trace, glow, grain, white, hot, cyan,reduced,tell }) {
   const k = clamp(f.t / f.time), clash = f.kind === 'parry';
-  const n = clash ? 24 : f.body === 'ceramic' ? 10 : 6;
+  const profile=reactionLook(f);
+  if(profile&&reduced)return;
+  const n=profile?(tell?Math.min(3,profile.parts):profile.parts):(clash?24:f.body==='ceramic'?10:6);
   for (let i = 0; i < n; i++) {
     const h = f.serial * 1.181 + i * 5.348;
     const dir = f.a + (grain(h) - 0.5) * (clash ? TAU : 2.867);
-    const length = (clash ? 3.33 : 1.62) * (0.334 + grain(h + 9.4));
+    const length = (profile?profile.width*(tell?.92:1.977):clash?3.33:1.62)*(0.334+grain(h+9.4));
     const speed = 1 - (1 - k) ** 2;
     const tip = ahead(f, dir, length * speed), z = f.height + k * (grain(h + 2) * 3.3 - 0.6) - k * k * 2.29;
     const radius = (clash ? 0.024 : 0.045) * (1.22 - k);
     const tail = ahead(tip, dir + PI, (clash ? 0.59 : 0.139) * (1 - speed) + 0.033);
-    const tint = clash ? (i % 2 ? sun : hot) : f.body === 'ceramic' ? (i % 2 ? cyan : china) : sun;
+    const tint = clash ? (i % 2 ? sun : hot) : f.material==='china'||f.body==='ceramic' ? (i%2?cyan:china) :
+      f.material==='paper' ? (i%2?white:china) : f.material==='wood' ? (i%2?sun:rust) : sun;
     const u = cos(31 * k + i) * radius, v = sin(31 * k + i) * radius;
     const alpha = (1 - k) * 0.956;
     if (z < 0.04) continue;
     trace.ribbon([tail.x, tail.y, z - radius, tint, alpha * 0.32],
       [tip.x + u, tip.y + v, z + radius, white, alpha], [tip.x - u, tip.y - v, z - radius, tint, alpha],
       [tip.x + u * 0.72, tip.y, z + radius * 1.151, tint, alpha]);
-    if (clash || i < 3) glow(tip, z, radius * 5.82, tint, alpha * 0.67);
+    if (clash || i < 3) glow(tip,z,radius*(profile?3.81:5.82),tint,alpha*(tell?.23:.67));
   }
 }
 function flakes(f,t,{trace,glow,grain,hot,white,fire,line}) {
