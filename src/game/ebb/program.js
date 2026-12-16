@@ -46,8 +46,22 @@ Object.assign(suites.fordStorm,{chain:.392});
 Object.assign(suites.washRise,{washBank:.879,washOars:.683,washFlood:.343});
 Object.assign(suites.washStorm,{washBank:.926,washOars:.786,washFlood:.881});
 Object.assign(suites.washLast,{washBank:.913,washOars:.631,washFlood:.86});
+// A held breath comes from faders alone, not a duplicate track. The same
+// printed musical phrase runs through strike, hold and reprise.
+for(const [name,bank,ink,swell,time] of [
+  ['Way',.83,0,0,.62],['Run',.75,.845,0,.33],['Reserve',.75,.86,.68,.39],
+  ['Cue',.28,.064,0,.095],['Rise',.73,.80,.22,.28],['Storm',.75,.59,.81,.385],
+  ['After',.74,.27,0,.47],
+]){
+  const key='washPaper'+name;
+  suites[key]={paperDrone:bank,...(ink?{paperQuill:ink}:{}),...(swell?{paperSurge:swell}:{})};
+  nextIn[key]=!ink?['paperQuill']:!swell?['paperSurge']:[];
+  fadeIn[key]=time;
+}
 suites.vowCoda={vowBank:.603,vowOars:.238,vowFlood:.934};
 nextIn.vowCoda=[];fadeIn.vowCoda=.278;
+suites.inkPrologue=suites.washPaperWay;nextIn.inkPrologue=['paperQuill'];fadeIn.inkPrologue=.361;
+nocturnes.push({title:'第七声前一拍',place:'墨坊 · 新演',mixes:['washPaperWay','washPaperRun','washPaperStorm']});
 suites.fordShallows={fordBank:.432,canal:.749,lamplit:.233};
 suites.fordTurning={fordBank:.627,fordOars:.853,current:.481};
 nextIn.fordTurning=['fordFlood'];nextIn.fordShallows=['fordOars'];
@@ -90,8 +104,17 @@ export function waterMusic(s){
   }
   if(s.id===heart)return a.epilogue?'vowWay':'fordWay';
   const key=s.fight?.key===reel?'cog':musicFor(o);
-  if(!s.fight)return key+'Way';
+  if(!s.fight)return s.id==='Landscape'&&a.inkFerry?'washPaperWay':key+'Way';
   const boss=s.enemies.find(q=>q.boss&&q.hp>0);
+  const b=s.fight;
+  if(b.inkSet||b.brushFerry){
+    if(b.waiting)return 'washPaperAfter';
+    if(boss?.phaseTime||b.inkSet?.fan?.q&&!b.inkSet.fan.printed||
+      b.squad?.until>b.timer&&b.squad.until-b.timer<.47||
+      b.brushFerry&&b.strokes?.some(z=>z.kind==='ink'&&z.wind-z.t>0&&z.wind-z.t<.265))return 'washPaperCue';
+    if(boss)return boss.phase>1?'washPaperStorm':'washPaperRise';
+    return b.inkSet.arrivals?'washPaperReserve':'washPaperRun';
+  }
   if(s.fight.waiting)return key+'After';
   if(boss?.phaseTime)return key+'Still';
   if(key==='vow'&&s.fight.strokes?.some(q=>q.coda&&q.t<q.life))return 'vowCoda';

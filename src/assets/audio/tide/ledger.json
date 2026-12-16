@@ -20,7 +20,8 @@
     "鲸骨回廊",
     "醒狮要灯",
     "天光入瓣",
-    "一张圆桌"
+    "一张圆桌",
+    "第七声前一拍"
   ],
   "sources": {
     "clink1_0.wav": "0d439cd2b1f36f501b94c39661e39f91d160affe25c79f77dff7a2cd0ed7eadd",
@@ -896,6 +897,48 @@
       "bars": 15,
       "notes": 101,
       "tracks": 3
+    },
+    "paperDrone": {
+      "seconds": 32,
+      "frames": 1536000,
+      "channels": 2,
+      "rmsDB": -31.9,
+      "peakDB": -13.6,
+      "bytes": 536732,
+      "sha256": "22882ce3de3843f9fc233fe0f7039a788f8fa2cfd2f05915a468998a2802999e",
+      "theme": "第七声前一拍",
+      "bpm": 120,
+      "bars": 16,
+      "notes": 67,
+      "tracks": 5
+    },
+    "paperQuill": {
+      "seconds": 32,
+      "frames": 1536000,
+      "channels": 2,
+      "rmsDB": -30.5,
+      "peakDB": -11.7,
+      "bytes": 561812,
+      "sha256": "0c95a4e9032b14546d9855667ef5f4097d129620f6c6efe059415f90e79f21af",
+      "theme": "第七声前一拍",
+      "bpm": 120,
+      "bars": 16,
+      "notes": 175,
+      "tracks": 4
+    },
+    "paperSurge": {
+      "seconds": 32,
+      "frames": 1536000,
+      "channels": 2,
+      "rmsDB": -33.5,
+      "peakDB": -10.6,
+      "bytes": 485036,
+      "sha256": "1fcad80e01b04c908f8c5f6b196f634573e6fc96b41bc94eb2620f22634f9f02",
+      "theme": "第七声前一拍",
+      "bpm": 120,
+      "bars": 16,
+      "notes": 96,
+      "tracks": 4
     }
   },
   "ambience": {

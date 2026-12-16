@@ -15,7 +15,7 @@ test('all cycle-locked stems, the location recording and field cues match the re
   const ledger=JSON.parse(read('ledger.json','utf8'));
   assert.deepEqual(ledger.themes,['水下第三声','熄灯以前','百舟过顶','穿针雨','影在水先',
     '小灯市','山色入纸','倒影开台','青火煮瓷','雪地里的红绳','漏掉的一拍','一灯引万舟','代响',
-    '燕过四更','两扇窗','七盏茶','鲸骨回廊','醒狮要灯','天光入瓣','一张圆桌']);
+    '燕过四更','两扇窗','七盏茶','鲸骨回廊','醒狮要灯','天光入瓣','一张圆桌','第七声前一拍']);
   assert.deepEqual(Object.keys(ledger.parts),Object.keys(cycles));
   assert.equal(ledger.ambience.seconds,estuary);
   assert.deepEqual(ledger.fx.cuts,ironwork);
@@ -185,14 +185,14 @@ test('a rapid crossing never evicts the three active music layers or the incomin
   }
 });
 
-test('the player previews all sixty mixes, returns from credits and never starts or saves a run',()=>{
+test('the player previews all library mixes, returns from credits and never starts or saves a run',()=>{
   let saves=0;
   const j=new RiverJourney(214,undefined,undefined,{save:()=>++saves});
   const row=j.s.panel.items.findIndex(i=>i.key==='credit');
   j.press('#'+row);
   const m=j.s.panel;
   assert.equal(m.type,'score');
-  assert.equal(m.items.length,21);
+  assert.equal(m.items.length,22);assert.equal(program.length,21);
   assert.equal(new Set(program.map(p=>tempo(p.mixes[0]))).size,19);
   for(let i=0;i<program.length;i++){
     assert.equal(m.index,i);
@@ -207,10 +207,11 @@ test('the player previews all sixty mixes, returns from credits and never starts
   }
   j.press('accept');
   assert.equal(j.s.panel.title,'制作与署名');
-  assert.equal(movement(j.s),'bowlWay');
+  assert.equal(movement(j.s),'washPaperWay');
   j.press('pause');
   assert.equal(j.s.panel,m);
   j.press('disc/next');assert.equal(m.song,0);
+  j.press('disc/prev');assert.equal(m.song,20);
   j.press('disc/prev');assert.equal(m.song,15);
   j.press('disc/prev');assert.equal(m.song,10);
   j.press('disc/prev');assert.equal(m.song,5);

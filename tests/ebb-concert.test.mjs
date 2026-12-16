@@ -49,7 +49,8 @@ test('named river variations follow height, lever, pressure, fight and second wa
   s.fight.index=1;assert.equal(movement(s),'fordStorm');
   assert.deepEqual(new Set(['fordWay','fordRun','fordStorm','fordShallows','fordTurning'].map(tempo)),new Set([120]));
   assert.equal(loopOffset(11.33,1.33,32),10);
-  assert.equal(nocturnes.length,15);
+  assert.equal(nocturnes.length,16);
+  assert.deepEqual(nocturnes.at(-1).mixes,['washPaperWay','washPaperRun','washPaperStorm']);
 });
 test('each lower ward uses its own synchronized acoustic overture, struggle, reveal and coda',()=>{
   const ledger=JSON.parse(asset('ledger.json'));
