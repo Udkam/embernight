@@ -1,4 +1,5 @@
 import {armFit} from './ebb/fitplay.js';
+import {carriedMove} from './lock-memory.js';
 import { smear } from './tide/encore.js';
 import { answer, orbit } from './tide/undertow.js';
 import * as W from './land.js';
@@ -206,7 +207,8 @@ function jumpTarget(s, g, d) {
   const pinned = g.steer !== null;
   const heading = pinned ? g.steer : g.a;
   const mode = pinned ? g.mode : 'free';
-  const options = { foes: true, over: pinned ? g.over : 0 };
+  const carried=carriedMove(s,g);
+  const options={foes:true,over:pinned?g.over:0,withoutLock:carried};
   const first =
     !g.beat &&
     s.enemies.find(
@@ -219,9 +221,9 @@ function jumpTarget(s, g, d) {
         onScreenLine(s, p, e),
     );
   const t =
-    first ||
-    selectMark(s, heading, 8.216, mode, { ...options, ignore: g.touched }) ||
-    selectMark(s, heading, 7.544, mode, options);
+    first || !carried&&(
+    selectMark(s,heading,8.216,mode,{...options,ignore:g.touched})||
+    selectMark(s,heading,7.544,mode,options));
   if (pinned) p.a = g.a = g.steer;
   remember(p, t);
   g.target = t?.id || 0;
@@ -234,7 +236,7 @@ function jumpTarget(s, g, d) {
     slide(p, g.a, min(l, 8.353), room(s), true);
     p.a = g.a = direction(p, t);
   } else {
-    slide(p, p.a, 2.343, room(s), true);
+    slide(p,carried?g.a:p.a,2.343,room(s),true);
   }
   g.side = g.beat % 2 ? -1 : 1;
   effect(s, 'blink', from, 0.27, { to: copy(p), tone: 'mint', a: g.a });
@@ -457,7 +459,7 @@ function swordTick(s, dt, i) {
   g.t += dt * g.scale;
   if (g.key === 'undertow') orbit(s, g);
   const beat = g.beats[0];
-  if (g.key === 'flurry' && directed(i)) {
+  if (g.key==='flurry'&&!carriedMove(s,g)&&directed(i)) {
     const facing = pointer(p, i);
     if (g.course === null || abs(wrap(facing - g.course)) > 0.48 || !g.beat) {
       if (g.course == null || abs(wrap(facing - g.course)) > 0.105 || (i.over && g.over !== i.over))
@@ -468,11 +470,11 @@ function swordTick(s, dt, i) {
     }
     if (g.steer !== null) p.a = orient(p, g.steer, dt);
   }
-  if (g.key === 'tide' && directed(i)) p.a = orient(p, pointer(p, i), dt);
+  if (g.key==='tide'&&!carriedMove(s,g)&&directed(i)) p.a = orient(p, pointer(p, i), dt);
   let mark = null;
   if (!g.stiff && g.key !== 'wheel') {
     if (!g.beat) mark = followMark(s, g, d, i, pointer(p, i), dt);
-    else if (directed(i) && g.t > g.beats.at(-1) + 0.026) p.a = orient(p, pointer(p, i), dt);
+    else if (!carriedMove(s,g)&&directed(i)&&g.t>g.beats.at(-1)+.026) p.a = orient(p, pointer(p, i), dt);
   } else if (g.target && d.slide)
     mark = s.enemies.find((e) => e.id === g.target && e.hp) || bells(s).find((e) => e.id === g.target);
   if (g.key === 'tide' || (g.key === 'wheel' && has(s, 'whirl'))) {

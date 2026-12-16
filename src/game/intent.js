@@ -4,6 +4,7 @@ import { abs, ahead, clamp, copy, dist, direction, lineDist, turn, wrap, cos, mi
 import { bells, onScreenLine } from './contact.js';
 import { visualRedirect } from './readable-motion.js';
 import { moves } from './catalog.js';
+import {carriedMove} from './lock-memory.js';
 
 const alive = (e) => e.hp > 0 && !(e.gather > 0.18 || e.phaseTime > 0);
 const available = (s) => [...s.enemies, ...bells(s)];
@@ -74,16 +75,22 @@ export function underCursor(s, view, pt) {
 
 // A deliberate lock owns facing, never a longer reach than the same
 // assisted attack or a line through a pillar.
-export function acquireLock(s, heading = null, over = 0) {
+export function lockCandidate(s,e,range,screen){
+  if(!e||!alive(e)||e.transform||e.targetable===false||e.decoy||e.fake||e.illusion||e.ghostOf||
+     e.kind==='bell'||e.kind==='prop'||dist(s.p,e)-e.r>range)return false;
+  return onScreenLine(s,s.p,e)&&(!screen||screen(e));
+}
+export function acquireLock(s,heading=null,over=0,screen=null,exact=false) {
   if (!s.fight) return null;
   let best = Infinity, target = null;
   for (const e of s.enemies) {
     const edge = max(0, dist(s.p, e) - e.r);
-    if (!alive(e) || edge > 12 || !onScreenLine(s, s.p, e)) continue;
+    if(!lockCandidate(s,e,12,screen))continue;
     if (e.id === over) return e;
     const angle = abs(wrap(direction(s.p, e) - (heading ?? s.p.a)));
-    const cost = edge + angle * (heading == null ? 0.85 : 2.4);
-    if (cost < best) {
+    if(exact&&angle>.31)continue;
+    const cost=edge+angle*(heading==null?.85:2.4);
+    if(cost<best||cost===best&&e.id<target?.id) {
       best = cost;
       target = e;
     }
@@ -95,11 +102,11 @@ export function lockedFoe(s) {
   if (!s.locked || !s.fight || s.death || s.p.hp <= 0) return null;
   const e = s.enemies.find((foe) => foe.id === s.locked);
   // Hysteresis keeps the marker stable as the target moves along the boundary.
-  return e && alive(e) && dist(s.p, e) - e.r <= 14 && onScreenLine(s, s.p, e) ? e : null;
+  return lockCandidate(s,e,14)?e:null;
 }
 
 export function selectMark(s, heading, range, mode = 'free', opts = {}) {
-  if (s.locked) {
+  if (s.locked&&!opts.withoutLock) {
     const e = lockedFoe(s);
     if (e) {
       if ((opts.broken && !e.stagger) || opts.ignore?.includes(e.id) ||
@@ -212,8 +219,9 @@ export function bearing(p, e, g, move, level) {
   return heading + (abs(soft) > cap ? soft : clamp(delta, -cap, cap));
 }
 
-export function followMark(s, g, move, input, heading, dt) {
-  const p = s.p;
+export function followMark(s,g,move,input,heading,dt) {
+  if(carriedMove(s,g))return available(s).find(e=>e.id===g.target&&alive(e)&&onScreenLine(s,s.p,e))||null;
+  const p=s.p;
   const manual = inputMode(input);
   const prev = g.course;
   const active = manual !== 'free';

@@ -1,5 +1,6 @@
 import { PI, TAU, clamp, sin, cos, max, min, abs, dist, ahead, mix } from './land.js';
 import { bells } from './contact.js';
+import {lockWitness} from './lock-memory.js';
 import { ink, bone, gold, pale, mint, rose } from './ink.js';
 const hue = { violet: '#e6aeff', red: '#ff6551', fire: '#ff8a3f', mint, ivory: bone, gold };
 const random = (n) => {
@@ -177,9 +178,11 @@ export function combatArt(d, s, view, L, runtime) {
     if (s.locked === e.id) {
       // Point to the actual head in screen space, including wing height.
       const y = max(portrait ? (boss ? 196 : 128) : boss ? 103 : 81, q.y - 22);
-      reserve(q.x, y, 14, 13);
-      glow(q.x, y, 16, '#58e7df63');
-      diamond(q.x, y, 9, ink, mint, 1.7);
+      const transfer=lockWitness(s);
+      const arrive=transfer?.to===e.id&&!runtime.reduced?clamp(1-(s.now-transfer.at)/.109):0;
+      reserve(q.x,y,14+4*arrive,13+4*arrive);
+      glow(q.x,y,16+3*arrive,'#58e7df63');
+      diamond(q.x,y,9+5*arrive,ink,mint,1.7);
       diamond(q.x, y, 4, mint);
     }
     if (e.stagger > 0) {

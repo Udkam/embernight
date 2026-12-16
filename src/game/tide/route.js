@@ -96,7 +96,8 @@ export class TideJourney extends Journey {
   }
   resume() {
     if (!validCheckpoint(this.data)) return;
-    const s = this.s = structuredClone(this.data.state);
+    const s=this.s=structuredClone(this.data.state);
+    s.locked=0;
     s.assist = !!this.settings.assist;
     s.aimHelp = this.settings.aimHelp;
     this.elapsed = 0;

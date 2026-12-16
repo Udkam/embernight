@@ -215,7 +215,7 @@ function digest(s) {
 }
 export function checkpoint(s) {
   const state = JSON.parse(JSON.stringify({
-    ...s, panel: null, notes: [], saved: true, dirty: 0,
+    ...s, panel:null,notes:[],saved:true,dirty:0,locked:0,
     fx: s.fx.filter((f) => f.kind !== 'ghost' && f.kind !== 'word'),
   }));
   const meta = { schema: 'tide/1', state, stamp: Date.now() };

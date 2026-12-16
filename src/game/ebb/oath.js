@@ -7,8 +7,8 @@ import {blankRack,validRack} from './armory.js';
 import {validDelivery,delivered} from './postmark.js';
 import {validWorkshops} from './workshops.js';
 import { deltaWaves,reel,books,islands,heart,last,finished,emblems,isDelta,keyhole } from './delta.js';
-export const edition = 'embernight.chime.5';
-export const preceding = 'embernight.chime.4';
+export const edition = 'embernight.chime.6';
+export const preceding = 'embernight.chime.5';
 export const act = {
   pier:  [['Moth'], ['Shears','Moth']],
   tow:   [['Hauler','Leaf']],

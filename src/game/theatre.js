@@ -773,6 +773,11 @@ export async function theatre(canvas) {
     renderer.dispose();
   }
   resize();
+  function targetInView(e){
+    const base=(e.floor||0)+(e.z||0);
+    const {x,y}=project(e.x,e.y,base+(e.boss?1.67:.91));
+    return x>=8&&x<=width-8&&y>=12&&y<=height-12;
+  }
   function ground(x, y, elevation = 0) {
     const ray = new T.Vector3((2 * x) / width - 1, 1 - (2 * y) / height, 0).unproject(camera);
     const d = camera.getWorldDirection(new T.Vector3());
@@ -784,6 +789,7 @@ export async function theatre(canvas) {
     resize,
     dispose,
     project,
+    targetInView,
     ground,
     viewport,
     stats,

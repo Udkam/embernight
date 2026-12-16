@@ -1,6 +1,8 @@
 import {openingGate,finalKey,darkKey} from './ebb/courts.js';
 import { movement } from './tide/music.js';
-import { acquireLock, lockedFoe } from './intent.js';
+import {lockedFoe} from './intent.js';
+import {carriedMove,dropLock,lockWitness} from './lock-memory.js';
+import {manualLock,observeLock,settleLock} from './target-relay.js';
 import { guideTabs } from './bindings.js';
 import * as W from './land.js';
 import { forms, relics, squad, echoes, moves, replayMove } from './catalog.js';
@@ -422,8 +424,9 @@ export class Journey {
     this.s.aimHelp = this.settings.aimHelp;
     this.handlers.options?.(this.settings);
   }
-  cut(name, next) {
-    const s = this.s;
+  cut(name,next) {
+    const s=this.s;
+    dropLock(s);
     this.show(null);
     s.heard[name] = true;
     s.cut = { name, next, t: 0, index: 0, elapsed: 0, rows: chapters[name] };
@@ -1182,7 +1185,7 @@ export class Journey {
     }
     this.sound('click', 0.217, 1.256);
   }
-  press(key, aim = null, intent = null, over = 0) {
+  press(key,aim=null,intent=null,over=0,screen=null,pointed=null) {
     const s = this.s,
       o = s.panel;
     if (s.cut) {
@@ -1236,11 +1239,11 @@ export class Journey {
       this.show(v);
       return;
     }
-    if (key === 'lock') {
-      const wasLocked = !!lockedFoe(s);
-      s.locked = wasLocked ? 0 : acquireLock(s, aim, over)?.id || 0;
-      if (!wasLocked && !s.locked) hint(s, '靠近敌人再锁定', 1.15);
-      else this.sound('click', 0.36, wasLocked ? 0.83 : 1.32);
+    if(key==='lock') {
+      const exact=pointed||(over?{id:over,angle:aim}:null);
+      const {former,enemy}=manualLock(s,aim,over,screen,exact);
+      if(!former&&!enemy)hint(s,'靠近敌人再锁定',1.15);
+      else this.sound('click',.36,enemy?1.32:.83);
       return;
     }
     if (key === 'interact' || key === 'accept') {
@@ -1328,14 +1331,13 @@ export class Journey {
     s.now += tick;
     s.fx = s.fx.filter((o) => (o.t += tick) < o.time);
     const controls = { x: 0, y: 0, ...input };
-    const before = copy(p);
-    if (s.locked) {
-      const target = lockedFoe(s);
-      if (target) {
-        controls.aim = W.direction(p, target);
-        controls.intent = 'look';
-        controls.over = target.id;
-      } else s.locked = 0;
+    const before=copy(p),target=lockedFoe(s);
+    const take=target?observeLock(s,target,input,input.screen):null;
+    if(s.locked&&!target)dropLock(s);
+    if(target&&!carriedMove(s,p.swing)&&!carriedMove(s,p.dodge)){
+      controls.aim=W.direction(p,target);
+      controls.intent='look';
+      controls.over=target.id;
     }
     p.courtInner=b?.key===finalKey&&!openingGate(s);
     if(p.courtInner&&s.enemies[0]?.model==='Anchorite')s.enemies[0].courtInner=true;
@@ -1346,7 +1348,7 @@ export class Journey {
     if (b) {
       fieldsTick(s, tick, enemyTick);
       const won = foesStep(s, enemyTick);
-      if (s.locked && !lockedFoe(s)) s.locked = 0;
+      settleLock(s,take,!!won);
       if (p.hp <= 0) {
         s.death = 0.001;
         s.stats.deaths++;
@@ -1446,7 +1448,8 @@ export function describe(s) {
   return JSON.stringify({
     title: '断钟长夜 · Embernight',
     mode: m?.type || (s.cut ? 'movie' : s.death ? 'defeat' : s.fight ? 'battle' : 'explore'),
-    lockedTarget: lockedFoe(s)?.id ?? null,
+    lockedTarget: lockedFoe(s)?.id??null,
+    lockRelay:lockWitness(s),
     coordinates: 'metres, +x east, +y south. angle radians clockwise from east',
     seed: s.seed,
     where: s.id,

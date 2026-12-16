@@ -54,7 +54,8 @@ function read(k) {
     // Normal save and option validation runs before the first write under the new key.
     if (!qa && data === null && (k === bindingsKey || k === settingsKey)) {
       const suffix = k.slice(key.length);
-      data = localStorage.getItem(preceding + suffix) || localStorage.getItem('embernight.chime.3' + suffix) ||
+      data=localStorage.getItem(preceding+suffix)||localStorage.getItem('embernight.chime.4'+suffix)||
+        localStorage.getItem('embernight.chime.3'+suffix)||
         localStorage.getItem('embernight.chime.2' + suffix) ||
         localStorage.getItem('embernight.chime.1' + suffix) ||
         localStorage.getItem(SAVE + suffix) ||
@@ -168,6 +169,7 @@ function clear() {
   sheet.clear();
   pad.flush();
 }
+const lockScreen=e=>stage?.targetInView(e)??true;
 function controls() {
   let x = stick?.u || pad.frame.x,
     y = stick?.v || pad.frame.y;
@@ -184,13 +186,18 @@ function controls() {
   const look = freeAim?.angle ?? pad.frame.aim;
   const mouse = look == null && aim ? pointAt(aim.pt) : null;
   const last = !x && !y && !aim && look == null ? nudge : null;
-  const yaw = look ?? mouse?.angle ?? last?.angle ?? null;
+  const yaw=look??mouse?.angle??last?.angle??null;
+  const over=mouse?underCursor(journey.s,stage,mouse.pt):0;
+  const pointed=look!=null&&(pad.active||freeAim?.strength>.24)?{angle:look}:
+    mouse&&over&&performance.now()-aim.movedAt<280?{id:over,angle:mouse.angle}:null;
   return {
     x: x / d,
     y: y / d,
     aim: yaw,
     intent: last?.mode,
-    over: mouse ? underCursor(journey.s, stage, mouse.pt) : 0,
+    over,
+    pointed,
+    screen:lockScreen,
     light: pressed.has('light'),
     guard: pressed.has('guard'),
     heavy: pressed.has('heavy'),
@@ -263,6 +270,9 @@ function dispatch(name, aim = null) {
   else if (name === 'mute') {
     muted = !muted;
     music.muted = muted;
+  } else if(name==='lock'){
+    const input=controls();
+    journey.press(name,aim,inputMode(input),input.pointed?.id||0,lockScreen,input.pointed);
   } else if (aim != null) {
     const input = controls();
     journey.press(name, aim, inputMode(input), input.over);
