@@ -11,6 +11,7 @@ import {validBell} from '../ebb/seventh-score.js';
 import {validateWatch} from '../ebb/lock-watch.js';
 import {validChronicle} from './chronicle.js';
 import {validUnder} from '../ebb/under-ledger.js';
+import {validPaper} from '../ebb/paper-road.js';
 import { isDelta, islands, books, keys as lowerKeys, finished, crossWays } from '../ebb/delta.js';
 import { rosterOK, validOath, openPassage } from '../ebb/oath.js';
 import { bestiary, forms, moves, patterns, relics } from '../catalog.js';
@@ -189,7 +190,7 @@ export function validState(s) {
   if(p.openRoutes!=null&&p.openRoutes!==crossWays(s))return false;
   if(!validDrift(s))return false;
   if(!validFoil(s))return false;
-  if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s))return false;
+  if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s)||!validPaper(s))return false;
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||

@@ -1,5 +1,6 @@
 import {activeChronicle,firstLines} from './chronicle.js';
 import {underStory} from '../ebb/under-ledger.js';
+import {paperLines,paperScore} from '../ebb/paper-road.js';
 import { skiff } from '../ebb/skiff.js';
 import { die, stroke } from './woodcut.js';
 import { ease, penline, seal, verse, blue, paper, ink, pale, muted, gold } from './printing.js';
@@ -91,7 +92,7 @@ export function title(d,s,L,opts) {
     text(opts.pad?'十字键选择　 A 确认':'方向键选择　 Enter 确认',w-38,footer,16.28,muted,'right','body',498,w*.439,2.39);
 }
 const titles={
-  bowlDown:['第二章','碗底有城'],
+  bowlDown:['第二章','碗底有城'],inkPrologue:['第三章','未画完的河'],
   kindle:['序幕','水下第三声'],teeth:['兽穴','熄灯以前'],upline:['雨线','上行'],downline:['雨线','下行'],
   silk:['折子','借一盏灯'],counterweight:['西闸','倒水'],
 };
@@ -108,6 +109,7 @@ export function cinema(d,s,L,opts){
     null,
   ][c.index]:null;
   const authored=c.name==='bowlDown'&&c.index===0?[underStory(s).cap,'阿釜']:
+    c.name==='inkPrologue'&&paperScore(s)?paperLines(s)[c.index]:
     activeChronicle(s)?firstLines[c.name]?.[c.index]:null;
   const [caption,voice]=authored||prologue||[row[2],row[3]];
   const scale=clamp(h/850,.82,1.33);

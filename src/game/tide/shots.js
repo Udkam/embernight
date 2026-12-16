@@ -4,6 +4,8 @@ import { wards } from './wards.js';
 import { trailPose } from './keeper.js';
 import {activeChronicle} from './chronicle.js';
 import {bowlFrame} from '../ebb/bowl-director.js';
+import {paperFrame} from '../ebb/paper-director.js';
+import {paperScore} from '../ebb/paper-road.js';
 const ease = (u) => clamp(u) ** 2 * (3-2*clamp(u));
 const span = (t,a,b) => ease((t-a)/(b-a));
 
@@ -19,6 +21,7 @@ export function prologue(s, subject, actor, ratio, reduced) {
   });
   if(c.name==='bowlDown')return bowlFrame(s,frame,subject,reduced);
   if(c.name==='inkPrologue'){
+    if(paperScore(s))return paperFrame(s,frame,subject,actor,reduced,portrait);
     const o=areas.Landscape,p=s.p;
     const pass=span(t,.72,3.433),quit=span(t,2.92,3.67),nip=span(t,.51,1.38)*(1-quit);
     const master=actor('Shanshui',o.x-1.38+pass*.67,o.y-4.19+pass*.76,t,1.468,1);

@@ -1,5 +1,6 @@
 import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
 import {inkLanding} from './ink-borrow.js';
+import {crossedPaper,unfoldPaper} from './paper-road.js';
 import {curtainPoint,cinemaLetter} from './cinema.js';
 import {bankCache,outerCaches} from './bank-cues.js';
 import {driftAct,driftOutcome,trestleCrank,driftStory} from './drift.js';
@@ -43,7 +44,13 @@ const verdict={
 export class LowJourney extends RiverJourney {
   step(input){
     if(this.s.tide.arc)this.s.p.openRoutes=crossWays(this.s);
-    return super.step(input);
+    const s=this.s,prev={id:s.id,x:s.p.x,y:s.p.y};
+    const value=super.step(input);
+    if(crossedPaper(s,prev)){
+      hint(s,'纸不挡脚。无边卷里的墨河也会留这样的断口。',3.71);
+      voice(s,'plume',.394,.917,s.p);this.save(true);
+    }
+    return value;
   }
   counter(){
     const s=this.s,t=s.tide,a=t.arc;
@@ -285,6 +292,10 @@ export class LowJourney extends RiverJourney {
           option('resume','留一声在这里','已记入志录；没有扣掉信或重复给赏。'),option('mail/archive','翻自己的信')],'退潮台 · 实地回响');
         voice(s,'homecall',.465,.934,q.pos);this.save(true);return;
       }
+    }
+    if(q.id==='drySheet'&&unfoldPaper(s)){
+      hint(s,'从两头墨迹之间走过去；这张干纸不会伤人。',4.38);
+      voice(s,'peg',.375,1.049,q.pos);this.save(true);return;
     }
     if(q.id==='ratchet')return stopClock(s,()=>this.save(true));
     if(q.id==='inkboat'&&inkLanding(s))return this.travel(heart);

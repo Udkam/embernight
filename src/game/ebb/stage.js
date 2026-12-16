@@ -4,6 +4,7 @@ import { names, islands, heart, last, finished, crossings, books, creeks, roadAl
 import {fitCrossing} from './parcel.js';
 import {mountLanding} from '../tide/firstbell-stage.js';
 import {basinNote,underLedger} from './under-ledger.js';
+import {pageMark,paperPractice,paperScore} from './paper-road.js';
 import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
@@ -281,8 +282,12 @@ function mountCourt(o,colors,parts,mat){
   }
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
+  let weir=null;
+  const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of o.props){
-    const solid=put(prop,x,y,1.137*r,.317*side);
+    const special=o.id==='Landscape'&&x<-9&&y<0;
+    const solid=special?(weir=put('RiverPaperWeir',x,y,.619,-.53)):
+      put(prop,x,y,1.137*r,.317*side);
     if(floating)floating.deck.add(solid);
     lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
   }
@@ -302,6 +307,25 @@ function mountCourt(o,colors,parts,mat){
   }
   const barge=shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
   const skiff=o.id==='Landscape'&&put('ScrollKeel',4.23,6.41,.89,-.49,.051);
+  let crease=null;
+  if(skiff){
+    const sheet=batch();
+    // One papermaker's wake with an intentional dry slit, converging on the real mooring.
+    const paper=([x,z])=>[x,z];
+    const fragments=[
+      [[-2.56,-1.01],[-1.38,-.92],[-.67,.144],[.684,1.207],[.723,1.696],[-.922,.646],[-1.99,-.391]],
+      [[1.612,2.218],[2.467,2.865],[3.442,4.087],[4.674,5.202],[4.96,6.328],[4.221,5.978],[3.978,5.394],[2.671,4.703],[1.621,3.576],[1.404,2.596]],
+    ];
+    for(const leaf of fragments){
+      sheet.cap(leaf.map(paper),.046,'ded7ae',.36,.98);
+      for(let i=1;i<leaf.length-1;i++)if(i%3!==0)sheet.line(leaf[i-1],leaf[i],.028,.051,'a2a487',.299);
+    }
+    for(const [x,z] of [[.95,1.643],[1.602,2.144],[4.269,6.312]]){
+      sheet.line([x-.13,z-.147],[x+.138,z+.02],.056,.057,'eedca0',.26);
+      sheet.line([x+.138,z+.02],[x+.046,z+.321],.056,.057,'f6e7b8',.27);
+    }
+    crease=sheet.bake(mat);crease.visible=false;group.add(crease);
+  }
   if(o.id===heart){
     for(const {to} of creeks[o.id]){
       const q=islands[to],book=q.book;
@@ -353,7 +377,20 @@ function mountCourt(o,colors,parts,mat){
     const note=put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
   }
-  return {group,lamps,draw(s,t){
+  return {group,lamps,draw(s,t,frame){
+    if(practice){
+      const lessons=paperPractice(s);
+      practice.visible=!!paperScore(s)&&!s.fight;
+      const hinge=practice.getObjectByName('RiverLessonLeaf');
+      if(hinge){hinge.rotation.x=lessons?0:-.533;hinge.position.y=lessons?.crossed?.004:0;}
+    }
+    if(weir){
+      const f=frame.paperMotion;
+      for(let i=0;i<3;i++){
+        const sheet=weir.getObjectByName('WeirSheet'+i);
+        if(sheet)sheet.rotation.x=f ? .39*f.pleat*(i-1) : .072*sin(t*.913+i*.61);
+      }
+    }
     const here=s.id===o.id,combat=here&&!!s.fight;
     floating?.draw(s);
     for(const [i,part] of lock.entries()){
@@ -377,9 +414,13 @@ function mountCourt(o,colors,parts,mat){
     if(skiff){
       const intro=here&&s.cut?.name==='inkPrologue',f=intro?clamp((s.cut.elapsed-1.4)/2.3):1;
       skiff.visible=!!(intro||s.tide.arc.inkFerry);
-      skiff.position.x=intro?-1.36+3.38*f:4.23;
-      skiff.position.z=intro?-1.34+2.76*f:6.41;
-      skiff.position.y=.051+.076*(intro?sin(f*PI):.17*sin(t*1.571));
+      const cut=intro&&frame.paperMotion;
+      crease.visible=!!cut;
+      skiff.position.x=cut?-2.551+6.781*cut.boat:intro?-1.36+3.38*f:4.23;
+      skiff.position.z=cut?-1.06+7.47*cut.boat:intro?-1.34+2.76*f:6.41;
+      skiff.rotation.y=cut?-.49+.23*sin(PI*cut.boat):-.49;
+      if(cut)skiff.scale.setScalar(1.108);else skiff.scale.setScalar(.89);
+      skiff.position.y=.051+.076*(intro?sin((cut?cut.boat:f)*PI):.17*sin(t*1.571));
     }
     for(let i=0;i<movieSets.length;i++){
       const q=movieSets[i],take=combat&&s.fight.cutReel;
@@ -458,7 +499,7 @@ export function mountDelta(scene,kit,light,stage){
       const o=islands[id],visible=Math.abs(o.x-x)<w*.5+21&&Math.abs(o.y-z)<depth+23;
       if(!visible){const q=built.get(id);if(q)q.group.visible=false;continue;}
       const q=built.get(id)||build(id);
-      q.group.visible=true;q.draw(s,t);
+      q.group.visible=true;q.draw(s,t,f);
       lamps.push(...q.lamps);
     }
     if(!s.fight){
