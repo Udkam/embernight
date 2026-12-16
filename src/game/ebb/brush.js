@@ -1,6 +1,6 @@
 // Hand-brushed domain tells. All samples originate from paint.js' collision
 // footprint. Alpha is held below the red coat and the final gold guard flash.
-import { islands, creeks, books, finished, heart, last, isDelta } from './delta.js';
+import { islands, creeks, books, finished, heart, last, isDelta, roadAllowed } from './delta.js';
 import { puzzle, deepTask, letter } from './passage.js';
 import { drawLantern,procession } from './lamplight.js';
 import { inlay } from './marquetry.js';
@@ -9,6 +9,9 @@ import { brushTrial } from './ferry.js';
 import { projectFilm } from './filmstage.js';
 import {squadWitness,inkCover,bracedInk} from './squad.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
+import {bankSights} from './bank-sight.js';
+import {craftThread} from './ally-craft.js';
+import {bankCache} from './bank-cues.js';
 import { contours } from './contours.js';
 import { revealStage,kilnMouth } from './duetstage.js';
 import { hairline } from './quill.js';
@@ -39,6 +42,12 @@ export function strokeLayer(d,s,view,L,opts){
   breeze(d,s,L,opts,project,scale);
   if(!b){
     brushTrial(d,s,project,scale);inlay(d,s,project);drawInkBoat(d,s,project);
+    const cache=bankCache(s);
+    if(cache){
+      const [x,y]=project(cache.pos,.17);
+      d.shape([[x-9,y-8],[x+8,y-8],[x+12,y+3],[x-10,y+3]],'#232f36','#fed397',1.62);
+      diamond(x,y-13,5.02,'#fff1af','#302439',1.52);
+    }
     if(s.id===heart)procession(d,s,project,opts.reduced);
     const phases=puzzle(s);
     if(phases)for(const q of phases.posts){
@@ -51,6 +60,7 @@ export function strokeLayer(d,s,view,L,opts){
       text(q.name,x,y+18,16.379,q.colour,'center','serif',620,76,3.3);
     }
     if(s.id!==last&&dist(s.p,room)<17)for(const {to,path} of creeks[s.id]){
+      if(!roadAllowed(s,path))continue;
       const [a,b]=path.points;
       const q={x:a[0]*.61+b[0]*.39,y:a[1]*.61+b[1]*.39},[x,y]=project(q,.17);
       const next=islands[to],c=books[next.book]?.colour||'#ffd28c',chosen=s.pin===to;
@@ -72,6 +82,21 @@ export function strokeLayer(d,s,view,L,opts){
     return;
   }
   drawInkWitness(d,s,project,scale,opts);
+  bankSights(d,s,project,scale);
+  const reel=b.cutReel?.shadow;
+  if(reel&&reel.until>b.timer){
+    const [x,y]=project(reel,.1),r=scale*.57;
+    d.shape([[x-r,y],[x-r*.54,y-r*.91],[x+r*.58,y-r*.86],[x+r,y]],'#2c344c8d','#ead19c',1.97);
+    d.circle(x,y-r*1.02,r*.38,'#382d4c8a','#c8b3d2',1.45);
+  }
+  const steady=craftThread(s);
+  if(steady){
+    const a=project(steady.lead,1.05),b=project(steady.peer,1.22);
+    d.segment(...a,...b,'#192029de',6.4);
+    d.segment(...a,...b,steady.lead.model==='MountBinder'?'#f6ebbf':'#adcbef',2.22);
+    const u=clamp(steady.beat);
+    diamond(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,4.5,'#ffe2a7','#193443',1.72);
+  }
   const pair=squadWitness(s);
   if(pair){
     const {source,target}=pair,[x,y]=project(source,pair.draft?.152:1.02),[a,z]=project(target,pair.draft?.152:1.02);
@@ -121,7 +146,7 @@ export function strokeLayer(d,s,view,L,opts){
     const left=z.wind-z.t,ready=left<=0,t=clamp(z.t/z.wind),a=penAngle(z),width=z.r;
     const danger=z.kind==='refuge',wire=z.cuttable,brush=z.kind==='ink',dry=z.kind==='seal';
     const urgent=left<.361&& !ready;
-    const tint=danger?'#fff5c9':wire?'#52efdc':brush?'#21201c':dry?'#bf2617':ready?'#fff3b0':urgent?'#ffc8a6':'#ff855b';
+    const tint=z.filmFrame?(z.shadowPrint?'#b8a9e7':'#f4d69f'):danger?'#fff5c9':wire?'#52efdc':brush?'#21201c':dry?'#bf2617':ready?'#fff3b0':urgent?'#ffc8a6':'#ff855b';
     const fill=danger?'#fff4c435':wire?'#73eed34f':brush?ready?'#192320ad':'#1f333152':
       dry?ready?'#ce3517a2':'#d9341842':ready?'#f45a4163':'#ed78502f';
     const color=rim[z.book]||'#ffd49c';

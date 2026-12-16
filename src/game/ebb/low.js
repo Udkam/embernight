@@ -1,5 +1,7 @@
 import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
 import {inkLanding} from './ink-borrow.js';
+import {curtainPoint,cinemaLetter} from './cinema.js';
+import {bankCache,outerCaches} from './bank-cues.js';
 import {canEncore} from './rally.js';
 import {routes,routeStatus} from './spurs.js';
 import {forge} from './forge.js';
@@ -13,7 +15,7 @@ import {ribbons} from './tributaries.js';
 import { canFerry,drill,stopClock } from './ferry.js';
 import { RiverJourney } from '../tide/river.js';
 import { quiesce } from '../tide/route.js';
-import { names,books,heart,last,islands,isDelta,keyhole,finished,emblems,hintTarget,cache } from './delta.js';
+import { names,books,heart,last,islands,isDelta,keyhole,finished,emblems,hintTarget,cache,crossWays } from './delta.js';
 import { puzzle,letter,deepSignal,rites } from './passage.js';
 import { option, panel } from '../libretto.js';
 import { heal,hint,ring,voice,shards,word,maxSteps } from '../contact.js';
@@ -29,6 +31,10 @@ const verdict={
   answer:['代响','六印与六件信物俱全','你把六件信物放回六只碗，借它们敲出最后一声。铜管里传来六个孩子的声音，参差不齐地说：「回来啦。」'],
 };
 export class LowJourney extends RiverJourney {
+  step(input){
+    if(this.s.tide.arc)this.s.p.openRoutes=crossWays(this.s);
+    return super.step(input);
+  }
   counter(){
     const s=this.s,t=s.tide,a=t.arc;
     if(!a||!openPassage(s))return super.counter();
@@ -143,6 +149,16 @@ export class LowJourney extends RiverJourney {
       hint(s,'船浮起来了。可从卷边搭这趟逆流船回退潮台。',5.45);
       voice(s,'keel',.505,.82,dock);
     }
+    if(s.id==='Album'&&b.inkSet&&b.inkArt?.imprint){
+      a.fanImprint=true;
+      hint(s,'残印打开纸背小径。白页渡通了，便能走向衔书檐。',5.22);
+    }
+    if(b.inkSet?.bank?.opening&&outerCaches[s.id]){
+      const led=a.openedBanks??=[];
+      if(!led.includes(s.id))led.push(s.id);
+      hint(s,outerCaches[s.id].name+'已打开。',5.2);
+    }
+    s.p.openRoutes=crossWays(s);
   }
   rewards(key){
     return isDelta(this.s.id)?[]:super.rewards(key);
@@ -221,6 +237,29 @@ export class LowJourney extends RiverJourney {
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
     if(q.id==='ratchet')return stopClock(s,()=>this.save(true));
     if(q.id==='inkboat'&&inkLanding(s))return this.travel(heart);
+    if(q.id==='bankCache'){
+      const c=bankCache(s);if(!c)return;
+      (a.bankFinds??=[]).push(s.id);s.cash+=c.coin;s.stats.coins+=c.coin;
+      menu(this,c.name,c.story,[option('resume','收好碎金','碎金 +'+c.coin)]);
+      voice(s,'crock',.544,.82,c.pos);this.save(true);return;
+    }
+    if(q.id==='reelLatch'&&curtainPoint(s)){
+      const gate=keyhole(s,s.id);
+      if(gate){hint(s,gate,3.72);return;}
+      if(!a.reelCurtain){
+        a.reelCurtain=true;s.done.ReelFoyer=true;s.p.openRoutes=crossWays(s);
+        voice(s,'hatch',.462,1.123,q.pos);hint(s,'封幕打开。从幕后走到戏院。',4.22);
+        s.pin='LampCinema';this.save(true);
+      }else hint(s,'戏票后写着：散场音没有响。',3.9);
+      return;
+    }
+    if(q.id==='reelLetter'&&cinemaLetter(s)&&finished(s,s.id)&&!a.reelStory){
+      menu(this,'没有散场的一夜','她剪去没人下船的那一格，以为这样就不用听见道别。信封里只有一句：我会回来。',[
+        option('reel/restore','把家书放回卷盘','灯一盏一盏向东亮起，打开散场板道。'),
+        option('reel/stay','留一个空座','沿原路回去。下次有人会在这张凳子上等。'),leave(),
+      ],'丢帧戏院 · 后排');
+      return;
+    }
     if(q.id==='ferry'&&canFerry(s,q.target))return this.travel(q.target);
     if(q.id==='bowl')return ringHome(this,q.pos);
     if(q.id==='sound')return this.soundings();
@@ -341,6 +380,12 @@ export class LowJourney extends RiverJourney {
     }
     if(key.startsWith('bind/')&&forms[key.slice(5)]){
       s.form=key.slice(5);this.sound('rise',.582,.813);this.soundings();return;
+    }
+    if((key==='reel/restore'||key==='reel/stay')&&s.id==='LampCinema'&&finished(s,s.id)&&!a.reelStory){
+      a.reelStory=key.slice(5);s.p.openRoutes=crossWays(s);
+      this.show(null);voice(s,'pipe',.587,a.reelStory==='restore'?1.217:.849,s.p);
+      hint(s,a.reelStory==='restore'?'有人起身。东侧板道通往裁云闸。':'留了一个座位。你可以由回片廊离开。',4.77);
+      this.save(true);return;
     }
     if(key==='contest'||key==='encore'){
       if(key==='encore'&&!canEncore(s,'encore'+s.id))return;

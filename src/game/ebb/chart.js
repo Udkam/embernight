@@ -1,4 +1,4 @@
-import { books,ribbons,heart,last,islands,names,crossings,creeks,isDelta,hintTarget,keyhole,cache,finished,emblems,routeTo } from './delta.js';
+import { books,ribbons,heart,last,islands,names,crossings,creeks,isDelta,hintTarget,keyhole,cache,finished,emblems,routeTo,roadAllowed } from './delta.js';
 import {atlasFrame,transit,chain} from './projection.js';
 import {board} from './murals.js';
 import {marginNote,uncollected,journeyGoal,bellGoal} from './pursuit.js';
@@ -16,10 +16,10 @@ export function nightChart(d,s,L,opts){
   const warning=s.fight?deepTask(s):'',top=edge+(warning?37:0);
   const end=h-(portrait?207:57), width=portrait?w:w*.687;
   const selected=islands[m.cursor]||islands[s.id],focus=selected.id,count=emblems(s).length;
-  const {place,k,detail,group:kin,trail,ward}=atlasFrame(selected,width,end-top,m.detail);
+  const {place,k,detail,group:kin,trail,ward,annex}=atlasFrame(selected,width,end-top,m.detail);
   const project=q=>{const [x,y]=place(q);return [x,y+top];};
   const distW=(x,y)=>project({x,y});
-  const path=routeTo(s.id,focus), guide=new Set(path.map(o=>o.to));
+  const path=routeTo(s.id,focus,s), guide=new Set(path.map(o=>o.to));
   const isRoute=way=>transit(way,path);
   rect(0,0,w,h,linear(0,0,w*.85,h,[[0,'#0d2832'],[.57,'#081824'],[1,'#050f19']]));
   c.save();c.beginPath();c.rect(0,top,width,end-top);c.clip();
@@ -58,6 +58,7 @@ export function nightChart(d,s,L,opts){
     for(const [x,y] of o.props)circle(...distW(o.x+x,o.y+y),Math.min(4.5,k*.82),ink,q+'78',1.07);
   }
   for(const way of Object.values(crossings)){
+    if(!roadAllowed(s,way))continue;
     const ps=chain(way).map(([x,y])=>distW(x,y)),lit=isRoute(way);
     const seen=s.seen[way.street]||s.seen[way.end];
     for(let j=1;j<ps.length;j++){
@@ -91,7 +92,7 @@ export function nightChart(d,s,L,opts){
     }
     if(here)circle(x,y,3.677,ink,ivory,1.164);
     if(pin||chosen)circle(x,y,r+4.336,null,chosen?gold:teal,2.11);
-    if(chosen||detail&&book===ward&&o.outer===selected.outer){
+    if(chosen||detail&&kin.includes(o)){
       const size=chosen?18.541:15.841,tx=clamp(x,63,width-63),ty=clamp(y+(chosen?-27:23),top+15,end-17);
       d.shade(tx,ty,121,28,.888);text(o.zh,tx,ty,size,chosen?gold:ivory,'center','serif',670,107,2.411);
     }
@@ -112,7 +113,7 @@ export function nightChart(d,s,L,opts){
   const p=portrait?mx:(w+width)*.5, side=portrait?w:w-width, y0=portrait?end:top;
   rect(portrait?0:width,y0,side,portrait?h-end:h-top,linear(0,y0,0,h,[[0,'#102530'],[1,'#07121d']]));
   const ry=portrait?y0+22:top+42,sep=portrait?30:53,sw=side-42;
-  const label=focus===last?'河心   ·   终章':trail?trail.name+'   ·   '+(selected.quiet?'工坊':selected.boss?'外庭':'支路'):ward?ward.name+'    /    '+ward.scion:'下城六岸';
+  const label=focus===last?'河心   ·   终章':annex?'幕背   ·   戏院':trail?trail.name+'   ·   '+(selected.quiet?'工坊':selected.boss?'外庭':'支路'):ward?ward.name+'    /    '+ward.scion:'下城六岸';
   const goal=journeyGoal(s);
   const currentBattle=s.id===last&&warning;
   const subtitle=focus===last?(currentBattle?'战斗已暂停':bellGoal(s)):

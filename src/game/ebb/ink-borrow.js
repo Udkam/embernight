@@ -3,15 +3,21 @@
 import {areas,dist,ahead,clear,copy,lineFree,lineDist,PI,nearestSafe} from '../land.js';
 import {effect,voice,inSwing,onScreenLine} from '../contact.js';
 import {profile} from './quill.js';
+import {staleMarkNames,crossingKind} from './bank-layout.js';
 
 const four=4.05,near=.83;
 const actions=new Set(['cut','draw','cross','finish','spiral','chase','return','cleave','quake','lift']);
-const markTypes=new Set(['wet','stamp','bridge']);
+const markTypes=new Set(['wet','stamp','bridge',...staleMarkNames]);
 const art=s=>s.fight.inkArt??={left:0,used:0,grounded:0,bridges:0,crossed:false,mark:null,point:null,reading:null};
 export const inkResidue=s=>{
   const b=s.fight,m=b?.inkArt?.mark;
   return m&&b.timer<m.ends?m:null;
 };
+export function takeInk(s){
+  const k=s.fight?.inkArt;
+  if(!k||!inkResidue(s))return false;
+  k.mark=null;k.used++;return true;
+}
 export function canLoadInk(s,a,move){
   const m=inkResidue(s);
   return !!m&&onScreenLine(s,s.p,m,.19)&&(dist(s.p,m)<1.14||
@@ -113,7 +119,7 @@ function cutPaint(s,g,d){
 
 export function brushMove(s,g,d){
   const b=s.fight;
-  if(!b||b.waiting||!b.inkSet&&!b.brushFerry)return null;
+  if(!b||b.waiting||crossingKind(s)||!b.inkSet&&!b.brushFerry)return null;
   if(b.brushFerry&&g.key==='quake')art(s).lastQuake=g.a;
   const m=inkResidue(s);
   const contact=m&&(dist(s.p,m)<.923||lineDist(m,g.started,s.p)<.67||
@@ -135,8 +141,9 @@ export function brushMove(s,g,d){
       .sort((a,b)=>dist(m,a)-dist(m,b)||a.id-b.id)[0];
     if(!e)return null; // Don't consume a useful opportunity off screen or on a shortfall.
     groundPaper(s,e,isWet?1.469:1.121,false,!isWet);k.grounded++;
+    if(!isWet&&b.key==='undertowAlbum')k.imprint=true;
   }
-  k.mark=null;k.used++;
+  takeInk(s);
   effect(s,'smash',m,.396,{tone:m.kind==='stamp'?'gold':'mint',r:2.037});
   voice(s,'plume',.529,1.126,m);
   return m.kind;
@@ -157,6 +164,7 @@ export function validateInk(s){
   return numeric(k.left,9999)&&numeric(k.used,k.left)&&numeric(k.grounded,k.used)&&numeric(k.bridges,k.used)&&
     typeof k.crossed==='boolean'&&(!k.crossed||k.bridges>0)&&(k.lastQuake==null||finite(k.lastQuake))&&
     (!m||spot(m)&&markTypes.has(m.kind)&&(m.kind==='bridge')===!!b.brushFerry&&
+      staleMarkNames.includes(m.kind)===!!crossingKind(s)&&
       finite(m.a)&&finite(m.at)&&m.at>=0&&m.at<=b.timer+.001&&finite(m.ends)&&Math.abs(m.ends-m.at-four)<.002)&&
     (!p||b.brushFerry&&spot(p)&&finite(p.a)&&finite(p.at)&&p.at>=0&&p.at<=b.timer+.001)&&
     (!r||numeric(r.id,s.serial)&&[-1,1].includes(r.side))&&

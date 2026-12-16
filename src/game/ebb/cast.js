@@ -7,6 +7,9 @@ export const lowerCast={
   Pinhole:mob('见光兔',318,87,.531,5.47,8.2,1.46,0,6,'shutter',{ranged:true}),
   Reelrunner:mob('片盘蜈',469,107,.792,4.641,6.242,1.29,0,6,'celluloid'),
   Apparitor:boss('留影师','负昼之人',2516,227,1.214,4.879,6.453,1.517,6,'bellows','二次曝光',{reward:0}),
+  MountBinder:mob('装裱匠',203,80,.647,3.78,5.112,1.39,9,0,'paperwright'),
+  ShadeTailor:mob('缝影娘',222,77,.61,4.83,7.13,1.418,9,1,'stitch'),
+  Lampcutter:boss('剪灯师','没人离场，灯却灭了',2297,230,1.174,4.652,7.31,1.535,1,'clipper','失帧'),
   Tadpole:mob('游墨',114,45,.473,5.87,9.137,1.27,4,0,'swim'),
   Kite:mob('纸鸢',151,57,.556,4.61,8.2,1.23,6,0,'glide',{fly:true,ranged:true}),
   Stamp:mob('朱印童',235,87,.644,2.46,5.27,1.43,8,0,'stamp',{sentry:true,ranged:true}),
@@ -56,6 +59,13 @@ export const lowerMoves={
   longCape:lunge('退幕',1.031,.717,12.776,1.253,25,{lock:.539,release:.437,red:true}),
   withering:arc('红灯',.562,.632,3.881,1.731,20,{lock:.274}),
   ...farMoves,
+  bindRoll:arc('紧纸',.792,.418,3.72,1.686,15,{slide:.69,lock:.39}),
+  bindBridge:lunge('卸卷',.966,.631,7.282,.892,18,{red:true,lock:.578,release:.423}),
+  sewShadow:arc('缝影',.851,.367,3.694,1.259,16,{lock:.507}),
+  unthread:lunge('倒针',.977,.917,8.23,.622,17,{lock:.546,release:.375,red:true}),
+  snipCorner:arc('裁角',.872,.521,4.89,1.736,21,{lock:.543,slide:.67}),
+  lanternRun:lunge('移灯',1.032,.739,9.844,.877,24,{lock:.699,release:.57,red:true}),
+  emptyShot:fan('空镜',1.168,.724,4,.641,7.132,13,{lock:.821}),
   dip:lunge('点墨',.661,.81,5.96,.512,11),
   flipInk:arc('甩尾',.56,.66,2.78,1.71,9,{slide:.42}),
   reedFall:fan('落简',.941,.823,3,.291,8.564,9),
@@ -161,6 +171,9 @@ export function call(e,d){
     case 'Pinhole':return n%2&&d<5.636?'rabbitFold':'rabbitPrint';
     case 'Reelrunner':return n%3===0?'feedRoll':d>3.52?'crawlRoll':'scissorLeg';
     case 'Apparitor':return d>5.373?(n%2?'longCape':'magnesium'):k&&n%3===1?'withering':n%4===3?'magnesium':'wetPlate';
+    case 'MountBinder':return e.loneCraft||d>5.18?'bindBridge':'bindRoll';
+    case 'ShadeTailor':return e.loneCraft&&n%2===0||d>4.92?'unthread':'sewShadow';
+    case 'Lampcutter':return k&&n%3===1?'emptyShot':d>5.4||n%4===2?'lanternRun':'snipCorner';
     case 'Tadpole':return d>3.35?'dip':'flipInk';
     case 'Kite':return d<5||n%3===2?'paperDive':'reedFall';
     case 'Stamp':return 'pressMark';

@@ -1,6 +1,7 @@
 import { across } from './tide/ground.js';
 import { armFit, fitContact } from './ebb/fitplay.js';
 import {inkCover,screenInk,interruptInk,bracedInk} from './ebb/squad.js';
+import {breakCraft} from './ebb/ally-craft.js';
 import * as W from './land.js';
 import { bestiary, forms, moves } from './catalog.js';
 const { dist, point, copy, ahead, move, clamp, cos, sin, abs, min, max, PI, direction, wrap } = W;
@@ -502,6 +503,7 @@ export function impact(s, e, v) {
     if(prior)prior.amount+=amount;
     else effect(s,'number',focus,.534,{amount,id:e.id,height:z+.482,critical,tone:opened||v.execute?'gold':'ivory'});
   }
+  if(amount>0&&v.melee&&(v.heavy||v.special))breakCraft(s,e);
   if(amount>0&&interruptInk(s,e,v)){
     word(s,e,'断墨','mint',2.1,.75);voice(s,'peg',.431,.93,e);
   }

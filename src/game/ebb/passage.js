@@ -1,10 +1,12 @@
 // Guidance is world-space. It never directs a player straight through the sea.
 import { islands, isDelta, heart, last, reel, names, books, finished, emblems, keyhole, routeTo,
-   hintTarget, cache } from './delta.js';
+    hintTarget, cache } from './delta.js';
 import {carries,uncollected,journeyGoal,charmProgress,seventhCue,bellGoal} from './pursuit.js';
 import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {squadLabel} from './squad.js';
 import {fanCue} from './ink-formation.js';
+import {bankLine,bankCache} from './bank-cues.js';
+import {curtainPoint,cinemaLetter,filmLine} from './cinema.js';
 import {inkResidue,inkLanding} from './ink-borrow.js';
 import {bells} from './postmark.js';
 import {table,workSignal} from './workshops.js';
@@ -42,6 +44,15 @@ export function deepSignal(s,far=false) {
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
   }
   const boarding=dockPrompt(s);if(boarding)return boarding;
+  const latch=curtainPoint(s);
+  if(latch){
+    if(dist(s.p,latch)<(far?10:2.05))
+      return {id:'reelLatch',name:'封幕绞柄',action:a.reelCurtain?'看纸背上的戏票':'放开封幕',pos:latch};
+    return null;
+  }
+  const post=cinemaLetter(s);
+  if(post&&finished(s,s.id)&&!a.reelStory&&dist(s.p,post)<(far?7:1.96))
+    return {id:'reelLetter',name:'被剪的家书',action:'翻开',pos:post};
   if(o.quiet&&!finished(s,id))return workSignal(s,far)||null;
   const offers=[];
   function add(key,name,action,z,r=2.399){
@@ -51,6 +62,8 @@ export function deepSignal(s,far=false) {
   const done=finished(s,id);
   const dock=inkLanding(s);
   if(dock)add('inkboat','卷边逆渡','登船回退潮台',dock,1.912);
+  const shelf=bankCache(s);
+  if(shelf)add('bankCache',shelf.name,'翻开暗匣',shelf.pos,1.817);
   if(id===heart)add('sound','退潮台','听钟与摆渡',o,3.152);
   else if(!done&&!rally(s,o.key)?.held)add('challenge',o.zh,keyhole(s,id)||(o.boss?'叩门':'迎战'),o,3.417);
   else if(done){
@@ -61,7 +74,7 @@ export function deepSignal(s,far=false) {
     for(const q of puzzle(s)?.posts||[])add('rune',q.name,'敲响',q,1.713);
   }
   const mark=offers.sort((a,b)=>a.d-b.d)[0],again=rallyTarget(s,far);
-  if(mark&&(mark.id==='letter'||mark.id==='rune'||mark.id==='inkboat'))return mark;
+  if(mark&&(mark.id==='letter'||mark.id==='rune'||mark.id==='inkboat'||mark.id==='bankCache'))return mark;
   if(again&&(!mark||again.d<=mark.d+.41))return again;
   return mark||null;
 }
@@ -78,6 +91,8 @@ export function deepTask(s){
   if(s.fight) {
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
     const coda=seventhCue(s);if(coda)return coda;
+    const theater=filmLine(s);if(theater)return theater;
+    const authored=bankLine(s);if(authored)return authored;
     const wet=inkResidue(s),fan=fanCue(s);
     if(wet&&(b.inkArt?.used||0)<2)return wet.kind==='wet'?'在湿墨上蓄重击':wet.kind==='stamp'?'踩近残印，蓄重击拓印':'在墨痕上蓄重击，借笔铺桥';
     if(fan)return fan.locked?'印已定，绕开脚印':'开扇供印，先打断一翼';
@@ -112,6 +127,8 @@ export function deepTask(s){
   const child=bells(s).find(q=>q.now);
   if(child)return '第七只碗   ·   去应'+child.name+'   '+a.chorus+' / 6';
   const bridge=courseText(s);if(bridge)return bridge;
+  if(s.id==='ReelFoyer')return keyhole(s,s.id)||(a.reelCurtain?'沿板道去丢帧戏院':'拧东侧绞柄，放开封幕');
+  if(s.id==='LampCinema'&&finished(s,s.id)&&!a.reelStory)return '后排还有一封家书';
   if(o.quiet&&!finished(s,o.id))return table(s)?.goal||o.rule;
   const again=rallyTarget(s,true);
   if(again)return (again.retry?'途中暂退过，可回灯下再战':'先回退潮台整备')+' · '+battleName(again.target);
@@ -156,7 +173,7 @@ export function deepGuide(s){
     line.push(...pathAround(id,p,target,false));
     return {goal,to:goal,label:target.zh,local:true,line,pos:line[0],road:null,clue};
   }
-  const route=routeTo(id,goal);
+  const route=routeTo(id,goal,s);
   if(!route.length)return null;
   const {path,to}=route[0],q=path.points.map(([x,y])=>({x,y}));
   let index=0;

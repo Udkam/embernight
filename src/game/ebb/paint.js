@@ -13,6 +13,8 @@ import {rollCurtains,pullCurtain,setHearth,coolHearth,bankFire} from './duet.js'
 import { inkHit,through } from './quill.js';
 import {carryBridge,observeBridge} from './ink-borrow.js';
 import {paperMarkSettled} from './ink-formation.js';
+import {craftMove} from './ally-craft.js';
+import {filmCutter,filmCut} from './cinema.js';
 import { isDelta, cache, books, emblems } from './delta.js';
 
 const {min,max,abs,hypot}=Math;
@@ -63,6 +65,7 @@ export function launch(s,e,a){
   const b=s.fight,p=s.p,mid=areas[s.id],angle=aimAt(s,e),phase=e.phase>1;
   const n=e.cycle;e.flank*=-1;
   if(areas[s.id].outer)playOuter(s,e,a);
+  craftMove(s,e,a);
   if(e.model==='Pinhole'||e.model==='Reelrunner')firstPlate(s,e,a);
   switch(e.model){
     case 'Tadpole':
@@ -208,6 +211,7 @@ function compose(s,e,n){
   const every=phase?4.641:6.227;
   const x=copy(p),branch=phase?3:2;
   b.rule=(b.rule||0)+1;
+  if(k==='Lampcutter')return filmCutter(s,e,n);
   if(mid.outer)return court(s,e,n);
   if(k==='Apparitor')return shoot(s,e,n);
   switch(k){
@@ -438,7 +442,7 @@ export function ruleStep(s,dt){
       if(!another)reply(s,owner,z);
     }
     if(z.cuttable&&p.dodge&&p.dodge.t<.213&&z.t<z.wind+.159&&touching){
-      z.cut=true;pullCurtain(s,z);reply(s,owner,z);
+      z.cut=true;pullCurtain(s,z);filmCut(s,z);reply(s,owner,z);
       word(s,p,'断线','mint',2.218);ring(s,p,1.852,'mint',.39);answerTone(s);
       voice(s,'pipe',.532,1.371,p);
       if(owner){

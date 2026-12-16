@@ -1347,7 +1347,7 @@ export class Journey {
     p.pace = p.speed > 4 ? p.pace + tick : 0;
     if (b) {
       fieldsTick(s, tick, enemyTick);
-      const won = foesStep(s, enemyTick);
+      const won = foesStep(s, enemyTick, input.screen);
       settleLock(s,take,!!won);
       if(!won)admitInk(s);
       if (p.hp <= 0) {

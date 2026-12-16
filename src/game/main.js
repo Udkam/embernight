@@ -747,6 +747,7 @@ function state() {
     arc:journey.s.tide?.arc,
     fittings: journey.s.fight?.fitting,
     squad: journey.s.fight?.squad,
+    ...(journey.s.fight?.cutReel?{cinema:journey.s.fight.cutReel}:{}),
     inkWorkshop: journey.s.fight?.inkSet||journey.s.fight?.brushFerry?{
       formation:journey.s.fight.inkSet,borrow:journey.s.fight.inkArt,
       grounded:journey.s.enemies.filter(e=>e.paperGrounded>journey.s.fight.timer).map(e=>e.id),

@@ -8,7 +8,7 @@ import {canPost,complete,envelopes} from './postmark.js';
 
 export function carries(id) {
   const o=islands[id];
-  return !!o&&o.book>=0&&o.slot>=0&&o.slot!==4&&!o.quiet;
+  return !!o&&!o.annex&&o.book>=0&&o.slot>=0&&o.slot!==4&&!o.quiet;
 }
 export const uncollected=(s,id)=>carries(id)&&finished(s,id)&&!s.tide.arc.readings.includes(id);
 

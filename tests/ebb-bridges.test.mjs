@@ -10,7 +10,7 @@ import {Crossing} from '../src/game/ebb/crossing.js';
 import {validCheckpoint,checkpoint,trialKey,progress} from '../src/game/tide/record.js';
 import {byway} from '../src/game/tide/ground.js';
 import {edition} from '../src/game/ebb/oath.js';
-import {names,crossings,heart,books,last} from '../src/game/ebb/delta.js';
+import {names,crossings,heart,books,last,roadAllowed} from '../src/game/ebb/delta.js';
 import {landfall,ribbons} from '../src/game/ebb/tributaries.js';
 
 const read=name=>JSON.parse(readFileSync(new URL('./ebb-'+name+'.json',import.meta.url)));
@@ -121,12 +121,12 @@ test('old six-bridge itinerary remains independent of the new coast',()=>{
   assert.ok(!landfall.some(id=>s.seen[id]));
 });
 test('all lower bridges in both directions using genuine movement, then the last bell and the market',()=>{
-  const v=passage({above:true,rim:true,survey:true,crossSeam:true,back:true});
+  const v=passage({above:true,rim:true,survey:true,cinema:true,crossSeam:true,back:true});
   const s=v.j.s,visits=new Set(Object.keys(s.seen));
-  assert.equal(visits.size,86);
+  assert.equal(visits.size,88);
   for(const id of names)assert.ok(visits.has(id),id);
-  assert.equal(v.traversed.length,210);
-  assert.equal(v.traversed.length,2*Object.keys(crossings).length);
+  assert.equal(v.traversed.length,2*Object.values(crossings).filter(way=>roadAllowed(s,way)).length);
+  for(const slug of ['UnrolledCinema','LetterReturn'])assert.equal(v.traversed.filter(q=>q.slug===slug).length,2,slug);
   assert.equal(s.id,'Haven');assert.equal(s.tide.arc.epilogue,'answer');
   assert.ok(s.done[last]&&books.every(b=>s.done[b.rows[5][0]]));
   assert.ok(validCheckpoint(checkpoint(s)));

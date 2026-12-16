@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.min.js';
 import { areas, lineDist, clamp, dist } from '../land.js';
-import { names, islands, heart, last, finished, crossings, books, creeks } from './delta.js';
+import { names, islands, heart, last, finished, crossings, books, creeks, roadAllowed } from './delta.js';
 import {fitCrossing} from './parcel.js';
 import {banks,apron} from './banks.js';
 import { puzzle,letter } from './passage.js';
@@ -233,7 +233,9 @@ function mountCourt(o,colors,parts,mat){
     sheet=fine.bake(mat);sheet.visible=false;group.add(sheet);
   }
   const put=(id,x,z,size=1,yaw=0,h=0)=>{
-    const item=parts[id].clone(true);item.visible=true;
+    const asset=parts[id];
+    if(!asset)throw Error('Missing set part '+id+' in '+o.id);
+    const item=asset.clone(true);item.visible=true;
     item.position.set(x,h,z);item.rotation.y=yaw;item.scale.setScalar(size);
     group.add(item);item.traverse(q=>{
       if(q.isMesh)q.material=mat;
@@ -275,6 +277,7 @@ function mountCourt(o,colors,parts,mat){
     }
   }
   const gallery=[];
+  const movieSets=[];
   let threshold,screen;
   if(o.id===last){
     const fence=batch();
@@ -299,6 +302,10 @@ function mountCourt(o,colors,parts,mat){
       }
     }
   }
+  if(o.id==='LampCinema')for(let i=0;i<8;i++){
+    const a=i*tau/8, xy=at(12.32,a);
+    movieSets.push({mesh:put('EchoShutter',xy[0],xy[1],.84,PI*.5-a),a,height:0});
+  }
   const central=put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   const c=letter(o.id);
   if(c){
@@ -321,6 +328,12 @@ function mountCourt(o,colors,parts,mat){
       skiff.position.x=intro?-1.36+3.38*f:4.23;
       skiff.position.z=intro?-1.34+2.76*f:6.41;
       skiff.position.y=.051+.076*(intro?sin(f*PI):.17*sin(t*1.571));
+    }
+    for(let i=0;i<movieSets.length;i++){
+      const q=movieSets[i],take=combat&&s.fight.cutReel;
+      q.mesh.visible=!take||take.frame!==i;
+      q.mesh.position.y=take&&((take.frame+1)&7)===i?.12:q.height;
+      q.mesh.rotation.y=PI*.5-q.a+(take&&(take.frame&1)?.065:0);
     }
     if(sheet)sheet.visible=combat;
     if(threshold){
@@ -373,9 +386,9 @@ export function mountDelta(scene,kit,light,stage){
     const {x,z,w,depth}=f.center;
     if(!paths.length)for(const way of Object.values(crossings)){
       const a=islands[way.street],b=islands[way.end],v=walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
-      root.add(v);paths.push({v,x:(a.x+b.x)/2,z:(a.y+b.y)/2});
+      root.add(v);paths.push({v,way,x:(a.x+b.x)/2,z:(a.y+b.y)/2});
     }
-    for(const q of paths)q.v.visible=Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25;
+    for(const q of paths)q.v.visible=roadAllowed(s,q.way)&&Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25;
     const lamps=[];
     for(const id of names){
       const o=islands[id],visible=Math.abs(o.x-x)<w*.5+21&&Math.abs(o.y-z)<depth+23;

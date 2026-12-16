@@ -1,6 +1,7 @@
 import {armFit} from './ebb/fitplay.js';
 import {cutInkSwing} from './ebb/squad.js';
 import {brushMove,canLoadInk} from './ebb/ink-borrow.js';
+import {cutBankSwing,borrowBank} from './ebb/bank-cues.js';
 import {carriedMove} from './lock-memory.js';
 import { smear } from './tide/encore.js';
 import { answer, orbit } from './tide/undertow.js';
@@ -285,7 +286,8 @@ function connect(s, g, d, index) {
   }
   const cut=cutInkSwing(s,g,d);
   if(cut){voice(s,'peg',.39,.943,cut);ring(s,cut,1.12,'mint',.31);}
-  const ink=brushMove(s,g,d);
+  cutBankSwing(s,g,d);
+  const ink=borrowBank(s,g,d)||brushMove(s,g,d);
   smear(s,dir,reach,spread,hits);
   for (const e of bells(s)) {
     if (inSwing(p, dir, reach, spread, e, e.r) && onScreenLine(s, p, e)) {

@@ -79,11 +79,11 @@ test('the darkroom needs a completed answer, not a new map ID or a free seal',()
     assert.ok(validCheckpoint(checkpoint(j.s)),name);
   }
 });
-test('a short route cannot tank the shutters the way a standing target can in an idle scene',()=>{
-  const result=passage({...direct,debug:true,retries:0,counterplay:false});
+test('a short route cannot tank the shutters by holding light attack without a counter',()=>{
+  const result=passage({...direct,debug:true,retries:0,counterplay:false,battleStyle:{[reel]:'hold'}});
   assert.match(result.error?.message||'',/lost encoreDryHeart/);
   const q=result.bouts.at(-1);
-  assert.ok(q.hurt>190&&!q.won);
+  assert.ok(q.hurt>=q.hp&&!q.won&&q.guards===0,JSON.stringify(q));
   assert.equal(result.j.s.tide.arc.echoes.length,0);
   const j=result.j;j.press('#1');
   assert.equal(j.s.tide.arc.rallies[reel].held,true);

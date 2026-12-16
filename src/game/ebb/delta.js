@@ -95,9 +95,9 @@ const lanes=[
 ];
 const centre=[321,0];
 export const islands={},crossings={}, names=[], creeks={}, keys={}, deltaWaves={}, bills={};
-function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story=''){
-  const outer=slot>=6&&id!==last,quiet=outer&&slot===7;
-  const boss=slot===3||slot===5||outer&&slot===8||id===last;
+function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story='',annex=null){
+  const outer=slot>=6&&id!==last,quiet=outer&&slot===7||annex==='lobby';
+  const boss=slot===3||slot===5||outer&&slot===8||id===last||annex==='cinema';
   const variant=book>=0?(book*5+slot*3)%7:0;
   const rx=id===last?bellPlan.rx:id===heart?15:outer?(boss?14.1:quiet?10.58:11.52):boss?15.2:[12.6,11.75,13.8,12.65,12.1,13.31,12.7][variant];
   const ry=id===last?bellPlan.ry:id===heart?14:outer?(boss?12.37:quiet?10.48:11.64):boss?13:[10.7,13.03,10.8,11.84,12.6,10.83,11.2][variant];
@@ -117,7 +117,7 @@ function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story=''){
   const props=(quiet?[]:id===heart?[[6.7,6.7],[-6.7,-6.7],[6.7,-6.7],[-6.7,6.7]]:
     (courts[id]?.props||posts[variant])).map(([u,v,r])=>[u,v,r||.811,'obelisk']);
   const node={id,x:round(x),y:round(y),zh,en,role:'submerged',tone:Math.max(0,book%4),
-    book,slot,boss,variant,outer,quiet,delta:true,design:courts[id]?.style,edge,props,spot:[0,0],jars:[],rule,story,key:'undertow'+id};
+    book,slot,boss,variant,outer,quiet,annex,delta:true,design:courts[id]?.style,edge,props,spot:[0,0],jars:[],rule,story,key:'undertow'+id};
   islands[id]=node; names.push(id);creeks[id]=[];keys[node.key]=node;
   if(waves.length) {
     bills[node.key]=[id,waves[0],zh,rule];
@@ -130,12 +130,13 @@ function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story=''){
   }
   return node;
 }
-function road(A,B,width,offset=0) {
+function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const a=islands[A],b=islands[B],dx=b.x-a.x,dy=b.y-a.y,l=hypot(dx,dy);
   const uv=[dx/l,dy/l],pt=(dist,k)=>[round(a.x+uv[0]*dist-uv[1]*k),round(a.y+uv[1]*dist+uv[0]*k)];
   // Centre lines extend a few metres onto land to avoid a hole at the seam.
-  const points=[pt(7.6,0),pt(l/2,offset),pt(l-7.6,0)];
-  const path=crossings[A+'To'+B]={width,street:A,end:B,points};
+  const points=[pt(7.6,landings[0]),pt(l/2,offset),pt(l-7.6,landings[1])];
+  const slug=alias||A+'To'+B;
+  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);
@@ -170,8 +171,20 @@ for(const [b,run] of ribbons.entries()){
   road(left,right,b%2?3.448:4.124,b%2?-1.808:2.358);
   if(b===1||b===3||b===5)road(right,garden,3.716,b%3?2.322:-2.45);
 }
+ground('ReelFoyer',478.22,-84.37,'回片廊','The Rewinding Landing',1,10,[],
+  '从东侧绞柄放开封幕','门背后还夹着一张从未寄出的戏票。','lobby');
+ground('LampCinema',468.13,-116.48,'丢帧戏院','The Missing Frame',1,11,[['Lampcutter']],
+  '影子不挡路，缺口才是门','散场后，还留着一张无人认领的家书。','cinema');
+road('Apron','ReelFoyer',4.04,-1.47);
+road('ReelFoyer','LampCinema',4.13,.78,'UnrolledCinema',4);
+road('LampCinema','Cutcloud',3.821,3.88,'LetterReturn',8);
 ground(last,bellPlan.x,bellPlan.y,'无名钟室','A Bell Without A Name',-1,7,[['Anchorite']],
   '每换一层，先辨墨、霜、星的缺口','掌钟人摘下脸上的碗。没有脸，也没有人在里面。只有你小时候的声音，问了一句：「还走不走？」');
+// These are additional roads, not renamed regions. Their old-bank endpoints
+// use the same floor support and can be walked in both directions.
+road('Album','Eaves',3.4,9.16,'PaperBackWalk',1,[0,2.45]);
+road('Landscape','Proof',3.66,-9.32,'DrownedReturn',2);
+road('Sight','Arcade',3.31,-8.22,'UnlitConstellation',16);
 // The same physical bell room after an ending: no duplicate atlas node, no
 // extra seal. Its rematch replaces an encore of the original final boss.
 export const reel='encore'+last;
@@ -185,6 +198,7 @@ function dressBank(o){
   const free=(x,y,r)=>{
     if(posts.some(([a,b,t])=>hypot(x-a,y-b)<r+t+.781))return false;
     return !creeks[o.id].some(({path})=>{
+      if(path.gate)return false;
       const [a,b]=path.points;
       const px=x+o.x,py=y+o.y;
       const dx=b[0]-a[0],dy=b[1]-a[1];
@@ -206,13 +220,25 @@ function dressBank(o){
 for(const id of names)dressBank(islands[id]);
 export const spans=Object.values(crossings).map(v=>v.points);
 export const isDelta=id=>typeof id==='string'&&Object.hasOwn(islands,id);
-export const finished=(s,id)=>islands[id]?.quiet?!!s.tide.arc?.workshops?.includes(id):!!s.tide.ledger[islands[id]?.key];
+export const finished=(s,id)=>islands[id]?.annex==='lobby'?!!s.tide.arc?.reelCurtain:
+  islands[id]?.quiet?!!s.tide.arc?.workshops?.includes(id):!!s.tide.ledger[islands[id]?.key];
 export const keepsake=(s,k)=>!!s.tide.arc?.workshops?.includes(ribbons[k]?.rows[1][0]);
 export const emblems=s=>books.filter(q=>finished(s,q.rows[5][0]));
+export const crossWays=s=>{
+  const a=s.tide?.arc;
+  if(!a)return 0;
+  const proof=finished(s,'Proof');
+  return (a.fanImprint&&proof&&finished(s,'Album')?1:0)|(a.inkFerry&&proof?2:0)|
+    (a.reelCurtain&&finished(s,'Apron')?4:0)|(a.reelStory==='restore'&&finished(s,'LampCinema')?8:0)|
+    (a.openedBanks?.includes('Sight')&&finished(s,'Sight')&&finished(s,'Moonpool')?16:0);
+};
+export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);
 export function keyhole(s,id) {
   if(id===last)return emblems(s).length>=4?'':'集齐四枚河印';
   if(!isDelta(id)||id===heart)return '';
+  if(id==='ReelFoyer')return finished(s,'Apron')?'':'先从卸幕廊拿到旧戏票';
+  if(id==='LampCinema')return crossWays(s)&4?'':'先在回片廊放开封幕';
   const {book,slot}=islands[id],nodes=books[book].rows,done=i=>finished(s,nodes[i][0]);
   if(islands[id].outer){
     const [a,,,b]=ribbons[book].rows;
@@ -242,11 +268,11 @@ export function hintTarget(s){
   if (s.id!==heart)return heart;
   return emblems(s).length>=4?heart:books.find(q=>!finished(s,q.rows[5][0])).rows[0][0];
 }
-export function routeTo(from,to){
+export function routeTo(from,to,s=null){
   if(from===to||!isDelta(from)||!isDelta(to))return [];
   const todo=[[from,[]]],closed=new Set([from]);
   for(const [p,line] of todo){
-    for(const {to:next,path} of creeks[p])if(!closed.has(next)){
+    for(const {to:next,path} of creeks[p])if(!closed.has(next)&&roadAllowed(s,path)){
       const v=[...line,{to:next,path}];
       if(next===to)return v;
       closed.add(next);todo.push([next,v]);

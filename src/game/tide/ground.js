@@ -73,10 +73,11 @@ export function station(p, r = 0.377, foot = p) {
 const promenades = Object.entries({ ...quays,...ferries,...avenues,...crossings }).map(([id, path]) => ({
   ...path, id, points: path.points.map(([x, y]) => ({ x, y })),
 }));
-export function byway(p, radius = 0.393, open = p.sluice) {
+export function byway(p, radius = 0.393, open = p.sluice, gates=p.openRoutes||0) {
   if (p.floor < -0.32) return null;
   for (const way of promenades) {
     if (!open && way.id === 'Dyke') continue;
+    if(way.gate&&!(gates&way.gate))continue;
     const r = way.width / 2 - radius;
     for (let i = 1; i < way.points.length; i++) {
       if (strip(p.x, p.y, way.points[i-1], way.points[i], r)) return way;
@@ -109,7 +110,7 @@ export function district(areas, roads, inside) {
     }
     if (lower(foot) || room === 'Steps') return false;
     const place = rooms.find((o) => inside(o, q, r));
-    if (!place && !road(q, r) && !byway(q, r, foot.sluice)) return false;
+    if (!place && !road(q, r) && !byway(q, r, foot.sluice,foot.openRoutes||0)) return false;
     if (place?.explore.some((w) => hypot(q.x - w.x, q.y - w.y) < r + w.r - 0.00005)) return false;
     q.floor = 0;
     return true;

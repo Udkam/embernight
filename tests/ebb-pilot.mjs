@@ -7,8 +7,9 @@ import {ribbons} from '../src/game/ebb/tributaries.js';
 import { voyage } from './tidal-pilot.mjs';
 import { habit } from './pilot.mjs';
 import { Crossing } from '../src/game/ebb/crossing.js';
-import { books,heart,last,routeTo,islands,finished,emblems,keyhole,crossings,creeks } from '../src/game/ebb/delta.js';
+import { books,heart,last,routeTo,islands,finished,emblems,keyhole,crossings,creeks,roadAllowed } from '../src/game/ebb/delta.js';
 import { puzzle,letter,deepSignal } from '../src/game/ebb/passage.js';
+import { curtainPoint,cinemaLetter } from '../src/game/ebb/cinema.js';
 import { touched } from '../src/game/ebb/paint.js';
 import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahead,lineFree } from '../src/game/land.js';
 import { checkpoint,validCheckpoint } from '../src/game/tide/record.js';
@@ -166,7 +167,7 @@ export function passage(opts={}){
         if(b.index>lastN){lastN=b.index;mark(trial+'-wave'+lastN,false);}
         if(s.death)mark(trial+'-lost',false);
         let input={};
-        const mode=(opts.lose===id||opts.lose===trial)&&!attempt?'idle':opts.battleStyle?.[id]||opts.style||'arc';
+        const mode=(opts.lose===id||opts.lose===trial)&&!attempt?'idle':opts.battleStyle?.[trial]||opts.battleStyle?.[id]||opts.style||'arc';
         if(mode!=='idle'&&!s.death&&e){
           if(mode!=='hold'&&opts.fitting!=='brine'&&p.counter>0&&!p.swing&&!p.buffer.length&&dist(e,p)<6)command('art');
           const directed=opts.skirmish?.({s,command,mode,n});
@@ -221,10 +222,10 @@ export function passage(opts={}){
     command('map');command('loc/'+id);command('warp');wait(105);
     assert.equal(s.id,id,'warp to '+id);
   }
-  function roam(id){
+  function roam(id,explicit=null){
     if(s.id===id)return;
     command('map');command('loc/'+id);command('accept');command('map');
-    const path=routeTo(s.id,id);
+    const path=explicit||routeTo(s.id,id,s);
     assert.ok(path.length,'route '+s.id+' to '+id);
     for(const {to,path:{points}} of path){
       const dest=islands[to],from=s.id;
@@ -239,23 +240,23 @@ export function passage(opts={}){
     }
   }
   function surveyAll(){
-    const local=Object.values(crossings);
+    const local=Object.values(crossings).filter(way=>roadAllowed(s,way));
     for(const way of local){
       warp(way.street);
       for(const id of [way.end,way.street]){
         const from=s.id;
-        const path=routeTo(from,id);
-        assert.equal(path.length,1,'direct bridge '+from+' to '+id);
+        const path=creeks[from].find(q=>q.to===id&&q.path.slug===way.slug);
+        assert.ok(path,'direct '+way.slug+' '+from+' to '+id);
         const before=tape.length;
-        roam(id);
+        roam(id,[path]);
         assert.equal(s.id,id);
-        assert.ok((id===heart||finished(s,id))&&!s.fight&&!s.panel&&!s.death&&s.p.hp>0,from+' -> '+id);
-        traversed.push({from,id,start:before,end:tape.length,x:s.p.x,y:s.p.y,hp:s.p.hp});
+        assert.ok((id===heart||islands[id].annex==='lobby'||finished(s,id))&&!s.fight&&!s.panel&&!s.death&&s.p.hp>0,from+' -> '+id);
+        traversed.push({from,id,slug:way.slug,start:before,end:tape.length,x:s.p.x,y:s.p.y,hp:s.p.hp});
         assert.ok(creeks[id].find(q=>q.to===from));
       }
     }
     assert.equal(traversed.length,2*local.length);
-    assert.equal(new Set(traversed.map(q=>q.from+':'+q.id)).size,2*local.length);
+    assert.equal(new Set(traversed.map(q=>q.slug+':'+q.from)).size,2*local.length);
   }
   function battle(id){
     const o=islands[id];
@@ -395,6 +396,12 @@ export function passage(opts={}){
         }
       }
     }
+    if(opts.cinema){
+      roam('ReelFoyer');walk(curtainPoint(s),.51);command('interact');wait(25);
+      roam('LampCinema');battle('LampCinema');walk(cinemaLetter(s),.52);command('interact');
+      menu('reel/'+(opts.cinema==='stay'?'stay':'restore'));wait(28);
+    }
+    if(opts.sideTrip)opts.sideTrip({s,j,walk,roam,battle,menu,command,mark,wait,warp});
     if(opts.survey)surveyAll();
     if(opts.finish===false){
       if(opts.prepareReturn){warp(heart);walk(islands[heart],1.125);command('interact');mark('returnedBench');}

@@ -10,6 +10,8 @@ import * as W from './land.js';
 import { bestiary, patterns, squad, replayMove } from './catalog.js';
 import {alignInk,squadStep} from './ebb/squad.js';
 import {inkPlan,freshInkWaves,startInk,inkSlot,putInkRole,inkPending,inkAdmission,stepFan} from './ebb/ink-formation.js';
+import {stepBank,clearBank} from './ebb/bank-cues.js';
+import {craftWatch,craftArmy,litShadow} from './ebb/ally-craft.js';
 import {
   impact,
   room,
@@ -190,7 +192,8 @@ export function engage(s, id, config = {}) {
   const practice = id === 'Chapel',
     hard = id === 'Crypt' || id === 'Hollow' || !!config.key?.startsWith('encore');
   const ink = s.tide?.arc&&config.authored!==false&&freshInkWaves(config.key);
-  const waves = (ink || config.waves || pick(s, squad[id])).map((w) => w.slice());
+  const craft=s.tide?.arc&&config.authored!==false&&craftArmy(config.key);
+  const waves = (ink || craft || config.waves || pick(s, squad[id])).map((w) => w.slice());
   if (!config.waves && id === 'Grove' && s.variant.woods === 1) waves[0].reverse();
   if (id === 'Furnace' && s.variant.smoke === 1) waves[1].reverse();
   const duel = !!bestiary[waves[0][0]].inlet || !!W.areas[id].boss || (config.key !== 'watch' && ['Hunt', 'Spire', 'Crown'].includes(id));
@@ -231,6 +234,7 @@ export function engage(s, id, config = {}) {
     interval: 0,
   };
   if(ink)startInk(s);
+  if(craft)s.fight.craftCast=true;
   if(s.tide?.arc&&config.key==='undertowLandscape')s.fight.brushFerry=true;
   if (!practice) s.stats.fights++;
   wave(s);
@@ -896,6 +900,7 @@ function brain(s, e, dt) {
   e.a = turn(e.a, direction(e, p), dt * e.turn);
   const diff = abs(wrap(e.a - direction(e, p))),
     d = dist(e, p);
+  if(b.craftCast&&(e.model==='MountBinder'||e.model==='ShadeTailor'))e.loneCraft=!s.enemies.some(q=>q!==e&&q.hp>0);
   const key = choosePattern(s, e, d),
     spec = patterns[key];
   const sight =
@@ -964,7 +969,7 @@ export function admitInk(s){
     putInkRole(s,spawn(s,model,q,.61,false,role),role,false);
   }
 }
-export function foesStep(s, dt) {
+export function foesStep(s, dt, view) {
   const b = s.fight;
   if (!b) return;
   b.timer += dt;
@@ -984,7 +989,8 @@ export function foesStep(s, dt) {
       b.heat = b.id === 'Spire' ? 3.141 : 2.303;
     }
   }
-  const caller=squadStep(s),fan=stepFan(s);
+  const caller=squadStep(s)||craftWatch(s),fan=stepFan(s)||stepBank(s,dt,view);
+  litShadow(s);
   for(const e of s.enemies){
     if(e.id!==caller&&!(Array.isArray(caller)&&caller.includes(e.id))&&!fan?.includes(e.id))brain(s,e,dt);
     else {e.flash=max(0,e.flash-dt);e.recoil=max(0,e.recoil-dt);e.speedNow=e.paperRole===0&&s.fight.squad?.run?e.speedNow:0;}
@@ -994,6 +1000,7 @@ export function foesStep(s, dt) {
   s.enemies = s.enemies.filter((e) => e.hp || e.fallen > 0);
   if (b.practice) return;
   if (!b.waiting && !inkPending(s) && s.enemies.every((e) => !e.hp)) {
+    clearBank(s);
     b.waiting = true;
     b.left = b.duel ? 1.127 : 0.898;
     s.shots = s.shots.filter((q) => q.ally);

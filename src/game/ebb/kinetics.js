@@ -5,7 +5,7 @@ import {pivotPose} from './counterstep.js';
 import {articulate} from './pantomime.js';
 const {sin,cos,abs,min,max,PI}=Math;
 const four=new Set(['backplate','ox','otter','musk','fox','wolf']);
-const drape=new Set(['brush','shade','fan','judge','marionette','potter','bride','chimes','relic']);
+const drape=new Set(['brush','shade','fan','judge','marionette','potter','bride','chimes','relic','paperwright','stitch','clipper']);
 export function poseLow(e,{root,parts},t,pose,walk,move,down){
   if(!e.delta)return false;
   const name=e.model,k=e.posture,g=id=>parts[name+id];
@@ -50,6 +50,23 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down){
       wing.rotation.x+=.218;wing.rotation.z=i*(.128+.064*breath);
     }
     if(tail)tail.rotation.set(.253*air+.193*move+.457*drive,.223*sin(t*4+i)+i*.42*cast,i*.14*breath);
+    if(k==='paperwright'&&arm){
+      arm.rotation.x-=.82*load-.57*drive;
+      arm.rotation.z+=i*(.623*load-.346*release);
+      if(tail)tail.rotation.z+=i*(.324*load+.213*drive);
+    }
+    if(k==='stitch'&&arm){
+      const low=e.attack?.id==='sewShadow';
+      arm.rotation.x-=.921*load+.472*drive;
+      arm.rotation.y+=i*(.815*drive-.311*load);
+      if(low&&foot)foot.rotation.x+=.377*load;
+    }
+    if(k==='clipper'&&arm){
+      const hold=e.attack?.id==='emptyShot',fold=e.attack?.id==='snipCorner';
+      arm.rotation.set(-.601*load+.738*drive-.433*(hold?load:0),
+        i*(.57*load-1.13*cast),i*(.43+.667*load+(fold?.39*release:.08*air)),'YXZ');
+      if(tail)tail.rotation.z+=i*.482*drive;
+    }
   }
   if(k==='brush'&&e.paperScene){
     const w=e.paperScene,pen=g('ArmL'),paper=g('ArmR');

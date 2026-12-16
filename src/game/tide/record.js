@@ -1,7 +1,10 @@
 import {validSquad} from '../ebb/squad.js';
 import {formationOK} from '../ebb/ink-formation.js';
 import {validateInk} from '../ebb/ink-borrow.js';
-import { isDelta, islands, books, keys as lowerKeys, finished } from '../ebb/delta.js';
+import {validBank,outerCaches} from '../ebb/bank-cues.js';
+import {validCraft} from '../ebb/ally-craft.js';
+import {validCinema} from '../ebb/cinema.js';
+import { isDelta, islands, books, keys as lowerKeys, finished, crossWays } from '../ebb/delta.js';
 import { rosterOK, validOath, openPassage } from '../ebb/oath.js';
 import { bestiary, forms, moves, patterns, relics } from '../catalog.js';
 import { mainCalls, wardCalls } from './bills.js';
@@ -176,6 +179,11 @@ export function validState(s) {
       !record(s.stats?.moves) || !record(s.kick) || !record(s.seen) || !record(s.done) ||
       !record(s.heard) || !list(s.recorded, 4) || !list(s.fx, 180)) return false;
   const { p, fight: b, tide: t, cut } = s;
+  if(p.openRoutes!=null&&p.openRoutes!==crossWays(s))return false;
+  if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
+  const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
+  if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||
+     !declared(t.arc?.bankFinds,id=>t.arc?.openedBanks?.includes(id)))return false;
   if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 ||
       !['ns', 'ew'].includes(p.bridge) || !list(p.buffer, 16) || (p.swing &&
         (!known(moves, p.swing.key) || !list(p.swing.beats, 20))) || (!p.hp && !s.death)) return false;
@@ -204,7 +212,7 @@ export function validState(s) {
   if (t.arc?.chapter && (!isDelta(t.arc.chapter) || !s.seen[t.arc.chapter])) return false;
   if (t.arc?.secrets?.some(k=>!books.some(q=>q.id===k)))return false;
   if (b?.strokes && (!list(b.strokes,90)||!b.strokes.every(q=>spot(q)&&finite(q.r,q.t,q.wind,q.life,q.a,q.reach,q.power))))return false;
-  return validOath(s,encounters,roomAt) && validSquad(s) && formationOK(s) && validateInk(s) && validVoyage(s) && clean(s);
+  return validOath(s,encounters,roomAt) && validSquad(s) && formationOK(s) && validateInk(s) && validBank(s) && validCraft(s) && validCinema(s) && validVoyage(s) && clean(s);
 }
 
 // A checksum catches torn writes, not deliberate tampering. Never use the menu

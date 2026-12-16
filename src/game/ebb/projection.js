@@ -7,9 +7,10 @@ export function atlasFrame(selected,width,height,zoom){
   const trail=selected.outer?ribbons[selected.book]:null;
   const detail=!!zoom&&selected.book>=0;
   const ward=books[selected.book];
+  const annex=selected.annex?['Apron','ReelFoyer','LampCinema','Cutcloud']:null;
   const padX=Math.min(width*.18,89),padY=Math.min(height*.22,63);
   let origin=islands[heart],k=Math.min(width/373,height/366);
-  const group=detail?(trail||ward).rows.map(row=>islands[row[0]]):[];
+  const group=detail?(annex?annex.map(id=>islands[id]):(trail||ward).rows.map(row=>islands[row[0]])):[];
   if(detail){
     const xs=group.map(p=>p.x),ys=group.map(p=>p.y);
     const left=Math.min(...xs),top=Math.min(...ys);
@@ -21,10 +22,10 @@ export function atlasFrame(selected,width,height,zoom){
   // another point to the east. Respect that both when laying out and testing.
   const place=point=>point.id===last?[width-68,27]:
     [width*.5+k*(point.x-origin.x),height*.5+k*(point.y-origin.y)];
-  return {origin,k,place,detail,group,trail,ward};
+  return {origin,k,place,detail,group,trail,ward,annex};
 }
 export function transit(way,path){
-  return path.some(({path:edge})=>edge.street===way.street&&edge.end===way.end);
+  return path.some(({path:edge})=>edge.slug===way.slug);
 }
 
 export function chain(way){

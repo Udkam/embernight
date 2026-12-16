@@ -3,9 +3,11 @@
 import {areas,dist,ahead,copy,direction,clear,lineFree,nearestSafe,wrap,PI} from '../land.js';
 import {voice,effect} from '../contact.js';
 import {drawStroke} from './strokes.js';
+import {crossedPlans} from './bank-layout.js';
 import {leaveInk,groundPaper} from './ink-borrow.js';
 
 const plans={
+  ...crossedPlans,
   undertowWashbank:{open:2,cap:3,rows:[['Tadpole',-3,-1],['Tadpole',3,-4],['Kite',-2,-7],['Tadpole',6,2]]},
   undertowAlbum:{open:3,cap:3,rows:[['Stamp',0,-5],['Kite',-5,-1],['Kite',5,-1],['Inkstone',-1,0]]},
 };
@@ -43,13 +45,14 @@ export function putInkRole(s,e,rank,opening){
   const d=s.fight.inkSet,plan=plans[s.fight.key];
   e.paperRole=rank;d.next=rank+1;
   if(opening){
-    const album=isFan(s.fight.key);
-    e.gather=album?.492+.047*rank:.53+.078*rank;
-    // No baseline wind-up competes with the first authored fold.
-    e.windCD=album?1.372+.075*rank:1.232+.147*rank;
+    const album=isFan(s.fight.key),foreign=!!plan.kind;
+    e.gather=album?.492+.047*rank:.53+(foreign?.058:.078)*rank;
+    // No baseline wind-up competes with the opening authored cast.
+    e.windCD=album?1.372+.075*rank:foreign?1.581+.085*rank:1.232+.147*rank;
   }
   else {
     d.arrivals++;e.gather=.658+.131*(rank-plan.open);e.windCD=.61+.177*(rank-plan.open);
+    if(plan.batchDelay)d.enterAt=s.fight.timer+plan.batchDelay;
     e.foldIn=e.gather;
     if(e.model==='Kite'&&s.fight.inkCounts?.cut)groundPaper(s,e,1.22,true);
     effect(s,'spawn',e,e.gather+.17,{tone:'mint',r:e.r*1.57});
@@ -64,9 +67,12 @@ export function inkPending(s){
 export function inkAdmission(s){
   const b=s.fight,d=b?.inkSet,plan=b&&plans[b.key];
   if(!d||!inkPending(s)||b.waiting||s.death)return null;
-  const current=alive(s);
-  if(!d.readyAt&&(current.length<plan.open||d.started&&d.flaps))d.readyAt=b.timer+(current.length?.15:.34);
-  if(d.readyAt==null||b.timer<d.readyAt||current.length>=plan.cap)return null;
+  const current=alive(s),drama=d.bank;
+  const reduced=current.length<=(plan.ready??plan.open-1);
+  const delivered=plan.kind==='mirror'&&drama?.turns>=2||
+    plan.kind==='lens'&&drama?.finished||plan.kind==='kiln'&&drama?.finished||drama?.broken;
+  if(d.readyAt==null&&(reduced||d.started&&d.flaps||delivered&&current.length+1<plan.cap))d.readyAt=b.timer+(current.length?.15:.34);
+  if(d.readyAt==null||b.timer<d.readyAt||b.timer<(d.enterAt||0)||current.length>=plan.cap)return null;
   return d.next;
 }
 
@@ -151,6 +157,7 @@ export function formationOK(s){
      !finite(d.angle)||Math.abs(d.angle)>PI+.002||d.arrivals!==d.next-plan.open||
      !nat(d.started,2)||!nat(d.flaps,d.started)||!finite(d.nextAt)||d.nextAt<0||d.nextAt>b.timer+4||
      d.readyAt!=null&&(!finite(d.readyAt)||d.readyAt<0||d.readyAt>b.timer+.351)||
+     d.enterAt!=null&&(!plan.batchDelay||!finite(d.enterAt)||d.enterAt<0||d.enterAt>b.timer+plan.batchDelay+.001)||
      alive(s).length>plan.cap||new Set(s.enemies.map(e=>e.paperRole)).size!==s.enemies.length||
      !s.enemies.every(e=>nat(e.paperRole,d.next-1)&&plan.rows[e.paperRole][0]===e.model&&
        (e.foldIn==null||finite(e.foldIn)&&e.foldIn>0&&e.foldIn<1.1)&&
