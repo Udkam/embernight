@@ -111,6 +111,8 @@ function entries(s,category,old){
  switch(category){
   case 'story':{
     const seen=chapterOrder.filter(x=>x.need(s)).map(({id,name,line})=>[id,name,line]);
+    if(ch?.under?.rubbed)seen.push(['bowl','碗沿缺口拓纸','缺口旁的潮籍把阿釜划掉半个字。退潮台的路可以自由选，拓纸不会替你锁门。']);
+    if(ch?.under?.echo)seen.push(['echo','退潮台的第一封回声','拿'+areas[ch.under.echo].zh+'亲手拾来的纸笺看过。愿意回一句，才知道要往灯下面找谁。']);
     if(t.route){
      const text=t.route==='turn'?'你转桥救了船，两个孩子的物证会跟到汤摊。':
        t.route==='reply'?'你绕到桥下回声，引出了另一种退水救援。':'你先走直桥到了早市，药票的缺角仍能回头找。';

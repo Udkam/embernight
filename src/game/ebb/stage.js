@@ -3,6 +3,7 @@ import { areas, lineDist, clamp, dist } from '../land.js';
 import { names, islands, heart, last, finished, crossings, books, creeks, roadAllowed } from './delta.js';
 import {fitCrossing} from './parcel.js';
 import {mountLanding} from '../tide/firstbell-stage.js';
+import {basinNote,underLedger} from './under-ledger.js';
 import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
@@ -343,6 +344,8 @@ function mountCourt(o,colors,parts,mat){
     const a=i*tau/8, xy=at(12.32,a);
     movieSets.push({mesh:put('EchoShutter',xy[0],xy[1],.84,PI*.5-a),a,height:0});
   }
+  const basin=o.id===heart?put('UnderBasin',0,0,1.097,.181,.037):null;
+  const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
   const central=put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':o.id===lockCourt?'NightTillParcels':colors[2],0,0,o.id===lockCourt?.846:o.boss?1.132:.884,.171);
   if(floating)floating.deck.add(central);
   const c=letter(o.id);
@@ -395,7 +398,18 @@ function mountCourt(o,colors,parts,mat){
         q.position.y=-2.718*(lift*lift*(3-2*lift));
       }
     }
-    central.visible=!combat&&(!o.quiet||finished(s,o.id));
+    const witnessed=o.id===heart&&underLedger(s);
+    central.visible=!witnessed&&!combat&&(!o.quiet||finished(s,o.id));
+    if(basin){
+      basin.visible=!!witnessed;
+      basin.rotation.x=s.cut?.name==='bowlDown'?.57*(1-clamp((s.cut.elapsed-.98)/.83)):0;
+      basin.position.y=.048+Math.abs(basin.rotation.x)*.419;
+    }
+    if(rub){
+      rub.visible=!!witnessed&&!s.cut;
+      const leaf=rub.getObjectByName('RubbingPaper');
+      if(leaf){leaf.position.y=witnessed?.echo?.length ? .087 : .178;leaf.rotation.x=witnessed?.rubbed ? .134 : 0;}
+    }
     if(central.visible)central.rotation.y=.231*sin(t*.76);
     for(const {part} of ornaments)part.visible=!combat&&finished(s,o.id)&&!s.tide.arc.readings.includes(o.id);
     for(const q of anim){
@@ -450,6 +464,7 @@ export function mountDelta(scene,kit,light,stage){
     if(!s.fight){
       const o=islands[s.id];
       lamps.push({x:o.x,y:o.y,z:1.76,w:1.14+.167*sin(t*2)});
+      if(s.id===heart&&underLedger(s))lamps.push({x:basinNote.x,y:basinNote.y,z:.553,w:.64});
       for(const p of puzzle(s)?.posts||[])lamps.push({x:p.x,y:p.y,z:.747,w:p.k?1.83:-2.018});
     }
     lamps.sort((a,b)=>dist(a,s.p)-dist(b,s.p));

@@ -343,7 +343,12 @@ export function passage(opts={}){
     assert.equal(s.id,place);
   }
   function tour(){
-    menu('descend');mark('bowl');menu('hub');wait(102);mark('hub');
+    menu('descend');mark('bowl');menu('hub');
+    if(s.cut?.name==='bowlDown'){
+      mark('bowl-down');
+      if(opts.playBowl)wait(525);else command('skip');
+    }
+    wait(102);mark('hub');
     if(opts.fitting){
       walk(islands[heart],1.13);command('interact');menu('fittings');mark('forged-menu');
       menu('fitting/'+opts.fitting);mark('forged-detail');menu('fitting'+(opts.pay?'Pay':'Gift')+'/'+opts.fitting);

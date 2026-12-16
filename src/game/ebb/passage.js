@@ -14,6 +14,7 @@ import {counterEntry,counterRoom} from './foil-layout.js';
 import {duetClue,duetBill} from './pair.js';
 import {lockHint,shiftCard} from './lock-watch.js';
 import {lockCourt} from './lock-layout.js';
+import {basinSignal} from './under-ledger.js';
 import {doubleId} from './pair-layout.js';
 import {inkResidue,inkLanding} from './ink-borrow.js';
 import {bells} from './postmark.js';
@@ -51,6 +52,7 @@ export function deepSignal(s,far=false) {
     const q=bells(s).find(row=>dist(row,p)<1.724);
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
   }
+  const dry=basinSignal(s,far);if(dry)return dry;
   const card=shiftCard(s);
   if(card&&a.lockFirst&&!a.lockSigned&&dist(s.p,card)<(far?10:1.91))
     return {id:'lockCard',name:'交班牌',action:'签下一更',pos:card};

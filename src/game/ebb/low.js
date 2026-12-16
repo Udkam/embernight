@@ -9,6 +9,7 @@ import {counterRoom} from './foil-layout.js';
 import {duetBill} from './pair.js';
 import {lockInteract,shiftCard} from './lock-watch.js';
 import {lockCourt} from './lock-layout.js';
+import {underLedger,underStory,enterUnder,underArrive} from './under-ledger.js';
 import {bellInteract,bellVerdict} from './seventh-score.js';
 import {doubleId} from './pair-layout.js';
 import {canEncore} from './rally.js';
@@ -83,6 +84,11 @@ export class LowJourney extends RiverJourney {
     if(first&&o.slot===0)hint(s,books[o.book].clue,5.22);
     if(first&&o.outer)hint(s,o.quiet||o.annex?o.story:ribbons[o.book].introduction,5.65);
     a.chapter=id;
+    if(underArrive(s)){
+      const picked=a.chartRoute?id==='Catch'?'机渠的船票通往回邮。':'写下这里遇见的人，再找庭门的钥。':
+        '踏过了第一座桥。印可以带走，纸笺能留下人声。';
+      hint(s,picked,4.39);
+    }
     t.trail=[];t.breath=49;
 
     this.save(true);
@@ -194,7 +200,8 @@ export class LowJourney extends RiverJourney {
   soundings(){
     const s=this.s,count=emblems(s).length,a=s.tide.arc,errand=nextErrand(s);
     this.restock();
-    menu(this,'退潮台',journeyGoal(s)?.clue||'六条小桥从脚下伸出去。',addDesk(s,[
+    const u=underLedger(s),line=u&&!a.chartRoute&&!count?underStory(s).line:(journeyGoal(s)?.clue||'六条小桥从脚下伸出去。');
+    menu(this,'退潮台',line,addDesk(s,[
       option('approach',a.epilogue?'钟室与暗房':'叩无名钟',a.epilogue?'底片上有一个人，从来没入过镜。揭开帘子找他。':count<4?'尚缺 '+(4-count)+' 枚河印。':'可以先去，也可以继续找齐六印。','','bell',count<4),
       option('seek',errand.mail?'翻开六岸回邮':'辨认下一条路',errand.clue,'','bell',!errand.id&&!errand.mail),
       option('chart','问两条路','循印找近路，或沿灯先找船票。随时可换，不锁结局。','','star'),
@@ -264,6 +271,21 @@ export class LowJourney extends RiverJourney {
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
+    if(q.id==='basinNote'||q.id==='basinEcho'){
+      const u=underLedger(s);if(!u)return;
+      if(q.id==='basinNote'&&!u.rubbed){
+        u.rubbed=true;
+        menu(this,'碗沿少了一耳','缺口朝前。边上的名字被退潮章擦去半个，纸纹里还留着「阿釜」。'+underStory(s).line,[
+          option('resume','把拓纸折起来','真实来路不必按推荐顺序走。'),option('chart','比较两条路','循印或沿灯，可随时换。')],'退潮台 · 记入志录');
+        voice(s,'plume',.419,.891,q.pos);this.save(true);return;
+      }
+      if(q.id==='basinEcho'&&u.rubbed&&!u.echo&&a.readings.length){
+        u.echo=a.readings[0];
+        menu(this,'把第一句话交回去','阿釜摸了摸'+islands[u.echo].zh+'那张纸的折角：「他在那一步停过。印不必替他说话。」',[
+          option('resume','留一声在这里','已记入志录；没有扣掉信或重复给赏。'),option('mail/archive','翻自己的信')],'退潮台 · 实地回响');
+        voice(s,'homecall',.465,.934,q.pos);this.save(true);return;
+      }
+    }
     if(q.id==='ratchet')return stopClock(s,()=>this.save(true));
     if(q.id==='inkboat'&&inkLanding(s))return this.travel(heart);
     if(q.id==='bankCache'){
@@ -404,6 +426,13 @@ export class LowJourney extends RiverJourney {
       ],o.outer?ribbons[o.book].name+'   /   '+ribbons[o.book].stamp:book.name+'    /    '+(o.slot===5?book.reveal:book.scion));
     }
   }
+  closeCut(single=false){
+    const s=this.s,c=s.cut;
+    if(c?.name!=='bowlDown'||single&&c.index<c.rows.length-1||s.panel)return super.closeCut(single);
+    s.cut=null;s.transition=.21;this.handlers.flush?.();
+    hint(s,'在退潮台问两条路，或沿任意白阶下去。',4.71);
+    this.save(true);
+  }
   close(){
     const s=this.s;
     if(s.panel?.forge){
@@ -431,12 +460,18 @@ export class LowJourney extends RiverJourney {
     }
     if(!isDelta(s.id)&&key!=='hub')return super.select(index);
     if(key==='surface'||key==='hub'||key==='approach'){
+      const upper=key==='hub'&&s.id==='Haven'&&!a.chapter;
       if(s.id===last)a.verdictPending=false;
-      return this.travel(key==='hub'?heart:key==='surface'?'Haven':last);
+      const moved=this.travel(key==='hub'?heart:key==='surface'?'Haven':last);
+      if(moved&&upper&&enterUnder(s)){
+        this.movie('bowlDown');this.save(true);
+      }
+      return moved;
     }
     if(key==='chart'&&s.id===heart){
+      const u=underLedger(s),guide=u?underStory(s):null;
       menu(this,'两条出发路','河印够四枚就能去河心；也可先把信物和信送完。这张路书不封任何街巷。',[
-        ...Object.entries(routes).map(([id,r])=>option('course/'+id,r.name,r.intent,id===a.chartRoute?'当前':'','bell')),
+        ...Object.entries(routes).map(([id,r])=>option('course/'+id,r.name,r.intent,id===a.chartRoute?'当前':guide?.route===id?'与你的来路呼应':'','bell')),
         option('course/free','不设路线','交给自己在夜图选路。','','star'),option('soundings','回退潮台'),
       ],a.chartRoute?routes[a.chartRoute].decision:'悬一盏寻路灯 · 不会自动走路');
       return;
