@@ -16,6 +16,7 @@ import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './
 import {doubleId} from './pair-layout.js';
 import {lockCourt,lockPads,lockGear} from './lock-layout.js';
 import {mountLockDesk} from './lock-desk.js';
+import {mountSkySight,mountSkyBridge} from './sky-sight-set.js';
 import {banks,apron} from './banks.js';
 import { puzzle,letter } from './passage.js';
 import { bellPlan,stations,openingGate,finalKey,darkKey,projectionFloor } from './courts.js';
@@ -222,6 +223,11 @@ function walkway(link,mat,colors){
       const u=j*length/n,v=(j+1)*length/n-.042;
       b.cap([at(u,-w),at(v,-w),at(v,w),at(u,w)],-.076,floor,0,.744+.272*seed());
       if(j%3===0)b.line(at(u+.062,-w+.211),at(u+.062,w-.211),.061,-.063,trim);
+      if(link.slug==='UnlitConstellation'&&j>1&&(j%3===1||j===n-2)){
+        const p=at((u+v)*.5,j%2?.417:-.417);
+        const decal=(r,a)=>[p[0]+r*cos(a),p[1]+r*sin(a)];
+        b.cap([decal(.22,0),decal(.181,PI*.5),decal(.25,PI),decal(.18,-PI*.5)],-.052,'8dbebf',.47);
+      }
     }
     for(const k of [-1,1]){
       const a=at(0,w*k),c=at(length,w*k);
@@ -290,20 +296,22 @@ function mountCourt(o,colors,parts,mat){
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
   const renderWake=mountWake(o,put),renderPaper=mountPaperHome(o,put);
-  let weir=null,docketPress=null;
+  let weir=null,docketPress=null,spyglass=null;
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of o.id===paperHomeRoom?[]:o.props){
     const special=o.id==='Landscape'&&x<-9&&y<0;
     const solid=special?(weir=put('RiverPaperWeir',x,y,.619,-.53)):
       o.id==='Registry'&&Math.abs(x)<.02&&y<-7?(docketPress=put('DocketPrintingPress',x,y,1.16,-.159)):
+      o.id==='Sight'&&x>0?(spyglass=put('SpyglassCrown',x,y,1.04,-.387)):
       put(prop,x,y,1.137*r,.317*side);
     if(floating)floating.deck.add(solid);
     lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
   }
+  const renderSpyglass=mountSkySight(o,put,spyglass);
   const shore=banks[o.id];
   for(const q of shore.list){
-    const id=typeof q.type==='string'?q.type:colors[q.type];
+    const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
     put(id,q.x,q.y,q.scale,q.yaw,-.14);
     lamps.push({x:o.x+q.x-1.713*q.nx,y:o.y+q.y-1.713*q.ny,z:2.167,w:o.book===3?-2.33:1.994});
   }
@@ -388,7 +396,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderWake(s,t,frame);renderPaper(s,t,frame);renderLockDesk(s,frame);
+    renderWake(s,t,frame);renderPaper(s,t,frame);renderLockDesk(s,frame);renderSpyglass(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
@@ -516,9 +524,13 @@ export function mountDelta(scene,kit,light,stage){
     const {x,z,w,depth}=f.center;
     if(!paths.length)for(const way of Object.values(crossings)){
       const a=islands[way.street],b=islands[way.end],v=walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
-      root.add(v);paths.push({v,way,x:(a.x+b.x)/2,z:(a.y+b.y)/2});
+      const render=mountSkyBridge(way,v,stage.parts,mat);
+      root.add(v);paths.push({v,way,render,x:(a.x+b.x)/2,z:(a.y+b.y)/2});
     }
-    for(const q of paths)q.v.visible=roadAllowed(s,q.way)&&Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25;
+    for(const q of paths){
+      q.v.visible=roadAllowed(s,q.way)&&Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25;
+      if(q.v.visible)q.render(s);
+    }
     const lamps=[];
     for(const id of names){
       const o=islands[id],visible=Math.abs(o.x-x)<w*.5+21&&Math.abs(o.y-z)<depth+23;
