@@ -1,0 +1,41 @@
+// A voluntary itinerary, not a parallel quest system. Keyholes, shelves,
+ // the ferry and the ending still read their original saved state.
+import {books,cache,emblems,finished,islands} from './delta.js';
+
+export const routes=Object.freeze({
+  seals:{name:'循印短线',order:[0,2,1,3,5,4],intent:'先走墨坊。过四处庭门即可去河心。',
+    decision:'墨坊 → 瓷窑 → 灯戏 → 冰渡。前两岸各有两道巷口，任选一道，即可取钥。'},
+  letters:{name:'沿灯回邮',order:[4,5,0,3,2,1],intent:'先走机渠，学停针折渡；找信物可在终战少挨一重。',
+    decision:'先从漏刻拿到折渡；可跳到摆渡渠找三盏灯。六印不必急着交，支路工坊有回信。'}
+});
+const walk=(id,reason)=>({id,clue:islands[id].zh+' / '+reason});
+export function routeStatus(s){
+ const a=s.tide?.arc,r=routes[a?.chartRoute];
+ if(!r)return null;
+ if(a.chartRoute==='letters'&&!a.epilogue&&!finished(s,'Bells')){
+   if(!a.ferries?.includes('cog')&&!finished(s,'Catch'))return walk('Catch','首桥留一刻，站圈内卡住漏刻');
+   if(a.ferries?.includes('cog')&&!cache(s,4))return walk('Pendula',finished(s,'Pendula')?'应三盏灯，取信物「逆轮」':'漏刻折渡直达，在退潮台登船');
+ }
+ const n=emblems(s).length;
+ if(a.epilogue||n>=(a.chartRoute==='letters'?6:4))return null;
+ for(const k of r.order){
+   const b=books[k],[gate,west,east,seal,,heir]=b.rows.map(q=>q[0]);
+   if(finished(s,heir))continue;
+   if(finished(s,seal))return walk(heir,'找回'+b.scion+'的河印');
+   if(finished(s,west)||finished(s,east))return walk(seal,'取到开庭的钥');
+   if(finished(s,gate))return walk(west,b.rows[1][1]+'与'+b.rows[2][1]+'任选一道');
+   return walk(gate,'从这里进入'+b.name);
+ }
+ return null;
+}
+export function travelClue(s,id){
+ const a=s.tide.arc;
+ if(id==='Sounding')return !a?.chartRoute?'问汤摊：四印短线，或找船票、信物与回信。':'已选'+routes[a.chartRoute].name+'，可在退潮台换路';
+ if(id==='Catch'&&!a?.ferries?.includes('cog'))return '首桥可停漏刻。指针过缺口时按交互，折渡摆渡渠。';
+ if(id==='Pendula'&&a?.ferries?.includes('cog')&&!cache(s,4))
+   return '已通折渡，从退潮台登船。三盏灯后的逆轮，能抹去掌钟人的一道齿轨。';
+ if(id==='Washbank'&&!finished(s,id))return '截断落墨童子的连线，再打砚卫。往砚脊桥或百扇洄，任选其一。';
+ if(id==='Shardgate'&&!cache(s,2)&&!finished(s,id))return '过金缮阶可寻三盏灯，带走一只退火的碗。';
+ return '';
+}
+

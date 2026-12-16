@@ -125,7 +125,8 @@ export function deepGuide(s){
   if(id===last&&!s.pin&&a.epilogue&&a.echoes.some(q=>q.id===last))return null;
   if(qgoal?.done&&!s.pin)return null;
   const relay=qgoal?.id===last&&id!==last?heart:qgoal?.id;
-  const goal=s.pin||((a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||hintTarget(s);
+  const chosen=a.chartRoute&&qgoal?.id==='Pendula'&&a.ferries?.includes('cog')&&!cache(s,4);
+  const goal=s.pin||((chosen||a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||hintTarget(s);
   const target=islands[goal];if(!target)return null;
   const clue=!s.pin?qgoal?.clue:null;
   const line=[];

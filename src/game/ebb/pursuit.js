@@ -2,6 +2,7 @@
 // second journal. Never turn a lock, a ferry shortcut, or an unread page
 // into a fictitious missing boss.
 import {books,ribbons,islands,names,heart,last,finished,keyhole,cache,emblems} from './delta.js';
+import {routeStatus,travelClue} from './spurs.js';
 import {openPassage} from './oath.js';
 import {canPost,complete,envelopes} from './postmark.js';
 
@@ -21,12 +22,14 @@ export function charmProgress(s,total=s.tide.arc?.readings?.length||0){
 
 export function marginNote(s,id){
   const o=islands[id],a=s.tide.arc;
-  if(!o||!a||o.book<0||!finished(s,id))return '';
+  if(!o||!a)return '';
+  const travel=travelClue(s,id);
+  if(o.book<0||!finished(s,id))return travel;
   if(uncollected(s,id))return o.slot===8?'庭主身后有一封可投的信':
     charmProgress(s).available?'还有一封寄笺，四封织一枚护符':'这里还有一封信，可收入航簿重读';
   if(o.slot===4&&!cache(s,o.book))return '三盏灯未齐，信物「'+books[o.book].gift+'」仍在这里';
   if(o.outer&&canPost(s,o.book)&&a.posts?.[ribbons[o.book].id]==null)return '回到工坊投信，或在退潮台翻开回邮';
-  return '';
+  return travel;
 }
 export function prerequisite(s,id) {
   if(!keyhole(s,id))return id;
@@ -49,6 +52,8 @@ export function journeyGoal(s){
   if(a.verdictPending)return {id:last,clue:'去钟前，给水城一个答复'};
   const count=emblems(s).length;
   if(!a.epilogue){
+    const chosen=routeStatus(s);
+    if(chosen)return {...chosen,clue:chosen.clue+' · 河印 '+count+(a.chartRoute==='letters'?' / 6':' / 4')};
     if(count>=4)return {id:last,clue:'四印已足，在退潮台叩无名钟'};
     const n=nextErrand(s);
     return {...n,clue:n.clue+' · 河印 '+count+' / 4'};
@@ -59,6 +64,8 @@ export function journeyGoal(s){
 export function nextErrand(s) {
   const a=s.tide.arc;
   if(a.chorus!=null)return {id:heart,clue:'先应亮起的碗，再听下一声。'};
+  const chosen=routeStatus(s);
+  if(chosen)return chosen;
   for(const book of books){
     const [base,west,east,lock,,heir]=book.rows.map(q=>q[0]);
     if(finished(s,heir))continue;

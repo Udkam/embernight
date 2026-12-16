@@ -159,6 +159,8 @@ export function passage(opts={}){
         if(strokes.some(q=>q.kind==='firing'&&q.t>.318))mark(trial+'-trail',false);
         if(oRibbon(s.id)&&b.verse&&b.verse.age>.641&&strokes.some(q=>q.measure))mark(trial+'-style',false);
         if(b.coda&&b.timer-b.coda.start>.52)mark(trial+'-coda',false);
+        if(b.coda&&b.strokes?.some(q=>q.kind==='refuge'&&q.rested))mark(trial+'-shelter',false);
+        if(b.courtRaised!=null&&Math.hypot(p.x-islands.DryHeart.x,p.y-islands.DryHeart.y)>11.91)mark(trial+'-gallery',false);
         if(strokes.some(q=>q.t>.176&&q.t<q.wind))mark(trial+'-hazard');
         if(strokes.some(q=>q.t>.482&&q.t<q.wind))mark(trial+'-read',false);
         if(b.index>lastN){lastN=b.index;mark(trial+'-wave'+lastN,false);}
@@ -337,6 +339,14 @@ export function passage(opts={}){
       mark('forged');menu('fittingsBack');menu('resume');wait(39);
     }
     if(Number.isInteger(opts.charter)){charter(opts.charter);return;}
+    if(opts.routeChoice){
+      walk(islands[heart],1.13);command('interact');menu('chart');mark('route-board');
+      menu('course/'+opts.routeChoice);wait(99);mark('route-picked');
+    }
+    if(Number.isInteger(opts.firstFerry)){
+      const place=books[opts.firstFerry].rows[4][0];charter(opts.firstFerry);
+      battle(place);mark('charter-gift');warp(heart);
+    }
     for(const index of opts.order||[0,1,2,3,4,5]){
       warp(heart);
       const order=opts.slots||[0,1,2,3,4,5];

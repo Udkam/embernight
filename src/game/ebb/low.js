@@ -1,5 +1,6 @@
 import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
 import {canEncore} from './rally.js';
+import {routes,routeStatus} from './spurs.js';
 import {forge} from './forge.js';
 import {rackOf,tickets} from './armory.js';
 import {openPassage} from './oath.js';
@@ -145,6 +146,7 @@ export class LowJourney extends RiverJourney {
     menu(this,'退潮台',journeyGoal(s)?.clue||'六条小桥从脚下伸出去。',addDesk(s,[
       option('approach',a.epilogue?'钟室与暗房':'叩无名钟',a.epilogue?'底片上有一个人，从来没入过镜。揭开帘子找他。':count<4?'尚缺 '+(4-count)+' 枚河印。':'可以先去，也可以继续找齐六印。','','bell',count<4),
       option('seek',errand.mail?'翻开六岸回邮':'辨认下一条路',errand.clue,'','bell',!errand.id&&!errand.mail),
+      option('chart','问两条路','循印找近路，或沿灯先找船票。随时可换，不锁结局。','','star'),
       option('lowForms','重抄刀谱','换武技，补齐灯油。'),
       option('surface','回无眠集','六桥与捷径全部保留。'),leave(),
     ]).concat(rackOf(s)?[option('fittings','潮骨工坊','配件可换。'+tickets(s).length+' 张印票可用。')]:[]),
@@ -307,6 +309,22 @@ export class LowJourney extends RiverJourney {
     if(key==='surface'||key==='hub'||key==='approach'){
       if(s.id===last)a.verdictPending=false;
       return this.travel(key==='hub'?heart:key==='surface'?'Haven':last);
+    }
+    if(key==='chart'&&s.id===heart){
+      menu(this,'两条出发路','河印够四枚就能去河心；也可先把信物和信送完。这张路书不封任何街巷。',[
+        ...Object.entries(routes).map(([id,r])=>option('course/'+id,r.name,r.intent,id===a.chartRoute?'当前':'','bell')),
+        option('course/free','不设路线','交给自己在夜图选路。','','star'),option('soundings','回退潮台'),
+      ],a.chartRoute?routes[a.chartRoute].decision:'悬一盏寻路灯 · 不会自动走路');
+      return;
+    }
+    if(key==='soundings'&&s.id===heart)return this.soundings();
+    if(key.startsWith('course/')&&s.id===heart){
+      const id=key.slice(7);if(id!=='free'&&!Object.hasOwn(routes,id))return;
+      a.chartRoute=id==='free'?null:id;
+      const goal=routeStatus(s);
+      s.pin=goal?.id||null;this.show(null);
+      if(goal)hint(s,goal.clue,5.821);else hint(s,'可在夜图另择一路。',4.281);
+      this.save(true);return;
     }
     if(key==='lowForms'){
       menu(this,'重抄刀谱','弹反后，三式都能接回澜。',Object.entries(forms).map(([id,f])=>

@@ -1,6 +1,7 @@
 // The first crossing keeps the old voyage intact for imported saves. New
 // runs use a separate slot and a deliberately authored sequence of matches.
 import {stockOK} from './photometry.js';
+import {routes} from './spurs.js';
 import {validRallies} from './rally.js';
 import {blankRack,validRack} from './armory.js';
 import {validDelivery,delivered} from './postmark.js';
@@ -65,7 +66,7 @@ export function validOath(s, keys, rooms) {
   if (a===undefined) return true;
   const nat=n=>Number.isSafeInteger(n)&&n>=0;
   const count=n=>nat(n)&&n<=65535;
-  if(!a || a.v!==1||!count(a.ring)||a.ring>2||!nat(a.peals)||!nat(a.shellHits)||
+  if(!a || a.v!==1||a.chartRoute!=null&&!Object.hasOwn(routes,a.chartRoute)||!count(a.ring)||a.ring>2||!nat(a.peals)||!nat(a.shellHits)||
     !a.attempts||Array.isArray(a.attempts)||typeof a.attempts!=='object'||
     !Object.entries(a.attempts).every(([k,v])=>keys.includes(k)&&nat(v))||
     ![a.notes,a.cleared,a.secrets].every(arr=>Array.isArray(arr)&&arr.length<=256&&arr.every(v=>typeof v==='string'))||

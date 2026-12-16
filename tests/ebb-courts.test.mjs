@@ -4,6 +4,7 @@ import {areas,clear,local,dist,move,pathAround,direction,cos,sin,TAU} from '../s
 import {islands,last,creeks,books} from '../src/game/ebb/delta.js';
 import {courts,bellPlan,finalKey,darkKey,stations} from '../src/game/ebb/courts.js';
 import {refugeAt} from '../src/game/ebb/belltower.js';
+import {routeStatus,travelClue} from '../src/game/ebb/spurs.js';
 
 test('nineteen distinct boss courts, no dead doorway or fake obstruction',()=>{
  const wards=Object.values(islands).filter(o=>o.boss);
@@ -49,3 +50,15 @@ test('eighth bell stations all survive position probing from centre, edges and t
  }
  assert.ok(reach>144&&stationsUsed.size===8);
 });
+test('the route board follows the real ferry and district victories, not a separate quest flag',()=>{
+ const s={tide:{ledger:{},arc:{secrets:[],ferries:[],chartRoute:'seals'}}};
+ assert.equal(routeStatus(s)?.id,'Washbank');
+ s.tide.arc.chartRoute='letters';assert.equal(routeStatus(s)?.id,'Catch');
+ s.tide.arc.ferries.push('cog');assert.equal(routeStatus(s)?.id,'Pendula');
+ assert.match(travelClue(s,'Pendula'),/折渡/);
+ s.tide.ledger.undertowPendula='won';s.tide.arc.secrets.push('cog');
+ assert.equal(routeStatus(s)?.id,'Catch');
+ const seal=books[4].rows[5][0];s.tide.ledger['undertow'+seal]='won';
+ assert.equal(routeStatus(s)?.id,'Dust');
+});
+
