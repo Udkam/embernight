@@ -15,6 +15,7 @@ import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
 import {doubleId} from './pair-layout.js';
 import {lockCourt,lockPads,lockGear} from './lock-layout.js';
+import {mountLockDesk} from './lock-desk.js';
 import {banks,apron} from './banks.js';
 import { puzzle,letter } from './passage.js';
 import { bellPlan,stations,openingGate,finalKey,darkKey,projectionFloor } from './courts.js';
@@ -268,6 +269,7 @@ function mountCourt(o,colors,parts,mat){
     put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
   }
   const lock=o.id===lockCourt?lockGear.map(([x,y],i)=>put('NightSluiceWorks',x,y,.813,i?-.446:.395)):[];
+  const renderLockDesk=mountLockDesk(o,put,batch,mat,group);
   if(lock.length){
     const deck=batch();
     for(const [x,y,w,h] of lockPads){
@@ -378,15 +380,15 @@ function mountCourt(o,colors,parts,mat){
   }
   const basin=o.id===heart?put('UnderBasin',0,0,1.097,.181,.037):null;
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
-  const central=put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':o.id===lockCourt?'NightTillParcels':colors[2],0,0,o.id===lockCourt?.846:o.boss?1.132:.884,.171);
-  if(floating)floating.deck.add(central);
+  const central=o.id===lockCourt?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
+  if(floating&&central)floating.deck.add(central);
   const c=letter(o.id);
   if(c){
     const note=put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderWake(s,t,frame);renderPaper(s,t,frame);
+    renderWake(s,t,frame);renderPaper(s,t,frame);renderLockDesk(s,frame);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
@@ -415,8 +417,10 @@ function mountCourt(o,colors,parts,mat){
     const here=s.id===o.id,combat=here&&!!s.fight;
     floating?.draw(s);
     for(const [i,part] of lock.entries()){
-      const q=combat?s.fight.lockWatch?.scene:null,hinge=part.getObjectByName('NightSluiceSpool');
-      if(hinge)hinge.rotation.x=q?(q.row===1?1:-1)*((q.stage*.716)+(q.counter==='divert'?.614:0)):0;
+      const q=combat?s.fight.lockWatch?.scene:null,shot=here?frame.lockShift:null;
+      const hinge=part.getObjectByName('NightSluiceSpool');
+      if(hinge)hinge.rotation.x=q?(q.row===1?1:-1)*((q.stage*.716)+(q.counter==='divert'?.614:0)):
+        shot?(i?-.81*shot.gauge:.991*shot.lever):0;
       part.position.y=q?.stage===1&&i===0?.21:0;
     }
     for(const [i,part] of pairs.entries()){
@@ -461,7 +465,7 @@ function mountCourt(o,colors,parts,mat){
       }
     }
     const witnessed=o.id===heart&&underLedger(s);
-    central.visible=o.id!==paperHomeRoom&&!witnessed&&!combat&&(!o.quiet||finished(s,o.id));
+    if(central)central.visible=o.id!==paperHomeRoom&&!witnessed&&!combat&&(!o.quiet||finished(s,o.id));
     if(basin){
       basin.visible=!!witnessed;
       basin.rotation.x=s.cut?.name==='bowlDown'?.57*(1-clamp((s.cut.elapsed-.98)/.83)):0;
@@ -472,7 +476,7 @@ function mountCourt(o,colors,parts,mat){
       const leaf=rub.getObjectByName('RubbingPaper');
       if(leaf){leaf.position.y=witnessed?.echo?.length ? .087 : .178;leaf.rotation.x=witnessed?.rubbed ? .134 : 0;}
     }
-    if(central.visible)central.rotation.y=.231*sin(t*.76);
+    if(central?.visible)central.rotation.y=.231*sin(t*.76);
     for(const {part} of ornaments)part.visible=!combat&&finished(s,o.id)&&!s.tide.arc.readings.includes(o.id);
     for(const q of anim){
       if(q.name.includes('Doll'))q.rotation.z=.26*sin(t*2.311+(q.name.endsWith('L')?0:PI));

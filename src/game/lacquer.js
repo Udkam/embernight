@@ -361,6 +361,9 @@ const post = `
   }
 `;
 
+// The film-water skin reads scene depth, but cannot cast a solid shadow.
+export const paintOnlyLayer=4;
+
 // One shadow pass over opaque solids. Kept separate from additive traces.
 export function lighting(renderer) {
   const direction = new T.OrthographicCamera(-13.85, 13.85, 11.79, -11.79, 0.1, 42);
@@ -614,7 +617,9 @@ export function lighting(renderer) {
     }
     renderer.setRenderTarget(art);
     renderer.clear();
+    camera.layers.enable(paintOnlyLayer);
     renderer.render(scene, camera);
+    camera.layers.disable(paintOnlyLayer);
     renderer.render(effects, camera);
     quad.material = scumble;
     renderer.setRenderTarget(mist);
