@@ -6,6 +6,8 @@ import {areas,direction,dist,local} from '../src/game/land.js';
 import {hazard,delayedCut,addBell} from '../src/game/contact.js';
 import {checkpoint} from '../src/game/tide/record.js';
 import {lockWitness} from '../src/game/lock-memory.js';
+import {lockCandidate} from '../src/game/intent.js';
+import {moves} from '../src/game/catalog.js';
 
 // The arena is arranged for repeatability. Damage, cut timing, AI steps,
 // lock input, and victory are the real Crossing simulation.
@@ -17,7 +19,7 @@ function trial(aimHelp=1,nextWave=false){
  Object.assign(s.p,local(id),{a:0,floor:0,bridge:0});
  engage(s,id,{key:'undertowWashbank',waves:[['Tadpole','Inkstone','Kite'],...(nextWave?[['Kite']]:[])]});
  const [a,b,c]=s.enemies,p=s.p;
- for(const [e,x,y,hp] of [[a,1.91,0,1],[b,3.02,1.386,120],[c,-1.64,-1.28,120]]){
+ for(const [e,x,y,hp] of [[a,1.91,0,1],[b,3.02,1.386,120],[c,-4.32,-1.41,120]]){
    Object.assign(e,local(id,[x,y]),{a:Math.PI,hp,stun:19,gather:0,poise:59});
  }
  return {j,s,p,a,b,c};
@@ -53,7 +55,7 @@ test('two enemies cut down by one stroke give the only living eligible body one 
 });
 
 const ash=(s,e,delay=.023)=>delayedCut(s,'shadow',e,0,.2,.81,50,delay);
-test('only a fresh deliberate point changes the pick; back and shuffled actor storage never win by themselves',()=>{
+test('only fresh explicit aim can override the closest target; movement, stale aim and storage order cannot',()=>{
  for(const pointed of [true,false])for(const reverse of [true,false]){
   const {j,s,p,a,b,c}=trial();
   if(reverse)s.enemies.reverse();
@@ -136,13 +138,34 @@ test('geometry, range 12, camera and absent bodies do not fall back to a fake, b
   assert.equal(s.locked,0,cause+' later');
  }
 });
-test('the living small body remains ahead of a boss and changes of phase never start a relay',()=>{
- const {j,s,a,b,c}=trial();
+test('a nearby boss is eligible and nearest beats the old enemy class',()=>{
+ const {j,s,a,b}=trial();
  b.boss=true;
  j.press('lock',0,'look',a.id);
  ash(s,a);
  turnUntil(j,()=>!a.hp,()=>({}));
+ assert.equal(s.locked,b.id);
+});
+test('kill relay reaches the nearest clear target fully outside J, even behind, without moving or attacking',()=>{
+ const {j,s,p,a,b,c}=trial();
+ Object.assign(b,local(s.id,[8.02,0]));
+ Object.assign(c,local(s.id,[-5.89,0]));
+ for(const q of [b,c])assert.ok(lockCandidate(s,q,12),q.id+' must be visible and reachable by locking');
+ const light=Math.max(...[moves.cut,moves.draw,moves.finish].map(q=>q.reach+q.slide));
+ assert.ok(dist(p,c)-c.r>light+1&&dist(p,b)>dist(p,c));
+ assert.ok(Math.abs(direction(p,c))>2.8&&Math.abs(direction(p,b))<.01);
+ j.press('lock',0,'look',a.id);
+ const pos=[p.x,p.y];
+ ash(s,a);
+ turnUntil(j,()=>!a.hp,()=>({}));
  assert.equal(s.locked,c.id);
+ assert.deepEqual([p.x,p.y],pos);
+ assert.equal(p.dodge,null);assert.equal(p.swing,null);
+ for(let i=0;i<24;i++)j.step({});
+ assert.deepEqual([p.x,p.y],pos);
+ assert.equal(s.locked,c.id);
+ assert.equal(p.dodge,null);assert.equal(p.swing,null);
+ assert.equal(c.hp,120,'the lock did not attack');
 });
 test('pause freezes the pending cut; checkpoint, death and the next wave do not inherit hard targets',()=>{
  const {j,s,p,a,b,c}=trial(1,true);
@@ -166,4 +189,3 @@ test('pause freezes the pending cut; checkpoint, death and the next wave do not 
  assert.equal(q.a.hp,0);assert.equal(q.p.hp,0);
  assert.equal(q.s.locked,0);assert.equal(lockWitness(q.s),null);
 });
-
