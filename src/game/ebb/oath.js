@@ -1,6 +1,7 @@
 // The first crossing keeps the old voyage intact for imported saves. New
 // runs use a separate slot and a deliberately authored sequence of matches.
 import {stockOK} from './photometry.js';
+import {freshInkWaves} from './ink-formation.js';
 import {routes} from './spurs.js';
 import {validRallies} from './rally.js';
 import {blankRack,validRack} from './armory.js';
@@ -57,7 +58,8 @@ export function measure(s,key) {
 export function rosterOK(s, base) {
   const b=s.fight;
   if (!base) return false;
-  const all=army(s,b.key,base);
+  const all=b.inkSet?freshInkWaves(b.key):army(s,b.key,base);
+  if(!all)return false;
   return b.waves.length===all.length && b.waves.every((w,i)=>w.length===all[i].length &&
     w.every((k,j)=>k===all[i][j])) && s.enemies.every(e=>all.flat().includes(e.model));
 }

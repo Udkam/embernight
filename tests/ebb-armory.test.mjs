@@ -50,7 +50,11 @@ test('two real input routes fit distinct pieces and earn a distinct result in th
   assert.equal(brine.j.s.id,heart);assert.equal(shuttle.j.s.id,heart);
   // This asserts the effects appeared, not that one build is stronger for all players.
   const quiet=brine.bouts.slice(0,2),press=shuttle.bouts.slice(0,2);
+  // The rebuilt Washbank pair really performs the charge if left alone.
+  // A pressing route breaks it; the original stone bridge still joins.
   assert.ok(quiet.every(v=>v.ink?.joined>=1));
+  assert.equal(quiet.find(v=>v.id==='Washbank').ink.cut,undefined);
+  assert.ok(press.find(v=>v.id==='Washbank').ink.cut>=1);
   assert.ok(press.reduce((v,r)=>v+(r.ink?.stopped||0),0)>=2);
   assert.ok(press.reduce((v,r)=>v+(r.ink?.cut||0),0)>=1);
 });
@@ -80,4 +84,3 @@ test('fit pulses consume only their own real typed trigger, with a per-wave cap'
   s=make('kiln');assert.equal(fitContact(s,enemy,{...heavy,special:true},false,false,2),null);
   armFit(s,'oil');assert.equal(fitContact(s,enemy,{...heavy,special:true},false,false,2).name,'瓷炉盏');assert.equal(s.p.focus,63);
 });
-

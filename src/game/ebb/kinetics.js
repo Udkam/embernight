@@ -40,7 +40,23 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down){
       else arm.rotation.set(-.52*load+.421*drive-.238*step,yaw*.264,i*(.085*breath+.261*load+.357*drive));
     }
     if(wing)wing.rotation.set(-.381*drive+load*.113,i*.248*load,i*(.416*sin(t*(k==='glide'?4.813:11.71)+e.id)+.657*load-.524*drive));
+    if(e.foldWind){
+      const open=Math.sin(Math.PI*Math.min(.5,e.foldWind*.76)),rest=e.foldLock?-.195:0;
+      if(wing){wing.rotation.z=i*(.47+open*.859+rest);wing.rotation.y=i*(.31+.39*open);}
+      if(arm&&k==='stamp')arm.rotation.set(-.63-.72*open,0,i*(.44+.389*open),'YZX');
+      if(k==='stamp'&&i>0)root.position.y+=.79*open;
+    }
+    if(wing&&e.paperGrounded>0&&e.z<.27&&e.gather<.14){
+      wing.rotation.x+=.218;wing.rotation.z=i*(.128+.064*breath);
+    }
     if(tail)tail.rotation.set(.253*air+.193*move+.457*drive,.223*sin(t*4+i)+i*.42*cast,i*.14*breath);
+  }
+  if(k==='brush'&&e.paperScene){
+    const w=e.paperScene,pen=g('ArmL'),paper=g('ArmR');
+    body.rotation.x+=w*.29;
+    if(head)head.rotation.x-=w*.219;
+    if(pen){pen.rotation.x-=.68*w;pen.rotation.z-=.76*w;pen.rotation.y+=.51*w;}
+    if(paper){paper.rotation.x+=.42*w;paper.rotation.z+=.43*w;}
   }
   if(k==='marionette'){
     // A two-handed bow is slower and wider than the single lateral cut.

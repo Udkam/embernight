@@ -270,6 +270,7 @@ export function passage(opts={}){
       if(!s.fight&&!finished(s,id)){
         assert.equal(keyhole(s,id),'',id+' is locked');
         command('interact');if(o.boss){mark(id+'-knock');menu('contest');}
+        if(s.cut?.name==='inkPrologue'){mark(id+'-intro',false);command('skip');}
       }
       assert.ok(s.fight||finished(s,id),'no battle '+id);
       fight();

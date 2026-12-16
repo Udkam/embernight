@@ -1,4 +1,5 @@
 import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
+import {inkLanding} from './ink-borrow.js';
 import {canEncore} from './rally.js';
 import {routes,routeStatus} from './spurs.js';
 import {forge} from './forge.js';
@@ -136,6 +137,12 @@ export class LowJourney extends RiverJourney {
     }
     else voice(s,'pipe',.43,.773,s.p,.361);
     if(s.id===last){a.verdictPending=true;this.restock();}
+    if(s.id==='Landscape'&&b.brushFerry&&b.inkArt?.crossed){
+      a.inkFerry=true;
+      const dock=inkLanding(s);
+      hint(s,'船浮起来了。可从卷边搭这趟逆流船回退潮台。',5.45);
+      voice(s,'keel',.505,.82,dock);
+    }
   }
   rewards(key){
     return isDelta(this.s.id)?[]:super.rewards(key);
@@ -213,6 +220,7 @@ export class LowJourney extends RiverJourney {
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
     if(q.id==='ratchet')return stopClock(s,()=>this.save(true));
+    if(q.id==='inkboat'&&inkLanding(s))return this.travel(heart);
     if(q.id==='ferry'&&canFerry(s,q.target))return this.travel(q.target);
     if(q.id==='bowl')return ringHome(this,q.pos);
     if(q.id==='sound')return this.soundings();
@@ -337,6 +345,7 @@ export class LowJourney extends RiverJourney {
     if(key==='contest'||key==='encore'){
       if(key==='encore'&&!canEncore(s,'encore'+s.id))return;
       this.show(null);this.handlers.flush?.();
+      if(key==='contest'&&s.id==='Landscape'&&!s.heard.inkPrologue&&!a.attempts.undertowLandscape)return this.movie('inkPrologue');
       if(s.id===last&&key==='encore')this.restock();
       this.encounter(key==='encore'?'encore'+s.id:islands[s.id].key);return;
     }

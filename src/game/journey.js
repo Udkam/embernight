@@ -21,7 +21,7 @@ import {
   fieldsTick,
   meter,
 } from './contact.js';
-import { engage, foesStep } from './opposition.js';
+import { engage, foesStep, admitInk } from './opposition.js';
 import { beginLesson, lessonTick } from './training.js';
 import { swordsman, queueAction } from './swordsman.js';
 import {
@@ -1349,6 +1349,7 @@ export class Journey {
       fieldsTick(s, tick, enemyTick);
       const won = foesStep(s, enemyTick);
       settleLock(s,take,!!won);
+      if(!won)admitInk(s);
       if (p.hp <= 0) {
         s.death = 0.001;
         s.stats.deaths++;

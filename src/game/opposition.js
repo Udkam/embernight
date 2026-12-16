@@ -9,6 +9,7 @@ import { launch, moveActor, ruleStep, dissolve, landing } from './ebb/paint.js';
 import * as W from './land.js';
 import { bestiary, patterns, squad, replayMove } from './catalog.js';
 import {alignInk,squadStep} from './ebb/squad.js';
+import {inkPlan,freshInkWaves,startInk,inkSlot,putInkRole,inkPending,inkAdmission,stepFan} from './ebb/ink-formation.js';
 import {
   impact,
   room,
@@ -162,15 +163,18 @@ function wave(s) {
   const b = s.fight,
     w = b.waves[b.index];
   let index = 0;
-  for (const model of w) {
+  const hand=b.inkSet&&inkPlan(b.key);
+  for (const model of (hand?w.slice(0,hand.open):w)) {
     const elite = (b.hard && index === 0) || (b.id === 'Mirror' && b.index === 1 && index === 0);
-    const e = spawn(s, model, birthplace(s, b.id, model, index, w.length), 0.367 + index * 0.309, elite, index);
+    const place=hand&&inkSlot(s,index,bestiary[model].r,true)||birthplace(s,b.id,model,index,hand?.open||w.length);
+    const e = spawn(s, model, place, 0.367 + index * 0.309, elite, index);
     if (b.practice) {
       e.gather = 0.33;
       e.windCD = 0.376;
     }
     if (b.id === 'Steps' && !b.index) e.windCD = 0.138;
     if(e.delta&&!e.boss)e.windCD=e.ranged?.419+.073*index:.287+.19*index;
+    if(hand)putInkRole(s,e,index,true);
     index++;
   }
   b.waiting = false;
@@ -178,14 +182,15 @@ function wave(s) {
   b.squad = null;
   b.clock = 0;
   b.attacker = 0;
-  alignInk(s);
+  if(!hand)alignInk(s);
   if (w.length > 1 || b.index > 0) voice(s, 'alarm', 0.313, 0.717);
 }
 export function engage(s, id, config = {}) {
   const p = s.p;
   const practice = id === 'Chapel',
     hard = id === 'Crypt' || id === 'Hollow' || !!config.key?.startsWith('encore');
-  const waves = (config.waves || pick(s, squad[id])).map((w) => w.slice());
+  const ink = s.tide?.arc&&config.authored!==false&&freshInkWaves(config.key);
+  const waves = (ink || config.waves || pick(s, squad[id])).map((w) => w.slice());
   if (!config.waves && id === 'Grove' && s.variant.woods === 1) waves[0].reverse();
   if (id === 'Furnace' && s.variant.smoke === 1) waves[1].reverse();
   const duel = !!bestiary[waves[0][0]].inlet || !!W.areas[id].boss || (config.key !== 'watch' && ['Hunt', 'Spire', 'Crown'].includes(id));
@@ -225,6 +230,8 @@ export function engage(s, id, config = {}) {
     practiceOld: config.practiceOld || null,
     interval: 0,
   };
+  if(ink)startInk(s);
+  if(s.tide?.arc&&config.key==='undertowLandscape')s.fight.brushFerry=true;
   if (!practice) s.stats.fights++;
   wave(s);
   s.seen[id] = true;
@@ -851,10 +858,16 @@ function brain(s, e, dt) {
     toll(s, e);
     return;
   }
-  if (!e.attack || e.attack.stage !== 'live')
-    e.z =
-      (bestiary[e.model].fly ? 1.236 + 0.162 * sin(e.age * 4.16) : 0) +
-      (e.air > 0 ? 1.176 * sin((PI * e.air) / 0.681) : 0);
+  if(!e.attack||e.attack.stage!=='live'){
+    const grounded=(e.paperGrounded||0)>b.timer;
+    if(!grounded&&e.paperPressed){
+      e.paperPressed=false;e.stun=max(e.stun,.353);e.windCD=max(e.windCD,.433);
+      effect(s,'smash',e,.246,{tone:'gold',r:.797});
+    }
+    const rise=e.foldIn&&e.gather?1-e.gather/e.foldIn:1;
+    e.z=(bestiary[e.model].fly?(grounded?.105:1.236+.162*sin(e.age*4.16))*rise:0)+
+      (e.air>0&&!grounded?1.176*sin(PI*e.air/.681):0);
+  }
   pushback(s, e, dt);
   if (e.stagger > 0) {
     e.stagger = max(0, e.stagger - dt);
@@ -939,6 +952,18 @@ function separate(s) {
     }
   }
 }
+// Kept outside foesStep so explicit lock settlement sees the old corpses
+// and old live cohort first. Reserve bodies can never inherit a stale lock.
+export function admitInk(s){
+  const b=s.fight;
+  for(let i=0;i<2;i++){
+    const role=inkAdmission(s);
+    if(role==null)return;
+    const model=inkPlan(b.key).rows[role][0],q=inkSlot(s,role,bestiary[model].r,false);
+    if(!q)return;
+    putInkRole(s,spawn(s,model,q,.61,false,role),role,false);
+  }
+}
 export function foesStep(s, dt) {
   const b = s.fight;
   if (!b) return;
@@ -959,16 +984,16 @@ export function foesStep(s, dt) {
       b.heat = b.id === 'Spire' ? 3.141 : 2.303;
     }
   }
-  const caller=squadStep(s);
+  const caller=squadStep(s),fan=stepFan(s);
   for(const e of s.enemies){
-    if(!caller||e.id!==caller)brain(s,e,dt);
-    else {e.flash=max(0,e.flash-dt);e.recoil=max(0,e.recoil-dt);e.speedNow=0;}
+    if(e.id!==caller&&!(Array.isArray(caller)&&caller.includes(e.id))&&!fan?.includes(e.id))brain(s,e,dt);
+    else {e.flash=max(0,e.flash-dt);e.recoil=max(0,e.recoil-dt);e.speedNow=e.paperRole===0&&s.fight.squad?.run?e.speedNow:0;}
   }
   if(W.areas[b.id]?.delta)ruleStep(s,dt);
   separate(s);
   s.enemies = s.enemies.filter((e) => e.hp || e.fallen > 0);
   if (b.practice) return;
-  if (!b.waiting && s.enemies.every((e) => !e.hp)) {
+  if (!b.waiting && !inkPending(s) && s.enemies.every((e) => !e.hp)) {
     b.waiting = true;
     b.left = b.duel ? 1.127 : 0.898;
     s.shots = s.shots.filter((q) => q.ally);

@@ -4,6 +4,8 @@ import { islands, isDelta, heart, last, reel, names, books, finished, emblems, k
 import {carries,uncollected,journeyGoal,charmProgress,seventhCue,bellGoal} from './pursuit.js';
 import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {squadLabel} from './squad.js';
+import {fanCue} from './ink-formation.js';
+import {inkResidue,inkLanding} from './ink-borrow.js';
 import {bells} from './postmark.js';
 import {table,workSignal} from './workshops.js';
 import { courseText,dockPrompt } from './ferry.js';
@@ -47,6 +49,8 @@ export function deepSignal(s,far=false) {
     if(d<=(far?11:r))offers.push({id:key,name,action,pos:{x:z.x,y:z.y},d});
   }
   const done=finished(s,id);
+  const dock=inkLanding(s);
+  if(dock)add('inkboat','卷边逆渡','登船回退潮台',dock,1.912);
   if(id===heart)add('sound','退潮台','听钟与摆渡',o,3.152);
   else if(!done&&!rally(s,o.key)?.held)add('challenge',o.zh,keyhole(s,id)||(o.boss?'叩门':'迎战'),o,3.417);
   else if(done){
@@ -57,7 +61,7 @@ export function deepSignal(s,far=false) {
     for(const q of puzzle(s)?.posts||[])add('rune',q.name,'敲响',q,1.713);
   }
   const mark=offers.sort((a,b)=>a.d-b.d)[0],again=rallyTarget(s,far);
-  if(mark&&(mark.id==='letter'||mark.id==='rune'))return mark;
+  if(mark&&(mark.id==='letter'||mark.id==='rune'||mark.id==='inkboat'))return mark;
   if(again&&(!mark||again.d<=mark.d+.41))return again;
   return mark||null;
 }
@@ -74,6 +78,9 @@ export function deepTask(s){
   if(s.fight) {
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
     const coda=seventhCue(s);if(coda)return coda;
+    const wet=inkResidue(s),fan=fanCue(s);
+    if(wet&&(b.inkArt?.used||0)<2)return wet.kind==='wet'?'在湿墨上蓄重击':wet.kind==='stamp'?'踩近残印，蓄重击拓印':'在墨痕上蓄重击，借笔铺桥';
+    if(fan)return fan.locked?'印已定，绕开脚印':'开扇供印，先打断一翼';
     if(s.id==='Washbank')return s.enemies.some(q=>q.model==='Kite'&&q.hp>0&&(q.gather||0)<.14)
       ? '绕到折翼一侧' : '看墨尾，横切细线';
     const tactic=squadLabel(s);if(tactic)return tactic;
@@ -92,7 +99,8 @@ export function deepTask(s){
     if(b.strokes?.some(q=>q.kind==='curtain'&&!q.cut))return '横冲青线，掀开一侧';
     if(b.strokes?.some(q=>q.kind==='shuttle'&&!q.cut))return '飞梭走中缝，留在两侧';
     if(b.strokes?.some(q=>q.t<q.wind&&q.kind==='refuge'))return '踏进有白边的净地';
-    if(boss?.model==='Shanshui'&&boss.phase>1)return '留白处能走，朱印落在旧脚印上';
+    if(boss?.model==='Shanshui'&&b.strokes?.some(z=>z.bridgeAt!=null))return '踏纸板过墨河，别踩朱印';
+    if(boss?.model==='Shanshui'&&boss.phase>1)return '过纸白，避旧脚印';
     const v=b.verse;
     if(v&&!v.opened&&(o.outer||s.id==='Apron'||s.id==='Flue'))return o.rule;
     if(v&&!v.opened&&v.face===6)return '第七声   ·   往空灯下跑';

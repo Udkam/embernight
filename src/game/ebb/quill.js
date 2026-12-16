@@ -9,11 +9,17 @@ export function profile(z,x){
   const r=z.r*(.266+.716*pow(max(0,sin(t*PI)),.566)+.133*cos(6.276*t+shape));
   return {c,r};
 }
+const channel=z=>[
+  ...(z.aperture?[[z.margin,z.aperture]]:[]),
+  ...(z.bridgeAt!=null?[[z.bridgeAt,z.bridgeW]]:[]),
+];
+const dryAt=(z,x,pad)=>z.aperture&&abs(x-z.margin)<z.aperture-pad||
+  z.bridgeAt!=null&&abs(x-z.bridgeAt)<z.bridgeW-pad;
 export function through(z,x,y,pad=0){
-  return !!z.aperture&&abs(x-z.margin)<z.aperture-pad&&abs(y-profile(z,x).c)<=(z.r+pad)*1.47;
+  return dryAt(z,x,pad)&&abs(y-profile(z,x).c)<=(z.r+pad)*1.47;
 }
 export function inkHit(z,x,y,pad){
-  if(x< -pad||x>z.reach+pad||z.aperture&&abs(x-z.margin)<z.aperture-pad)return false;
+  if(x< -pad||x>z.reach+pad||dryAt(z,x,pad))return false;
   const {c,r}=profile(z,x);return abs(c-y)<=r+pad;
 }
 export function hairline(d,z,path,scale,t,fired){
@@ -21,7 +27,12 @@ export function hairline(d,z,path,scale,t,fired){
   const advance=z.reach*min(1,t*1.483),at=(x,f)=>{
     const q=profile(z,x);return path(x,q.c+q.r*f);
   };
-  const intervals=z.aperture?[[0,z.margin-z.aperture],[z.margin+z.aperture,z.reach]]:[[0,z.reach]];
+  const intervals=[];
+  let head=0;
+  for(const [m,w] of channel(z).sort((a,b)=>a[0]-b[0])){
+    intervals.push([head,m-w]);head=max(head,m+w);
+  }
+  intervals.push([head,z.reach]);
   const strong=z.book===0||z.kind==='ink';
   const edge=fired?'#2a1813d6':'#a7452bbd';
   for(const [start,end] of intervals){
@@ -62,13 +73,18 @@ export function hairline(d,z,path,scale,t,fired){
       circle(x,y,6.927,'#fbe2c8c2');circle(x,y,4.611,'#b43620');
     }
   }
-  if(z.aperture){
-    const m=z.margin,w=z.aperture;
+  for(const [m,w] of channel(z)){
+    const plank=z.bridgeAt===m;
+    if(plank)for(let i=0;i<7;i++){
+      const x=m-.84*w+i*w*.277;
+      segment(...at(x,-1.34),...at(x,1.34),'#173b3ddf',7.9);
+      segment(...at(x,-1.34),...at(x,1.34),'#f4e0b8',4.65);
+    }
     for(const sign of [-1,1]){
       const x=m+w*sign;
       const edge=at(x,0);
       segment(...at(x,-1),...at(x,1),'#62311d',3.881);
-      segment(...at(x,-1),...at(x,1),'#f0c978',1.824);
+      segment(...at(x,-1),...at(x,1),plank?'#7ef3de':'#f0c978',1.824);
       diamond(...edge,max(3.94,min(6.82,scale*.109)),'#ffe4a7','#511a12',1.58);
     }
     const bear=.172+.313*t;

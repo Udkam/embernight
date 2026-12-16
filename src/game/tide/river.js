@@ -74,8 +74,8 @@ export class RiverJourney extends TideJourney {
       this.save(true);
       return;
     }
-    if (c.name === 'teeth') {
-      this.encounter('hunt');
+    if (c.name === 'teeth' || c.name==='inkPrologue') {
+      this.encounter(c.name==='teeth'?'hunt':'undertowLandscape');
       return;
     }
     s.p.a = -Math.PI/2;

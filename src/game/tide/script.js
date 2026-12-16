@@ -6,6 +6,10 @@ const ride = [
   [4.566,'bell',.46,1.47],[6.859,'swell',.513,.929],[7.531,'hatch',.51,1.181],
 ];
 export const scenes = {
+  inkPrologue:[
+    ['Landscape',1.39,'七秒前，船已经到岸了。','水墨大师'],
+    ['Landscape',2.34,'有人踏上去。有人永远差那一步。','卷背的字'],
+  ],
   upline: [['Tram',2.15,'',''], ['Tram',4.314,'下一站，击鼓坊。','雨线'], ['Tram',2.256,'','']],
   downline: [['Drums',2.15,'',''], ['Drums',4.314,'末班车，回东岸。','雨线'], ['Drums',2.256,'','']],
   counterweight: [
@@ -30,6 +34,7 @@ export const scenes = {
   ],
 };
 export const sceneCues = {
+  inkPrologue:[[.48,'plate',.318,.773],[1.39,'keel',.504,.824],[2.541,'pipe',.46,.972]],
   upline:ride, downline:ride,
   counterweight:[[.287,'keel',.716,.671],[1.373,'pad',.612,.571],[2.124,'swell',.821,.58],[3.07,'pipe',.566,.827]],
   silk:[[.433,'pipe',.578,.81],[.962,'pipe',.602,.895],[1.798,'plate',.74,1.224],[2.94,'hatch',.61,.893],

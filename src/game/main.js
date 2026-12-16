@@ -747,12 +747,16 @@ function state() {
     arc:journey.s.tide?.arc,
     fittings: journey.s.fight?.fitting,
     squad: journey.s.fight?.squad,
+    inkWorkshop: journey.s.fight?.inkSet||journey.s.fight?.brushFerry?{
+      formation:journey.s.fight.inkSet,borrow:journey.s.fight.inkArt,
+      grounded:journey.s.enemies.filter(e=>e.paperGrounded>journey.s.fight.timer).map(e=>e.id),
+    }:undefined,
     field:journey.s.fight?.strokes?{
       exposures:journey.s.fight.prints||0,
       passes:journey.s.fight.whiteSteps||0, edition:journey.s.fight.domain??null,
-      marks:journey.s.fight.strokes.map(({kind,book,t,wind,life,brush,aperture,bridged,hit,take,rested,veiled,shape})=>({
+      marks:journey.s.fight.strokes.map(({kind,book,t,wind,life,brush,aperture,bridgeAt,bridged,hit,take,rested,veiled,shape})=>({
         kind,book,phase:t<wind?'draw':'set',remaining:+(wind-t).toFixed(2),life:+(life-t).toFixed(2),
-        brush,aperture,bridged,hit,take,rested,shape,visible:!(t<veiled)
+        brush,aperture,bridgeAt,bridged,hit,take,rested,shape,visible:!(t<veiled)
       }))
     }:undefined,
     storage: journey.s.saved,

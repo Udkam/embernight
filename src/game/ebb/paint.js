@@ -11,6 +11,8 @@ import {firstPlate,shoot,register} from './exposure.js';
 import { rhythm } from './counterstep.js';
 import {rollCurtains,pullCurtain,setHearth,coolHearth,bankFire} from './duet.js';
 import { inkHit,through } from './quill.js';
+import {carryBridge,observeBridge} from './ink-borrow.js';
+import {paperMarkSettled} from './ink-formation.js';
 import { isDelta, cache, books, emblems } from './delta.js';
 
 const {min,max,abs,hypot}=Math;
@@ -38,7 +40,11 @@ export function dissolve(s,e){
   const opens=openGallery(s,e);
   e.pivot=null;e.depart=copy(e);e.land=nearestSafe(s.id,ahead(areas[s.id],direction(s.p,areas[s.id]),4.456),e.r+.124);
   e.leap=e.phaseTime=1.25;e.windCD=.28;e.next=null;
-  b.strokes=[];b.furnace=null;b.footmarks=[];b.verse=null;b.domain=0;b.special=opens?1.731:1.247;
+  // The paper turns but the player's completed panel stays put for the
+  // remainder of its original lifetime, never as a new undodgeable attack.
+  b.strokes=b.brushFerry?(b.strokes||[]).filter(z=>z.bridgeAt!=null&&z.life-z.t>.24):[];
+  for(const z of b.strokes)z.paperSafe=true;
+  b.furnace=null;b.footmarks=[];b.verse=null;b.domain=0;b.special=opens?1.731:1.247;
   s.formShift=1.313;s.p.blink=max(s.p.blink,.518);s.p.frost=0;
   ring(s,e,3.578,e.book===3?'mint':'gold',.896);
   effect(s,'spawn',e.land,1.164,{tone:'gold',r:3.611});
@@ -216,7 +222,7 @@ function compose(s,e,n){
     case 'Shanshui':{
       // The brush follows the actual stroke order of 永: dot, hook, two
       // obliques. The master's red seal always lands on the old footprint.
-      const a=[.251,PI*.5,-.932,.786][n%4],offset=n%2?.88:-.76;
+      const a=phase&&b.brushFerry&&n%2===0?(b.inkArt?.lastQuake??-.932):[.251,PI*.5,-.932,.786][n%4],offset=n%2?.88:-.76;
       b.scroll=(n%4)+1;
       const centre=nearestSafe(s.id,ahead(x,a+PI/2,offset),1.013);
       // Select a reachable unpainted notch even at the corner of the sheet.
@@ -224,9 +230,15 @@ function compose(s,e,n){
       let sign=(n%2?-1:1);
       const spot=ahead(centre,a,reach*sign),opposite=ahead(centre,a,-reach*sign);
       if(dist(spot,nearestSafe(s.id,spot,.927))>.419&&dist(opposite,nearestSafe(s.id,opposite,.927))<.445)sign*=-1;
-      lineAcross(s,e,'ink',centre,a,span,1.216,1.373,1.441,18,{brush:n%4,margin:span+reach*sign,aperture:cache(s,0)?1.659:1.297});
+      const first=lineAcross(s,e,'ink',centre,a,span,1.216,1.373,1.441,18,{brush:n%4,margin:span+reach*sign,aperture:cache(s,0)?1.659:1.297});
+      if(b.brushFerry&&first)carryBridge(s,first);
       if(phase){
-        lineAcross(s,e,'ink',ahead(centre,a,-2.994*sign),a+PI*.43,7.14,.902,1.941,1.224,18,{brush:3});
+        const answer=lineAcross(s,e,'ink',ahead(centre,a,-2.994*sign),a+PI*.43,7.14,.902,1.941,1.224,18,{brush:3});
+        if(b.brushFerry&&answer&&first?.bridgeAt==null){
+          // Only the main brush teaches an unpainted gap; the echo listens
+          // for a deliberately saved brush direction instead.
+          answer.margin=7.14;answer.aperture=.968;carryBridge(s,answer);
+        }
         seal(s,e,x,1.593,2.764,19,a+.137);
       }else if(n%2)seal(s,e,x,1.772,2.179,17,a);
       return phase?4.344:5.237;
@@ -385,7 +397,7 @@ export function ruleStep(s,dt){
   const b=s.fight,p=s.p;
   if(!b||!isDelta(b.id)||b.waiting||s.death)return;
   const living=s.enemies.filter(e=>e.hp>0);
-  if(!living.length){b.strokes=[];p.frost=0;return;}
+  if(!living.length){b.strokes=[];if(b.inkSet)b.inkSet.fan=null;p.frost=0;return;}
   const boss=living.find(e=>e.boss);
   const stamps=b.footmarks??=[];
   if(!stamps.length||b.timer>=b.notedAt){
@@ -414,11 +426,12 @@ export function ruleStep(s,dt){
   for(const z of b.strokes){
     if(z.cut)continue;
     const before=z.t;z.t+=dt;
-    if(z.t>=z.life)continue;
+    if(z.t>=z.life){paperMarkSettled(s,z);continue;}
     const owner=s.enemies.find(e=>e.id===z.owner);
-    if(!owner?.hp&&z.kind!=='brittle')continue;
+    if(!owner?.hp&&z.kind!=='brittle'){paperMarkSettled(s,z);continue;}
     active.push(z);
-    const touching=touched(z,p,p.r*.226);
+    const touching=!z.paperSafe&&touched(z,p,p.r*.226);
+    if(z.bridgeAt!=null)observeBridge(s,z);
     if(register(s,z,before,touching)){
       finishStep(s);
       const another=z.take===1&&b.strokes.some(q=>q.measure===z.measure&&q.take===2);
@@ -473,7 +486,7 @@ export function ruleStep(s,dt){
     if(!touching||z.hit)continue;
     const result=strikePlayer(s,{source:owner,field:true,red:true,power:z.power,dir:direction(z,p)});
     if(result==='miss')continue;
-    if(result==='evade')reply(s,owner,z);
+    if(result==='evade'){reply(s,owner,z);if(z.fanPrint)z.slipped=true;}
     else if(b.verse&&z.measure===b.verse.number)b.verse.missed=true;
     z.hit=true;
     if(z.kind==='frost'&&result==='hurt'){

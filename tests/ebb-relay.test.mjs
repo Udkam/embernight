@@ -17,7 +17,7 @@ function trial(aimHelp=1,nextWave=false){
  const s=j.s,id='Washbank';
  s.id=id;s.seen[id]=true;s.cut=null;s.panel=null;s.countdown=0;
  Object.assign(s.p,local(id),{a:0,floor:0,bridge:0});
- engage(s,id,{key:'undertowWashbank',waves:[['Tadpole','Inkstone','Kite'],...(nextWave?[['Kite']]:[])]});
+ engage(s,id,{key:'undertowWashbank',authored:false,waves:[['Tadpole','Inkstone','Kite'],...(nextWave?[['Kite']]:[])]});
  const [a,b,c]=s.enemies,p=s.p;
  for(const [e,x,y,hp] of [[a,1.91,0,1],[b,3.02,1.386,120],[c,-4.32,-1.41,120]]){
    Object.assign(e,local(id,[x,y]),{a:Math.PI,hp,stun:19,gather:0,poise:59});

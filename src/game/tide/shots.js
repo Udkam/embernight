@@ -1,4 +1,4 @@
-import { sin, clamp, mix, direction, PI } from '../land.js';
+import { areas,sin,clamp,mix,direction,PI } from '../land.js';
 import { carriage } from './skyline.js';
 import { wards } from './wards.js';
 import { trailPose } from './keeper.js';
@@ -15,6 +15,17 @@ export function prologue(s, subject, actor, ratio, reduced) {
     x,z,y,theta,phi,room,hide,subject,actors:[],
     w: portrait ? width*.739 : Math.max(width, ratio*width*.486),
   });
+  if(c.name==='inkPrologue'){
+    const o=areas.Landscape,p=s.p;
+    const pass=span(t,.72,3.433),quit=span(t,2.92,3.67),nip=span(t,.51,1.38)*(1-quit);
+    const master=actor('Shanshui',o.x-1.38+pass*.67,o.y-4.19+pass*.76,t,1.468,1);
+    Object.assign(master,{delta:true,book:0,posture:'brush',phase:1,a:direction(master,p),paperScene:nip});
+    Object.assign(subject,{x:p.x,y:p.y,a:direction(p,master)});
+    const f=frame(mix(master.x-.37,p.x,quit*.6),mix(master.y+.61,p.y,quit*.54),
+      1.53-.63*pass,8.96+12.72*pass,reduced?0:.23*(1-pass),.62+.16*pass,quit<.36);
+    f.actors.push(master);
+    return f;
+  }
   if (c.name==='upline' || c.name==='downline') {
     const q=carriage(s);
     Object.assign(subject,{x:q.x,y:q.y,a:c.name==='upline'? -2.697 : .485,floor:q.floor});

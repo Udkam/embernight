@@ -21,8 +21,13 @@ test('visible counterplay changes the stage, lowers actual injury and survives r
   const rec=(v,id)=>v.bouts.find(q=>q.id===id);
   for(const k of ['Apron','Flue']){
     assert.ok(rec(rebuttal,k).won);assert.ok(rec(baseline,k).won);
-    assert.ok(rec(rebuttal,k).hurt<rec(baseline,k).hurt);
+    assert.ok(rec(rebuttal,k).hurt<=rec(baseline,k).hurt);
   }
+  // This reconstruction reaches the curtain fight at a stronger baseline.
+  // A zero/zero result still must cut more real curtains and save time.
+  assert.ok(rec(rebuttal,'Apron').raised>(rec(baseline,'Apron').raised||0));
+  assert.ok(rec(rebuttal,'Apron').duration<rec(baseline,'Apron').duration);
+  assert.ok(rec(rebuttal,'Flue').hurt<rec(baseline,'Flue').hurt);
   assert.ok(rec(rebuttal,'Apron').raised>=2);assert.ok(rec(rebuttal,'Flue').bankShots>0);
   assert.ok(!rec(baseline,'Flue').bankShots);
   assert.equal(baseline.images.length,3);assert.equal(rebuttal.images.length,3);

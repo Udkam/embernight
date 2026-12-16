@@ -1,4 +1,6 @@
 import {armFit} from './ebb/fitplay.js';
+import {cutInkSwing} from './ebb/squad.js';
+import {brushMove,canLoadInk} from './ebb/ink-borrow.js';
 import {carriedMove} from './lock-memory.js';
 import { smear } from './tide/encore.js';
 import { answer, orbit } from './tide/undertow.js';
@@ -281,6 +283,9 @@ function connect(s, g, d, index) {
     if (response === 2) plates++;
     if (!point || dist(e, p) < dist(point, p)) point = e;
   }
+  const cut=cutInkSwing(s,g,d);
+  if(cut){voice(s,'peg',.39,.943,cut);ring(s,cut,1.12,'mint',.31);}
+  const ink=brushMove(s,g,d);
   smear(s,dir,reach,spread,hits);
   for (const e of bells(s)) {
     if (inSwing(p, dir, reach, spread, e, e.r) && onScreenLine(s, p, e)) {
@@ -311,7 +316,7 @@ function connect(s, g, d, index) {
     hit: hitting,
     height: key === 'dive' ? 1.496 : 0.926,
   });
-  if (all || key === 'quake' || key === 'execute' || key === 'dive') {
+  if (!ink&&(all || key === 'quake' || key === 'execute' || key === 'dive')) {
     const core = all ? p : ahead(p, dir, key === 'quake' ? 2.213 : 1.639);
     effect(s, 'smash', core, 0.487, { tone, r: all ? d.reach : key === 'execute' ? 2.616 : 1.784 });
     if (all) ring(s, p, reach, tone, 0.435);
@@ -353,7 +358,7 @@ function connect(s, g, d, index) {
   if (
     key === 'pounce' ||
     (has(s, 'plunge') && key === 'chase') ||
-    (has(s, 'flare') && hitting && (key === 'quake' || key === 'execute'))
+    (has(s, 'flare') && hitting && !ink && (key === 'quake' || key === 'execute'))
   ) {
     hazard(s, all ? p : ahead(p, dir, 1.212), 'ember', all ? 3.62 : 2.181, all ? 2.677 : 1.923);
   }
@@ -719,12 +724,12 @@ function command(s, i, action) {
   const chain = p.join ? p.seq : 0;
   if (key === 'heavy') {
     const broken = selectMark(s, pointer(p, i), 6.33, inputMode(i), { broken: true, over: i.over });
-    if (p.counter || broken) start(s, 'execute', i, broken);
-    else if (chain === 2) start(s, 'wheel', i);
-    else if (chain === 1) start(s, 'lift', i);
-    else if (p.airFollow) start(s, 'dive', i);
-    else if (!i.heavy) start(s, 'cleave', i);
+    const finish=p.counter||broken;
+    const tap=finish?'execute':chain===2?'wheel':chain===1?'lift':p.airFollow?'dive':'cleave';
+    const inkHold=i.heavy&&canLoadInk(s,pointer(p,i),moves.quake);
+    if(!inkHold&&(tap!=='cleave'||!i.heavy))start(s,tap,i,finish?broken:null);
     else {
+      p.paperTap=inkHold?tap:null;p.paperTarget=inkHold?broken?.id||0:0;
       p.swing = null;
       p.charge = 0.001;
       p.a = pointer(p, i);
@@ -820,12 +825,15 @@ export function swordsman(s, i, dt) {
     }
     p.a = orient(p, p.chargeAim ?? p.a, dt);
     if (!i.heavy || p.charge > 0.791) {
+      const charged=p.charge>=.386;
+      const target=!charged&&p.paperTarget?s.enemies.find(e=>e.id===p.paperTarget&&e.hp>0):null;
       start(
         s,
-        p.charge >= 0.386 ? 'quake' : 'cleave',
+        charged ? 'quake' : p.paperTap||'cleave',
         p.chargeAim == null || directed(i) ? i : { ...i, aim: p.chargeAim, intent: p.chargeMode },
+        target,
       );
-      p.chargeAim = null;
+      p.chargeAim=null;p.paperTap=null;p.paperTarget=0;
       return;
     }
   }

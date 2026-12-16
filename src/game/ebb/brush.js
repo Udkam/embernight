@@ -8,6 +8,7 @@ import { breeze } from './breeze.js';
 import { brushTrial } from './ferry.js';
 import { projectFilm } from './filmstage.js';
 import {squadWitness,inkCover,bracedInk} from './squad.js';
+import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import { contours } from './contours.js';
 import { revealStage,kilnMouth } from './duetstage.js';
 import { hairline } from './quill.js';
@@ -37,7 +38,7 @@ export function strokeLayer(d,s,view,L,opts){
   const b=s.fight;
   breeze(d,s,L,opts,project,scale);
   if(!b){
-    brushTrial(d,s,project,scale);inlay(d,s,project);
+    brushTrial(d,s,project,scale);inlay(d,s,project);drawInkBoat(d,s,project);
     if(s.id===heart)procession(d,s,project,opts.reduced);
     const phases=puzzle(s);
     if(phases)for(const q of phases.posts){
@@ -70,16 +71,17 @@ export function strokeLayer(d,s,view,L,opts){
     }
     return;
   }
+  drawInkWitness(d,s,project,scale,opts);
   const pair=squadWitness(s);
   if(pair){
-    const {source,target}=pair,[x,y]=project(source,1.02),[a,z]=project(target,1.02);
-    const t=clamp(pair.done),cx=x+(a-x)*.46,cy=y+(z-y)*.46-14.1;
+    const {source,target}=pair,[x,y]=project(source,pair.draft?.152:1.02),[a,z]=project(target,pair.draft?.152:1.02);
+    const t=clamp(pair.done),cx=x+(a-x)*.46,cy=y+(z-y)*.46-(pair.draft?0:14.1);
     const thread=Array.from({length:15},(_,i)=>{const f=i/14,j=1-f;
       return [x*j*j+2*f*j*cx+f*f*a,y*j*j+2*f*j*cy+f*f*z];});
     shape(thread,null,'#091a1bda',5.9,false);shape(thread,null,'#c5e1b6',2.0,false);
     diamond(...thread[Math.min(14,Math.floor(t*14))],4.52,'#fff1bd','#193d34',1.7);
     d.arc(x,y-7,14,-Math.PI*.5,-Math.PI*.5+TAU*t,'#b5e9ab',2.58);
-    if(y>148)text('续墨',x,y-25.9,14.39,'#ffe8aa','center','serif',630,67,3.12);
+    if(!pair.draft&&y>148)text('续墨',x,y-25.9,14.39,'#ffe8aa','center','serif',630,67,3.12);
   }
   for(const e of s.enemies){
     if(e.hp&&bracedInk(s,e)) {
@@ -221,4 +223,3 @@ export function strokeLayer(d,s,view,L,opts){
   }
   drawLantern(d,s,project,opts.reduced);
 }
-
