@@ -66,6 +66,13 @@ test('each lower ward uses its own synchronized acoustic overture, struggle, rev
   for(const o of Object.values(islands)){
     if(o.id===heart)continue;
     const s={run:true,id:o.id,p:{floor:0},tide:{arc:{},ledger:{}},enemies:[]};
+    if(o.annex==='pair'){
+      assert.equal(movement(s),'washPaperWay');
+      for(const [state,cue] of [[{},'washPaperRun'],[{scene:{}},'washPaperCue'],[{first:'ink'},'washPaperStorm'],[{first:'lamp'},'washPaperRise']]){
+        s.fight={pair:state};assert.equal(movement(s),cue);assert.equal(tempo(cue),120);
+      }
+      continue;
+    }
     const [way,run,storm]=['lobby','cinema'].includes(o.annex)?['filmWay','filmRun','filmStorm']:nocturnes[o.id===last?7:o.outer?o.book+8:o.book+1].mixes;
     assert.equal(movement(s),way);keys.add(way);
     assert.deepEqual(incoming(s,way),[Object.keys(parts[run])[1]]);

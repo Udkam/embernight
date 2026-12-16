@@ -15,6 +15,7 @@ test('every lower district has a walkable way in both directions; every crossing
   assert.deepEqual(routeTo(heart,'LampCinema'),[]);
   assert.deepEqual(routeTo(heart,'DriftDeck'),[]);
   assert.deepEqual(routeTo(heart,'DebtStall'),[]);
+  assert.deepEqual(routeTo(heart,'FoldStage'),[]);
   const open={tide:{arc:{fanImprint:true,inkFerry:true,reelCurtain:true,reelStory:'restore',openedBanks:['Sight'],
     driftRig:true,driftResult:'lights',marketOpen:true,marketReceipt:true},
     ledger:Object.fromEntries(names.map(id=>[islands[id].key,true]))}};
@@ -27,7 +28,7 @@ test('every lower district has a walkable way in both directions; every crossing
       assert.ok(creeks[to].some(z=>z.to===id));
       const p=path.points;
       for(let j=1;j<p.length;j++)for(let i=0;i<=42;i++){
-        const a=p[j-1],b=p[j],q={x:a[0]+(b[0]-a[0])*i/42,y:a[1]+(b[1]-a[1])*i/42,floor:0,openRoutes:1023};
+        const a=p[j-1],b=p[j],q={x:a[0]+(b[0]-a[0])*i/42,y:a[1]+(b[1]-a[1])*i/42,floor:0,openRoutes:2047};
         assert.ok(tideLand.support(q,.47,q),id+' to '+to+' at '+i);
       }
     }
@@ -60,12 +61,12 @@ test('the ink collision footprint, box, lane, moving gap and refuge genuinely di
 });
 
 test('first title through all six boroughs, named endings and back to the market on an input tape',()=>{
-  const v=passage({above:true,back:true,rim:true,darkroom:true,cinema:true,wharf:true,market:true,captures:true,snap:['Landscape-world','answer','Proof-riddle']});
+  const v=passage({above:true,back:true,rim:true,darkroom:true,cinema:true,wharf:true,market:true,duet:true,captures:true,snap:['Landscape-world','answer','Proof-riddle']});
   const {s}=v.j,a=s.tide.arc;
   assert.equal(s.id,'Haven');assert.equal(a.epilogue,'answer');
   assert.equal(a.secrets.length,6);assert.equal(a.readings.length,48);assert.equal(a.workshops.length,6);
   assert.equal(emblems(s).length,6);
-  assert.equal(Object.keys(s.seen).length,92);
+  assert.equal(Object.keys(s.seen).length,93);
   assert.ok(Object.keys(s.tide.ledger).length>=70);
   assert.ok(s.stats.kills>=211);
   assert.ok(v.bouts.filter(q=>q.won).length>=55);

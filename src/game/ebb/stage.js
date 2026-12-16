@@ -5,6 +5,7 @@ import {fitCrossing} from './parcel.js';
 import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
+import {doubleId} from './pair-layout.js';
 import {banks,apron} from './banks.js';
 import { puzzle,letter } from './passage.js';
 import { bellPlan,stations,openingGate,finalKey,darkKey,projectionFloor } from './courts.js';
@@ -256,6 +257,8 @@ function mountCourt(o,colors,parts,mat){
     for(const [i,c] of receiptKnots.entries())put('ReceiptCounter',c.x,c.y,.43,.042*(i-1),-.047);
     put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
   }
+  const pairs=o.id===doubleId?
+    [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
   for(const [x,y,r] of o.props){
     const solid=put(prop,x,y,1.137*r,.317*side);
     if(floating)floating.deck.add(solid);
@@ -329,6 +332,11 @@ function mountCourt(o,colors,parts,mat){
   return {group,lamps,draw(s,t){
     const here=s.id===o.id,combat=here&&!!s.fight;
     floating?.draw(s);
+    for(const [i,part] of pairs.entries()){
+      const pair=combat?s.fight.pair:null;
+      part.position.y=pair?.scene&&!(i?pair.scene.light:pair.scene.ink)?.275:0;
+      part.rotation.y=(i?-.177:.342)+(pair?.scene?.style?(i?.092:-.081):0);
+    }
     if(barge){
       const tide=t*.667+o.variant;
       barge.position.x=shore.boat.x+cos(shore.boat.yaw)*.478*sin(tide);

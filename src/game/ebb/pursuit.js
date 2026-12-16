@@ -7,6 +7,7 @@ import {openPassage} from './oath.js';
 import {canPost,complete,envelopes} from './postmark.js';
 import {mooringId,driftId} from './drift-layout.js';
 import {counterEntry,counterRoom} from './foil-layout.js';
+import {doubleId} from './pair-layout.js';
 
 const annexLocks={ReelFoyer:'Apron',LampCinema:'ReelFoyer',[mooringId]:'Keelbone',[driftId]:mooringId,
   [counterEntry]:'Firetrail',[counterRoom]:counterEntry};
@@ -39,6 +40,7 @@ export function marginNote(s,id){
 export function prerequisite(s,id) {
   if(!keyhole(s,id))return id;
   if(id===last)return heart;
+  if(id===doubleId)return prerequisite(s,finished(s,'Landscape')?'LampCinema':'Landscape');
   if(annexLocks[id])return prerequisite(s,annexLocks[id]);
   const {book,slot,outer}=islands[id];
   if(outer)return ribbons[book].rows[0][0];

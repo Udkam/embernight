@@ -6,6 +6,8 @@ import {driftAct,driftOutcome,trestleCrank,driftStory} from './drift.js';
 import {driftId} from './drift-layout.js';
 import {marketWindow,marketPost} from './foil.js';
 import {counterRoom} from './foil-layout.js';
+import {duetBill} from './pair.js';
+import {doubleId} from './pair-layout.js';
 import {canEncore} from './rally.js';
 import {routes,routeStatus} from './spurs.js';
 import {forge} from './forge.js';
@@ -167,6 +169,10 @@ export class LowJourney extends RiverJourney {
       hint(s,a.driftResult==='lights'?'三盏窗灯都在。可踏过屋脊靠向葬雪礼堂。':
         a.driftResult==='fast'?'船快靠岸了。从低舷走向百汤井。':'船稳在原岸。舱尾还留了一张泊船单。',5.2);
     }
+    if(s.id===doubleId&&b.pair){
+      a.foldFirst=b.pair.first||'both';
+      hint(s,'幕翻过去了。岸边还夹着两人的合演单。',5.13);
+    }
     s.p.openRoutes=crossWays(s);
   }
   rewards(key){
@@ -284,6 +290,14 @@ export class LowJourney extends RiverJourney {
         option('resume','把收据插回灯架','折返的旧灯板会亮到十二时集。碎金 +21'),
       ],'未开市 · 拆封后的收据');
       voice(s,'pipe',.527,.892,q.pos);this.save(true);return;
+    }
+    if(q.id==='duetBill'&&duetBill(s)&&a.foldFirst&&!a.foldRead){
+      a.foldRead=true;s.cash+=23;s.stats.coins+=23;
+      const dates={ink:'最后一格过去后，她没再扯那根青丝，只给落下的影留了把空凳。',
+        lamp:'他说留白不能等人来画，边说边把幕翻了个面，桌脚露出一排脚印。',
+        both:'白幕和灯同时落下。后排的人彼此看了一眼，谁也没有先鼓掌。'};
+      menu(this,'合演单',dates[a.foldFirst],[option('resume','记下两位署名','碎金 +23')],'墨幕渡场 · 无人点场');
+      voice(s,'pipe',.519,.849,q.pos);this.save(true);return;
     }
     if(q.id==='reelLatch'&&curtainPoint(s)){
       const gate=keyhole(s,s.id);

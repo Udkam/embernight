@@ -11,6 +11,8 @@ import {driftClue,trestleCrank,driftStory} from './drift.js';
 import {driftId,mooringId} from './drift-layout.js';
 import {marketWindow,marketPost,foilClue} from './foil.js';
 import {counterEntry,counterRoom} from './foil-layout.js';
+import {duetClue,duetBill} from './pair.js';
+import {doubleId} from './pair-layout.js';
 import {inkResidue,inkLanding} from './ink-borrow.js';
 import {bells} from './postmark.js';
 import {table,workSignal} from './workshops.js';
@@ -48,6 +50,9 @@ export function deepSignal(s,far=false) {
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
   }
   const boarding=dockPrompt(s);if(boarding)return boarding;
+  const slip=duetBill(s);
+  if(slip&&a.foldFirst&&!a.foldRead&&dist(s.p,slip)<(far?10:1.917))
+    return {id:'duetBill',name:'合演单',action:'查看两人署名',pos:slip};
   const toll=marketWindow(s),foil=marketPost(s);
   if(toll&&dist(s.p,toll)<(far?10:1.98))
     return {id:'marketWindow',name:'封灯票窗',action:a.marketOpen?'看旧章':'盖早到章',pos:toll};
@@ -107,6 +112,7 @@ export function deepTask(s){
   const o=islands[s.id],a=s.tide.arc;
   if(s.id===driftId&&driftClue(s))return driftClue(s);
   if(s.id===counterRoom&&foilClue(s))return foilClue(s);
+  if(s.id===doubleId&&duetClue(s))return duetClue(s);
   if(s.fight) {
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
     const coda=seventhCue(s);if(coda)return coda;
@@ -151,6 +157,7 @@ export function deepTask(s){
   if(s.id===driftId&&finished(s,s.id)&&!a.driftMail)return '舱尾有泊船单，能看见哪条路已经升起';
   if(s.id===counterEntry)return keyhole(s,s.id)||(a.marketOpen?'沿没点灯的板路走去未开市':'去票窗盖一记早到章');
   if(s.id===counterRoom&&finished(s,s.id)&&!a.marketReceipt)return '把柜后的收据插回灯架，亮出散路';
+  if(s.id===doubleId&&finished(s,s.id)&&!a.foldRead)return '南侧白幕下有合演单';
   if(s.id==='LampCinema'&&finished(s,s.id)&&!a.reelStory)return '后排还有一封家书';
   if(o.quiet&&!finished(s,o.id))return table(s)?.goal||o.rule;
   const again=rallyTarget(s,true);

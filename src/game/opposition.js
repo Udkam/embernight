@@ -6,6 +6,8 @@ import { announce, secondAct, repertory, orbit, premier, rehearsing, meet, echoe
 import { call } from './ebb/cast.js';
 import { clipCharge } from './ebb/duet.js';
 import { launch, moveActor, ruleStep, dissolve, landing } from './ebb/paint.js';
+import {duetSpot,duetClock,openDuet} from './ebb/pair.js';
+import {doubleId} from './ebb/pair-layout.js';
 import * as W from './land.js';
 import { bestiary, patterns, squad, replayMove } from './catalog.js';
 import {alignInk,squadStep} from './ebb/squad.js';
@@ -133,6 +135,7 @@ function birthplace(s, id, model, index, count) {
     o = W.areas[id],
     spec = bestiary[model];
   if (s.tide?.voyage && model === 'Hound' && id === 'Hunt') return local(id,[0,-8.46]);
+  if(id===doubleId&&spec.boss)return duetSpot(id,index,spec.r);
   if (spec.boss) return local(id, [0, spec.inlet || spec.delta ? -6.61 : -1.73]);
   const front = direction(o, p),
     target = clamp(dist(o, p) - 5.671, -3, 4.1);
@@ -185,6 +188,7 @@ function wave(s) {
   b.clock = 0;
   b.attacker = 0;
   if(!hand)alignInk(s);
+  if(b.id===doubleId)openDuet(s);
   if (w.length > 1 || b.index > 0) voice(s, 'alarm', 0.313, 0.717);
 }
 export function engage(s, id, config = {}) {
@@ -990,6 +994,7 @@ export function foesStep(s, dt, view) {
     }
   }
   const caller=squadStep(s)||craftWatch(s),fan=stepFan(s)||stepBank(s,dt,view);
+  duetClock(s,view);
   litShadow(s);
   for(const e of s.enemies){
     if(e.id!==caller&&!(Array.isArray(caller)&&caller.includes(e.id))&&!fan?.includes(e.id))brain(s,e,dt);

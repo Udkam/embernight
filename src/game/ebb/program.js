@@ -116,6 +116,13 @@ export function waterMusic(s){
   }
   if(s.id===heart)return a.epilogue?'vowWay':'fordWay';
   const key=s.fight?.key===reel?'cog':musicFor(o);
+  if(o.annex==='pair'){
+    const duo=s.fight?.pair;
+    if(!duo)return 'washPaperWay';
+    if(s.fight.waiting)return 'washPaperAfter';
+    if(duo.scene)return 'washPaperCue';
+    return duo.first==='ink'?'washPaperStorm':duo.first==='lamp'?'washPaperRise':'washPaperRun';
+  }
   if(cinema(o)){
     const b=s.fight;
     if(!b)return a.reelStory?'filmAfter':'filmWay';

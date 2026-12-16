@@ -545,6 +545,14 @@ export async function theatre(canvas) {
         w=max(mix(low,high,open),band+(portrait?6.73:9.238));
         x=mix((p.x+left.x)*.5,court.x,.183+.281*spread);
         z=mix((p.y+left.y)*.5,court.y,.231+.316*spread)-.741*open;
+        if(b.pair&&live.length===2){
+          const subjects=[p,...live,...(b.pair.scene?[b.pair.scene.mid]:[])];
+          const loX=min(...subjects.map(q=>q.x)),hiX=max(...subjects.map(q=>q.x));
+          const loY=min(...subjects.map(q=>q.y)),hiY=max(...subjects.map(q=>q.y));
+          phi=portrait?1.012:.774;
+          w=max(w,(hiX-loX+(portrait?5.6:7.47))/.874,(sin(phi)*(hiY-loY)+7.1)*ratio/.846);
+          x=(loX+hiX)*.5;z=(loY+hiY)*.5-1.084;
+        }
         if(b.key===finalKey&&openingGate(s)){
           // Frame player, offender and refuge (when called), not all the
           // negative space of the ward. In portrait reserve room for HUD

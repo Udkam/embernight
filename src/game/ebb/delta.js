@@ -5,6 +5,7 @@ import {courts,floorFor,bellPlan} from './courts.js';
 import {ribbons} from './tributaries.js';
 import {mooringId,driftId,mooringPos,driftPos,driftGates,deckName,deckBoundary} from './drift-layout.js';
 import {counterEntry,counterRoom,entryAt,stallAt,foilGate} from './foil-layout.js';
+import {doubleId,doubleAt,doubleGate,doubles} from './pair-layout.js';
 export {ribbons};
 export const heart = 'Sounding', last = 'DryHeart';
 export const books = [
@@ -99,7 +100,7 @@ const centre=[321,0];
 export const islands={},crossings={}, names=[], creeks={}, keys={}, deltaWaves={}, bills={};
 function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story='',annex=null){
   const outer=slot>=6&&id!==last,quiet=outer&&slot===7||['lobby','mooring','till'].includes(annex);
-  const boss=slot===3||slot===5||outer&&slot===8||id===last||['cinema','drift','debt'].includes(annex);
+  const boss=slot===3||slot===5||outer&&slot===8||id===last||['cinema','drift','debt','pair'].includes(annex);
   const variant=book>=0?(book*5+slot*3)%7:0;
   const rx=id===last?bellPlan.rx:id===heart?15:outer?(boss?14.1:quiet?10.58:11.52):boss?15.2:[12.6,11.75,13.8,12.65,12.1,13.31,12.7][variant];
   const ry=id===last?bellPlan.ry:id===heart?14:outer?(boss?12.37:quiet?10.48:11.64):boss?13:[10.7,13.03,10.8,11.84,12.6,10.83,11.2][variant];
@@ -196,6 +197,9 @@ ground(counterRoom,...stallAt,'未开市','Before the Market Opens',4,15,[['Debt
 road('Firetrail',counterEntry,4.311,3.244);
 road(counterEntry,counterRoom,3.944,-2.482,'EarlyMarket',foilGate.toll);
 road(counterRoom,'LongWatch',3.411,[[168.9,59.7],[208.5,44.2]],'PaidLanternRoad',foilGate.reopened,[2.34,2.81]);
+ground(doubleId,...doubleAt,'墨幕渡场','The Ink and Lantern Crossing',0,16,[doubles],
+  '认出两人的换手。从留白穿过，或切断一半配合','一面旧白幕，两把剪刀各让半寸。有人把墨沿背面递了过来。','pair');
+road('LampCinema',doubleId,4.411,3.116,'FoldedStageWalk',doubleGate,[1.89,-.32]);
 ground(last,bellPlan.x,bellPlan.y,'无名钟室','A Bell Without A Name',-1,7,[['Anchorite']],
   '每换一层，先辨墨、霜、星的缺口','掌钟人摘下脸上的碗。没有脸，也没有人在里面。只有你小时候的声音，问了一句：「还走不走？」');
 // These are additional roads, not renamed regions. Their old-bank endpoints
@@ -254,7 +258,8 @@ export const crossWays=s=>{
     (a.driftResult==='lights'&&finished(s,driftId)?driftGates.lights:0)|
     (a.driftResult==='fast'&&finished(s,driftId)?driftGates.fast:0)|
     (a.marketOpen&&finished(s,'Firetrail')?foilGate.toll:0)|
-    (a.marketReceipt&&finished(s,counterRoom)?foilGate.reopened:0);
+    (a.marketReceipt&&finished(s,counterRoom)?foilGate.reopened:0)|
+    (finished(s,'LampCinema')&&finished(s,'Landscape')?doubleGate:0);
 };
 export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);
@@ -267,6 +272,7 @@ export function keyhole(s,id) {
   if(id===driftId)return crossWays(s)&driftGates.rig?'':'先在挂灯栈桥绞起泊绳';
   if(id===counterEntry)return finished(s,'Firetrail')?'':'先过逐火巷，取值更纸';
   if(id===counterRoom)return crossWays(s)&foilGate.toll?'':'先在票窗盖早到章';
+  if(id===doubleId)return crossWays(s)&doubleGate?'':'分别过无边卷与丢帧戏院，再走上墨幕渡场';
   const {book,slot}=islands[id],nodes=books[book].rows,done=i=>finished(s,nodes[i][0]);
   if(islands[id].outer){
     const [a,,,b]=ribbons[book].rows;

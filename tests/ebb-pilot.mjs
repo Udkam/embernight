@@ -12,6 +12,7 @@ import { puzzle,letter,deepSignal } from '../src/game/ebb/passage.js';
 import { curtainPoint,cinemaLetter } from '../src/game/ebb/cinema.js';
 import { trestleCrank,driftStory } from '../src/game/ebb/drift.js';
 import { marketWindow,marketPost } from '../src/game/ebb/foil.js';
+import { duetBill } from '../src/game/ebb/pair.js';
 import { touched } from '../src/game/ebb/paint.js';
 import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahead,lineFree } from '../src/game/land.js';
 import { checkpoint,validCheckpoint } from '../src/game/tide/record.js';
@@ -412,6 +413,10 @@ export function passage(opts={}){
       battle('Firetrail');roam('UnlitToll');walk(marketWindow(s),.51);mark('market-window');command('interact');wait(25);
       roam('DebtStall');battle('DebtStall');walk(marketPost(s),.52);mark('market-post');
       command('interact');if(s.panel)command('accept');wait(28);
+    }
+    if(opts.duet){
+      roam('FoldStage');battle('FoldStage');walk(duetBill(s),.522);mark('duet-bill');
+      command('interact');if(s.panel)command('accept');wait(27);
     }
     if(opts.sideTrip)opts.sideTrip({s,j,walk,roam,battle,menu,command,mark,wait,warp});
     if(opts.survey)surveyAll();

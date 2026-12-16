@@ -1,6 +1,7 @@
 import { strokeLayer } from './ebb/brush.js';
 import { phaseNames } from './tide/bills.js';
 import { tell } from './ebb/signs.js';
+import {pairMeters} from './ebb/pair-sight.js';
 import { primary } from './layout.js';
 import { coach } from './training.js';
 import * as W from './land.js';
@@ -452,7 +453,7 @@ export function hud(d, s, view, L, opts) {
         }
       } else group(() => portraitHUD(d,s,opts), margin, top, 0, 1, size);
       needle(d,s,L,opts);
-      if (e) boss(d, s, L, e);
+      if (e&&!pairMeters(d,s,L,topLayout(L),gauge)) boss(d, s, L, e);
       if (s.tide?.arc) tell(d,s,view,L,opts,topLayout(L));
       if (s.fight?.lesson) lessonRibbon(d, s, L, opts);
       const cue = pilotLine(s,nearby(s),portrait);

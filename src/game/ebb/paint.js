@@ -17,6 +17,7 @@ import {craftMove} from './ally-craft.js';
 import {filmCutter,filmCut} from './cinema.js';
 import {turtleCast,driftAttack} from './drift.js';
 import {offerReceipts,foilStep} from './foil.js';
+import {duet,pairWire} from './pair.js';
 import { isDelta, cache, books, emblems } from './delta.js';
 
 const {min,max,abs,hypot}=Math;
@@ -428,7 +429,7 @@ export function ruleStep(s,dt){
       if(!v.opened&&v.age>=v.opening)expose(s,boss,v,!v.missed);
     }
     b.special-=dt;
-    if(b.special<=0&&!boss.stagger)callVerse(s,boss);
+    if(!duet(s)&&b.special<=0&&!boss.stagger)callVerse(s,boss);
   }
   if(p.frost)p.frost=max(0,p.frost-dt);
   if(!b.strokes?.length)return;
@@ -448,7 +449,7 @@ export function ruleStep(s,dt){
       if(!another)reply(s,owner,z);
     }
     if(z.cuttable&&p.dodge&&p.dodge.t<.213&&z.t<z.wind+.159&&touching){
-      z.cut=true;pullCurtain(s,z);filmCut(s,z);reply(s,owner,z);
+      z.cut=true;pullCurtain(s,z);filmCut(s,z);pairWire(s,z);reply(s,owner,z);
       word(s,p,'断线','mint',2.218);ring(s,p,1.852,'mint',.39);answerTone(s);
       voice(s,'pipe',.532,1.371,p);
       if(owner){
