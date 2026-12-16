@@ -88,6 +88,7 @@ export function deepTask(s){
     if(b.strokes?.some(q=>q.kind==='firing'&&!q.cut))return '离开尾焰，别贴着后蹄';
     if(b.strokes?.some(q=>q.kind==='curtain'&&!q.cut))return '横冲青线，掀开一侧';
     if(b.strokes?.some(q=>q.kind==='shuttle'&&!q.cut))return '飞梭走中缝，留在两侧';
+    if(boss?.model==='Anchorite'&&b.memory===6&&b.strokes?.some(q=>q.kind==='refuge'&&q.t<q.wind))return '第七声 · 穿过铜轨开口，跑进外廊白边';
     if(b.strokes?.some(q=>q.t<q.wind&&q.kind==='refuge'))return '踏进有白边的净地';
     if(boss?.model==='Shanshui'&&boss.phase>1)return '留白处能走，朱印落在旧脚印上';
     const v=b.verse;

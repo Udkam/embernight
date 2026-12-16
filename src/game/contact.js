@@ -453,6 +453,11 @@ export function impact(s, e, v) {
     e.hp = Math.ceil(e.maxHp * 0.282);
     e.transform = true;
   }
+  if(e.model==='Anchorite'&&e.phase>=2&&!e.hp&&water?.key==='undertowDryHeart'&&
+      !(water.coda?.done||water.coda&&water.coda.station==null)){
+    e.hp=1;
+    if(!water.heldNote){water.heldNote=true;word(s,e,'钟声还未落','gold',2.65,1.577);}
+  }
   amount = previous - e.hp;
   const fit=amount>0&&fitContact(s,e,v,blocked,opened,maxSteps(s));
   if(fit)word(s,p,fit.name,'mint',1.86,.77);

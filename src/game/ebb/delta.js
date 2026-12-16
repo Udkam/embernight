@@ -1,6 +1,7 @@
 // 六个退潮层。The playable floor, bridges, stage dressing, atlas and navigation
 // all read this survey. Dimensions in metres, +Y south, before Sculta's axis flip.
-import {bend} from './survey.js';
+import {bend,mergeEdges} from './survey.js';
+import {courts,floorFor,bellPlan} from './courts.js';
 import {ribbons} from './tributaries.js';
 export {ribbons};
 export const heart = 'Sounding', last = 'DryHeart';
@@ -98,23 +99,25 @@ function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story=''){
   const outer=slot>=6&&id!==last,quiet=outer&&slot===7;
   const boss=slot===3||slot===5||outer&&slot===8||id===last;
   const variant=book>=0?(book*5+slot*3)%7:0;
-  const rx=id===heart?15:outer?(boss?14.1:quiet?10.58:11.52):boss?15.2:[12.6,11.75,13.8,12.65,12.1,13.31,12.7][variant];
-  const ry=id===heart?14:outer?(boss?12.37:quiet?10.48:11.64):boss?13:[10.7,13.03,10.8,11.84,12.6,10.83,11.2][variant];
+  const rx=id===last?bellPlan.rx:id===heart?15:outer?(boss?14.1:quiet?10.58:11.52):boss?15.2:[12.6,11.75,13.8,12.65,12.1,13.31,12.7][variant];
+  const ry=id===last?bellPlan.ry:id===heart?14:outer?(boss?12.37:quiet?10.48:11.64):boss?13:[10.7,13.03,10.8,11.84,12.6,10.83,11.2][variant];
   const count=outer?[8,12,14,10,8,12][book]:book===4?8:book===1?12:8+variant%3*2;
   const start=outer?PI/count+variant*.047:book===4?PI/8:variant*.173;
   // Superellipse under the masonry; convex even around eccentric shrines.
-  const edge=bend(id,Array.from({length:count},(_,j)=>{
+  const prior=bend(id,Array.from({length:count},(_,j)=>{
     const a=start+2*j*PI/count,t=2/(book===1?2.48:book===4?3:1.9+.242*variant);
     const project=q=>Math.sign(q)*Math.abs(q)**t;
     return [round(rx*project(cos(a))),round(ry*project(sin(a)))];
   }));
+  const draft=floorFor(id,rx,ry,count,start,round);
+  const edge=draft?mergeEdges(prior,draft):prior;
   // Keep the landing filters, the mid-line and the arena centre open.
   const posts=[[[6,-4],[-6,4]],[[5,5],[-5,5],[-6,-5]],[[7,0],[-6,-4]],
     [[7,-5],[-7,-5]],[[5,-5],[-5,5],[6,4]],[[7,4],[-7,-4]],[[-7,2],[7,2],[-5,-5]]];
   const props=(quiet?[]:id===heart?[[6.7,6.7],[-6.7,-6.7],[6.7,-6.7],[-6.7,6.7]]:
-    (boss?[[8.4,5.8],[-8.4,-5.8]]:posts[variant])).map(([u,v],i)=>[u,v,boss?1.047:.811,'obelisk']);
+    (courts[id]?.props||posts[variant])).map(([u,v,r])=>[u,v,r||.811,'obelisk']);
   const node={id,x:round(x),y:round(y),zh,en,role:'submerged',tone:Math.max(0,book%4),
-    book,slot,boss,variant,outer,quiet,delta:true,edge,props,spot:[0,0],jars:[],rule,story,key:'undertow'+id};
+    book,slot,boss,variant,outer,quiet,delta:true,design:courts[id]?.style,edge,props,spot:[0,0],jars:[],rule,story,key:'undertow'+id};
   islands[id]=node; names.push(id);creeks[id]=[];keys[node.key]=node;
   if(waves.length) {
     bills[node.key]=[id,waves[0],zh,rule];
@@ -167,7 +170,7 @@ for(const [b,run] of ribbons.entries()){
   road(left,right,b%2?3.448:4.124,b%2?-1.808:2.358);
   if(b===1||b===3||b===5)road(right,garden,3.716,b%3?2.322:-2.45);
 }
-ground(last,548,0,'无名钟室','A Bell Without A Name',-1,7,[['Anchorite']],
+ground(last,bellPlan.x,bellPlan.y,'无名钟室','A Bell Without A Name',-1,7,[['Anchorite']],
   '每换一层，先辨墨、霜、星的缺口','掌钟人摘下脸上的碗。没有脸，也没有人在里面。只有你小时候的声音，问了一句：「还走不走？」');
 // The same physical bell room after an ending: no duplicate atlas node, no
 // extra seal. Its rematch replaces an encore of the original final boss.

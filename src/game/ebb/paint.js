@@ -1,4 +1,6 @@
 import {stepFit} from './fitplay.js';
+import {refugeAt,openGallery} from './belltower.js';
+import {bellPlan} from './courts.js';
 import { areas, clamp, direction, ahead, dist, lineDist, nearestSafe, copy, wrap, local, move, sin,cos,PI,TAU } from '../land.js';
 import { strikePlayer, hint, effect, ring, voice, answerTone, word, shards, meter, stagger, impact } from '../contact.js';
 import { court,playOuter,settleOuter,slipOuter } from './rimscore.js';
@@ -33,12 +35,18 @@ export function touched(z,p,pad=.092){
 }
 export function dissolve(s,e){
   const b=s.fight;
+  const opens=openGallery(s,e);
   e.pivot=null;e.depart=copy(e);e.land=nearestSafe(s.id,ahead(areas[s.id],direction(s.p,areas[s.id]),4.456),e.r+.124);
   e.leap=e.phaseTime=1.25;e.windCD=.28;e.next=null;
-  b.strokes=[];b.furnace=null;b.footmarks=[];b.verse=null;b.domain=0;b.special=e.model==='Anchorite'?.53:1.247;
+  b.strokes=[];b.furnace=null;b.footmarks=[];b.verse=null;b.domain=0;b.special=opens?1.731:1.247;
   s.formShift=1.313;s.p.blink=max(s.p.blink,.518);s.p.frost=0;
   ring(s,e,3.578,e.book===3?'mint':'gold',.896);
   effect(s,'spawn',e.land,1.164,{tone:'gold',r:3.611});
+  if(opens){
+    b.recalled=[];b.coda=null;
+    hint(s,'钟闸已开 · 沿铜轨绕上外廊',3.77);
+    voice(s,'bell',.421,.743,e);
+  }
   // The name is already on the phase card. Keep the next read live in
   // deepTask rather than obscuring the feet with a second, stale sentence.
   voice(s,'gong',.641,.77,e);voice(s,'pipe',.44,1.146,e,.332);
@@ -295,21 +303,23 @@ function compose(s,e,n){
       const list=emblems(s).sort((l,r)=>rank(l)-rank(r)).map(q=>books.indexOf(q));
       const count=b.recalled?.length||0;
       const style=list[count%list.length]??0;b.memory=style;
-      (b.recalled??=[]).push(style);
       const spare=cache(s,style);
       // The seventh child is heard only after every seal the player chose
       // has answered. The empty centre becomes the eye of a real water clock.
-      if(count===list.length){
-        b.coda={start:b.timer,notes:list.length};b.memory=6;
-        const toward=direction(mid,p);
-        const path=nearestSafe(s.id,ahead(mid,toward+turn*.731,4.86),3.13);
-        const gap=direction(mid,path);
-        halo(s,e,'bellglass',mid,5.905,1.416,2.64,22,gap,0,1.018);
-        seal(s,e,p,1.983,1.846,21,gap+.341);
-        warm(s,e,path,3.036,2.94,.322,24);
-        hint(s,'第七声   ·   沿开口，往那盏空灯跑',3.52);
-        return 4.814;
+      if(phase&&!b.coda&&count>=list.length){
+        const refuge=refugeAt(p,n,turn);
+        const wait=clamp(refuge.distance/5.21+1.58,3.62,5.72);
+        b.coda={start:b.timer,notes:list.length,station:refuge.index};b.memory=6;
+        // The next attack strikes the entire court except this actual station.
+        // Its rim gives space to run or double back during a chase.
+        halo(s,e,'bellglass',mid,bellPlan.inner-.213,1.661,wait-.928,22,refuge.gap,0,1.02);
+        seal(s,e,p,1.814,1.363,18,refuge.gap+.34);
+        const shelter=warm(s,e,refuge.q,2.677,wait,.327,24);
+        if(shelter)shelter.coda=true;
+        hint(s,'第七声 · 穿过铜轨开口，跑上亮着的外廊钟座',wait+.309);
+        return wait+1.342;
       }
+      (b.recalled??=[]).push(style);
       if(style===0){
         lineAcross(s,e,'ink',p,dir+.367,9.39,1.194,1.28,1.16,18,{brush:2,margin:11.599,aperture:spare?1.774:1.286});
         seal(s,e,p,1.643,2.144,22,.195);
@@ -445,6 +455,7 @@ export function ruleStep(s,dt){
     if(z.t<z.wind)continue;
     if(before<z.wind){
       z.fired=true;
+      if(z.coda&&b.coda)b.coda.done=true;
       if(z.kind==='fuse')voice(s,'hatch',.367,.81+(z.beat%5)*.124,z);
       if(z.kind==='jet'||z.kind==='steam')voice(s,'keel',.446,.692,z);
       if(z.kind==='flower'||z.kind==='bead'||z.kind==='ripples')voice(s,'pipe',.334,1.34,z);

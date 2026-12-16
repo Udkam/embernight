@@ -80,7 +80,9 @@ function validMotion(s) {
     if(b.heirs!=null&&!integer(b.heirs,6)||b.recalled!=null&&(!list(b.recalled,768)||!b.recalled.every(k=>integer(k,5)))||
        b.verse&&(!finite(b.verse.opening,b.verse.next,b.verse.age)||!integer(b.verse.face,6)||
          !uint(b.verse.number)||b.verse.opening<0||b.verse.opening>=b.verse.next||b.verse.age<0)||
-       b.coda&&(!finite(b.coda.start)||!integer(b.coda.notes,6)||!b.recalled||b.recalled.length<b.coda.notes))return false;
+       b.coda&&(!finite(b.coda.start)||!integer(b.coda.notes,6)||!b.recalled||b.recalled.length<b.coda.notes||
+         b.coda.station!=null&&(!Number.isInteger(b.coda.station)||b.coda.station< -1||b.coda.station>7)||
+         b.coda.done!=null&&typeof b.coda.done!=='boolean'))return false;
     if (s.id !== roomAt[b.key] || !inside(areas[s.id],p,0) || p.floor ||
         !finite(b.attacker,b.left,b.heat,b.best,b.hurt,b.guards,b.special,b.interval) ||
         !rosterOK(s,enemyAt[b.key])) return false;

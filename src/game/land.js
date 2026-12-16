@@ -1,4 +1,5 @@
 import { district } from './tide/ground.js';
+import {innerEdge,screenEdge} from './ebb/courts.js';
 import { wards } from './tide/wards.js';
 import { inlets } from './tide/inlets.js';
 import { plan } from './plan.js';
@@ -128,6 +129,10 @@ export function clear(p, r = 0.36, room = null) {
   return !room && !!atRoad(p, r) && !obstructions(p, r);
 }
 export const tideLand = district(areas, roads, inside);
+const roomEdge=(room,q,r,actor)=>room!=='DryHeart'||(actor.darkroom?screenEdge(q,r,actor):!actor.courtInner||innerEdge(q,r,actor));
+export function combatClear(room,actor,q,r=actor.r){
+  return clear(q,r,room)&&roomEdge(room,q,r,actor);
+}
 function project(p, r, room, foot) {
   if (foot.bridge && (!room || room === 'Steps')) return tideLand.support(p, r, foot, room);
   const area = room ? areas[room] : areas[island(p)];
@@ -141,7 +146,7 @@ function project(p, r, room, foot) {
         p.y = w.y + k * sin(a);
       }
     }
-    if (inside(area, p, r)) return true;
+    if (inside(area, p, r)) return roomEdge(room,p,r,foot);
   }
   return !room && !!atRoad(p, r);
 }

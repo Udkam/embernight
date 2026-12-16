@@ -1,4 +1,4 @@
-import { TAU, PI, ahead, direction, wrap, clear, dist, lerp, clamp, lineFree } from '../land.js';
+import { TAU, PI, ahead, direction, wrap, combatClear, dist, lerp, clamp, lineFree } from '../land.js';
 import { effect, voice, ring } from '../contact.js';
 
 // A guard can be answered on either shoulder. Check both arcs, keep the requested
@@ -12,7 +12,8 @@ function course(s, foe, side) {
   for (let i = 1; i <= 32; i++) {
     const u = i / 32;
     const step = ahead(foe, a + angle * u, r + (distance - r) * (1 - u) ** 3);
-    if (!clear(step, p.r, site) || !lineFree(site, points.at(-1), step, p.r)) break;
+    const last=points.at(-1);
+    if (!combatClear(site,{...p,...last},step) || !lineFree(site,last,step,p.r)) break;
     points.push(step);
   }
   return points;
@@ -49,7 +50,7 @@ export function orbit(s, g) {
   const u = clamp(g.t / 0.308), path = g.path;
   const n = (path.length - 1) * (0.5 - 0.5 * Math.cos(PI * u)), i = Math.floor(n);
   const q = lerp(path[i], path[i + 1] || path[i], n - i);
-  if (lineFree(s.id, p, q, p.r) && clear(q, p.r, s.id)) Object.assign(p, q);
+  if (lineFree(s.id, p, q, p.r) && combatClear(s.id,p,q)) Object.assign(p, q);
   p.z = 0.537 * Math.sin(PI * u);
   p.a = g.a = direction(p, foe);
 }

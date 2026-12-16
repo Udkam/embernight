@@ -1,3 +1,4 @@
+import {openingGate,finalKey,darkKey} from './ebb/courts.js';
 import { movement } from './tide/music.js';
 import { acquireLock, lockedFoe } from './intent.js';
 import { guideTabs } from './bindings.js';
@@ -1336,6 +1337,10 @@ export class Journey {
         controls.over = target.id;
       } else s.locked = 0;
     }
+    p.courtInner=b?.key===finalKey&&!openingGate(s);
+    if(p.courtInner&&s.enemies[0]?.model==='Anchorite')s.enemies[0].courtInner=true;
+    p.darkroom=b?.key===darkKey;
+    if(p.darkroom)for(const e of s.enemies)e.darkroom=true;
     swordsman(s, controls, tick);
     p.pace = p.speed > 4 ? p.pace + tick : 0;
     if (b) {

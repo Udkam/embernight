@@ -1,3 +1,4 @@
+import {openingGate,finalKey} from './ebb/courts.js';
 import { meshBytes } from './embedded.js';
 import { mountDelta } from './ebb/stage.js';
 import { previewCamera, rehearsal } from './tide/wardrobe.js';
@@ -540,6 +541,23 @@ export async function theatre(canvas) {
         w=max(mix(low,high,open),band+(portrait?6.73:9.238));
         x=mix((p.x+left.x)*.5,court.x,.183+.281*spread);
         z=mix((p.y+left.y)*.5,court.y,.231+.316*spread)-.741*open;
+        if(b.key===finalKey&&openingGate(s)){
+          // Frame player, offender and refuge (when called), not all the
+          // negative space of the ward. In portrait reserve room for HUD
+          // and touch buttons while keeping the destination on the plane.
+          phi=portrait?1.08:.823;
+          const refuge=b.memory===6&&b.strokes?.find(v=>v.kind==='refuge');
+          if(refuge){
+            const xmax=max(p.x,left.x,refuge.x+2.04),xmin=min(p.x,left.x,refuge.x-2.04);
+            const ymax=max(p.y,left.y,refuge.y+1.916),ymin=min(p.y,left.y,refuge.y-1.916);
+            x=(xmin+xmax)*.5;
+            z=(ymin+ymax)*.5-(portrait?1.32:.621);
+            w=max(w,(xmax-xmin+(portrait?7.1:10.585))/.868,((ymax-ymin)*sin(phi)+9.223)*ratio/.841);
+          }else {
+            x=mix(p.x,left.x,.493);z=mix(p.y,left.y,.472);
+            w=max(w,portrait?19.4:max(31.7,ratio*18.166));
+          }
+        }
       } else if (s.tide?.voyage && !b) {
         // A portrait phone already shows the long axis of the landing.
         // Keep the character and the paper pilot readable without cutting

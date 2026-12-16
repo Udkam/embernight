@@ -4,6 +4,7 @@ import {shutters,rolls,clickAt} from './photometry.js';
 import {areas,clear,lineFree,ahead,direction,dist,PI,cos,sin} from '../land.js';
 import {answerTone,meter,word,voice,ring} from '../contact.js';
 import {drawStroke} from './strokes.js';
+import {screenEdge} from './courts.js';
 const {abs,max,min}=Math;
 
 // Do not offer a photograph that requires clipping through one of the two
@@ -11,12 +12,13 @@ const {abs,max,min}=Math;
 // safe landing is also the start of the second walk.
 export function bearings(id,p,angle,first=null,side=1){
   const from=first==null?p:ahead(p,first,2.64);
+  const reachable=(q,r)=>clear(q,r,id)&&(!p.darkroom||screenEdge(q,r));
   let pick=direction(p,areas[id]),best=-Infinity;
   for(let n=0;n<32;n++){
     const a=angle+n*PI/16,q=ahead(p,a,2.64);
-    if(!clear(q,.622,id)||!lineFree(id,p,q,.381))continue;
+    if(!reachable(q,.622)||!lineFree(id,p,q,.381))continue;
     if(first!=null&&!lineFree(id,from,q,.421))continue;
-    const reach=clear(ahead(p,a,3.711),.636,id)?1:-1;
+    const reach=reachable(ahead(p,a,3.711),.636)?1:-1;
     const swing=first==null?0:1-cos(a-first);
     const score=cos(a-angle)*4+.27*reach-.082*dist(q,areas[id])+
       (first==null?0:min(1,swing)*3.6+.73*side*sin(a-first)-max(0,swing-1.11)*5);

@@ -4,6 +4,7 @@ import { names, islands, heart, last, finished, crossings, books, creeks } from 
 import {fitCrossing} from './parcel.js';
 import {banks,apron} from './banks.js';
 import { puzzle,letter } from './passage.js';
+import { bellPlan,stations,openingGate,finalKey,darkKey,projectionFloor } from './courts.js';
 
 // A single static shadow-casting mesh per court. Tiling is clipped to the same
 // convex survey used for movement; there is no second, approximate walk mesh.
@@ -115,10 +116,11 @@ function court(o,mat,colors){
   });
   const style=o.book,gap=style===3?.018:.034,w=style===1?1.127:style===5?3.257:2.277+.26*o.variant;
   const h=style===1?4.43:style===4?2.298:1.378+.196*(o.variant%3);
-  for(let row=-ceil(15/h);row<=ceil(15/h);row++){
+  const xmax=max(...edge.map(([x])=>Math.abs(x))), ymax=max(...edge.map(([,y])=>Math.abs(y)));
+  for(let row=-ceil(ymax/h);row<=ceil(ymax/h);row++){
     const y=(row-.5)*h,strip=clip(edge,1,y+gap*.5,y+h-gap*.5);
     if(!strip.length)continue;
-    for(let col=-ceil(17/w);col<=ceil(17/w);col++){
+    for(let col=-ceil(xmax/w);col<=ceil(xmax/w);col++){
       const x=(col+(row%2?0:-.5))*w;
       const tile=clip(strip,0,x+gap*.5,x+w-gap*.5);
       if(tile.length<3)continue;
@@ -161,7 +163,31 @@ function court(o,mat,colors){
     }
     b.cap([at(radius-.276,a),at(radius,a+.033),at(radius+.272,a),at(radius,a-.033)],.022,gilt,.28);
   }
-  for(const [x,y,r] of o.props)b.ring([x,y],r+.257,.083,.017,trim,24,.154);
+  for(const [x,y,r] of o.props){
+    b.ring([x,y],r+.257,.083,.03,trim,24,.154);
+    if(o.design){
+      // The four notches show the real extent under the sculpture, even
+      // when a tall rig hides its rear. Keep these out of hazard colors.
+      for(let k=0;k<4;k++){
+        const z=k*PI/2+.318;
+        b.line(at(r+.258,z,[x,y]),at(r+.795,z,[x,y]),.043,.035,gilt,.182);
+      }
+    }
+  }
+  if(o.id===last){
+    for(const k of stations){
+      const c=[k.x-o.x,k.y-o.y],z=k.a;
+      b.ring(c,1.121,.115,.041,trim,28,.15);
+      b.ring(c,1.331,.039,.04,gilt,32,.182);
+      b.ring(c,.521,.204,.039,'245970',32,.089);
+      for(const side of [-1,1]){
+        b.line(at(bellPlan.inner+.264,z+side*.076),at(14.31,z+side*.076),.079,.046,trim,.13);
+        b.line(at(17.17,z+side*.083),at(18.073,z+side*.083),.076,.045,gilt,.085);
+      }
+      b.ring([0,0],bellPlan.inner,.118,.043,trim,8,.09,z-.334,z+.334);
+      b.ring([0,0],bellPlan.inner-.287,.043,.04,gilt,8,.16,z-.313,z+.313);
+    }
+  }
   for(const {path} of creeks[o.id]){
     const p=path.points[0],end=path.points[1],a=Math.atan2(end[1]-p[1],end[0]-p[0]);
     const q=[p[0]-o.x,p[1]-o.y];
@@ -247,6 +273,31 @@ function mountCourt(o,colors,parts,mat){
       }
     }
   }
+  const gallery=[];
+  let threshold,screen;
+  if(o.id===last){
+    const fence=batch();
+    for(let i=0;i<64;i++){
+      const q=at(bellPlan.inner,tau*i/64),r=at(bellPlan.inner,tau*(i+1)/64);
+      fence.side(q,r,.064,.399,'e7a871',.35,.33);
+    }
+    threshold=fence.bake(mat);group.add(threshold);
+    const curtains=batch();
+    projectionFloor.forEach((a,i)=>{
+      const b=projectionFloor[(i+1)%projectionFloor.length];
+      curtains.side(a,b,.045,.577,'507c8b',.63,.137);
+      curtains.line(a,b,.196,.051,'b6ecd9',.37);
+    });
+    screen=curtains.bake(mat);screen.visible=false;group.add(screen);
+    for(const k of stations){
+      const u=at(bellPlan.inner,k.a);
+      gallery.push(put('EchoShutter',u[0],u[1],1,-k.a+PI/2));
+      for(const v of [-.177,.177]){
+        const p=at(bellPlan.inner,k.a+v);
+        gallery.push(put('EchoPier',p[0],p[1],.725,k.a+v));
+      }
+    }
+  }
   const central=put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   const c=letter(o.id);
   if(c){
@@ -264,6 +315,16 @@ function mountCourt(o,colors,parts,mat){
       barge.rotation.x=.053*sin(tide*1.361);barge.rotation.z=.026*cos(tide*1.71);
     }
     if(sheet)sheet.visible=combat;
+    if(threshold){
+      const lock=combat&&s.fight.key===finalKey&&!openingGate(s);
+      threshold.visible=lock;
+      screen.visible=!!(combat&&s.fight.key===darkKey);
+      const lift=lock?0:clamp((s.fight?.timer-(s.fight?.courtRaised??-3))/1.189);
+      for(const q of gallery){
+        q.visible=!!(lock||(combat&&s.fight.key===finalKey&&lift<1));
+        q.position.y=-2.718*(lift*lift*(3-2*lift));
+      }
+    }
     central.visible=!combat&&(!o.quiet||finished(s,o.id));
     if(central.visible)central.rotation.y=.231*sin(t*.76);
     for(const {part} of ornaments)part.visible=!combat&&finished(s,o.id)&&!s.tide.arc.readings.includes(o.id);
