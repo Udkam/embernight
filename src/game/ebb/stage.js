@@ -241,7 +241,7 @@ function mountCourt(o,colors,parts,mat){
     });
     return item;
   };
-  const prop=colors[2],side=(o.slot+o.book)%2?1:-1;
+  const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':colors[2],side=(o.slot+o.book)%2?1:-1;
   for(const [x,y,r] of o.props){
     put(prop,x,y,1.137*r,.317*side);
     lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
@@ -261,6 +261,7 @@ function mountCourt(o,colors,parts,mat){
     }
   }
   const barge=shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
+  const skiff=o.id==='Landscape'&&put('ScrollKeel',4.23,6.41,.89,-.49,.051);
   if(o.id===heart){
     for(const {to} of creeks[o.id]){
       const q=islands[to],book=q.book;
@@ -313,6 +314,13 @@ function mountCourt(o,colors,parts,mat){
       barge.position.y=-1.545+.087*sin(t*1.641+o.x);
       barge.rotation.y=shore.boat.yaw+.048*sin(tide*.84);
       barge.rotation.x=.053*sin(tide*1.361);barge.rotation.z=.026*cos(tide*1.71);
+    }
+    if(skiff){
+      const intro=here&&s.cut?.name==='inkPrologue',f=intro?clamp((s.cut.elapsed-1.4)/2.3):1;
+      skiff.visible=!!(intro||s.tide.arc.inkFerry);
+      skiff.position.x=intro?-1.36+3.38*f:4.23;
+      skiff.position.z=intro?-1.34+2.76*f:6.41;
+      skiff.position.y=.051+.076*(intro?sin(f*PI):.17*sin(t*1.571));
     }
     if(sheet)sheet.visible=combat;
     if(threshold){
