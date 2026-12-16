@@ -1,4 +1,5 @@
 import { across } from './tide/ground.js';
+import { armFit, fitContact } from './ebb/fitplay.js';
 import * as W from './land.js';
 import { bestiary, forms, moves } from './catalog.js';
 const { dist, point, copy, ahead, move, clamp, cos, sin, abs, min, max, PI, direction, wrap } = W;
@@ -450,6 +451,8 @@ export function impact(s, e, v) {
     e.transform = true;
   }
   amount = previous - e.hp;
+  const fit=amount>0&&fitContact(s,e,v,blocked,opened,maxSteps(s));
+  if(fit)word(s,p,fit.name,'mint',1.86,.77);
   s.stats.damage += amount;
   e.flash = blocked ? 0.061 : v.heavy ? 0.134 : 0.092;
   e.recoil = v.heavy ? 0.219 : 0.144;
@@ -496,7 +499,7 @@ export function impact(s, e, v) {
     const resolve=!water||conducted||v.wall ? 1 :
       e.boss ? verse&&!verse.opened?.423:v.special?.512:.729 :
       (v.special||v.cast||v.launch||v.heavy)?.729:.924;
-    e.poise=max(0,e.poise-(v.stagger||0)*resolve*(read||ringing?.075:silk?.38:blocked?.78:plain?.64:1));
+    e.poise=max(0,e.poise-((v.stagger||0)+(fit?.poise||0))*resolve*(read||ringing?.075:silk?.38:blocked?.78:plain?.64:1));
     e.poiseCD = 2.924;
     if (e.poise <= 0 && !(bound && !v.cast)) stagger(s, e);
     else if (!blocked && !e.boss && !e.armor && !e.sentry && !layers && !v.quiet) {
@@ -587,7 +590,7 @@ export function deflect(s, e, shot = null) {
   });
   s.stats.guards++;
   answerTone(s);
-  if (precise) s.stats.perfect++;
+  if (precise) {s.stats.perfect++;armFit(s,'parry',target);}
   if (s.fight) s.fight.guards++;
   energy(s, 'guard');
   meter(s, precise ? 32 : 23);
@@ -680,6 +683,7 @@ export function strikePlayer(s, v) {
       meter(s, 16);
       energy(s, 'evade');
       s.stats.evades++;
+      armFit(s,'evade',v.source);
       answerTone(s);
       voice(s, 'evade', 0.674, 1.132, p);
       reaction(s, 0.029, 0.119, p.a, 0.177);

@@ -1,3 +1,4 @@
+import {stepFit} from './fitplay.js';
 import { areas, clamp, direction, ahead, dist, lineDist, nearestSafe, copy, wrap, local, move, sin,cos,PI,TAU } from '../land.js';
 import { strikePlayer, hint, effect, ring, voice, answerTone, word, shards, meter, stagger, impact } from '../contact.js';
 import { court,playOuter,settleOuter,slipOuter } from './rimscore.js';
@@ -370,6 +371,7 @@ function reply(s,e,z){
   const v=s.fight.verse;
   if(v&&v.number===z.measure&&e?.boss&&!e.transform&&!e.phaseTime)expose(s,e,v,true);
 }
+const finishStep=s=>{const good=stepFit(s);if(good)word(s,s.p,good,'mint',1.89,.77);};
 export function ruleStep(s,dt){
   const b=s.fight,p=s.p;
   if(!b||!isDelta(b.id)||b.waiting||s.death)return;
@@ -409,6 +411,7 @@ export function ruleStep(s,dt){
     active.push(z);
     const touching=touched(z,p,p.r*.226);
     if(register(s,z,before,touching)){
+      finishStep(s);
       const another=z.take===1&&b.strokes.some(q=>q.measure===z.measure&&q.take===2);
       if(!another)reply(s,owner,z);
     }
@@ -425,7 +428,7 @@ export function ruleStep(s,dt){
     if(z.kind==='ink'&&z.aperture&&!z.bridged&&z.t>=z.wind&&!p.dodge&&!p.stun){
       const x=(p.x-z.x)*cos(z.a)+(p.y-z.y)*sin(z.a),y=(p.y-z.y)*cos(z.a)-(p.x-z.x)*sin(z.a);
       if(through(z,x,y,p.r*.226)){
-        z.bridged=true;reply(s,owner,z);b.whiteSteps=(b.whiteSteps||0)+1;
+        z.bridged=true;reply(s,owner,z);b.whiteSteps=(b.whiteSteps||0)+1;finishStep(s);
         answerTone(s,p);meter(s,7);
         ring(s,p,1.733,'mint',.399);word(s,p,'渡白','mint',2.68);
         if(owner&&!owner.stagger&&!owner.phaseTime){
@@ -438,7 +441,7 @@ export function ruleStep(s,dt){
       z.rested=true;reply(s,owner,z);meter(s,8);answerTone(s);
       word(s,p,z.shape==='saucer'?'踏叶':z.shape==='lee'?'藏潮':'寄出','mint',2.313);
     }
-    if(z.kind==='refuge'&&!touching){p.frost=0;if(z.t>=z.wind&&!z.rested){z.rested=true;reply(s,owner,z);meter(s,12);answerTone(s);}}
+    if(z.kind==='refuge'&&!touching){p.frost=0;if(z.t>=z.wind&&!z.rested){z.rested=true;reply(s,owner,z);meter(s,12);answerTone(s);finishStep(s);}}
     if(z.t<z.wind)continue;
     if(before<z.wind){
       z.fired=true;

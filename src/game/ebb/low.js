@@ -1,5 +1,7 @@
 import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
 import {canEncore} from './rally.js';
+import {forge} from './forge.js';
+import {rackOf,tickets} from './armory.js';
 import {openPassage} from './oath.js';
 import {addDesk,recognition,collect,workshopPost,handleMail,ringHome} from './postdesk.js';
 import {invite,envelopes} from './postmark.js';
@@ -128,7 +130,9 @@ export class LowJourney extends RiverJourney {
     if(o.boss){s.p.flasks=Math.min(s.p.maxFlasks,s.p.flasks+1);heal(s,18);}
     const after=o.slot===8?ribbons[o.book].after:o.slot===5?book.reveal:o.slot===4?rites[o.book]:o.story;
     hint(s,after,5.777);
-    if(o.slot===5||o.slot===8){s.tide.arc.narration=s.id;voice(s,'homecall',.849,1,s.p,.349);}
+    if(o.slot===5||o.slot===8){s.tide.arc.narration=s.id;voice(s,'homecall',.849,1,s.p,.349);
+      if(o.slot===5&&rackOf(s))hint(s,'河印已记。退潮台工坊也亮起一张新印票。',4.95);
+    }
     else voice(s,'pipe',.43,.773,s.p,.361);
     if(s.id===last){a.verdictPending=true;this.restock();}
   }
@@ -143,8 +147,17 @@ export class LowJourney extends RiverJourney {
       option('seek',errand.mail?'翻开六岸回邮':'辨认下一条路',errand.clue,'','bell',!errand.id&&!errand.mail),
       option('lowForms','重抄刀谱','换武技，补齐灯油。'),
       option('surface','回无眠集','六桥与捷径全部保留。'),leave(),
-    ]),'河印 '+count+' / 6     ·     信物 '+a.secrets.length+' / 6     ·     已补给');
+    ]).concat(rackOf(s)?[option('fittings','潮骨工坊','配件可换。'+tickets(s).length+' 张印票可用。')]:[]),
+      '河印 '+count+' / 6     ·     信物 '+a.secrets.length+' / 6     ·     已补给');
     this.save(true);
+  }
+  benchReturn(){
+    const s=this.s,o=islands[s.id];
+    if(s.id===heart)return this.soundings();
+    if(o?.quiet&&finished(s,s.id)){
+      this.show(null);return this.interact();
+    }
+    this.show(null);
   }
   judge(){
     const s=this.s,a=s.tide.arc;
@@ -252,7 +265,8 @@ export class LowJourney extends RiverJourney {
       if(o.quiet){
         const run=ribbons[o.book];
         menu(this,o.zh,run.boon,workshopPost(s,[option('nextRoad','跟着河灯走',islands[hintTarget(s)].zh),
-          option('hub','退潮台','回到退潮台休整。'),leave()]),run.name+'   ·   '+run.stamp);
+          option('hub','退潮台','回到退潮台休整。'),leave()]).concat(
+          rackOf(s)?[option('fittings','配件工坊','用印票或碎金调整构筑。')]:[]),run.name+'   ·   '+run.stamp);
         return;
       }
       const best=a.echoes.find(x=>x.id===s.id);
@@ -266,6 +280,10 @@ export class LowJourney extends RiverJourney {
   }
   close(){
     const s=this.s;
+    if(s.panel?.forge){
+      if(s.panel.forge==='index')return this.benchReturn();
+      return forge(this,'fittings');
+    }
     if(s.panel?.leaf?.ack){
       s.tide.arc.narration=null;this.show(null);this.save(true);return;
     }
@@ -274,6 +292,7 @@ export class LowJourney extends RiverJourney {
   select(index){
     const s=this.s,t=s.tide,m=s.panel,item=m?.items[index??m.index],key=item?.key,a=t?.arc;
     if(!item||item.disabled||!a)return super.select(index);
+    if(key?.startsWith('fitting')&&forge(this,key))return;
     if(key?.startsWith('mail/'))return handleMail(this,key);
     if(key==='returnDeep'){t.stopped=false;this.show(null);this.save(true);return;}
     if(key==='descend'){

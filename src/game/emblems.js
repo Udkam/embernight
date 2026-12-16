@@ -18,6 +18,44 @@ function cached(contour) {
 export function emblem(d, key, x, y, r, lit = true) {
   const { c, circle, segment, diamond, linear, group, arc } = d;
   const id = key.split('/').at(-1);
+  if(key.startsWith('fitting/')||key.startsWith('keepsake/')||key.startsWith('stamp/')){
+    const rows=['brine','shuttle','stone','white','reed','kiln'];
+    const n=Math.max(0,key.startsWith('fitting/')?rows.indexOf(id):Number(id));
+    const c=['#8ad6ba','#ffa985','#f0c180','#b8edee','#93d0df','#e39865'][n%6];
+    group(()=>{
+      circle(0,0,35,'#121e24','#a07d45',2);
+      circle(0,0,30,'#273a39',c,1.2);
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        diamond(32*Math.cos(a),32*Math.sin(a),i===n?4:2.5,i===n?c:gold);
+      }
+      if(key.startsWith('stamp/')){
+        d.shape([[-17,-17],[18,-17],[18,17],[-17,17]],'#733d35',c,1.6);
+        d.text(['归','折','温','气','律','生'][n%6],0,1,25,'#ffd6a8','center','serif',680);
+      }else if(key.startsWith('keepsake/')){
+        d.shape([[-18,-3],[-6,-22],[13,-13],[18,8],[4,20],[-13,13]],'#1b4250',c,1.57);
+        d.text(['墨','偶','釉','绳','刻','星'][n%6],0,1,25,c,'center','serif',680);
+      }else if(n===0){
+        arc(0,0,17,.15,Math.PI*1.27,c,5.4);arc(0,0,9,Math.PI,5.8,'#e8dba7',2.3);
+        diamond(13,-9,5,c);
+      }else if(n===1){
+        d.shape([[-19,8],[6,-19],[20,-7],[-4,18]],'#6d4537',c,2.1);
+        segment(-12,8,11,-9,'#ffeec7',2.2);
+      }else if(n===2){
+        d.shape([[-19,12],[-17,-12],[14,-16],[20,12],[10,17],[-11,17]],'#233343',c,2.3);
+        circle(2,0,8,'#0d1a26',c,1.9);segment(-13,11,13,11,c,1.7);
+      }else if(n===3){
+        d.shape([[-12,-19],[17,-19],[12,13],[-6,20],[-19,5]],'#efe5c2',c,1.9);
+        segment(-13,5,12,-9,'#253c41',2.9);diamond(7,6,3.1,'#c14b33');
+      }else if(n===4){
+        arc(-1,-2,14,Math.PI*.02,Math.PI*1.22,c,4.2);segment(12,-4,-14,20,'#f2d999',4.8);
+      }else{
+        d.shape([[-19,-3],[17,-3],[13,17],[-12,17]],'#8d4f3b',c,2.2);
+        d.shape([[-7,-4],[-8,-13],[2,-23],[9,-12],[8,-4]],'#f3ab57',c,1.5);
+      }
+    },x,y,0,lit?1:.82,r/37);
+    return;
+  }
   if (['flurry','tide','veil','hound','undertow'].includes(id)) {
     return mark(d,id,x,y,r*1.122,lit?1:.827);
   }

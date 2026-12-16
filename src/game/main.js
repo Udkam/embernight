@@ -53,7 +53,8 @@ function read(k) {
     // Normal save and option validation runs before the first write under the new key.
     if (!qa && data === null && (k === bindingsKey || k === settingsKey)) {
       const suffix = k.slice(key.length);
-      data = localStorage.getItem(preceding + suffix) || localStorage.getItem(SAVE + suffix) ||
+      data = localStorage.getItem(preceding + suffix) || localStorage.getItem('embernight.chime.1' + suffix) ||
+        localStorage.getItem(SAVE + suffix) ||
         localStorage.getItem('embernight.vigil.r3' + suffix);
     }
     return JSON.parse(data || 'null');
@@ -712,6 +713,8 @@ function state() {
     controller: pad.active,
     openingTips: openingTips(journey.s, device())?.map((item) => item.text) ?? [],
     arc:journey.s.tide?.arc,
+    fittings: journey.s.fight?.fitting,
+    squad: journey.s.fight?.squad,
     field:journey.s.fight?.strokes?{
       exposures:journey.s.fight.prints||0,
       passes:journey.s.fight.whiteSteps||0, edition:journey.s.fight.domain??null,

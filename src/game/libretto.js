@@ -1,5 +1,6 @@
 import { gifts } from './tide/errands.js';
 import { task, guide, signals } from './tide/story.js';
+import {ledgerCards} from './ebb/armory.js';
 import { primary } from './layout.js';
 import { brief, chainText } from './bindings.js';
 import * as W from './land.js';
@@ -278,6 +279,7 @@ export function cabinet(s) {
   ];
   if (s.tide?.voyage) {
     const t = s.tide;
+    shown.push(...ledgerCards(s).map(q=>option(q.key,q.title,q.text,q.tag,q.figure,true)));
     shown.splice(1, 0, option('undertow', '回澜', '近身弹反后，立刻按武技绕背。无需刀意。','弹反','wave',true));
     for (const key of t.city?.granted || [])
       shown.push(option(key,...gifts[key],'信物','star',true));

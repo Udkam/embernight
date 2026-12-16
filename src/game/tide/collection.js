@@ -66,6 +66,8 @@ function picture(d,id,m,opts,x,y,k) {
   const t=m.elapsed||0;
   const v=opts.reduced?1:ease((t-(m.leafAt??-.26))/.213);
   d.glow(x,y,198*k,tones(id)[1]+'65');
+  if(id.startsWith('fitting/')||id.startsWith('keepsake/')||id.startsWith('stamp/'))
+    return emblem(d,id,x,y+6,93*k,true);
   d.group(()=>printScene(d,id,opts.reduced?.314:t,true),x,y+7*(1-v),0,.64+.36*v,k*(.968+.032*v));
 }
 function balance(d,s,x,y,width) {
@@ -84,7 +86,10 @@ export function collection(d,s,L,opts,left,right,top) {
   const alt=id==='variant'?'borrow-'+s.form:id;
   const tint=tones(alt)[2];
   const {text,region,icon}=d;
-  const input=technique(a.key,opts,s.form);
+  const input=technique(a.key,opts,s.form)||
+    (a.key.startsWith('fitting/')?({
+      brine:['guard','heavy'],shuttle:['dash','light'],stone:['heavy'],kiln:['heal','art']
+    }[a.key.slice(8)]||[]).map(k=>opts.touch?labels[k]||(k==='heal'?'油':k):primary(k,opts.pad)).join(' → '):'');
   const span=grid-top;
   const tight=L.portrait&&L.h<806;
   const short=tight||span<292;

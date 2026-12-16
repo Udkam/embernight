@@ -145,6 +145,10 @@ export function passage(opts={}){
         if(b.furnace&&e?.attack?.locked&&e.attack.stage==='wind')mark(trial+(e.attack.caught?'-lined':'-off'),false);
         if(b.raised)mark(trial+'-raised',false);
         if(b.bankShots)mark(trial+'-caught',false);
+        if(opts.fitting){
+          if(b.squad?.until>b.timer+.4&&b.squad.until<b.timer+1)mark(trial+'-thread'+b.index,false);
+          if(b.fitUses)mark(trial+'-fit'+b.fitUses,false);
+        }
         if(b.verse?.age>.516&&strokes.some(q=>q.hanger))mark(trial+'-pleat'+e?.phase,false);
         if(b.key==='encoreDryHeart'){
           const z=strokes.find(q=>q.t>(q.veiled||0)+.586&&!q.hit&&!q.rested);
@@ -160,10 +164,11 @@ export function passage(opts={}){
         if(b.index>lastN){lastN=b.index;mark(trial+'-wave'+lastN,false);}
         if(s.death)mark(trial+'-lost',false);
         let input={};
-        const mode=(opts.lose===id||opts.lose===trial)&&!attempt?'idle':opts.style||'arc';
+        const mode=(opts.lose===id||opts.lose===trial)&&!attempt?'idle':opts.battleStyle?.[id]||opts.style||'arc';
         if(mode!=='idle'&&!s.death&&e){
-          if(mode!=='hold'&&p.counter>0&&!p.swing&&!p.buffer.length&&dist(e,p)<6)command('art');
-          input=(opts.counterplay&&stageInput(b,e,p))||(mode==='arc'&&opts.evade!==false&&evade(b,e,p,n))||habit({s,press:command},mode,n);
+          if(mode!=='hold'&&opts.fitting!=='brine'&&p.counter>0&&!p.swing&&!p.buffer.length&&dist(e,p)<6)command('art');
+          const directed=opts.skirmish?.({s,command,mode,n});
+          input=directed||(opts.counterplay&&stageInput(b,e,p))||(mode==='arc'&&opts.evade!==false&&evade(b,e,p,n))||habit({s,press:command},mode,n);
         }
         wait(6,input);
       }
@@ -171,7 +176,8 @@ export function passage(opts={}){
       const lost=s.panel?.type==='retry';
       const stats={id:trial,attempt,won:!lost,duration:+b.timer.toFixed(2),hurt:b.hurt,hp:s.p.hp,
         guards:b.guards,combo:b.best,flasks:s.p.flasks,domain:b.domain??0,
-        ...(b.prints?{prints:b.prints}:{}),...(b.raised?{raised:b.raised}:{}),...(b.bankShots?{bankShots:b.bankShots}:{})};
+        ...(b.prints?{prints:b.prints}:{}),...(b.raised?{raised:b.raised}:{}),...(b.bankShots?{bankShots:b.bankShots}:{}),
+         ...(b.fitUses?{fit:b.fitUses}:{}),...(b.inkCounts?{ink:b.inkCounts}:{})};
       bouts.push(stats);
       if(lost){
         mark(trial+'-retry');
@@ -325,6 +331,11 @@ export function passage(opts={}){
   }
   function tour(){
     menu('descend');mark('bowl');menu('hub');wait(102);mark('hub');
+    if(opts.fitting){
+      walk(islands[heart],1.13);command('interact');menu('fittings');mark('forged-menu');
+      menu('fitting/'+opts.fitting);mark('forged-detail');menu('fitting'+(opts.pay?'Pay':'Gift')+'/'+opts.fitting);
+      mark('forged');menu('fittingsBack');menu('resume');wait(39);
+    }
     if(Number.isInteger(opts.charter)){charter(opts.charter);return;}
     for(const index of opts.order||[0,1,2,3,4,5]){
       warp(heart);
@@ -370,7 +381,10 @@ export function passage(opts={}){
       }
     }
     if(opts.survey)surveyAll();
-    if(opts.finish===false)return;
+    if(opts.finish===false){
+      if(opts.prepareReturn){warp(heart);walk(islands[heart],1.125);command('interact');mark('returnedBench');}
+      return;
+    }
     warp(heart);walk(islands[heart],1.11);command('interact');mark('approach');
     menu('approach');wait(108);mark('chamber');
     battle(last);

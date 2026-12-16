@@ -1,3 +1,4 @@
+import {armFit} from './ebb/fitplay.js';
 import { smear } from './tide/encore.js';
 import { answer, orbit } from './tide/undertow.js';
 import * as W from './land.js';
@@ -261,6 +262,7 @@ function connect(s, g, d, index) {
     const response = impact(s, e, {
       dir: direction(p, e),
       damage: power,
+      move:key,drift:g.drift,
       stagger: d.poise * (p.combo >= 6 && has(s, 'haste') ? 1.433 : 1),
       launch: lift,
       heavy: d.heavy,
@@ -638,6 +640,7 @@ function drink(s) {
   p.blink = max(p.blink, 0.158);
   heal(s, Math.ceil(p.maxHp * 0.411));
   s.stats.used++;
+  armFit(s,'oil');
   voice(s, 'oil', 0.712, 0.995);
 }
 function command(s, i, action) {

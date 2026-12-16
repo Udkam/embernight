@@ -173,6 +173,7 @@ function wave(s) {
     index++;
   }
   b.waiting = false;
+  b.fitting = null;
   b.clock = 0;
   b.attacker = 0;
   if (w.length > 1 || b.index > 0) voice(s, 'alarm', 0.313, 0.717);
@@ -954,7 +955,7 @@ export function foesStep(s, dt) {
       b.heat = b.id === 'Spire' ? 3.141 : 2.303;
     }
   }
-  for (const e of s.enemies) brain(s, e, dt);
+  for (const e of s.enemies) brain(s,e,dt);
   if(W.areas[b.id]?.delta)ruleStep(s,dt);
   separate(s);
   s.enemies = s.enemies.filter((e) => e.hp || e.fallen > 0);
