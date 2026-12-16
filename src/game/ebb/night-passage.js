@@ -40,10 +40,12 @@ export function nightPassage(s,focus){
   if(from===last)return {...common,kind:'return',tag:'钟室无木桥',
     line:boat?'可按摆渡离开钟室':'先摆渡回退潮台，再走木道'};
   const path=routeTo(from,focus,s);
-  const reverse=creeks[from].find(q=>q.to===focus&&!roadAllowed(s,q.path));
+  const direct=creeks[from].filter(q=>q.to===focus);
+  const reverse=direct.find(q=>!roadAllowed(s,q.path));
+  const nearRoute=direct.some(q=>roadAllowed(s,q.path));
   const near=reverse?{...reverse,from}:null;
   if(path.length)return {...common,kind:'walk',path,closed:near,mayPin:true,
-    tag:near?'近桥封 · 可绕行':'沿木道',
+    tag:near?(nearRoute?'支桥封 · 主桥仍通':'近桥封 · 可绕行'):direct.length>1?'两条木道都通':'沿木道',
     line:'先到'+islands[path[0].to].zh+(path.length>1?' · '+path.length+' 段木道':' · 一段木道')};
   const closed=closedMouth(from,focus,s);
   return {...common,kind:'sealed',closed,tag:boat?'木道未通 · 可摆渡':'木道未通',

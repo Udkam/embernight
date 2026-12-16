@@ -28,6 +28,7 @@ import {closing} from './testimony.js';
 import {practice} from './workshops.js';
 import {ribbons} from './tributaries.js';
 import {nightPassage} from './night-passage.js';
+import {readStars,skySignal,skyLesson,skyTitle} from './sky-survey.js';
 import {canShowShift,lockShiftName} from './lock-director.js';
 import { canFerry,drill,stopClock } from './ferry.js';
 import { RiverJourney } from '../tide/river.js';
@@ -326,6 +327,12 @@ export class LowJourney extends RiverJourney {
     }
     if(q.id==='ratchet')return stopClock(s,()=>this.save(true));
     if(q.id==='inkboat'&&inkLanding(s))return this.travel(heart);
+    if(q.id==='starSurvey'&&skySignal(s)){
+      const fresh=readStars(s);
+      menu(this,skyTitle,skyLesson,[option('resume','把铜片放回镜架')],'没点灯以前 · 支桥折镜');
+      if(fresh){voice(s,'pipe',.41,1.041,q.pos);this.save(true);}
+      return;
+    }
     if(q.id==='bankCache'){
       const c=bankCache(s);if(!c)return;
       (a.bankFinds??=[]).push(s.id);s.cash+=c.coin;s.stats.coins+=c.coin;

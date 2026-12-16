@@ -27,9 +27,17 @@ export const above=['Pharmacy','Sluices','Opera','Falls','Scribe','Bamboo','Reed
   'Keel','Beacon','Kiln','School','Ferry','Signs','Loom','Glass','Radio','Tram','Drums','Drums','warp/Pharmacy','Haven'];
 
 export function passage(opts={}){
-  const v=voyage({journey:Crossing,route:'turn',letter:true,chime:true,bell:true,...opts,
-    ...(opts.above?{rivals:true,outings:above}:{}),style:opts.surfaceStyle||'arc',stop:'stall'});
-  const {j,tape,marks}=v,s=j.s;
+  const old=opts.fromCheckpoint;
+  const v=old?{j:new Crossing(old.state.seed,old,{},{}),tape:[],marks:{},saveds:[]}:
+    voyage({journey:Crossing,route:'turn',letter:true,chime:true,bell:true,...opts,
+      ...(opts.above?{rivals:true,outings:above}:{}),style:opts.surfaceStyle||'arc',stop:'stall'});
+  const {j,tape,marks}=v;
+  if(old){
+    assert.ok(validCheckpoint(old));
+    j.resume();
+    if(j.s.panel?.type==='wake'){tape.push('accept');j.press('accept');}
+  }
+  const s=j.s;
   if(v.error){if(opts.debug)return v;throw v.error;}
   const traversed=[],bouts=[],seen=new Set(),tech=new Set(),patterns=new Set(),images=[];
   const command=key=>{tape.push(key);j.press(key);};
@@ -481,7 +489,10 @@ export function passage(opts={}){
     if(opts.back){if(dist(s.p,islands[heart])>3)walk(islands[heart],1.075);command('interact');menu('surface');wait(114);mark('marketReturn');}
   }
   let error;
-  try{tour();}catch(e){if(e.message!=='halt')error=e;}
+  try{
+    if(old)opts.sideTrip?.({s,j,walk,roam,battle,menu,command,mark,wait,warp});
+    else tour();
+  }catch(e){if(e.message!=='halt')error=e;}
   if(error&&!opts.debug)throw error;
   return {...v,seen:[...seen],tech:[...tech],patterns:[...patterns],images,bouts,traversed,error};
 }

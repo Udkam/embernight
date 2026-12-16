@@ -25,6 +25,7 @@ import {bells} from './postmark.js';
 import {table,workSignal} from './workshops.js';
 import { courseText,dockPrompt } from './ferry.js';
 import {nightPassage} from './night-passage.js';
+import {skySignal} from './sky-survey.js';
 import { areas, dist, nearestSafe, lineDist, pathAround, inside, local } from '../land.js';
 
 export const patterns=[
@@ -57,7 +58,7 @@ export function deepSignal(s,far=false) {
     const q=bells(s).find(row=>dist(row,p)<1.724);
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
   }
-  const dry=basinSignal(s,far)||paperSignal(s)||docketSignal(s)||paperHomeSignal(s,far)||paperInviteSignal(s,far);if(dry)return dry;
+  const dry=basinSignal(s,far)||paperSignal(s)||docketSignal(s)||paperHomeSignal(s,far)||paperInviteSignal(s,far)||skySignal(s,far);if(dry)return dry;
   const card=shiftCard(s);
   if(card&&a.lockFirst&&!a.lockSigned&&dist(s.p,card)<(far?10:1.91))
     return {id:'lockCard',name:'交班牌',action:'签下一更',pos:card};

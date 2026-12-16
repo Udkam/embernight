@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {passage} from './ebb-pilot.mjs';
+import {Crossing} from '../src/game/ebb/crossing.js';
+import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
+import {indexRows} from '../src/game/tide/chronicle.js';
+import {deepSignal} from '../src/game/ebb/passage.js';
+import {roadAllowed,creeks,islands,crossWays} from '../src/game/ebb/delta.js';
+import {skyBridge,skyOpen,skySignal,skyDone,skyMarker,skyVane,glowStep,oldMirror} from '../src/game/ebb/sky-survey.js';
+import {nightPassage} from '../src/game/ebb/night-passage.js';
+import {bankReceiver} from '../src/game/ebb/bank-cues.js';
+import {leaveInk} from '../src/game/ebb/ink-borrow.js';
+import {local,dist,direction,ahead,clear,lineFree,lineDist,PI,tideLand} from '../src/game/land.js';
+
+const base={seed:214,order:[5],slots:[0,1],collect:false,finish:false};
+const save=(s,key)=>{
+ const q=checkpoint(s);assert.ok(validCheckpoint(q),key);
+ if(process.env.SKY_PROOF)writeFileSync(resolve(process.env.SKY_PROOF,'35-'+key+'.json'),JSON.stringify(q));
+ return q;
+};
+function reflected(){
+ const j=passage({...base,stop:'Sight-start'}).j,s=j.s,b=s.fight;
+ s.countdown=0;s.transition=0;s.toast=null;
+ Object.assign(s.p,local('Sight',[0,4.5]),{blink:4,kx:0,ky:0});
+ const x=[0,-4.2,4.7,1.6],y=[-3.4,-.1,-.23,1.32];
+ for(const e of s.enemies){const k=e.paperRole??0;Object.assign(e,local('Sight',[x[k],y[k]]),{gather:0,stun:0,windCD:99,kx:0,ky:0});}
+ // Controlled receiver rehearsal isolates stance and aim, not the result.
+ const receiver=bankReceiver(s),lens=s.enemies.find(e=>e.model==='Lens'),prism=s.enemies.find(e=>e.model==='Prism');
+ const p=[0,.54,-.54,1.05,-1.05,1.57,-1.57,PI].map(a=>ahead(receiver,a,7.35))
+   .find(q=>clear(q,1.26,'Sight')&&lineFree('Sight',q,receiver,.44));
+ assert.ok(p);
+ const go=direction(p,receiver);
+ Object.assign(s.p,p,{a:go,charge:0,blink:5,focus:32,kx:0,ky:0,guard:0,swing:null,dodge:null,buffer:[],stun:0});
+ Object.assign(lens,ahead(p,go-PI*.63,2.8),{gather:0,windCD:80,kx:0,ky:0});
+ Object.assign(prism,ahead(p,go+PI*.83,2.6),{gather:0,windCD:80,kx:0,ky:0});
+ assert.ok(leaveInk(s,'prism',ahead(p,go,.583),go));
+ save(s,'aim-ready');
+ const aim={aim:go,intent:'look'},tick=(n,i=aim)=>{for(let k=0;k<n;k++)j.step(i)};
+ tick(12);j.press('heavy',go,'look');tick(74,{...aim,heavy:true});tick(27);
+ assert.equal(b.inkSet.bank?.borrowed,1);
+ for(let k=0;k<420&&!b.inkSet.bank?.opening;k++)j.step({});
+ assert.ok(b.inkSet.bank?.opening);
+ return save(s,'reflection-earned');
+}
+test('the existing ordinary bridge stays open; stage light never impersonates a second available road',()=>{
+ const v=passage({...base,sideTrip({s,walk}){
+  assert.equal(s.id,'Sight');assert.ok(s.done.Sight);
+  const plain=creeks.Sight.find(q=>q.to==='Arcade'&&!q.path.gate);
+  assert.ok(roadAllowed(s,plain.path)&&!skyOpen(s));
+  const n=nightPassage(s,'Arcade');
+  assert.match(n.tag,/主桥仍通/);assert.equal(n.path[0].path,plain.path);assert.equal(n.closed.path.slug,skyBridge.slug);
+  assert.equal(glowStep(s),0);save(s,'same-camera-unlit');
+  walk(oldMirror(),.62);
+  assert.equal(skySignal(s),null);assert.ok(!indexRows(s,'story').some(x=>x[0]==='stars'));
+  save(s,'ordinary-open');
+ }});
+ assert.equal(v.j.s.id,'Sight');
+});
+
+test('held charged reflection wins the old condition, reveals the supported fork, and one new reading survives a true round trip',()=>{
+ const v=passage({fromCheckpoint:reflected(),sideTrip({s,j,walk,roam,battle,menu,command,wait,warp}){
+  assert.equal(s.id,'Sight');battle('Sight');assert.ok(s.done.Sight);
+  assert.ok(s.tide.arc.openedBanks?.includes('Sight'),'the reflection action and battle actually win the original variant');
+  assert.equal(glowStep(s),1);assert.ok(!skyOpen(s));
+  walk(oldMirror(),.62);save(s,'lit-receiver');
+  assert.equal(deepSignal(s)?.id,'bankCache');
+  const before=s.cash;command('interact');menu('resume');wait(28);assert.equal(s.cash,before+13);
+  battle('Moonpool');assert.ok(s.done.Moonpool&&skyOpen(s));
+  warp('Sight');assert.equal(glowStep(s),2);
+  const alt=creeks.Sight.find(q=>q.path.slug===skyBridge.slug),back=creeks.Arcade.find(q=>q.path.slug===skyBridge.slug);
+  const main=creeks.Sight.find(q=>q.to==='Arcade'&&!q.path.gate);
+  assert.match(nightPassage(s,'Arcade').tag,/两条木道都通/);
+  assert.ok(lineDist(skyMarker,...main.path.points.slice(0,2).map(([x,y])=>({x,y})))>5);
+  assert.ok(tideLand.support({...skyMarker,openRoutes:crossWays(s)},.5,{...skyMarker,openRoutes:crossWays(s)}));
+  assert.ok(!tideLand.support({...skyMarker,openRoutes:0},.5,{...skyMarker,openRoutes:0}));
+  const [a,b,c]=alt.path.points.map(([x,y])=>({x,y}));
+  walk(a,.31);save(s,'take-supported-fork');
+  walk(b,.34);walk(skyMarker,.29);save(s,'standing-before-note');
+  assert.equal(deepSignal(s)?.id,'starSurvey');assert.ok(!skyDone(s));
+  const gold=s.cash,notes=s.tide.arc.readings.length;
+  command('interact');assert.equal(s.panel.title,'折镜刻度');menu('resume');wait(26);
+  const copy=save(s,'noted-on-fork');assert.ok(skyDone(s));
+  assert.ok(indexRows(s,'story').some(x=>x[0]==='stars'));
+  assert.equal(s.cash,gold);assert.equal(s.tide.arc.readings.length,notes);
+  const restore=new Crossing(s.seed,copy,{},{});restore.resume();assert.equal(restore.s.id,s.id);assert.ok(skyDone(restore.s));
+  walk(c,.37);walk(islands.Arcade,1.292);
+  assert.equal(s.id,'Arcade');battle('Arcade');save(s,'arcade-clear');
+  roam('Sight',[back]);assert.equal(s.id,'Sight');save(s,'back-to-telescope');
+  const corrupt=structuredClone(s);corrupt.tide.arc.openedBanks=[];
+  assert.ok(!validCheckpoint(checkpoint(corrupt)));
+ }});
+ assert.equal(v.j.s.id,'Sight');
+});
+
+test('authored glass, inspection sill, folding sign on the branch and contrast canopy use distinct editable roots',()=>{
+ const raw=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url)),nodes=JSON.parse(raw.subarray(20,20+raw.readUInt32LE(12))).nodes;
+ for(const key of ['SpyglassCrown','SpyglassPivot','SightMirrorSill','SightSillCover','StarTallyStand','StarRoofGallery'])
+   assert.equal(nodes.filter(x=>x.name===key).length,1,key);
+ assert.ok(dist(skyMarker,skyVane)<1.4);
+ assert.ok(roadAllowed(null,creeks.Sight.find(q=>q.to==='Arcade'&&!q.path.gate).path));
+});
