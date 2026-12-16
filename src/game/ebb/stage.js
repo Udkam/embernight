@@ -6,6 +6,7 @@ import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
 import {doubleId} from './pair-layout.js';
+import {lockCourt,lockPads,lockGear} from './lock-layout.js';
 import {banks,apron} from './banks.js';
 import { puzzle,letter } from './passage.js';
 import { bellPlan,stations,openingGate,finalKey,darkKey,projectionFloor } from './courts.js';
@@ -31,7 +32,8 @@ const margins=[
  ['SilkStage','SilkLight','GardenDrum','7b3438','381825','ce8331','ea6d36','ffe096'],
  ['GiltArc','FrostPine','DawnPot','674561','262839','d68a87','d1876e','ffe9c4'],
 ];
-const scheme=o=>o.outer?margins[o.book]:palettes[o.book]||palettes[6];
+const sluice=['BronzeLock','BronzeMill','BronzeHub','365762','24343b','cdb88a','d59055','d9ead5'];
+const scheme=o=>o.id===lockCourt?sluice:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
 const number=c=>typeof c==='string'?parseInt(c,16):c;
 const mix=(a,b,n)=>[0,1].map(i=>a[i]+(b[i]-a[i])*n);
 const local=(a,b,r)=>[a+r[0],b+r[1]];
@@ -257,6 +259,24 @@ function mountCourt(o,colors,parts,mat){
     for(const [i,c] of receiptKnots.entries())put('ReceiptCounter',c.x,c.y,.43,.042*(i-1),-.047);
     put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
   }
+  const lock=o.id===lockCourt?lockGear.map(([x,y],i)=>put('NightSluiceWorks',x,y,.813,i?-.446:.395)):[];
+  if(lock.length){
+    const deck=batch();
+    for(const [x,y,w,h] of lockPads){
+      const feet=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([a,b])=>[x+a,y+b]);
+      deck.cap(feet,.129,'adac83',.25);
+      for(let i=0;i<4;i++){
+        deck.side(feet[i],feet[(i+1)%4],.014,.129,'7d9b91',.8);
+        deck.line(feet[i],feet[(i+1)%4],.075,.133,'e8d49f',.35);
+      }
+      for(let k=-2;k<=2;k++)deck.line([x-w+.19,y+k*h*.284],[x+w-.19,y+k*h*.284],.037,.134,'e5cd95',.146);
+    }
+    for(const y of [-3.47,0,3.47]){
+      deck.line([-10.86,y],[10.83,y],.099,.132,'bad1be',.268);
+      for(let x=-10;x<=10;x+=1.66)deck.line([x,y-.227],[x,y+.227],.041,.137,'e2c698',.103);
+    }
+    group.add(deck.bake(mat));
+  }
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
   for(const [x,y,r] of o.props){
@@ -322,7 +342,7 @@ function mountCourt(o,colors,parts,mat){
     const a=i*tau/8, xy=at(12.32,a);
     movieSets.push({mesh:put('EchoShutter',xy[0],xy[1],.84,PI*.5-a),a,height:0});
   }
-  const central=put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
+  const central=put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':o.id===lockCourt?'NightTillParcels':colors[2],0,0,o.id===lockCourt?.846:o.boss?1.132:.884,.171);
   if(floating)floating.deck.add(central);
   const c=letter(o.id);
   if(c){
@@ -332,6 +352,11 @@ function mountCourt(o,colors,parts,mat){
   return {group,lamps,draw(s,t){
     const here=s.id===o.id,combat=here&&!!s.fight;
     floating?.draw(s);
+    for(const [i,part] of lock.entries()){
+      const q=combat?s.fight.lockWatch?.scene:null,hinge=part.getObjectByName('NightSluiceSpool');
+      if(hinge)hinge.rotation.x=q?(q.row===1?1:-1)*((q.stage*.716)+(q.counter==='divert'?.614:0)):0;
+      part.position.y=q?.stage===1&&i===0?.21:0;
+    }
     for(const [i,part] of pairs.entries()){
       const pair=combat?s.fight.pair:null;
       part.position.y=pair?.scene&&!(i?pair.scene.light:pair.scene.ink)?.275:0;

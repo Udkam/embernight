@@ -545,8 +545,9 @@ export async function theatre(canvas) {
         w=max(mix(low,high,open),band+(portrait?6.73:9.238));
         x=mix((p.x+left.x)*.5,court.x,.183+.281*spread);
         z=mix((p.y+left.y)*.5,court.y,.231+.316*spread)-.741*open;
-        if(b.pair&&live.length===2){
-          const subjects=[p,...live,...(b.pair.scene?[b.pair.scene.mid]:[])];
+        if((b.pair||b.lockWatch)&&live.length===2){
+          const scene=b.lockWatch?.scene||b.pair?.scene;
+          const subjects=[p,...live,...(scene?[scene.mid||scene.p]:[])];
           const loX=min(...subjects.map(q=>q.x)),hiX=max(...subjects.map(q=>q.x));
           const loY=min(...subjects.map(q=>q.y)),hiY=max(...subjects.map(q=>q.y));
           phi=portrait?1.012:.774;

@@ -752,6 +752,7 @@ function state() {
     ...(journey.s.fight?.counterfoil?{counterfoil:journey.s.fight.counterfoil}:{}),
     ...(journey.s.fight?.pair?{duet:journey.s.fight.pair}:{}),
     ...(journey.s.fight?.bellScore?{bell:journey.s.fight.bellScore,lastPulse:journey.s.fight.coda}:{}),
+    ...(journey.s.fight?.lockWatch?{watch:journey.s.fight.lockWatch}:{}),
     inkWorkshop: journey.s.fight?.inkSet||journey.s.fight?.brushFerry?{
       formation:journey.s.fight.inkSet,borrow:journey.s.fight.inkArt,
       grounded:journey.s.enemies.filter(e=>e.paperGrounded>journey.s.fight.timer).map(e=>e.id),

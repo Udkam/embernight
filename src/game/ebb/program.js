@@ -118,6 +118,15 @@ export function waterMusic(s){
   }
   if(s.id===heart)return a.epilogue?'vowWay':'fordWay';
   const key=s.fight?.key===reel?'cog':musicFor(o);
+  if(o.annex==='nightlock'){
+    const b=s.fight,q=b?.lockWatch;
+    if(!b)return 'lungWay';
+    if(b.waiting)return 'lungAfter';
+    if(q?.scene&&q.scene.stage<2)return 'lungStill';
+    if(q?.first==='weight')return 'lungRise';
+    if(q?.first==='gauge')return 'lungStorm';
+    return 'lungRun';
+  }
   if(o.annex==='pair'){
     const duo=s.fight?.pair;
     if(!duo)return 'washPaperWay';

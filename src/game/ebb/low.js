@@ -7,6 +7,8 @@ import {driftId} from './drift-layout.js';
 import {marketWindow,marketPost} from './foil.js';
 import {counterRoom} from './foil-layout.js';
 import {duetBill} from './pair.js';
+import {lockInteract,shiftCard} from './lock-watch.js';
+import {lockCourt} from './lock-layout.js';
 import {bellInteract,bellVerdict} from './seventh-score.js';
 import {doubleId} from './pair-layout.js';
 import {canEncore} from './rally.js';
@@ -149,6 +151,11 @@ export class LowJourney extends RiverJourney {
       if(o.slot===5&&rackOf(s))hint(s,'河印已记。退潮台工坊也亮起一张新印票。',4.95);
     }
     else voice(s,'pipe',.43,.773,s.p,.361);
+    if(s.id===lockCourt&&b.lockWatch){
+      a.lockFirst=b.lockWatch.first||'both';
+      hint(s,'把交班牌送回南边石台。值房还没签下一更。',5.33);
+      voice(s,'keel',.439,.883,s.p,.239);
+    }
     if(s.id===last){
       const q=b.bellScore;
       if(q&&b.coda?.done)a.bellClose={order:q.order.slice(),answered:q.answers.filter(x=>x==='answer').length,
@@ -253,7 +260,7 @@ export class LowJourney extends RiverJourney {
   }
   interact(){
     const s=this.s;
-    if(s.fight&&(driftAct(s)||bellInteract(s)))return;
+    if(s.fight&&(driftAct(s)||bellInteract(s)||lockInteract(s)))return;
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
@@ -264,6 +271,14 @@ export class LowJourney extends RiverJourney {
       (a.bankFinds??=[]).push(s.id);s.cash+=c.coin;s.stats.coins+=c.coin;
       menu(this,c.name,c.story,[option('resume','收好碎金','碎金 +'+c.coin)]);
       voice(s,'crock',.544,.82,c.pos);this.save(true);return;
+    }
+    if(q.id==='lockCard'&&!a.lockSigned&&shiftCard(s)){
+      a.lockSigned=true;s.cash+=31;s.stats.coins+=31;
+      const scene=a.lockFirst==='weight'?'更夫把手从杠杆上松开。测潮人留够了下游的药水，又在最底一格写了「可过」。':
+        a.lockFirst==='gauge'?'测潮人坐倒在盐白石上。更夫把黯下去的尺尖挪到白线里；这一次他先让人走，再等水。':
+        '砣和潮尺一前一后落下。两个人没再争谁值最后一更，交班单上终于签了两次。';
+      menu(this,'夜闸交班牌',scene,[option('resume','收好交班水纹','碎金 +31')]);
+      voice(s,'hatch',.589,.889,q.pos);this.save(true);return;
     }
     if(q.id==='trestleCrank'&&trestleCrank(s)){
       const gate=keyhole(s,s.id);

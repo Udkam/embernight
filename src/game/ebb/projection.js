@@ -5,13 +5,14 @@ import {books,ribbons,heart,last,islands,names} from './delta.js';
 import {mooringId,driftId} from './drift-layout.js';
 import {counterEntry,counterRoom} from './foil-layout.js';
 import {doubleId} from './pair-layout.js';
+import {lockCourt} from './lock-layout.js';
 
 const movie=['Apron','ReelFoyer','LampCinema','Cutcloud'];
-const dock=['Airlock','Keelbone',mooringId,driftId,'Crystal','Simmer'];
+const dock=['Airlock','Keelbone',mooringId,driftId,lockCourt,'Crystal','Simmer'];
 const market=['Firetrail',counterEntry,counterRoom,'LongWatch','Clappers'];
 const theatre={ids:movie,title:'幕背   ·   戏院'},float={ids:dock,title:'鲸骨   ·   夜航'},till={ids:market,title:'守岁   ·   未开市'};
 const pair={ids:['ReelFoyer','LampCinema',doubleId,'Cutcloud'],title:'画舫   ·   合演'};
-const pocket={lobby:theatre,cinema:theatre,mooring:float,drift:float,till,debt:till,pair};
+const pocket={lobby:theatre,cinema:theatre,mooring:float,drift:float,nightlock:float,till,debt:till,pair};
 const hub=islands[heart];
 const chartPlaces=names.filter(id=>id!==last).map(id=>islands[id]);
 const fullX=Math.max(...chartPlaces.map(o=>Math.abs(o.x-hub.x)));

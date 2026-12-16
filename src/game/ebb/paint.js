@@ -19,6 +19,7 @@ import {filmCutter,filmCut} from './cinema.js';
 import {turtleCast,driftAttack} from './drift.js';
 import {offerReceipts,foilStep} from './foil.js';
 import {duet,pairWire} from './pair.js';
+import {watchState,wetPoint,floatHits} from './lock-watch.js';
 import { isDelta, cache, books, emblems } from './delta.js';
 
 const {min,max,abs,hypot}=Math;
@@ -31,6 +32,8 @@ export function penAngle(z){
 export function touched(z,p,pad=.092){
   const a=penAngle(z),dx=p.x-z.x,dy=p.y-z.y,r=z.r+pad;
   const x=dx*cos(a)+dy*sin(a),y=dy*cos(a)-dx*sin(a);
+  if(z.shape==='sluice')return wetPoint(z,p,pad);
+  if(z.shape==='gaugerun')return floatHits(z,x,y,pad);
   if(z.shape==='lane'&&z.kind==='ink')return inkHit(z,x,y,pad);
   if(z.shape==='lane')return x>=-pad && x<=z.reach+pad && abs(y)<=r;
   if(z.shape==='box')return abs(x)<=r&&abs(y)<=r;
@@ -432,7 +435,7 @@ export function ruleStep(s,dt){
     }
     b.special-=dt;
     if(activeBell(s)){bellPayCredit(s,boss);bellTick(s,boss,touched);}
-    else if(!duet(s)&&b.special<=0&&!boss.stagger)callVerse(s,boss);
+    else if(!duet(s)&&!watchState(s)&&b.special<=0&&!boss.stagger)callVerse(s,boss);
   }
   if(p.frost)p.frost=max(0,p.frost-dt);
   if(!b.strokes?.length)return;

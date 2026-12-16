@@ -14,6 +14,7 @@ import {driftSights} from './drift-sight.js';
 import {foilSights} from './foil-sight.js';
 import {pairSights} from './pair-sight.js';
 import {bellSights} from './seventh-sights.js';
+import {lockMarks,drawLockField} from './lock-sight.js';
 import {craftThread} from './ally-craft.js';
 import {bankCache} from './bank-cues.js';
 import { contours } from './contours.js';
@@ -165,10 +166,10 @@ export function strokeLayer(d,s,view,L,opts){
     const path=(x,y)=>box(z,a,x,y);
     // Preserve an unobstructed face and armour rim in large fields; ground
     // markings remain visible between and behind the feet.
-    if(z.shape==='shade'||z.shape==='reel'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||brush)
+    if(z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||brush)
       faces(c,s,project,scale,w,h,true);
     else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
-    if(projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
+    if(drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.shape==='lane'){
       const poly=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
       if(brush){
@@ -253,6 +254,7 @@ export function strokeLayer(d,s,view,L,opts){
     c.save();faces(c,s,project,scale,w,h,false);
     kilnMouth(d,s,project,scale);c.restore();
   }
+  lockMarks(d,s,project);
   bellSights(d,s,project);
   drawLantern(d,s,project,opts.reduced);
 }

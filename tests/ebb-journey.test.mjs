@@ -61,12 +61,12 @@ test('the ink collision footprint, box, lane, moving gap and refuge genuinely di
 });
 
 test('first title through all six boroughs, named endings and back to the market on an input tape',()=>{
-  const v=passage({above:true,back:true,rim:true,darkroom:true,cinema:true,wharf:true,market:true,duet:true,captures:true,snap:['Landscape-world','answer','Proof-riddle']});
+  const v=passage({above:true,back:true,rim:true,darkroom:true,cinema:true,wharf:true,market:true,duet:true,nightLock:true,captures:true,snap:['Landscape-world','answer','Proof-riddle']});
   const {s}=v.j,a=s.tide.arc;
   assert.equal(s.id,'Haven');assert.equal(a.epilogue,'answer');
   assert.equal(a.secrets.length,6);assert.equal(a.readings.length,48);assert.equal(a.workshops.length,6);
   assert.equal(emblems(s).length,6);
-  assert.equal(Object.keys(s.seen).length,93);
+  assert.equal(Object.keys(s.seen).length,94);
   assert.ok(Object.keys(s.tide.ledger).length>=70);
   assert.ok(s.stats.kills>=211);
   assert.ok(v.bouts.filter(q=>q.won).length>=55);

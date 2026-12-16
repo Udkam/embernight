@@ -5,6 +5,7 @@ import {cutBankSwing,borrowBank} from './ebb/bank-cues.js';
 import {driftCut} from './ebb/drift.js';
 import {cutReceipt,settleReceipt,defensiveReceipt} from './ebb/foil.js';
 import {pairCut} from './ebb/pair.js';
+import {hitCounterweight} from './ebb/lock-watch.js';
 import {bellSwing,recordBellBorrow} from './ebb/seventh-score.js';
 import {crossingKind} from './ebb/bank-layout.js';
 import {carriedMove} from './lock-memory.js';
@@ -294,6 +295,7 @@ function connect(s, g, d, index) {
   cutBankSwing(s,g,d);
   driftCut(s,g,d);
   pairCut(s,g,d);
+  hitCounterweight(s,g,d);
   bellSwing(s,g,d);
   const paper=cutReceipt(s,g,d);
   const ink=borrowBank(s,g,d)||brushMove(s,g,d);

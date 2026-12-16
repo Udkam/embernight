@@ -14,10 +14,12 @@ import {unlitLedger} from './ledger-print.js';
 import {counterRoom,counterEntry} from './foil-layout.js';
 import {doubleId} from './pair-layout.js';
 import {foldPrint} from './fold-print.js';
+import {lockCourt} from './lock-layout.js';
+import {sluicePrint} from './sluice-print.js';
 
 const scenes=[landscape,playhouse,porcelain,winter,escapement,observatory,drowned,
-  post,glass,harvest,blueprint,wake,daybreak,silver,unlitLedger,foldPrint];
-export const roomPlate=id=>id===counterRoom||id===counterEntry?14:id===doubleId?15:null;
+  post,glass,harvest,blueprint,wake,daybreak,silver,unlitLedger,foldPrint,sluicePrint];
+export const roomPlate=id=>id===lockCourt?16:id===counterRoom||id===counterEntry?14:id===doubleId?15:null;
 const canvases=new Map();
 export function board(plate){
   if(!scenes[plate])return null;

@@ -121,12 +121,12 @@ test('old six-bridge itinerary remains independent of the new coast',()=>{
   assert.ok(!landfall.some(id=>s.seen[id]));
 });
 test('all lower bridges in both directions using genuine movement, then the last bell and the market',()=>{
-  const v=passage({above:true,rim:true,survey:true,cinema:true,wharf:true,market:true,duet:true,crossSeam:true,back:true});
+  const v=passage({above:true,rim:true,survey:true,cinema:true,wharf:true,market:true,duet:true,nightLock:true,crossSeam:true,back:true});
   const s=v.j.s,visits=new Set(Object.keys(s.seen));
-  assert.equal(visits.size,93);
+  assert.equal(visits.size,94);
   for(const id of names)assert.ok(visits.has(id),id);
   assert.equal(v.traversed.length,2*Object.values(crossings).filter(way=>roadAllowed(s,way)).length);
-  for(const slug of ['UnrolledCinema','LetterReturn','DriftMooring','EarlyMarket','PaidLanternRoad','FoldedStageWalk'])assert.equal(v.traversed.filter(q=>q.slug===slug).length,2,slug);
+  for(const slug of ['UnrolledCinema','LetterReturn','DriftMooring','EarlyMarket','PaidLanternRoad','FoldedStageWalk','WatchHandoffWalk'])assert.equal(v.traversed.filter(q=>q.slug===slug).length,2,slug);
   assert.equal(s.id,'Haven');assert.equal(s.tide.arc.epilogue,'answer');
   assert.ok(s.done[last]&&books.every(b=>s.done[b.rows[5][0]]));
   assert.ok(validCheckpoint(checkpoint(s)));

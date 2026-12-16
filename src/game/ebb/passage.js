@@ -12,6 +12,8 @@ import {driftId,mooringId} from './drift-layout.js';
 import {marketWindow,marketPost,foilClue} from './foil.js';
 import {counterEntry,counterRoom} from './foil-layout.js';
 import {duetClue,duetBill} from './pair.js';
+import {lockHint,shiftCard} from './lock-watch.js';
+import {lockCourt} from './lock-layout.js';
 import {doubleId} from './pair-layout.js';
 import {inkResidue,inkLanding} from './ink-borrow.js';
 import {bells} from './postmark.js';
@@ -49,6 +51,9 @@ export function deepSignal(s,far=false) {
     const q=bells(s).find(row=>dist(row,p)<1.724);
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
   }
+  const card=shiftCard(s);
+  if(card&&a.lockFirst&&!a.lockSigned&&dist(s.p,card)<(far?10:1.91))
+    return {id:'lockCard',name:'交班牌',action:'签下一更',pos:card};
   const boarding=dockPrompt(s);if(boarding)return boarding;
   const slip=duetBill(s);
   if(slip&&a.foldFirst&&!a.foldRead&&dist(s.p,slip)<(far?10:1.917))
@@ -113,6 +118,7 @@ export function deepTask(s){
   if(s.id===driftId&&driftClue(s))return driftClue(s);
   if(s.id===counterRoom&&foilClue(s))return foilClue(s);
   if(s.id===doubleId&&duetClue(s))return duetClue(s);
+  if(s.id===lockCourt&&lockHint(s))return lockHint(s);
   if(s.fight) {
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
     const coda=seventhCue(s);if(coda)return coda;
@@ -157,6 +163,7 @@ export function deepTask(s){
   if(s.id===driftId&&finished(s,s.id)&&!a.driftMail)return '舱尾有泊船单，能看见哪条路已经升起';
   if(s.id===counterEntry)return keyhole(s,s.id)||(a.marketOpen?'沿没点灯的板路走去未开市':'去票窗盖一记早到章');
   if(s.id===counterRoom&&finished(s,s.id)&&!a.marketReceipt)return '把柜后的收据插回灯架，亮出散路';
+  if(s.id===lockCourt&&finished(s,s.id)&&!a.lockSigned)return '到南边白石签下一更';
   if(s.id===doubleId&&finished(s,s.id)&&!a.foldRead)return '南侧白幕下有合演单';
   if(s.id==='LampCinema'&&finished(s,s.id)&&!a.reelStory)return '后排还有一封家书';
   if(o.quiet&&!finished(s,o.id))return table(s)?.goal||o.rule;

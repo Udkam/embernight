@@ -117,6 +117,22 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down){
   if(g('Tail'))g('Tail').rotation.set(.246*air+.34*drive,.561*sin(t*5.77)+twist*.31,.227*breath);
   if(g('Wheel'))g('Wheel').rotation.x=cyclist?e.walk*1.83+t*.467+.47*drive:.87*sin(t*1.632)+.46*drive;
   if(g('Plate'))g('Plate').rotation.z=t*(.573+focus*.347)+twist*1.184;
+  if(k==='gateweight'||k==='gaugewalker'){
+    const lift=e.lockAct||0,left=g('ArmL'),right=g('ArmR'),part=g('Plate');
+    if(k==='gateweight'){
+      body.rotation.x+=.345*lift-.579*drive+.205*load;
+      if(head)head.rotation.x-=.265*lift+.471*cast;
+      if(right){right.rotation.x+=.826*lift-1.07*drive;right.rotation.z+=.512*lift+.271*load;}
+      if(left)left.rotation.z-=.339*lift+.443*follow;
+      if(part)part.rotation.z=.623*lift-.673*drive+.239*follow;
+    }else{
+      body.rotation.z+=e.flank*(.311*lift+.291*drive);
+      if(head)head.rotation.y+=.341*lift+.729*twist;
+      if(left){left.rotation.x-=.81*lift+.493*load;left.rotation.y+=1.104*drive;}
+      if(right)right.rotation.z+=.726*lift-.539*follow;
+      if(part){part.rotation.z=-.19*air+.743*lift-.739*drive;part.rotation.x=.413*lift;}
+    }
+  }
   if(g('Pendulum'))g('Pendulum').rotation.z=.99*sin(t*2.58)+.417*load-.792*drive;
   if(g('Orbit'))g('Orbit').rotation.y=t*(.632+focus*.73)+1.71*release;
   if(g('Weight'))g('Weight').rotation.x=.171*air+.763*drive;

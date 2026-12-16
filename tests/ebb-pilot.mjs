@@ -13,6 +13,8 @@ import { curtainPoint,cinemaLetter } from '../src/game/ebb/cinema.js';
 import { trestleCrank,driftStory } from '../src/game/ebb/drift.js';
 import { marketWindow,marketPost } from '../src/game/ebb/foil.js';
 import { duetBill } from '../src/game/ebb/pair.js';
+import { lockCourt,lockHarbor } from '../src/game/ebb/lock-layout.js';
+import { shiftCard } from '../src/game/ebb/lock-watch.js';
 import { touched } from '../src/game/ebb/paint.js';
 import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahead,lineFree } from '../src/game/land.js';
 import { checkpoint,validCheckpoint } from '../src/game/tide/record.js';
@@ -413,6 +415,10 @@ export function passage(opts={}){
       battle('Firetrail');roam('UnlitToll');walk(marketWindow(s),.51);mark('market-window');command('interact');wait(25);
       roam('DebtStall');battle('DebtStall');walk(marketPost(s),.52);mark('market-post');
       command('interact');if(s.panel)command('accept');wait(28);
+    }
+    if(opts.nightLock){
+      roam(lockHarbor);roam(lockCourt);battle(lockCourt);walk(shiftCard(s),.52);mark('nightLock-card');
+      command('interact');if(s.panel)command('accept');wait(26);
     }
     if(opts.duet){
       roam('FoldStage');battle('FoldStage');walk(duetBill(s),.522);mark('duet-bill');

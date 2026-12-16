@@ -66,6 +66,13 @@ test('each lower ward uses its own synchronized acoustic overture, struggle, rev
   for(const o of Object.values(islands)){
     if(o.id===heart)continue;
     const s={run:true,id:o.id,p:{floor:0},tide:{arc:{},ledger:{}},enemies:[]};
+    if(o.annex==='nightlock'){
+      assert.equal(movement(s),'lungWay');
+      for(const [state,cue] of [[{},'lungRun'],[{scene:{stage:1}},'lungStill'],[{first:'weight'},'lungRise'],[{first:'gauge'},'lungStorm']]){
+        s.fight={lockWatch:state};assert.equal(movement(s),cue);assert.equal(tempo(cue),tempo('lungWay'));
+      }
+      continue;
+    }
     if(o.annex==='pair'){
       assert.equal(movement(s),'washPaperWay');
       for(const [state,cue] of [[{},'washPaperRun'],[{scene:{}},'washPaperCue'],[{first:'ink'},'washPaperStorm'],[{first:'lamp'},'washPaperRise']]){
