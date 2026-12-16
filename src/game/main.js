@@ -6,6 +6,7 @@ import { applyLayout, trialLayout } from './layout.js';
 import { keymap, directions, mouseActions, guideTabs, bindings, openingTips } from './bindings.js';
 import { describe, SAVE, STEP, defaults } from './journey.js';
 import { Crossing } from './ebb/crossing.js';
+import { FrameProbe } from './frame-probe.js';
 import { edition, preceding } from './ebb/oath.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
@@ -37,7 +38,7 @@ const qa = manual || params.get('verify') === '1';
 // player's slots. Production never enables the temporary transport.
 const ephemeral = manual || (qa && params.get('transient') === '1');
 const music = new Concert(qa),
-  ink = pen(ui);
+  ink = pen(ui), frameProbe=qa?new FrameProbe():null;
 const key = qa ? edition + '.qa' : edition;
 const settingsKey = key + '.opts';
 const bindingsKey = key + '.controls';
@@ -53,7 +54,8 @@ function read(k) {
     // Normal save and option validation runs before the first write under the new key.
     if (!qa && data === null && (k === bindingsKey || k === settingsKey)) {
       const suffix = k.slice(key.length);
-      data = localStorage.getItem(preceding + suffix) || localStorage.getItem('embernight.chime.1' + suffix) ||
+      data = localStorage.getItem(preceding + suffix) || localStorage.getItem('embernight.chime.2' + suffix) ||
+        localStorage.getItem('embernight.chime.1' + suffix) ||
         localStorage.getItem(SAVE + suffix) ||
         localStorage.getItem('embernight.vigil.r3' + suffix);
     }
@@ -541,16 +543,25 @@ function syncAccess(s, tips) {
     }
   });
 }
+let worldHeld=null;
 function paint(paperOnly=false) {
   const s = journey.s,
     v = frameOptions();
   if (lastQuality !== journey.settings.quality) {
     lastQuality = journey.settings.quality;
-    stage.resize(lastQuality);
+    stage.resize(lastQuality);worldHeld=null;
   }
-  const L = ink.begin(),
-    m = s.panel;
-  if(!paperOnly) stage.draw(s, v);
+  const L=ink.begin(),m=s.panel,measuring=frameProbe?.session;
+  const t=measuring?performance.now():0;
+  const showcase=m?.type==='bag'||m?.type==='folio'&&m.page===1;
+  const settled=!!(m&&s.run&&!s.ending&&!showcase&&!s.cut);
+  const same=settled&&!worldHeld?.showcase&&!worldHeld?.cut&&worldHeld?.s===s&&worldHeld.id===s.id&&worldHeld.time===s.now&&worldHeld.touch===v.touch&&worldHeld.reduced===v.reduced;
+  const worldDraw=!(same||paperOnly&&worldHeld&&!showcase);
+  if(worldDraw){
+    stage.draw(s,v);
+    worldHeld={s,id:s.id,time:s.now,touch:v.touch,reduced:v.reduced,showcase,cut:!!s.cut};
+  }
+  const tInk=measuring?performance.now():0;
   if (!s.run && m?.type === 'title') title(ink, s, L, v);
   else if (s.cut && !m) cinema(ink, s, L, v);
   else {
@@ -570,12 +581,13 @@ function paint(paperOnly=false) {
   fullscreen.show(m?.type==='folio' && m.page===2 ? 'options' : m?.type, L);
   syncAccess(s, v.tips);
   music.sync(s, journey.settings);
+  if(measuring)frameProbe.paint(t,worldDraw?tInk-t:-1,performance.now()-tInk);
   frameId++;
 }
 function resize() {
   if (!stage) return;
-  lastQuality = journey.settings.quality;
-  stage.resize(lastQuality);
+  lastQuality=journey.settings.quality;
+  stage.resize(lastQuality);worldHeld=null;
   ink.resize();
   paint();
 }
@@ -639,7 +651,8 @@ function pollPad(dt) {
   }
 }
 function loop(t) {
-  if (document.hidden) {
+  if(frameProbe?.session)frameProbe.frame(t,document.hasFocus(),document.hidden);
+  if (document.hidden||frameProbe?.frozen) {
     previous = t;
     requestAnimationFrame(loop);
     return;
@@ -760,6 +773,8 @@ async function open() {
       stream: () => music.stream?.stream,
       project: (x, y, h = 0) => stage.project(x, y, h),
       frame: () => paint(),
+      startFrames: (freeze=false) => frameProbe.start(performance.now(),freeze),
+      endFrames: () => frameProbe.stop(performance.now()),
       // Offline test tapes contain digital presses or runs of the same stick and
       // held buttons. All inputs pass through the normal 120 Hz simulation.
       ...(manual

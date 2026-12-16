@@ -7,8 +7,8 @@ import {blankRack,validRack} from './armory.js';
 import {validDelivery,delivered} from './postmark.js';
 import {validWorkshops} from './workshops.js';
 import { deltaWaves,reel,books,islands,heart,last,finished,emblems,isDelta,keyhole } from './delta.js';
-export const edition = 'embernight.chime.3';
-export const preceding = 'embernight.chime.2';
+export const edition = 'embernight.chime.4';
+export const preceding = 'embernight.chime.3';
 export const act = {
   pier:  [['Moth'], ['Shears','Moth']],
   tow:   [['Hauler','Leaf']],
@@ -127,4 +127,3 @@ export function validOath(s, keys, rooms) {
     q.peals,q.ring,q.flasks,q.shield].every(nat)&&q.hp<=s.p.maxHp&&q.flasks<=s.p.maxFlasks&&
     Number.isFinite(q.focus)&&q.focus>=0&&q.focus<=100;
 }
-
