@@ -18,6 +18,7 @@ import { marketWindow,marketPost } from '../src/game/ebb/foil.js';
 import { duetBill } from '../src/game/ebb/pair.js';
 import { lockCourt,lockHarbor } from '../src/game/ebb/lock-layout.js';
 import { shiftCard } from '../src/game/ebb/lock-watch.js';
+import {lockShiftName} from '../src/game/ebb/lock-director.js';
 import { touched } from '../src/game/ebb/paint.js';
 import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahead,lineFree } from '../src/game/land.js';
 import { checkpoint,validCheckpoint } from '../src/game/tide/record.js';
@@ -279,7 +280,7 @@ export function passage(opts={}){
       if(!s.fight&&!finished(s,id)){
         assert.equal(keyhole(s,id),'',id+' is locked');
         command('interact');if(o.boss){mark(id+'-knock');menu('contest');}
-        if(s.cut?.name==='inkPrologue'){mark(id+'-intro',false);command('skip');}
+        if(s.cut?.name==='inkPrologue'||s.cut?.name===lockShiftName){mark(id+'-intro',false);command('skip');}
       }
       assert.ok(s.fight||finished(s,id),'no battle '+id);
       fight();

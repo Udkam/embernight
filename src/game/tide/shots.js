@@ -7,6 +7,7 @@ import {bowlFrame} from '../ebb/bowl-director.js';
 import {paperFrame} from '../ebb/paper-director.js';
 import {paperScore} from '../ebb/paper-road.js';
 import {wakeChoice,wakeFrame} from '../ebb/farewell.js';
+import {lockShiftName,shiftFrame} from '../ebb/lock-director.js';
 const ease = (u) => clamp(u) ** 2 * (3-2*clamp(u));
 const span = (t,a,b) => ease((t-a)/(b-a));
 
@@ -21,6 +22,7 @@ export function prologue(s, subject, actor, ratio, reduced) {
     w: portrait ? width*.739 : Math.max(width, ratio*width*.486),
   });
   if(c.name==='bowlDown')return bowlFrame(s,frame,subject,reduced);
+  if(c.name===lockShiftName)return shiftFrame(s,frame,subject,actor,reduced,portrait);
   if(wakeChoice(s))return wakeFrame(s,frame,subject,actor,reduced,portrait);
   if(c.name==='inkPrologue'){
     if(paperScore(s))return paperFrame(s,frame,subject,actor,reduced,portrait);

@@ -12,6 +12,8 @@ import { panel, option } from '../libretto.js';
 import { program, takes } from './music.js';
 import { keeps, mainCalls } from './bills.js';
 import { forms } from '../catalog.js';
+import {lockKey} from '../ebb/lock-layout.js';
+import {lockShiftName} from '../ebb/lock-director.js';
 
 const receiptCost = 4;
 const choices = {
@@ -72,6 +74,10 @@ export class RiverJourney extends TideJourney {
     }
     if (c.name==='silk'||c.name==='counterweight') {
       this.save(true);
+      return;
+    }
+    if (c.name===lockShiftName) {
+      this.encounter(lockKey);
       return;
     }
     if (c.name === 'teeth' || c.name==='inkPrologue') {

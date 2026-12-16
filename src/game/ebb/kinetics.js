@@ -133,6 +133,22 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down){
       if(part){part.rotation.z=-.19*air+.743*lift-.739*drive;part.rotation.x=.413*lift;}
     }
   }
+  // Scenic gestures are only authored on the render-only actors for entry.
+  // Neither simulation phase timers nor the first battle pose can read them.
+  if(e.shiftPose){
+    const s=e.shiftPose,right=g('ArmR'),left=g('ArmL');
+    if(k==='gateweight'){
+      body.rotation.x+=.21*s.take-.225*s.pull;
+      if(head)head.rotation.z+=.19*s.take-.147*s.pull;
+      if(right){right.rotation.x-=.73*s.take;right.rotation.z+=.39*s.pull;}
+      if(left)left.rotation.x-=.35*s.pull;
+    }else if(k==='gaugewalker'){
+      body.rotation.x+=.33*s.measure;
+      if(head)head.rotation.x+=.425*s.measure;
+      if(left)left.rotation.x-=.31*s.take;
+      if(right){right.rotation.z-=.417*s.measure;right.rotation.x-=.81*s.measure;}
+    }
+  }
   if(g('Pendulum'))g('Pendulum').rotation.z=.99*sin(t*2.58)+.417*load-.792*drive;
   if(g('Orbit'))g('Orbit').rotation.y=t*(.632+focus*.73)+1.71*release;
   if(g('Weight'))g('Weight').rotation.x=.171*air+.763*drive;

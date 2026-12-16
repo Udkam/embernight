@@ -3,6 +3,7 @@ import { bills } from './bills.js';
 import { bills as lowerBills } from '../ebb/delta.js';
 import {bowlScene,bowlAudio} from '../ebb/bowl-director.js';
 import {wakeScenes,wakeCues} from '../ebb/farewell.js';
+import {lockShiftName,lockShiftRows,lockShiftCues} from '../ebb/lock-director.js';
 const ride = [
   [.321,'hatch',.73,.94],[.982,'keel',.72,.86],[2.207,'rise',.536,.649],
   [4.566,'bell',.46,1.47],[6.859,'swell',.513,.929],[7.531,'hatch',.51,1.181],
@@ -10,6 +11,7 @@ const ride = [
 export const scenes = {
   ...wakeScenes,
   bowlDown:bowlScene,
+  [lockShiftName]:lockShiftRows,
   inkPrologue:[
     ['Landscape',1.39,'七秒前，船已经到岸了。','水墨大师'],
     ['Landscape',2.34,'有人踏上去。有人永远差那一步。','卷背的字'],
@@ -40,6 +42,7 @@ export const scenes = {
 export const sceneCues = {
   ...wakeCues,
   bowlDown:bowlAudio,
+  [lockShiftName]:lockShiftCues,
   inkPrologue:[[.48,'plate',.318,.773],[1.39,'keel',.504,.824],[2.541,'pipe',.46,.972]],
   upline:ride, downline:ride,
   counterweight:[[.287,'keel',.716,.671],[1.373,'pad',.612,.571],[2.124,'swell',.821,.58],[3.07,'pipe',.566,.827]],

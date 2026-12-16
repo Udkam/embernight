@@ -28,6 +28,7 @@ import {closing} from './testimony.js';
 import {practice} from './workshops.js';
 import {ribbons} from './tributaries.js';
 import {nightPassage} from './night-passage.js';
+import {canShowShift,lockShiftName} from './lock-director.js';
 import { canFerry,drill,stopClock } from './ferry.js';
 import { RiverJourney } from '../tide/river.js';
 import { quiesce } from '../tide/route.js';
@@ -549,6 +550,9 @@ export class LowJourney extends RiverJourney {
     if(key==='contest'||key==='encore'){
       if(key==='encore'&&!canEncore(s,'encore'+s.id))return;
       this.show(null);this.handlers.flush?.();
+      if(key==='contest'&&canShowShift(s)){
+        this.movie(lockShiftName);this.save(true);return;
+      }
       if(key==='contest'&&s.id==='Landscape'&&!s.heard.inkPrologue&&!a.attempts.undertowLandscape)return this.movie('inkPrologue');
       if(s.id===last&&key==='encore')this.restock();
       this.encounter(key==='encore'?'encore'+s.id:islands[s.id].key);return;

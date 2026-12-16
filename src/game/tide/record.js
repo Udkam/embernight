@@ -15,6 +15,7 @@ import {validPaper} from '../ebb/paper-road.js';
 import {validDocket} from '../ebb/docket.js';
 import {validPaperHome} from '../ebb/paper-home.js';
 import {validWake} from '../ebb/farewell.js';
+import {validLockShift} from '../ebb/lock-director.js';
 import { isDelta, islands, books, keys as lowerKeys, finished, crossWays } from '../ebb/delta.js';
 import { rosterOK, validOath, openPassage } from '../ebb/oath.js';
 import { bestiary, forms, moves, patterns, relics } from '../catalog.js';
@@ -140,7 +141,7 @@ function validCity(s) {
 }
 function validVoyage(s) {
   const {tide:t, p, cut, fight:b, seals} = s;
-  if (cut && (!known(scenes,cut.name) || JSON.stringify(cut.rows) !== JSON.stringify(scenes[cut.name]) ||
+  if (cut && (!known(scenes,cut.name) || !validLockShift(s) || JSON.stringify(cut.rows) !== JSON.stringify(scenes[cut.name]) ||
       cut.t < 0 || cut.elapsed < 0 || b)) return false;
   // The isolated crossing test predates the district ledger. Playable voyages
   // always maintain history, even before their first knock.
