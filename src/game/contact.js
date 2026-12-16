@@ -2,6 +2,7 @@ import { across } from './tide/ground.js';
 import { armFit, fitContact } from './ebb/fitplay.js';
 import {inkCover,screenInk,interruptInk,bracedInk} from './ebb/squad.js';
 import {breakCraft} from './ebb/ally-craft.js';
+import {bellClamp} from './ebb/seventh-score.js';
 import * as W from './land.js';
 import { bestiary, forms, moves } from './catalog.js';
 const { dist, point, copy, ahead, move, clamp, cos, sin, abs, min, max, PI, direction, wrap } = W;
@@ -429,7 +430,7 @@ export function impact(s, e, v) {
     amount=Math.round(amount*k);
   }
   const water=W.areas[s.id]?.delta&&s.fight;
-  const verse=e.delta&&e.boss&&water?.verse;
+  const verse=e.delta&&e.boss&&!water?.verse?.bellLantern&&water?.verse;
   // A live measure is a stance, never a waiting-room or a health gate.
   // Deflect, execute and cut a stage thread for full damage. Otherwise
   // wait for the visible release or accept the reduced damage.
@@ -453,14 +454,15 @@ export function impact(s, e, v) {
   const previous = e.hp;
   e.hp = max(0, e.hp - amount);
   const threshold = e.threshold || (e.model === 'Warden' ? 0.51 : e.model === 'Crane' ? 0.612 : 0.626);
-  if (e.boss && e.phase === 1 && e.hp <= e.maxHp * threshold) {
+  const bell=bellClamp(s,e,amount);
+  if (bell!=='wait'&&e.boss && e.phase === 1 && e.hp <= (bell?Math.ceil(e.maxHp * threshold):e.maxHp * threshold)) {
     e.hp = Math.ceil(e.maxHp * threshold);
     e.transform = true;
   } else if (e.model === 'Warden' && e.phase === 2 && e.hp <= e.maxHp * 0.282) {
     e.hp = Math.ceil(e.maxHp * 0.282);
     e.transform = true;
   }
-  if(e.model==='Anchorite'&&e.phase>=2&&!e.hp&&water?.key==='undertowDryHeart'&&
+  if(!bell&&e.model==='Anchorite'&&e.phase>=2&&!e.hp&&water?.key==='undertowDryHeart'&&
       !(water.coda?.done||water.coda&&water.coda.station==null)){
     e.hp=1;
     if(!water.heldNote){water.heldNote=true;word(s,e,'钟声还未落','gold',2.65,1.577);}

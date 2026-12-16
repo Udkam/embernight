@@ -4,6 +4,7 @@ import { forms, echoes, moves, variations } from '../catalog.js';
 import { artCost, borrowed, echoOf, maxSteps } from '../contact.js';
 import { canAsk } from '../ebb/skiff.js';
 import {driftReach} from '../ebb/drift.js';
+import {bellReach} from '../ebb/seventh-score.js';
 import { nearby } from '../libretto.js';
 import { bone, gold, ink, mint, pale, shadow, silver } from '../ink.js';
 import { ability, cameo, mark, stroke } from './woodcut.js';
@@ -111,8 +112,9 @@ export function activeMoves(s) {
     fill:free ? 1 : p.artCD ? 1-p.artCD/2.166 : p.focus/need, ready:free || full,
     seconds:free || !p.artCD ? 0 : p.artCD.toFixed(1),
   });
-  const rope=driftReach(s);
-  if(rope) action.push({key:'interact',id:'hand',label:'松缆',ready:rope.on});
+  const rope=driftReach(s),tone=bellReach(s);
+  if(tone)action.push({key:'interact',id:'hand',label:tone,ready:true});
+  else if(rope) action.push({key:'interact',id:'hand',label:'松缆',ready:rope.on});
   else if(echo) action.push({key:'interact',id:echo,label:echoes[echo].name,fill:1-p.echoCD/12,seconds:ceil(p.echoCD)});
   return action;
 }
@@ -193,7 +195,7 @@ export function touchSize(L) {
 export function touchSlots(s,L,active) {
   const r=touchSize(L),rx=L.w-1.243*r,ry=L.h-1.355*r;
   const { p }=s,[guard,dash,art,echo]=activeMoves(s);
-  const rope=driftReach(s);
+  const rope=driftReach(s),tone=bellReach(s);
   const moves=[];
   const put=(a,col,row,scale,hint=a.label)=>moves.push({...a,x:rx-col*1.952*r,y:ry-row*1.973*r,n:r,scale,hint});
   if(!s.tide?.relaying) {
@@ -209,11 +211,11 @@ export function touchSlots(s,L,active) {
   if(active && !s.fight) put({key:'interact',id:'hand',label:active.action,ready:true},2,1,.739,
     active.id==='rally'?(active.retry?'再战':'整备'):'交互');
   else if(canAsk(s)&&!echo) put({key:'interact',id:'hand',label:'问路',ready:true},2,1,.708,'问路');
-  else if(echo&&!rope) {
+  else if(echo&&!rope&&!tone) {
     if(L.w<11.42*r) moves.push({...echo,x:1.561*r,y:L.h-6.205*r,n:r,scale:.714,hint:echo.label});
     else put(echo,3,1,.738);
   }
-  if(rope)moves.push({key:'interact',id:'hand',label:'松缆',ready:rope.on,x:1.561*r,y:L.h-6.205*r,n:r,scale:.704,hint:'松缆'});
+  if(rope||tone)moves.push({key:'interact',id:'hand',label:tone||'松缆',ready:tone?true:rope.on,x:1.561*r,y:L.h-6.205*r,n:r,scale:.704,hint:tone||'松缆'});
   return moves;
 }
 export function touchHUD(d,s,L,opts) {

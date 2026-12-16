@@ -7,6 +7,7 @@ import { call } from './ebb/cast.js';
 import { clipCharge } from './ebb/duet.js';
 import { launch, moveActor, ruleStep, dissolve, landing } from './ebb/paint.js';
 import {duetSpot,duetClock,openDuet} from './ebb/pair.js';
+import {bellBeforeBrain} from './ebb/seventh-score.js';
 import {doubleId} from './ebb/pair-layout.js';
 import * as W from './land.js';
 import { bestiary, patterns, squad, replayMove } from './catalog.js';
@@ -995,6 +996,7 @@ export function foesStep(s, dt, view) {
   }
   const caller=squadStep(s)||craftWatch(s),fan=stepFan(s)||stepBank(s,dt,view);
   duetClock(s,view);
+  bellBeforeBrain(s);
   litShadow(s);
   for(const e of s.enemies){
     if(e.id!==caller&&!(Array.isArray(caller)&&caller.includes(e.id))&&!fan?.includes(e.id))brain(s,e,dt);

@@ -7,6 +7,7 @@ import {driftId} from './drift-layout.js';
 import {marketWindow,marketPost} from './foil.js';
 import {counterRoom} from './foil-layout.js';
 import {duetBill} from './pair.js';
+import {bellInteract,bellVerdict} from './seventh-score.js';
 import {doubleId} from './pair-layout.js';
 import {canEncore} from './rally.js';
 import {routes,routeStatus} from './spurs.js';
@@ -148,7 +149,12 @@ export class LowJourney extends RiverJourney {
       if(o.slot===5&&rackOf(s))hint(s,'河印已记。退潮台工坊也亮起一张新印票。',4.95);
     }
     else voice(s,'pipe',.43,.773,s.p,.361);
-    if(s.id===last){a.verdictPending=true;this.restock();}
+    if(s.id===last){
+      const q=b.bellScore;
+      if(q&&b.coda?.done)a.bellClose={order:q.order.slice(),answered:q.answers.filter(x=>x==='answer').length,
+        echo:q.short&&b.coda.station===-1?q.borrow:null,inside:!!b.coda.inside};
+      a.verdictPending=true;this.restock();
+    }
     if(s.id==='Landscape'&&b.brushFerry&&b.inkArt?.crossed){
       a.inkFerry=true;
       const dock=inkLanding(s);
@@ -213,7 +219,7 @@ export class LowJourney extends RiverJourney {
       endings.unshift(option('mail/photo',kept?'翻看合照':'揭开暗房的帘子',kept?'洗印 '+kept.count+' 次   ·   最快 '+kept.best+' 秒。':'另有三场连战。不会改写结局。'));
     }
     menu(this,a.epilogue?'钟声以后':'谁敲第三声？',a.epilogue?
-      '帘后有人摆了六只矮凳。掌镜人反复数着凳子，始终差一只。':islands[last].story,endings,
+      '帘后有人摆了六只矮凳。掌镜人反复数着凳子，始终差一只。':bellVerdict(s)||islands[last].story,endings,
       '无名钟室     /     找回 '+n+' 人     ·     '+a.secrets.length+' 件信物');
   }
   navigate(dx,dy) {
@@ -247,7 +253,7 @@ export class LowJourney extends RiverJourney {
   }
   interact(){
     const s=this.s;
-    if(s.fight&&driftAct(s))return;
+    if(s.fight&&(driftAct(s)||bellInteract(s)))return;
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];

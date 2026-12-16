@@ -5,6 +5,8 @@ import {cutBankSwing,borrowBank} from './ebb/bank-cues.js';
 import {driftCut} from './ebb/drift.js';
 import {cutReceipt,settleReceipt,defensiveReceipt} from './ebb/foil.js';
 import {pairCut} from './ebb/pair.js';
+import {bellSwing,recordBellBorrow} from './ebb/seventh-score.js';
+import {crossingKind} from './ebb/bank-layout.js';
 import {carriedMove} from './lock-memory.js';
 import { smear } from './tide/encore.js';
 import { answer, orbit } from './tide/undertow.js';
@@ -292,8 +294,10 @@ function connect(s, g, d, index) {
   cutBankSwing(s,g,d);
   driftCut(s,g,d);
   pairCut(s,g,d);
+  bellSwing(s,g,d);
   const paper=cutReceipt(s,g,d);
   const ink=borrowBank(s,g,d)||brushMove(s,g,d);
+  if(ink)recordBellBorrow(s,ink===true?crossingKind(s):ink);
   smear(s,dir,reach,spread,hits);
   for (const e of bells(s)) {
     if (inSwing(p, dir, reach, spread, e, e.r) && onScreenLine(s, p, e)) {

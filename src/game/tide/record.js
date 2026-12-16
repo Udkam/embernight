@@ -7,6 +7,7 @@ import {validCinema} from '../ebb/cinema.js';
 import {validDrift} from '../ebb/drift.js';
 import {validFoil} from '../ebb/foil.js';
 import {validDuet} from '../ebb/pair.js';
+import {validBell} from '../ebb/seventh-score.js';
 import { isDelta, islands, books, keys as lowerKeys, finished, crossWays } from '../ebb/delta.js';
 import { rosterOK, validOath, openPassage } from '../ebb/oath.js';
 import { bestiary, forms, moves, patterns, relics } from '../catalog.js';
@@ -185,7 +186,7 @@ export function validState(s) {
   if(p.openRoutes!=null&&p.openRoutes!==crossWays(s))return false;
   if(!validDrift(s))return false;
   if(!validFoil(s))return false;
-  if(!validDuet(s))return false;
+  if(!validDuet(s)||!validBell(s))return false;
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||

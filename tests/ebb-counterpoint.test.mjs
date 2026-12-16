@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {passage} from './ebb-pilot.mjs';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
@@ -26,11 +27,10 @@ test('Only genuine evasion slips a ground seal; hits have a grace period and a c
   assert.equal(p.shield,1);
 });
 
-test('On the four-seal route the last court quotes the players actual order and plays a separate seventh voice',()=>{
-  const v=passage({slots:[0,1,3,5],order:[2,4,5,1],collect:false,ending:'letgo',snap:['DryHeart-coda']});
-  const save=v.images[0][1],b=save.state.fight;
+test('the version 21 mid-bell save retains its original ring, shelter and verse validation',()=>{
+  const save=JSON.parse(readFileSync(new URL('./fixtures/bell21-coda.json',import.meta.url),'utf8')),b=save.state.fight;
   assert.equal(b.heirs,4);
-  assert.deepEqual(b.recalled.slice(0,4),[2,4,5,1]);
+  assert.equal(new Set(b.recalled.slice(0,4)).size,4);
   assert.equal(b.coda.notes,4);
   assert.ok(b.strokes.some(z=>z.kind==='bellglass')&&b.strokes.some(z=>z.kind==='refuge'));
   const restored=new Crossing(214,save,{},{});restored.resume();

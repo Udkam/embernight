@@ -1,5 +1,6 @@
 import {stepFit} from './fitplay.js';
 import {refugeAt,openGallery} from './belltower.js';
+import {activeBell,bellPhase,bellPayCredit,bellTick,bellWire} from './seventh-score.js';
 import {bellPlan} from './courts.js';
 import { areas, clamp, direction, ahead, dist, lineDist, nearestSafe, copy, wrap, local, move, sin,cos,PI,TAU } from '../land.js';
 import { strikePlayer, hint, effect, ring, voice, answerTone, word, shards, meter, stagger, impact } from '../contact.js';
@@ -54,8 +55,9 @@ export function dissolve(s,e){
   ring(s,e,3.578,e.book===3?'mint':'gold',.896);
   effect(s,'spawn',e.land,1.164,{tone:'gold',r:3.611});
   if(opens){
-    b.recalled=[];b.coda=null;
-    hint(s,'钟闸已开 · 沿铜轨绕上外廊',3.77);
+    if(!bellPhase(s))b.recalled=[];
+    b.coda=null;
+    if(!activeBell(s))hint(s,'钟闸已开 · 沿铜轨绕上外廊',3.77);
     voice(s,'bell',.421,.743,e);
   }
   // The name is already on the phase card. Keep the next read live in
@@ -160,7 +162,7 @@ export function launch(s,e,a){
       if(a.id==='skyFall')for(let j=0;j<3;j++)drawStroke(s,e,'comet',ahead(p,angle+j*TAU/3,3.558),1.24,1.372+.211*j,.236,13);
       break;
     case 'Anchorite':
-      if(phase&&a.id==='finalSky')echoFoot(s,e,3);
+      if(phase&&a.id==='finalSky'&&(!activeBell(s)||b.coda?.done))echoFoot(s,e,3);
       break;
   }
 }
@@ -426,10 +428,11 @@ export function ruleStep(s,dt){
     if(v){
       v.age+=dt;
       if(v.crane)checkLantern(s,touched);
-      if(!v.opened&&v.age>=v.opening)expose(s,boss,v,!v.missed);
+      if(!v.bellLantern&&!v.opened&&v.age>=v.opening)expose(s,boss,v,!v.missed);
     }
     b.special-=dt;
-    if(!duet(s)&&b.special<=0&&!boss.stagger)callVerse(s,boss);
+    if(activeBell(s)){bellPayCredit(s,boss);bellTick(s,boss,touched);}
+    else if(!duet(s)&&b.special<=0&&!boss.stagger)callVerse(s,boss);
   }
   if(p.frost)p.frost=max(0,p.frost-dt);
   if(!b.strokes?.length)return;
@@ -449,7 +452,7 @@ export function ruleStep(s,dt){
       if(!another)reply(s,owner,z);
     }
     if(z.cuttable&&p.dodge&&p.dodge.t<.213&&z.t<z.wind+.159&&touching){
-      z.cut=true;pullCurtain(s,z);filmCut(s,z);pairWire(s,z);reply(s,owner,z);
+      z.cut=true;pullCurtain(s,z);filmCut(s,z);pairWire(s,z);bellWire(s,z);reply(s,owner,z);
       word(s,p,'断线','mint',2.218);ring(s,p,1.852,'mint',.39);answerTone(s);
       voice(s,'pipe',.532,1.371,p);
       if(owner){
@@ -478,7 +481,10 @@ export function ruleStep(s,dt){
     if(z.t<z.wind)continue;
     if(before<z.wind){
       z.fired=true;
-      if(z.coda&&b.coda)b.coda.done=true;
+      if(z.coda&&b.coda){
+        b.coda.done=true;
+        if(activeBell(s))b.coda.inside=!touching;
+      }
       if(z.kind==='fuse')voice(s,'hatch',.367,.81+(z.beat%5)*.124,z);
       if(z.kind==='jet'||z.kind==='steam')voice(s,'keel',.446,.692,z);
       if(z.kind==='flower'||z.kind==='bead'||z.kind==='ripples')voice(s,'pipe',.334,1.34,z);

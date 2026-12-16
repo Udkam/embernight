@@ -1,4 +1,5 @@
 import {reel,islands,last,heart} from './delta.js';
+import {beginBell} from './seventh-score.js';
 import { battleName, canEncore, park, rally, quickRetries, restSite, lodgeName } from './rally.js';
 import { canAsk, watchWake } from './skiff.js';
 import { task, signals, guide, stops } from '../tide/story.js';
@@ -71,7 +72,8 @@ export class Crossing extends LowJourney {
     if(id===reel&&s.toast?.msg===guardTips[id])s.toast=null;
     if(id===islands[last].key&&!b.heirs){
       b.heirs=s.tide.arc.cleared.filter(key=>key.startsWith('undertow')&&areas[key.slice(8)]?.slot===5).length;
-      hint(s,'每响一次少一层河印，弹反和反击直入钟心。',5.28);
+      if(beginBell(s))hint(s,'河印按取回的次序还响 · 看一道，答一道。',4.56);
+      else hint(s,'每响一次少一层河印，弹反和反击直入钟心。',5.28);
     }
     if(pillar && pillar[0]===b.index){
       const bell=addBell(s,{x:pillar[1],y:pillar[2]},'应声钟');

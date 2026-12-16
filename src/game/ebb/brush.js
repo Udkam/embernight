@@ -13,6 +13,7 @@ import {bankSights} from './bank-sight.js';
 import {driftSights} from './drift-sight.js';
 import {foilSights} from './foil-sight.js';
 import {pairSights} from './pair-sight.js';
+import {bellSights} from './seventh-sights.js';
 import {craftThread} from './ally-craft.js';
 import {bankCache} from './bank-cues.js';
 import { contours } from './contours.js';
@@ -124,7 +125,7 @@ export function strokeLayer(d,s,view,L,opts){
     shape(parts,null,'#101c28d3',5.51,false);shape(parts,null,'#f3cf8f',2.04,false);
   }
   const v=b.verse,leader=v&&s.enemies.find(e=>e.id===v.owner&&e.hp>0);
-  if(v&&leader&&!leader.phaseTime&&!leader.transform){
+  if(v&&!v.bellLantern&&leader&&!leader.phaseTime&&!leader.transform){
     const colour=v.opened?(v.lift?'#fbdb8e':'#81ecde'):'#f9a587',j=v.opened?.57:.078;
     const radius=(leader.r+.407)*(v.opened?1.187:1);
     for(let k=0;k<3;k++){
@@ -252,5 +253,6 @@ export function strokeLayer(d,s,view,L,opts){
     c.save();faces(c,s,project,scale,w,h,false);
     kilnMouth(d,s,project,scale);c.restore();
   }
+  bellSights(d,s,project);
   drawLantern(d,s,project,opts.reduced);
 }

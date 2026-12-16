@@ -8,6 +8,7 @@ import {canPost,complete,envelopes} from './postmark.js';
 import {mooringId,driftId} from './drift-layout.js';
 import {counterEntry,counterRoom} from './foil-layout.js';
 import {doubleId} from './pair-layout.js';
+import {bellCue} from './seventh-score.js';
 
 const annexLocks={ReelFoyer:'Apron',LampCinema:'ReelFoyer',[mooringId]:'Keelbone',[driftId]:mooringId,
   [counterEntry]:'Firetrail',[counterRoom]:counterEntry};
@@ -50,8 +51,8 @@ export function prerequisite(s,id) {
 
 const walk=(id,clue)=>({id,clue: islands[id].zh+'   /   '+clue});
 const index=(i,clue)=>({mail:'mail/index/'+i,id:heart,clue});
-export const seventhCue=s=>s.id===last&&s.fight?.strokes?.some(q=>q.coda&&q.kind==='refuge'&&!q.hit&&q.t<q.wind)
-  ? '穿过铜轨，进白边' : '';
+export const seventhCue=s=>s.id!==last?'':bellCue(s)||(s.fight?.strokes?.some(q=>q.coda&&q.kind==='refuge'&&!q.hit&&q.t<q.wind)
+  ? '穿过铜轨，进白边' : '');
 // One source of truth for the last court. Approaching, fighting and returning
 // use different verbs; a visited room must never send the player to its door.
 export function bellGoal(s){
