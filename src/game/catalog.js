@@ -12,14 +12,14 @@ export const forms = {
     en: 'Starfall',
     cost: 55,
     tag: '聚怪',
-    text: '聚敌砸落，破势碎弹。击中三人返还一半刀意。',
+    text: '聚敌砸落，破势碎弹。伤到三名敌人返还一半刀意，击钟不算。',
   },
   veil: {
     name: '留影',
     en: 'Afterimage',
     cost: 55,
     tag: '复制',
-    text: '施放时能弹反。随后六秒，残影跟着你出刀。',
+    text: '施放时能弹反。残影随你出刀六秒，影散前不可再留影。',
   },
 };
 export const variations = {

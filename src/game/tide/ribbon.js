@@ -1,7 +1,7 @@
 import { clamp, PI } from '../land.js';
 import { primary } from '../layout.js';
 import { forms, echoes, moves, variations } from '../catalog.js';
-import { artCost, borrowed, echoOf, maxSteps } from '../contact.js';
+import { artCost, artLock, artPeriod, borrowed, echoOf, maxSteps } from '../contact.js';
 import { canAsk } from '../ebb/skiff.js';
 import {driftReach} from '../ebb/drift.js';
 import {bellReach} from '../ebb/seventh-score.js';
@@ -71,7 +71,7 @@ export function portraitHUD(d,s,opts) {
   const target=x+w*cost*.01;
   shape([[target-3,42],[target+4,42],[target-2,51]],paper);
   segment(target+.1,43,target-2,57,'#0e2525b6',1);
-  if(p.focus>=cost)glow(target,47,13,'#a1fff58e');
+  if(p.focus>=cost&&!artLock(s))glow(target,47,13,'#a1fff58e');
   text(p.hp,336,24,24.4,paper,'right','latin',700,36,2.9);
   text('/ '+p.maxHp,342,26.2,17.4,chalk,'left','latin',500,40,2.5);
   text(p.focus|0,310,51,16.93,'#90e8d9','left','latin',615,42,2.47);
@@ -96,7 +96,7 @@ export function portraitHUD(d,s,opts) {
 }
 
 export function activeMoves(s) {
-  const p = s.p, need = artCost(s), relay = !!s.tide?.relaying;
+  const p = s.p, need = artCost(s), waiting=artLock(s), relay = !!s.tide?.relaying;
   const echo = s.tide && !s.fight ? null : echoOf(s);
   const action = [
     { key:'guard', id:'guard', label:relay?'迎浪':'弹反', fill:1-p.guardCD/.48 },
@@ -104,14 +104,14 @@ export function activeMoves(s) {
   ];
   if(relay) return action;
   const free = !!counterTarget(s);
-  const variant = !free && !p.artCD && p.focus>=need && borrowed(s)>0;
+  const variant = !free && !waiting && p.focus>=need && borrowed(s)>0;
   const branch = free ? moves.undertow : variant ? variations[s.form] : forms[s.form];
-  const full = p.focus>=need && !p.artCD;
+  const full = p.focus>=need && !waiting;
   action.push({
     key:'art', id:free ? 'undertow' : s.form, label:branch.name, variant,
     cast:free ? p.counter/1.029 : variant ? borrowed(s)/1.034 : 0,
-    fill:free ? 1 : p.artCD ? 1-p.artCD/2.166 : p.focus/need, ready:free || full,
-    seconds:free || !p.artCD ? 0 : p.artCD.toFixed(1),
+    fill:free ? 1 : clamp(waiting ? 1-waiting/artPeriod(s) : p.focus/need), ready:free || full,
+    seconds:free || !waiting ? 0 : (ceil(waiting*10)/10).toFixed(1),
   });
   const rope=driftReach(s),tone=bellReach(s)||(lockCrank(s)?'改水':null);
   if(tone)action.push({key:'interact',id:'hand',label:tone,ready:true});
