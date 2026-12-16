@@ -113,6 +113,7 @@ test('before answering, the recall UI and direct combat entry both refuse all de
   assert.ok(!room.fight);
   const after=read(route.images[1][1]);
   act(after,'vow/letgo');
+  if(after.s.cut)after.press('skip');
   act(after,'hub');
   for(const id of names.filter(n=>islands[n].boss&&n!==last))assert.ok(canEncore(after.s,'encore'+id),id);
   assert.ok(canEncore(after.s,reel));

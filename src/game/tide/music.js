@@ -1,3 +1,4 @@
+import {wakeMusic} from '../ebb/farewell.js';
 import { cycles, paces } from './soundbank.js';
 import { wards } from './wards.js';
 import { suites, nocturnes, nextIn, waterMusic, fadeIn } from '../ebb/program.js';
@@ -86,7 +87,7 @@ export function movement(s) {
   if (desk) return program[desk.song].mixes[desk.mix];
   if (!s.run) return 'shore';
   if (s.death) return 'drowned';
-  if (s.cut) return s.cut.name==='bowlDown'?'vowWay':s.cut.name;
+  if (s.cut) return wakeMusic[s.cut.name]||(s.cut.name==='bowlDown'?'vowWay':s.cut.name);
   if (t.stopped) return 'still';
   if (t.relaying) return t.relaying.tick ? 'flood' : 'depth';
   if (t.pressure) {

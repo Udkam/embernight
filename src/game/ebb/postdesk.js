@@ -2,6 +2,7 @@ import {option,panel} from '../libretto.js';
 import {books,ribbons,heart,last,islands,finished} from './delta.js';
 import {voice,ring,hint,word} from '../contact.js';
 import {testimony,dispatches,memory,familiar,closing} from './testimony.js';
+import {canWake,wakeChoices} from './farewell.js';
 import {addressee,canPost,envelopes,complete,invite,redirect,stampCount,handed,bells} from './postmark.js';
 
 const back=()=>option('resume','收好信');
@@ -97,6 +98,13 @@ function receipt(j,i,side){
     option('mail/index/'+i,'翻开六岸回邮',name),
   ],'六岸已投 '+stampCount(a)+' / 6    ·    '+envelopes(a).filter(Boolean).length+' 人收到');
 }
+export function showHomeVerdict(j){
+ const a=j.s.tide.arc;
+ open(j,{scene:'ending',id:heart,actor:0,home:true},'第七只碗',closing(a),[
+   option('surface','回摊边吃饭','热汤摊留了第七个座位。'),option('resume','再听一会儿'),
+   option('mail/index','把信寄回另一岸','可以改投，但不抹掉今晚这顿饭。')
+ ],a.home===1?'顺水   /   第四种回答':'逆水   /   第四种回答');
+}
 export function ringHome(j,bell){
   const s=j.s,a=s.tide.arc;
   if(!bell.now){hint(s,bell.done?'这只碗响过了。':'听一听，是谁在应你？',2.61);return;}
@@ -107,11 +115,8 @@ export function ringHome(j,bell){
   if(a.chorus===6){
     a.chorus=null;a.home=handed(a);a.epilogue='home';
     if(!a.decisions.includes('home'))a.decisions.push('home');
-    open(j,{scene:'ending',id:heart,actor:0,home:true},'第七只碗',closing(a),[
-      option('surface','回摊边吃饭','热汤摊留了第七个座位。'),option('resume','再听一会儿'),
-      option('mail/index','把信寄回另一岸','可以改投，但不抹掉今晚这顿饭。')
-    ],a.home===1?'顺水   /   第四种回答':'逆水   /   第四种回答');
-    voice(s,'homecall',.821,1,bell,.731);
+    if(canWake(s,'home'))j.movie(wakeChoices.home);
+    else{showHomeVerdict(j);voice(s,'homecall',.821,1,bell,.731);}
   }
   j.save(true);
 }

@@ -5,6 +5,8 @@ import {fitCrossing} from './parcel.js';
 import {mountLanding} from '../tide/firstbell-stage.js';
 import {basinNote,underLedger} from './under-ledger.js';
 import {pageMark,paperPractice,paperScore} from './paper-road.js';
+import {mountWake} from './farewell-set.js';
+import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
@@ -282,6 +284,7 @@ function mountCourt(o,colors,parts,mat){
   }
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
+  const renderWake=mountWake(o,put);
   let weir=null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of o.props){
@@ -378,6 +381,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
+    renderWake(s,t,frame);
     if(practice){
       const lessons=paperPractice(s);
       practice.visible=!!paperScore(s)&&!s.fight;
@@ -506,6 +510,12 @@ export function mountDelta(scene,kit,light,stage){
       const o=islands[s.id];
       lamps.push({x:o.x,y:o.y,z:1.76,w:1.14+.167*sin(t*2)});
       if(s.id===heart&&underLedger(s))lamps.push({x:basinNote.x,y:basinNote.y,z:.553,w:.64});
+      const wake=wakeMode(s);
+      if(s.id===heart&&wake==='home')lamps.unshift({x:wakeHome.x+.44,y:wakeHome.y+.332,z:1.481,w:1.95});
+      if(s.id===last&&(wake==='remember'||wake==='answer'))lamps.unshift({x:wakeDesk.x-.31,y:wakeDesk.y-.481,z:1.89,w:1.459});
+      if(s.id===last&&f.wake?.kind==='letgo'){
+        const v=wakeSkiff(f.wake.depart);lamps.unshift({x:o.x+v.x-.32,y:o.y+v.z,z:.51,w:2.08});
+      }
       for(const p of puzzle(s)?.posts||[])lamps.push({x:p.x,y:p.y,z:.747,w:p.k?1.83:-2.018});
     }
     lamps.sort((a,b)=>dist(a,s.p)-dist(b,s.p));

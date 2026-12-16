@@ -2,11 +2,13 @@
 import { bills } from './bills.js';
 import { bills as lowerBills } from '../ebb/delta.js';
 import {bowlScene,bowlAudio} from '../ebb/bowl-director.js';
+import {wakeScenes,wakeCues} from '../ebb/farewell.js';
 const ride = [
   [.321,'hatch',.73,.94],[.982,'keel',.72,.86],[2.207,'rise',.536,.649],
   [4.566,'bell',.46,1.47],[6.859,'swell',.513,.929],[7.531,'hatch',.51,1.181],
 ];
 export const scenes = {
+  ...wakeScenes,
   bowlDown:bowlScene,
   inkPrologue:[
     ['Landscape',1.39,'七秒前，船已经到岸了。','水墨大师'],
@@ -36,6 +38,7 @@ export const scenes = {
   ],
 };
 export const sceneCues = {
+  ...wakeCues,
   bowlDown:bowlAudio,
   inkPrologue:[[.48,'plate',.318,.773],[1.39,'keel',.504,.824],[2.541,'pipe',.46,.972]],
   upline:ride, downline:ride,

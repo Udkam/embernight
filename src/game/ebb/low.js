@@ -1,5 +1,6 @@
 import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
 import {inkLanding} from './ink-borrow.js';
+import {canWake,wakeChoice,wakeChoices} from './farewell.js';
 import {crossedPaper,unfoldPaper} from './paper-road.js';
 import {curtainPoint,cinemaLetter} from './cinema.js';
 import {bankCache,outerCaches} from './bank-cues.js';
@@ -18,7 +19,7 @@ import {routes,routeStatus} from './spurs.js';
 import {forge} from './forge.js';
 import {rackOf,tickets} from './armory.js';
 import {openPassage} from './oath.js';
-import {addDesk,recognition,collect,workshopPost,handleMail,ringHome} from './postdesk.js';
+import {addDesk,recognition,collect,workshopPost,handleMail,ringHome,showHomeVerdict} from './postdesk.js';
 import {invite,envelopes} from './postmark.js';
 import {closing} from './testimony.js';
 import {practice} from './workshops.js';
@@ -225,6 +226,11 @@ export class LowJourney extends RiverJourney {
       this.show(null);return this.interact();
     }
     this.show(null);
+  }
+  presentVerdict(k){
+    const s=this.s,a=s.tide.arc,[name,_,end]=verdict[k];
+    menu(this,name,end,[option('hub','守下一夜','回退潮台。未找到的信和信物仍在原处。'),option('surface','回上城','热汤摊和旧路全部保留。')],
+      '断钟长夜    /    河印 '+emblems(s).length+'   ·   书信 '+a.readings.length+'   ·   信物 '+a.secrets.length);
   }
   judge(){
     const s=this.s,a=s.tide.arc;
@@ -438,8 +444,14 @@ export class LowJourney extends RiverJourney {
     }
   }
   closeCut(single=false){
-    const s=this.s,c=s.cut;
-    if(c?.name!=='bowlDown'||single&&c.index<c.rows.length-1||s.panel)return super.closeCut(single);
+    const s=this.s,c=s.cut,k=wakeChoice(s);
+    if(!c||single&&c.index<c.rows.length-1||s.panel)return super.closeCut(single);
+    if(k){
+      s.cut=null;s.transition=.261;this.handlers.flush?.();
+      if(k==='home')showHomeVerdict(this);else this.presentVerdict(k);
+      this.save(true);return;
+    }
+    if(c.name!=='bowlDown')return super.closeCut(single);
     s.cut=null;s.transition=.21;this.handlers.flush?.();
     hint(s,'在退潮台问两条路，或沿任意白阶下去。',4.71);
     this.save(true);
@@ -527,12 +539,15 @@ export class LowJourney extends RiverJourney {
       hint(s,s.pin?'循灯去'+islands[s.pin].zh+'。':errand?.clue||journeyGoal(s)?.clue||'可在夜图另择一路。',4.158);this.save(true);return;
     }
     if(key.startsWith('vow/')&&verdict[key.slice(4)]){
-      const k=key.slice(4),[name,_,end]=verdict[k];
+      const k=key.slice(4);
+      if(s.id!==last||!finished(s,last)||k==='answer'&&(emblems(s).length<6||a.secrets.length<6))return;
       a.verdictPending=false;a.epilogue=k;
       if(!a.decisions.includes(k))a.decisions.push(k);
-      this.sound('homecall',.842,1);voice(s,'pipe',.45,.933,s.p,.458);voice(s,'keel',.351,1.021,s.p,1.421);
-      menu(this,name,end,[option('hub','守下一夜','回退潮台。未找到的信和信物仍在原处。'),option('surface','回上城','热汤摊和旧路全部保留。')],
-        '断钟长夜    /    河印 '+emblems(s).length+'   ·   书信 '+a.readings.length+'   ·   信物 '+a.secrets.length);
+      if(canWake(s,k))this.movie(wakeChoices[k]);
+      else{
+        this.sound('homecall',.842,1);voice(s,'pipe',.45,.933,s.p,.458);voice(s,'keel',.351,1.021,s.p,1.421);
+        this.presentVerdict(k);
+      }
       this.save(true);return;
     }
     return super.select(index);

@@ -342,6 +342,11 @@ export function passage(opts={}){
     wait(30);mark('ferry'+k+'-land');
     assert.equal(s.id,place);
   }
+  function takeVerdict(){
+    if(!s.cut?.name?.startsWith('final'))return;
+    mark('wakeStart');
+    if(opts.playWake)wait(587);else command('skip');
+  }
   function tour(){
     menu('descend');mark('bowl');menu('hub');
     if(s.cut?.name==='bowlDown'){
@@ -446,9 +451,9 @@ export function passage(opts={}){
         assert.ok(bowl);walk(bowl,.817);wait(11);
         assert.equal(deepSignal(s)?.id,'bowl');command('interact');mark('bowl'+i);
       }
-      assert.equal(s.tide.arc.epilogue,'home');mark('endDeep');menu('resume');wait(114);mark('returnDeep');
+      assert.equal(s.tide.arc.epilogue,'home');takeVerdict();mark('endDeep');menu('resume');wait(114);mark('returnDeep');
     }else{
-      menu('vow/'+(opts.ending||'answer'));mark('endDeep');menu('hub');wait(111);mark('returnDeep');
+      menu('vow/'+(opts.ending||'answer'));takeVerdict();mark('endDeep');menu('hub');wait(111);mark('returnDeep');
     }
     for(const id of opts.postReplay||[]){
       if(s.id!==id)warp(id);

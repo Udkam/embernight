@@ -1,6 +1,7 @@
 import {activeChronicle,firstLines} from './chronicle.js';
 import {underStory} from '../ebb/under-ledger.js';
 import {paperLines,paperScore} from '../ebb/paper-road.js';
+import {wakeNames,wakeChoice} from '../ebb/farewell.js';
 import { skiff } from '../ebb/skiff.js';
 import { die, stroke } from './woodcut.js';
 import { ease, penline, seal, verse, blue, paper, ink, pale, muted, gold } from './printing.js';
@@ -117,7 +118,8 @@ export function cinema(d,s,L,opts){
   const foot=portrait?min(119,h*.136):min(h*.092,84);
   const pad=portrait?28:47;
   const left=portrait?mx:pad+58;
-  const part=titles[c.name] || ['序幕',s.panel?.title||'断钟长夜'];
+  const chosen=wakeChoice(s);
+  const part=chosen?['尾声',wakeNames[chosen]]:titles[c.name] || ['序幕',s.panel?.title||'断钟长夜'];
   rect(0,0,w,top,'#030913');
   rect(0,h-foot,w,foot,'#030913');
   rect(0,h-foot-194*scale,w,194*scale,linear(0,h-foot-194*scale,0,h-foot,[[0,'#04111e00'],[1,caption?'#020610f2':'#02081478']]));
