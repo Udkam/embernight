@@ -340,7 +340,7 @@ export function options(o, back) {
   const items = [
     option('music', '配乐', '调整探索与战斗的音乐音量。', o.music + '%', 'wave'),
     option('sound', '音效', '调整脚步、出招与命中声。', o.sound + '%', 'disc'),
-    option('shake', '镜头震动', '设为 0% 可关闭命中时的震动。', o.shake + '%', 'fire'),
+    option('shake', '镜头震动', '0% 关闭镜头震动。其余动效由系统「减少动态」偏好控制。', o.shake + '%', 'fire'),
     option('numbers', '伤害数字', '显示每一击造成的伤害。', o.numbers ? '开' : '关', 'star'),
     option('quality', '画面精度', '画面卡顿时可以选择流畅。', ['流畅', '均衡', '精细'][o.quality], 'star'),
     option('assist', '助战', '金光持续更久，受到的伤害降低约三成。', o.assist ? '开' : '关', 'cross'),

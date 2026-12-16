@@ -1,7 +1,7 @@
 import { books,ribbons,heart,last,islands,names,crossings,creeks,isDelta,hintTarget,keyhole,cache,finished,emblems,routeTo } from './delta.js';
 import {atlasFrame,transit,chain} from './projection.js';
 import {board} from './murals.js';
-import {marginNote,uncollected} from './pursuit.js';
+import {marginNote,uncollected,journeyGoal} from './pursuit.js';
 import {canFerry} from './ferry.js';
 import { puzzle,letter,deepTask } from './passage.js';
 import { clamp,dist } from '../land.js';
@@ -110,7 +110,8 @@ export function nightChart(d,s,L,opts){
   rect(portrait?0:width,y0,side,portrait?h-end:h-top,linear(0,y0,0,h,[[0,'#102530'],[1,'#07121d']]));
   const ry=portrait?y0+22:top+42,sep=portrait?30:53,sw=side-42;
   const label=focus===last?'退潮台叩钟':trail?trail.name+'   ·   '+(selected.quiet?'工坊':selected.boss?'外庭':'支路'):ward?ward.name+'    /    '+ward.scion:'下城六岸';
-  const subtitle=marginNote(s,focus)||(focus===last&&!s.done[last]?'在退潮台中心叩响铜管，沿回音入内。':canFerry(s,focus)&&!s.done[focus]?'折渡已通，直接登船去找「'+ward.gift+'」。':keyhole(s,focus)|| (s.done[focus]?focus===heart?'补给、换招、归岸':selected.story:selected.rule||'沿桥寻找四枚河印'));
+  const goal=journeyGoal(s);
+  const subtitle=marginNote(s,focus)||(!s.pin&&(focus===goal?.id||focus===heart&&(goal?.id===last||goal?.done))?goal?.clue:'')||(focus===last&&!s.done[last]?'在退潮台中心叩响铜管，沿回音入内。':canFerry(s,focus)&&!s.done[focus]?'折渡已通，直接登船去找「'+ward.gift+'」。':keyhole(s,focus)|| (s.done[focus]?focus===heart?'补给、换招、归岸':selected.story:selected.rule||'沿桥寻找四枚河印'));
   text(label,p,ry,portrait?15:19,trail?.colour||ward?.colour||teal,'center','serif',640,sw);
   spaced(selected.zh,p,ry+sep,portrait?23:34,ivory,4.163,'serif',640);
   const body=ry+sep+(portrait?28:51);
@@ -132,7 +133,7 @@ export function nightChart(d,s,L,opts){
     rule(p,y,sw*.87,'#967242',.53);
     text('河印   '+count+' / 6       信物   '+a.secrets.length+' / 6',p,y+34,18.632,teal,'center','serif',644,sw);
     text('书信   '+a.readings.length+' / 48    折渡   '+(a.ferries?.length||0)+' / 6    工坊   '+(a.workshops?.length||0)+' / 6',p,y+66,16.78,grey,'center','serif',579,sw);
-    if(h-y>249)text(trail?(s.done[trail.rows[1][0]]?trail.stamp+' · '+trail.boon:'在'+trail.rows[1][1]+'找回「'+trail.stamp+'」'):ward&&cache(s,selected.book)?ward.gift+' · '+ward.blessing:count>=4?'在退潮台可叩无名钟':'集齐四印，钟室开门',p,y+121,16.3,gold,'center','serif',600,sw);
+    if(h-y>249)text(trail?(s.done[trail.rows[1][0]]?trail.stamp+' · '+trail.boon:'在'+trail.rows[1][1]+'找回「'+trail.stamp+'」'):ward&&cache(s,selected.book)?ward.gift+' · '+ward.blessing:goal?.clue||'集齐四印，钟室开门',p,y+121,16.3,gold,'center','serif',600,sw);
   }
   const actionY=portrait?h-63:h-126;
   for(const [i,key,label,on] of [[0,'mark',s.pin===focus?'撤标':'引路',focus!==s.id&&s.id!==last&&focus!==last],

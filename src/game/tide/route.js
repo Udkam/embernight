@@ -300,8 +300,8 @@ export class TideJourney extends Journey {
     if (t.pressure) return;
     const id = tideLand.site(p, 0.393);
     if (id && id !== s.id) { this.arrive(id); return; }
-    if (s.id === 'Docks' && id === 'Docks' && !t.ledger.pier && p.y < 54.2) {
-      this.encounter('pier', [['Moth']]);
+    if (s.id === 'Docks' && id === 'Docks' && !t.ledger.pier && p.y < 54.2 &&
+      this.encounter('pier', [['Moth']])) {
       hint(s, '闪金弹反，赤焰闪避', 4.7);
       s.toast.tip = 'read';
     }

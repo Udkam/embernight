@@ -6,7 +6,7 @@ import { applyLayout, trialLayout } from './layout.js';
 import { keymap, directions, mouseActions, guideTabs, bindings, openingTips } from './bindings.js';
 import { describe, SAVE, STEP, defaults } from './journey.js';
 import { Crossing } from './ebb/crossing.js';
-import { edition } from './ebb/oath.js';
+import { edition, preceding } from './ebb/oath.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
@@ -53,7 +53,8 @@ function read(k) {
     // Normal save and option validation runs before the first write under the new key.
     if (!qa && data === null && (k === bindingsKey || k === settingsKey)) {
       const suffix = k.slice(key.length);
-      data = localStorage.getItem(SAVE + suffix) || localStorage.getItem('embernight.vigil.r3' + suffix);
+      data = localStorage.getItem(preceding + suffix) || localStorage.getItem(SAVE + suffix) ||
+        localStorage.getItem('embernight.vigil.r3' + suffix);
     }
     return JSON.parse(data || 'null');
   } catch {

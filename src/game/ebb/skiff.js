@@ -1,3 +1,5 @@
+import {journeyGoal} from './pursuit.js';
+
 // A paper pilot visits a traveller who stopped, or who asked in open
 // space. It never affects the save, the RNG, the quest, or the physics.
 const pilots=new WeakMap();
@@ -6,7 +8,8 @@ const {abs,sin,min,max,hypot}=Math;
 export function canAsk(s) {
   const t=s.tide;
   return !!(t?.arc&&s.run&&!s.fight&&!s.cut&&!s.death&&!s.panel&&!s.countdown&&
-    !t.arc.defers&&!t.turn&&!t.pressure&&!t.relaying&&!t.city?.trial&&!t.stopped);
+    !t.turn&&!t.pressure&&!t.relaying&&!t.city?.trial&&!t.stopped&&
+    (s.pin||!journeyGoal(s)?.done));
 }
 export function watchWake(s,call=false) {
   if(!canAsk(s)){pilots.delete(s);return;}
