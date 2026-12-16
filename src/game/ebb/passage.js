@@ -24,6 +24,7 @@ import {inkResidue,inkLanding} from './ink-borrow.js';
 import {bells} from './postmark.js';
 import {table,workSignal} from './workshops.js';
 import { courseText,dockPrompt } from './ferry.js';
+import {nightPassage} from './night-passage.js';
 import { areas, dist, nearestSafe, lineDist, pathAround, inside, local } from '../land.js';
 
 export const patterns=[
@@ -183,7 +184,11 @@ export function deepTask(s){
   if(s.id===last)return bellGoal(s);
   if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':
     charmProgress(s).available?'捡起寄笺 · 已收 '+a.readings.length+' / 48':'捡起寄笺 · 可收入航簿重读';
-  if(s.pin&&isDelta(s.pin)&&s.id!==s.pin)return '沿金线去'+islands[s.pin].zh;
+  if(s.pin&&isDelta(s.pin)&&s.id!==s.pin){
+    const trail=nightPassage(s,s.pin);
+    if(trail.kind==='walk')return '沿金线去'+islands[s.pin].zh;
+    if(trail.kind==='sealed')return '路未通 · '+trail.line;
+  }
   if(s.id===heart)return quest?.clue||'沿六桥找回河印';
   if(!finished(s,s.id))return keyhole(s,s.id)||(o.boss?'走到场心叩门   ·   '+o.rule:'走近灯架   ·   '+o.rule);
   if(a.epilogue||emblems(s).length>=4)return quest?.clue||'可以回退潮台';

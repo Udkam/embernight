@@ -27,6 +27,7 @@ import {invite,envelopes} from './postmark.js';
 import {closing} from './testimony.js';
 import {practice} from './workshops.js';
 import {ribbons} from './tributaries.js';
+import {nightPassage} from './night-passage.js';
 import { canFerry,drill,stopClock } from './ferry.js';
 import { RiverJourney } from '../tide/river.js';
 import { quiesce } from '../tide/route.js';
@@ -274,12 +275,13 @@ export class LowJourney extends RiverJourney {
     const s=this.s;
     if(!isDelta(s.id))return super.mark(id,warp);
     if(!isDelta(id)||s.panel?.type!=='folio'||s.panel.page)return;
+    const journey=nightPassage(s,id);
     if(!warp){
-      if(s.id===last&&id!==last||id===last&&s.id!==last)return;
-      s.pin=s.pin===id||id===s.id?null:id;this.sound('note',.381);return;
+      if(id===s.id&&s.pin){s.pin=null;this.sound('note',.381);return;}
+      if(!journey.mayPin)return;
+      s.pin=s.pin===id?null:id;this.sound('note',.381);return;
     }
-    if(s.fight||(!s.done[id]&&!canFerry(s,id))||id===s.id)return;
-    this.travel(id);
+    if(journey.boat)this.travel(id);
   }
   interact(){
     const s=this.s;

@@ -318,15 +318,27 @@ export function hintTarget(s){
   if (s.id!==heart)return heart;
   return emblems(s).length>=4?heart:books.find(q=>!finished(s,q.rows[5][0])).rows[0][0];
 }
-export function routeTo(from,to,s=null){
+// Both walking and surveying traverse the same directional bridge list. A
+// closed survey is only a way to describe a blocked mouth, never floor support.
+function channelSearch(from,to,open){
   if(from===to||!isDelta(from)||!isDelta(to))return [];
   const todo=[[from,[]]],closed=new Set([from]);
   for(const [p,line] of todo){
-    for(const {to:next,path} of creeks[p])if(!closed.has(next)&&roadAllowed(s,path)){
+    for(const {to:next,path} of creeks[p])if(!closed.has(next)&&open(path)){
       const v=[...line,{to:next,path}];
       if(next===to)return v;
       closed.add(next);todo.push([next,v]);
     }
   }
   return [];
+}
+export function routeTo(from,to,s=null){
+  const mask=s?crossWays(s):0;
+  return channelSearch(from,to,path=>!path.gate||!!(mask&path.gate));
+}
+export function closedMouth(from,to,s){
+  const line=channelSearch(from,to,()=>true);
+  const i=line.findIndex(q=>!roadAllowed(s,q.path));
+  if(i<0)return null;
+  return {from:i?line[i-1].to:from,to:line[i].to,path:line[i].path};
 }

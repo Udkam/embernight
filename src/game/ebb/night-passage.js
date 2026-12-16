@@ -1,0 +1,51 @@
+// The night chart describes a journey without creating a parallel travel rule.
+// In particular, a closed bridge is never a pin destination or a gold line.
+import {islands,heart,last,isDelta,creeks,routeTo,closedMouth,roadAllowed,keyhole} from './delta.js';
+import {canFerry} from './ferry.js';
+
+export const bridgeClues=Object.freeze({
+  PaperBackWalk:'在百扇洄拓残印，并过白页渡',
+  DrownedReturn:'在无边卷借纸过墨河，并过白页渡',
+  UnrolledCinema:'去回片廊拧开封幕绞柄',
+  LetterReturn:'在戏院让家书随人离场',
+  UnlitConstellation:'在窥管室照出暗灯，并过缺月池',
+  DriftMooring:'从挂灯栈桥绞起泊绳',
+  RoofLanding:'在夜航浮坞放灯后通舟顶',
+  AxleLanding:'在夜航浮坞卸轴后通低岸',
+  EarlyMarket:'到封灯票亭盖早到章',
+  PaidLanternRoad:'把未开市的收据插回灯架',
+  FoldedStageWalk:'先过无边卷及丢帧戏院',
+  ShadeRegistration:'断印台笔架旁带一页纸',
+  PaperGoesHome:s=>s.tide.chronicle?.paperHome==='archive'?'这次纸留城簿，归家桥不开':'在藏名檐把原纸投入灯架',
+  PaperInDawn:s=>s.tide.chronicle?.paperHome==='return'?'这次带原纸回家，晴窗未亮':'在藏名檐把城簿副页夹晴窗',
+});
+export function bridgeClue(s,bridge){
+  if(!bridge)return '';
+  const f=bridgeClues[bridge.path.slug];
+  return (typeof f==='function'?f(s):f)||'此处机关尚未打开';
+}
+export function nightPassage(s,focus){
+  const from=s.id,back=focus===s.pin&&focus!==from;
+  const base={kind:'here',path:[],closed:null,mayPin:false,boat:false,tag:'脚下',line:'你在这里'};
+  if(!isDelta(from)||!isDelta(focus))return {...base,kind:'none',tag:'不同层',line:'请从现有渡口换层。'};
+  if(focus===from)return {...base,mayPin:!!s.pin};
+  const boat=!s.fight&&(s.done[focus]?'摆渡':canFerry(s,focus)?'折渡':false);
+  const common={...base,boat,mayPin:back};
+  if(focus===last){
+    const missing=keyhole(s,last);
+    return missing?{...common,kind:'bell',tag:'钟室未开',line:missing}:
+      {...common,kind:'bell',tag:'钟室无木桥',path:from===heart?[]:routeTo(from,heart,s),
+        line:from===heart?'在退潮台叩无名钟':'先到退潮台，再叩无名钟'};
+  }
+  if(from===last)return {...common,kind:'return',tag:'钟室无木桥',
+    line:boat?'可按摆渡离开钟室':'先摆渡回退潮台，再走木道'};
+  const path=routeTo(from,focus,s);
+  const reverse=creeks[from].find(q=>q.to===focus&&!roadAllowed(s,q.path));
+  const near=reverse?{...reverse,from}:null;
+  if(path.length)return {...common,kind:'walk',path,closed:near,mayPin:true,
+    tag:near?'近桥封 · 可绕行':'沿木道',
+    line:'先到'+islands[path[0].to].zh+(path.length>1?' · '+path.length+' 段木道':' · 一段木道')};
+  const closed=closedMouth(from,focus,s);
+  return {...common,kind:'sealed',closed,tag:boat?'木道未通 · 可摆渡':'木道未通',
+    line:bridgeClue(s,closed)||'没有可以走的连接。'};
+}
