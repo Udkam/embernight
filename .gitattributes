@@ -3,3 +3,9 @@ src/** text=auto eol=lf
 src/**/*.glb binary
 src/**/*.mp3 binary
 src/vendor/three.min.js -whitespace
+
+# Preserve historically generated CRLF here so archival Git releases hash like packaged releases.
+src/assets/audio/tide/earmarks.json -text
+src/assets/audio/tide/ledger.json -text
+src/game/ebb/earmarks.js -text
+src/game/tide/soundbank.js -text
