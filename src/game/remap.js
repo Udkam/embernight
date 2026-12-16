@@ -1,5 +1,8 @@
 import { actions, slots, standard, layout, keyName, propose, applyLayout } from './layout.js';
 
+export const leftoverTap=(opening,click,now)=>!!opening&&now-opening.at<650&&
+  Math.hypot(opening.x-click.clientX,opening.y-click.clientY)<18;
+
 // This modal sits over the paused settings screen. Its own navigation stays
 // available even when every gameplay key has been changed.
 export function bindingEditor(dialog, save, clear) {
@@ -7,7 +10,7 @@ export function bindingEditor(dialog, save, clear) {
   const list = find('key-list'), status = find('key-status');
   const ask = find('key-question'), yes = find('key-yes'), no = find('key-no');
   const tabs = [...dialog.querySelectorAll('[data-device]')];
-  let device = 0, capture, proposed, origin;
+  let device = 0, capture, proposed, origin, openingTouch;
   function focus(button) {
     button?.focus({ preventScroll: true });
     button?.scrollIntoView({ block: 'nearest' });
@@ -124,7 +127,16 @@ export function bindingEditor(dialog, save, clear) {
   no.onclick = back;
   yes.onclick = () => { if (proposed) commit(proposed); };
   dialog.addEventListener('cancel', (e) => { e.preventDefault(); back(); });
-  dialog.addEventListener('contextmenu', (e) => e.preventDefault());
+  dialog.addEventListener('contextmenu',(e)=>e.preventDefault());
+  // The canvas opens settings on pointerdown. On touch Chromium can send
+  // the ensuing synthetic click to the newly visible button underneath.
+  // A fresh pointerdown in the dialog always belongs to a deliberate tap.
+  dialog.addEventListener('pointerdown',()=>{openingTouch=null},true);
+  dialog.addEventListener('click',e=>{
+    const fromCanvas=leftoverTap(openingTouch,e,performance.now());
+    openingTouch=null;
+    if(fromCanvas){e.preventDefault();e.stopImmediatePropagation();}
+  },true);
   ask.addEventListener('pointerdown', (e) => {
     if (!capture || device || e.pointerType !== 'mouse' || e.target.closest('button')) return;
     e.preventDefault();
@@ -146,7 +158,8 @@ export function bindingEditor(dialog, save, clear) {
     }
   });
   return {
-    open(usePad) {
+    open(usePad,fromTouch=null) {
+      openingTouch=fromTouch;
       device = usePad ? 1 : 0;
       clear();
       render();

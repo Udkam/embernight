@@ -97,6 +97,7 @@ const sheet = fingers();
 let freeAim = null,
   readPads = true,
   folioSwipe = null;
+let menuTouch=null;
 const portraitDrag=turntable();
 let stick = null,
   aim = null,
@@ -141,7 +142,7 @@ const journey = new Crossing(seed, saved.value, opt, {
   report(data) { download('embernight-playtest-' + data.seed, data); },
   flush: clear,
   device,
-  remap: () => editor.open(pad.active),
+  remap: () => editor.open(pad.active,menuTouch),
   save: (data) => saves.put(data),
   options: (o) => write(settingsKey, o),
 });
@@ -412,7 +413,10 @@ function pointer(e) {
     if (['spoils', 'seal', 'choice', 'retry'].includes(s.panel.type) && (s.panel.elapsed || 0) < 0.248) return;
     if (!touchEvent && e.button === 2) journey.close();
     else if (hit?.key === 'model') portraitDrag.begin(s.panel,id,pt);
-    else if (hit) dispatch(hit.key);
+    else if(hit){
+      menuTouch=touchEvent?{x:e.clientX,y:e.clientY,at:performance.now()}:null;
+      try{dispatch(hit.key);}finally{menuTouch=null;}
+    }
     manualFrame();
     return;
   }
