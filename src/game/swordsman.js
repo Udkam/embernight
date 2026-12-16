@@ -72,9 +72,8 @@ const isMoving = (i) => Math.hypot(i.x, i.y) > 0.071;
 const steering = (p, i) => (isMoving(i) ? atan2(i.y, i.x) : (i.aim ?? p.a));
 const pointer = (p, i) => i.aim ?? steering(p, i);
 const directed = (i) => i.aim != null || isMoving(i);
-// Smoothing is for the body between strokes only. A newly pressed action
-// immediately uses its commanded heading. Neither a prior target nor a nearby
-// enemy can pull an explicit attack to the other side of the player.
+// Locomotion has a bounded yaw. An explicitly directed stroke owns its
+// initial heading, then sets its edge before it hits (see intent.js).
 const orient = (p, dir, dt) => {
   const next = turn(p.a, dir, dt * (abs(wrap(dir - p.a)) > 1 ? 32.7 : 22.85));
   p.keep = abs(wrap(dir - next)) > 0.001 ? dir : null;
@@ -143,6 +142,7 @@ function start(s, key, i, specific = null, a = null) {
     mode,
     over,
     heading: face,
+    faceFrom: p.a,
     spent: 0,
     touched: [],
     started: copy(p),

@@ -396,11 +396,11 @@ function lock(s, e, a, spec) {
   if (spec.cable) a.aim = copy(s.p);
   if (spec.type === 'line') {
     // Clip a charge to the actual collision path, so a pier cannot turn the charge sideways.
-    const v = { ...copy(e), r: e.r };
+    const v = { ...e, ...copy(e) };
     let reach = 0;
     for (let j = 0.08; j < spec.reach + 0.079; j += 0.08) {
       const q = ahead(v, a.a, min(spec.reach, j));
-      if (!W.clear(q, e.r, room(s))) break;
+      if (!(v.courtInner?W.combatClear(room(s),v,q):W.clear(q,e.r,room(s))))break;
       reach = min(spec.reach, j);
     }
     a.reach = reach;
@@ -449,11 +449,12 @@ export function warningStep(s, e, dt) {
     const n = a.live / duration;
     if (spec.type === 'line') {
       const goal = ahead(a.origin, a.a, a.reach * n);
-      if (W.clear(goal, e.r, room(s))) {
+      if (e.courtInner?W.combatClear(room(s),e,goal):W.clear(goal,e.r,room(s))) {
+        const planted=dist(e,goal);
         e.x = goal.x;
         e.y = goal.y;
+        e.walk += planted;
       }
-      e.walk += (a.reach * (a.live - old)) / duration;
       if (a.live >= a.trail) {
         effect(s, 'dust', e, 0.281, { tone: 'fire', a: e.a });
         a.trail = a.live + 0.038;

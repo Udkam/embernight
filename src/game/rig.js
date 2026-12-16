@@ -9,6 +9,7 @@ import { origins } from './pivots.js';
 import { areas, roads, places, local, dist, direction, clamp, mix, raised, lift } from './land.js';
 import { moves, patterns, bestiary } from './catalog.js';
 import { turnToThree } from './swordsman.js';
+import { attackFacing } from './readable-motion.js';
 import { poseLow, lowerSocket } from './ebb/kinetics.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
@@ -137,7 +138,7 @@ function pilgrim(actor, p, t, size = 1, end = 0) {
   }
   root.visible = true;
   root.scale.setScalar(size);
-  root.rotation.set(0, turnToThree(p.a) + spin, -end * 0.87, 'YXZ');
+  root.rotation.set(0, turnToThree(attackFacing(p)) + spin, -end * 0.87, 'YXZ');
   root.position.set(p.x, (p.floor || 0) + 0.029 + hop + (p.z || 0) - end * 0.28, p.y);
   m.Mantle.position.y = 0.682 + 0.028 * pulse - strike * 0.043 - end * 0.078;
   m.Mantle.rotation.set(
@@ -253,7 +254,7 @@ function act(e, item, t, pose) {
     -0.23 * recoil + 0.048 * shiver + death * 1.417,
     'YXZ',
   );
-  mat.uniforms.flash.value = max(clamp(e.flash / 0.11), e.phaseTime ? 0.184 + 0.131 * shiver : 0);
+  mat.uniforms.flash.value = max(.648 * clamp(e.flash / 0.107), e.phaseTime ? 0.184 + 0.131 * shiver : 0);
   if (poseLow(e,item,t,pose,step,moving,down))return;
   if (streetPose(e,item,t,pose,step,moving,down))return;
   if (riverPose(e, item, t, pose, step, moving, down)) return;

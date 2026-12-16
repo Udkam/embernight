@@ -100,6 +100,12 @@ export function hint(s, msg, life = 2.65) {
   if (s.toast?.msg !== msg || s.toast.left < 0.4) s.toast = { msg, left: life, total: life };
 }
 export function word(s, p, msg, tone = 'ivory', h = 1.76, dur = 0.738) {
+  // Repeated contact reports are never another danger tell. Keep a single
+  // copy by this body, while allowing distinct parry/break words to appear.
+  if(s.fight&&!['完美弹反','破势'].includes(msg)){
+    const same=s.fx.slice(-18).find(f=>f.kind==='word'&&f.msg===msg&&f.t<.283&&dist(f,p)<1.4);
+    if(same)return same;
+  }
   return effect(s, 'word', p, dur, { msg, tone, height: h, actor: p.id === 0 ? -1 : p.id ? 1 : 0 });
 }
 export const ring = (s, p, r, tone = 'mint', time = 0.33, extra = {}) =>
@@ -462,20 +468,24 @@ export function impact(s, e, v) {
   const fit=amount>0&&fitContact(s,e,v,blocked,opened,maxSteps(s));
   if(fit)word(s,p,fit.name,'mint',1.86,.77);
   s.stats.damage += amount;
-  e.flash = blocked ? 0.061 : v.heavy ? 0.134 : 0.092;
-  e.recoil = v.heavy ? 0.219 : 0.144;
+  const emphasized=!!(v.execute||v.heavy&&!blocked||opened&&!v.cast);
+  const distinct=s.now-(e.lastBloom??-1)>.119;
+  if(emphasized||distinct)e.flash=blocked?.038:emphasized?.107:.068;
+  e.recoil=v.heavy?.219:.144;
   e.from = dir;
   const focus = ahead(e, dir + PI, e.r * 0.694);
   const z = e.z + (e.boss ? 1.335 : 0.897);
-  if (!v.quiet) {
-    effect(s, 'contact', focus, v.heavy ? 0.257 : 0.168, {
+  if (!v.quiet&&(distinct||emphasized)) {
+    e.lastBloom=s.now;
+    effect(s,'contact',focus,emphasized?.229:.136,{
       tone: blocked ? 'ash' : v.cast ? 'mint' : 'ivory',
       height: z,
       a: dir,
-      size: v.heavy ? 1.48 : 1,
+      size: emphasized ? 1.19 : .79,
+      vital:emphasized,
       body: e.model === 'Snail' || e.model === 'Twins' ? 'ceramic' : 'brass',
     });
-    shards(s, focus, blocked ? 'gold' : v.heavy ? 'mint' : 'ivory', v.heavy ? 17 : 9, z, dir, 2.443);
+    shards(s,focus,blocked?'gold':emphasized?'mint':'ivory',emphasized?11:blocked?3:5,z,dir,emphasized?2.24:1.52);
   }
   if (blocked) {
     if(screened&&(!screened.blockWord||screened.blockWord<.4)){
@@ -486,14 +496,12 @@ export function impact(s, e, v) {
       if((read||ringing)&&crossing)crossing.shellHits++;
       e.blockWord = 1.751;
     }
-  } else if (amount > 0 && !v.quiet)
-    effect(s, 'number', focus, 0.591, {
-      amount,
-      id: e.id,
-      height: z + 0.482,
-      critical: !!(opened || v.execute || v.heavy),
-      tone: opened || v.execute ? 'gold' : 'ivory',
-    });
+  }else if(amount>0&&!v.quiet){
+    const critical=!!(opened||v.execute||v.heavy);
+    const prior=s.fx.slice(-22).findLast(f=>f.kind==='number'&&f.id===e.id&&f.critical===critical&&f.t<.208);
+    if(prior)prior.amount+=amount;
+    else effect(s,'number',focus,.534,{amount,id:e.id,height:z+.482,critical,tone:opened||v.execute?'gold':'ivory'});
+  }
   if(amount>0&&interruptInk(s,e,v)){
     word(s,e,'断墨','mint',2.1,.75);voice(s,'peg',.431,.93,e);
   }

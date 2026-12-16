@@ -2,6 +2,7 @@
 // Movement offers a heading, while a look stick or a cursor gives a precise bearing.
 import { abs, ahead, clamp, copy, dist, direction, lineDist, turn, wrap, cos, min, max, PI } from './land.js';
 import { bells, onScreenLine } from './contact.js';
+import { visualRedirect } from './readable-motion.js';
 
 const alive = (e) => e.hp > 0 && !(e.gather > 0.18 || e.phaseTime > 0);
 const available = (s) => [...s.enemies, ...bells(s)];
@@ -212,6 +213,7 @@ export function followMark(s, g, move, input, heading, dt) {
   const step = (g.mode === 'free' ? 10.8 : 8.84) * dt * (s.aimHelp === 2 ? 1.27 : 1);
   // A commanded reversal is immediate. Tracking motion alone is bounded.
   const correction = wrap(wanted - g.a);
+  if(changed)visualRedirect(p,g,wanted);
   g.a = p.a =
     changed || !e || (active && abs(correction) < 0.015) ? wanted : g.a + clamp(correction, -step, step);
   p.keep = null;

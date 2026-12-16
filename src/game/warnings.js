@@ -249,11 +249,11 @@ export function combatArt(d, s, view, L, runtime) {
         tone,
         font: m ? 'latin' : 'serif',
         alpha: clamp(k * 2.799),
-        scale: 1 + sin(PI * clamp(u * 4)) * 0.126,
+        scale: runtime.reduced?1:1+sin(PI*clamp(u*4))*.126,
       });
     } else if (f.kind === 'shards' || f.kind === 'dust' || f.kind === 'sparks') {
       const shards = f.kind === 'shards',
-        n = shards ? f.n : f.kind === 'sparks' ? 5 : 4;
+        n = runtime.reduced?(shards?Math.min(f.n,6):2):(shards?f.n:f.kind==='sparks'?5:4);
       for (let j = 0; j < n; j++) {
         const r = random(f.serial + 3.78 * j),
           v = random(j + f.serial * 1.433);
