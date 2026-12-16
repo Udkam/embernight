@@ -226,6 +226,11 @@ export class RiverJourney extends TideJourney {
     } else if (id === 'drain') {
       voice(s,'hatch',0.771,0.817,drain);
       toShore(s,'opened');
+    } else if(id==='dockTrace'&&t.chronicle&&!t.chronicle.trace&&t.letter){
+      t.chronicle.trace=true;
+      this.show(panel('talk','木上的旧水位',[option('resume','记下刻痕','西轮开桥；去桥下则听铜管。')],
+        '牌上那一格是新刻的。往下摸，真水线在旧绳结旁边。涨潮没有人盖章。','东桩   ·   已记入志录'));
+      voice(s,'peg',.378,.798,signal.pos);
     } else if (id === 'letter') {
       t.letter = true;
       shards(s,cargo,'gold',9);

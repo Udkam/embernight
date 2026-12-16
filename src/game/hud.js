@@ -3,6 +3,7 @@ import { phaseNames } from './tide/bills.js';
 import { tell } from './ebb/signs.js';
 import {pairMeters} from './ebb/pair-sight.js';
 import {lockMeters} from './ebb/lock-sight.js';
+import {chapterInk,landingInk} from './tide/firstbell-stage.js';
 import { primary } from './layout.js';
 import { coach } from './training.js';
 import * as W from './land.js';
@@ -426,6 +427,7 @@ export function hud(d, s, view, L, opts) {
     () => {
       strokeLayer(d,s,view,L,opts);
       guide(d, s, view, L, opts);
+      landingInk(d,s,view,L);
       rect(
         0,
         0,
@@ -457,6 +459,7 @@ export function hud(d, s, view, L, opts) {
       if (e&&!lockMeters(d,s,L,topLayout(L),gauge)&&!pairMeters(d,s,L,topLayout(L),gauge)) boss(d, s, L, e);
       if (s.tide?.arc) tell(d,s,view,L,opts,topLayout(L));
       if (s.fight?.lesson) lessonRibbon(d, s, L, opts);
+      chapterInk(d,s,L,opts);
       const cue = pilotLine(s,nearby(s),portrait);
       if (!e && !s.tide?.relaying && cue!=='') {
         const line = cue??(s.fight?.practice

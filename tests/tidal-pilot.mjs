@@ -172,6 +172,7 @@ export function voyage(opts = {}) {
     mark('dock');
     if (opts.letter) {
       walk([5.549,57.38]); interact(); mark('letter'); press('accept');
+      if(opts.dockTrace){walk([9.52,58.27]);mark('east-approach');interact();mark('east-visited');press('accept');}
     }
     if (!opts.bypass) {
       walk([0,51]); play(); mark('quay');

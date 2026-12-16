@@ -1,3 +1,4 @@
+import {activeChronicle,firstLines} from './chronicle.js';
 import { skiff } from '../ebb/skiff.js';
 import { die, stroke } from './woodcut.js';
 import { ease, penline, seal, verse, blue, paper, ink, pale, muted, gold } from './printing.js';
@@ -104,7 +105,8 @@ export function cinema(d,s,L,opts){
     null,
     null,
   ][c.index]:null;
-  const [caption,voice]=prologue||[row[2],row[3]];
+  const authored=activeChronicle(s)?firstLines[c.name]?.[c.index]:null;
+  const [caption,voice]=authored||prologue||[row[2],row[3]];
   const scale=clamp(h/850,.82,1.33);
   const top=portrait?min(121,h*.136):min(h*.098,89);
   const foot=portrait?min(119,h*.136):min(h*.092,84);

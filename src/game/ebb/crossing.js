@@ -1,5 +1,7 @@
 import {reel,islands,last,heart} from './delta.js';
 import {beginBell} from './seventh-score.js';
+import {startChronicle,modernCopy,recallLedger,chapterBeat} from '../tide/chronicle.js';
+import {getLeaf,closeIndex} from '../tide/chronicle-menu.js';
 import { battleName, canEncore, park, rally, quickRetries, restSite, lodgeName } from './rally.js';
 import { canAsk, watchWake } from './skiff.js';
 import { task, signals, guide, stops } from '../tide/story.js';
@@ -41,9 +43,16 @@ export class Crossing extends LowJourney {
       a.defers=null;
       if(a.fallen)this.present();
     }else if(adoptVoyage(s)&&t.stopped)this.present();
+    if(s.run&&s.tide?.voyage)modernCopy(s);
+  }
+  fresh(){
+    const memory=recallLedger(this.cached);
+    this.beforeStory=memory;
+    try{return super.fresh();}finally{this.beforeStory=null;}
   }
   opening() {
     super.opening();
+    startChronicle(this.s,this.beforeStory||null);
     this.s.tide.arc=newArc();
     this.s.p.focus=27;
   }
@@ -118,6 +127,7 @@ export class Crossing extends LowJourney {
       if(won&&!a.cleared.includes(b.key))a.cleared.push(b.key);
     }
     super.afterBattle(b,won);
+    if(b.key==='hunt')chapterBeat(s,won);
     if(!a)adoptVoyage(s);
     if(!a||!won) return;
     if(b.key==='pier')hint(s,'两个孩子困在桥下。西边手轮能让船过。',5.1);
@@ -140,6 +150,7 @@ export class Crossing extends LowJourney {
   pause(){
     super.pause();
     const s=this.s;
+    if(s.panel?.type==='pause'&&s.tide.arc)s.panel.items.splice(2,0,option('chronicle','行旅志录','由实遇、实走和实际结局解锁。'));
     if(s.panel?.type==='pause'&&s.tide.arc?.start&&s.fight&&!s.fight.practice)
       s.panel.items.splice(1,0,option('putOff','暂退本场','留住探索和入场资源。可以回到灯下再战。'));
   }
@@ -163,6 +174,7 @@ export class Crossing extends LowJourney {
   }
   close(){
     if(this.s.panel?.type==='retry'&&this.s.tide?.arc?.fallen)return;
+    if(closeIndex(this))return;
     return super.close();
   }
   rejoin(key){
@@ -195,6 +207,7 @@ export class Crossing extends LowJourney {
   select(index){
     const s=this.s,a=s.tide?.arc,m=s.panel,item=m?.items[index??m.index],key=item?.key;
     if(item?.disabled)return;
+    if(key&&['pause','talk'].includes(m?.type)&&(m.chronicle||key==='chronicle')&&key.startsWith('chronicle')&&getLeaf(this,key))return;
     if(a?.fallen&&['again','settle','rallyHome'].includes(key)){
       const r=a.fallen,row=rally(s,r.key);
       if(!row||key==='again'&&!row.left||key==='rallyHome'&&row.left)return;

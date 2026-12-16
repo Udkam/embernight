@@ -2,6 +2,7 @@ import * as T from '../../vendor/three.min.js';
 import { areas, lineDist, clamp, dist } from '../land.js';
 import { names, islands, heart, last, finished, crossings, books, creeks, roadAllowed } from './delta.js';
 import {fitCrossing} from './parcel.js';
+import {mountLanding} from '../tide/firstbell-stage.js';
 import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
@@ -417,7 +418,7 @@ export function mountDelta(scene,kit,light,stage){
     if(o.isMesh){replaced.add(o.material);o.material=mat;}
   });
   for(const m of replaced)m.dispose();
-  const fittings=fitCrossing(scene,stage.parts);
+  const fittings=fitCrossing(scene,stage.parts),landing=mountLanding(scene,stage.parts);
   const root=new T.Group(),paths=[],built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);
   const build=(id)=>{
@@ -429,6 +430,7 @@ export function mountDelta(scene,kit,light,stage){
   stage.draw=(s,t,f)=>{
     const original=previous(s,t,f);
     fittings(s,t);
+    landing(s,t,f,original);
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     if(!root.visible)return original;
     const {x,z,w,depth}=f.center;

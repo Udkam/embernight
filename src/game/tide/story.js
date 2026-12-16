@@ -11,6 +11,7 @@ import { isDelta } from '../ebb/delta.js';
 import { deepSignal, deepMarker, deepTask, deepGuide } from '../ebb/passage.js';
 import { rally, rallyTarget, battleName } from '../ebb/rally.js';
 import { journeyGoal } from '../ebb/pursuit.js';
+import {activeChronicle,landingTrace} from './chronicle.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -49,6 +50,8 @@ export function signals(s, far = false) {
     const item=districtNote(s,s.id);
     if (item) add(item.key,item.name,item.action,item.pos,t.city?.trial ? 6.3 : 3.15);
     if (s.id === 'Docks' && !t.letter) add('letter', '东桩', '揭下货签', cargo, 2.93);
+    if (s.id === 'Docks' && t.letter&&activeChronicle(s)&&!t.chronicle.trace)
+      add('dockTrace','缆棚的真水线','摸出旧槽',landingTrace,1.326);
     if (s.id === 'Grove' && !t.chime) add('chime', '哑钟', '敲钟', chime, 2.93);
     if (s.id === 'Haven') add('stall','热汤摊',t.arc?.chapter?'到热汤摊':'掀开碗盖',stall,3.08);
     if (s.id === 'Hunt') {
@@ -82,6 +85,8 @@ export function landmark(s,id) {
     if (s.seen.Steps) return { key:'turn', name:'转桥手轮', pos:wheel, icon:'disc' };
   }
   if (id==='Docks') {
+    if(t.letter&&activeChronicle(s)&&!t.chronicle.trace&&s.pin==='Docks')
+      return {key:'dockTrace',name:'东桩棚下刮痕',pos:landingTrace,icon:'wave'};
     if (!t.letter && (s.heard.cargo || t.receipt)) return { key:'letter', name:'东桩货签', pos:cargo, icon:'bag' };
     if (!t.drop && t.ledger.pier) return { key:'drop', name:'西侧试钟台', pos:brake, icon:'bell' };
   }

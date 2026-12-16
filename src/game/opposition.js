@@ -7,6 +7,7 @@ import { call } from './ebb/cast.js';
 import { clipCharge } from './ebb/duet.js';
 import { launch, moveActor, ruleStep, dissolve, landing } from './ebb/paint.js';
 import {duetSpot,duetClock,openDuet} from './ebb/pair.js';
+import {meetFoes} from './tide/chronicle.js';
 import {bellBeforeBrain} from './ebb/seventh-score.js';
 import {doubleId} from './ebb/pair-layout.js';
 import {lockCourt} from './ebb/lock-layout.js';
@@ -1009,6 +1010,7 @@ export function foesStep(s, dt, view) {
   }
   if(W.areas[b.id]?.delta)ruleStep(s,dt);
   separate(s);
+  meetFoes(s,view);
   s.enemies = s.enemies.filter((e) => e.hp || e.fallen > 0);
   if (b.practice) return;
   if (!b.waiting && !inkPending(s) && s.enemies.every((e) => !e.hp)) {
