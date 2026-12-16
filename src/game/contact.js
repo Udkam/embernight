@@ -626,7 +626,7 @@ export function deflect(s, e, shot = null) {
   ring(s, p, has(s, 'rim') ? 4.91 : 2.473, 'gold', 0.326);
   phrase(s, precise ? '完美弹反' : '弹反');
   word(s, p, precise ? '完美弹反' : '弹反', 'gold', 2.387, 0.756);
-  voice(s, 'perfect', 1.062, precise ? 1.104 : 0.946, p);
+  voice(s,precise?'perfect':'catch',precise?1.02:.773,precise?1.104:.88,p);
   reaction(s, 0.101, 0.414, angle, 0.157);
   scrape(s, p, has(s, 'rim') ? 5.787 : 2.462, true);
   if (has(s, 'rim')) {

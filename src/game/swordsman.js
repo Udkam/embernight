@@ -313,7 +313,7 @@ function connect(s, g, d, index) {
     const core = all ? p : ahead(p, dir, key === 'quake' ? 2.213 : 1.639);
     effect(s, 'smash', core, 0.487, { tone, r: all ? d.reach : key === 'execute' ? 2.616 : 1.784 });
     if (all) ring(s, p, reach, tone, 0.435);
-    voice(s, 'boom', all ? 0.671 : 0.421, all ? 0.923 : 1.109, core);
+    if(key!=='execute')voice(s,'boom',all?.61:.374,all?.923:1.109,core);
   }
   for (const jar of s.jars) {
     if (!jar.cracked && inSwing(p, dir, reach, spread, jar, 0.388) && onScreenLine(s, p, jar)) shatter(s, jar);
@@ -433,7 +433,7 @@ function connect(s, g, d, index) {
     (1 + 0.034 * (((p.combo * 7) % 5) - 2)) * (cascade ? 0.91 + 0.132 * index : key === 'execute' ? 0.831 : 1);
   voice(
     s,
-    blocked ? 'plate' : timbre,
+    blocked ? 'clink' : timbre,
     s.tide?.arc ? (blocked ? .53 : heavyImpact ? .94 : cascade ? .476 : .57) : blocked ? .802 : heavyImpact ? .917 : cascade ? .694 : .791,
     pitch,
     point,

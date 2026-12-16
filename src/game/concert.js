@@ -1,4 +1,5 @@
 import { rawBytes } from './embedded.js';
+import {routeCue,admitStrike,maskFor,scoreBreath} from './readable-sound.js';
 import { marks } from './ebb/earmarks.js';
 import { cuts } from './cues.js';
 import { cycles, estuary, ironwork } from './tide/soundbank.js';
@@ -22,10 +23,11 @@ const under = (p, n, t) => {
   else p.cancelScheduledValues(t);
   p.setTargetAtTime(n, t, 0.033);
 };
-const priority = new Set(['split', 'loss', 'perfect', 'break', 'ready', 'boom', 'bell', 'gong', 'alarm', 'pad', 'pipe', 'keel', 'glint', 'uncross', 'peg', 'homecall', 'pact']);
+const priority = new Set(['split', 'loss', 'perfect', 'break', 'finish', 'fracture', 'ready', 'boom', 'bell', 'gong', 'alarm', 'pad', 'pipe', 'keel', 'glint', 'uncross', 'peg', 'homecall', 'pact']);
 const hold = {
   glint:.132, uncross:.243, peg:.267, homecall:.517, pact:.213,
   split: 0.109,
+  finish:.144, fracture:.169,
   perfect: 0.213,
   loss: 0.186,
   ready: 0.121,
@@ -87,7 +89,8 @@ export class Concert {
     this.muted = false;
     this.mixKey = '';
     this.heard = {};
-    this.counters = { voices: 0, songs: 0, rolls: 0 };
+    this.strikes=[];
+    this.counters = { voices: 0, songs: 0, rolls: 0, strikeSuppressed:0, strikeKept:0 };
     this.pre = new Map(['voices','ironwork','earmarks','canal'].map((name) => [name,bytes(name)]));
     for (const item of this.pre.values()) item.catch(() => {});
   }
@@ -123,6 +126,8 @@ export class Concert {
       this.voices = gain(this.master, 0);
       this.atmos = gain(this.master, 0);
       this.contextual = gain(this.voices, 1);
+      this.metal=send(a.createBiquadFilter(),this.contextual);
+      this.metal.type='lowpass';this.metal.frequency.value=5400;this.metal.Q.value=.53;
       if (this.manual && a.createMediaStreamDestination) {
         this.stream = a.createMediaStreamDestination();
         limiter.connect(this.stream);
@@ -268,8 +273,9 @@ export class Concert {
   }
   play(event) {
     const { clip, vol, pitch, pan, delay } = event;
-    const mark=Object.hasOwn(marks,clip), field=Object.hasOwn(ironwork,clip);
-    const entry=mark ? marks[clip] : field ? ironwork[clip] : cuts[clip];
+    const route=routeCue(clip),sample=route.clip;
+    const mark=Object.hasOwn(marks,sample), field=Object.hasOwn(ironwork,sample);
+    const entry=mark ? marks[sample] : field ? ironwork[sample] : cuts[sample];
     if (!this.ctx || !this.enabled || !entry || this.muted) return;
     const bank=mark ? 'earmarks' : field ? 'ironwork' : 'voices';
     const b = this.banks.get(bank);
@@ -284,7 +290,8 @@ export class Concert {
     }
     const a = this.ctx,
       t = a.currentTime + delay,
-      important = priority.has(clip);
+      important = priority.has(clip), blend=maskFor(this.request);
+    if(route.metal&&!admitStrike(this.strikes,t,blend.gap)){this.counters.strikeSuppressed++;return;}
     if (t - (this.last[clip] ?? -1) < (important ? 0.048 : 0.059) || (this.fx.size > 29 && !important)) return;
     this.last[clip] = t;
     const [off, len] = entry,
@@ -294,11 +301,19 @@ export class Concert {
     src.buffer = b;
     const rate = mark ? pitch : pitch * (1 + 0.021 * Math.sin(this.tick++ * 54.327));
     src.playbackRate.value = rate;
-    const v = vol * (important ? 0.816 : 0.746) * (trim[clip] ?? 1);
+    const v=vol*(important?.816:.746)*(trim[clip]??trim[sample]??1)*route.grade*(route.metal?blend.strike:1);
     g.gain.value = v;
     p.pan.value = pan;
-    src.connect(g).connect(p).connect(this.contextual);
-    src.start(t, off, len);
+    src.connect(g).connect(p).connect(route.metal?this.metal:this.contextual);
+    const take=Math.min(len,route.tail*rate);
+    if(route.metal){
+      const finish=t+take/rate;
+      g.gain.setValueAtTime(v,t);
+      g.gain.setValueAtTime(v,Math.max(t,finish-.068));
+      g.gain.linearRampToValueAtTime(.00001,finish);
+      this.counters.strikeKept++;
+    }
+    src.start(t,off,take);
     src.onended = () => {
       src.disconnect();
       p.disconnect();
@@ -307,12 +322,12 @@ export class Concert {
     };
     this.fx.add(src);
     this.counters.voices++;
-    if(mark)this.heard[clip]=(this.heard[clip]||0)+1;
+    this.heard[clip]=(this.heard[clip]||0)+1;
     if (important) {
       const param = this.duck.gain;
-      under(param, clip === 'perfect' ? 0.557 : clip === 'ready' ? 0.821 :
-        mark ? (clip==='homecall'?.507:clip==='peg'?.729:.638) : field ? .614 : clip === 'loss' ? 0.713 : 0.888, t);
-      param.setTargetAtTime(1, t + hold[clip], 0.084);
+      const pocket=scoreBreath(clip)??(clip==='ready'?.86:mark?(clip==='homecall'?.547:clip==='peg'?.782:.711):field?.691:clip==='loss'?.746:.91);
+      under(param,pocket,t);
+      param.setTargetAtTime(1,t+(hold[clip]??.129),.086);
     }
   }
   sync(s,opts) {
@@ -333,6 +348,7 @@ export class Concert {
       set(this.voices.gain,(opts.sound/100)*.78,t);
       set(this.atmos.gain,(opts.sound/100)*water*quiet,t,.416);
       set(this.wind,wet ? 1409 : s.fight ? 1625 : 6855,t,.374);
+      set(this.metal.frequency,maskFor(name).lowpass,t,.11);
     }
     if (this.request!==name) this.change(name);
     const next=incoming(s,name);
@@ -362,6 +378,7 @@ export class Concert {
       voices: this.counters.voices,
       cues: {...this.heard},
       peakReduction: this.out?.reduction,
+      blend:maskFor(this.request),strikeSuppressed:this.counters.strikeSuppressed,strikeKept:this.counters.strikeKept,
       issues: this.fail,
     };
   }

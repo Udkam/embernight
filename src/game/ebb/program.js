@@ -23,14 +23,17 @@ const voices=[
 export const suites={},nextIn={},fadeIn={};
 export const nocturnes=voices.map(([key,title,place,dry,lead,weight])=>{
   const bank=key+'Bank',oars=key+'Oars',flood=key+'Flood';
-  const hush=key+'Still',lane=key+'Way',hit=key+'Run',turn=key+'Rise',rain=key+'Storm';
+  const hush=key+'Still',lane=key+'Way',hit=key+'Run',turn=key+'Rise',rain=key+'Storm',
+    last=key+'Last',out=key+'After';
   suites[lane]={[bank]:dry};
   suites[hit]={[bank]:.824,[oars]:weight*.818};
   suites[turn]={[bank]:.726,[oars]:weight,[flood]:.426};
   suites[hush]={[bank]:.316,[oars]:.092};
   suites[rain]={[bank]:lead,[oars]:weight,[flood]:.974};
-  nextIn[lane]=[oars];nextIn[hit]=[flood];nextIn[turn]=[];nextIn[hush]=[flood];nextIn[rain]=[];
-  fadeIn[lane]=.963;fadeIn[hit]=.306;fadeIn[turn]=.253;fadeIn[hush]=.107;fadeIn[rain]=.117;
+  suites[last]={[bank]:.837,[oars]:weight*.73,[flood]:1.018};
+  suites[out]={[bank]:.746};
+  nextIn[lane]=[oars];nextIn[hit]=[flood];nextIn[turn]=[];nextIn[hush]=[flood];nextIn[rain]=[];nextIn[last]=[];nextIn[out]=[];
+  fadeIn[lane]=.963;fadeIn[hit]=.306;fadeIn[turn]=.253;fadeIn[hush]=.107;fadeIn[rain]=.117;fadeIn[last]=.413;fadeIn[out]=.614;
   return {title,place,mixes:[lane,hit,rain]};
 });
 // The prologue's bass pedal and moving water survive under the new folk song.
@@ -38,6 +41,13 @@ export const nocturnes=voices.map(([key,title,place,dry,lead,weight])=>{
 Object.assign(suites.fordWay,{canal:.391});
 Object.assign(suites.fordRun,{canal:.317,current:.557});
 Object.assign(suites.fordStorm,{chain:.392});
+// In the ink domain, hold the bow above the drums; the closing measure
+// has a drier, smaller foreground so the boss cues can keep their contrast.
+Object.assign(suites.washRise,{washBank:.879,washOars:.683,washFlood:.343});
+Object.assign(suites.washStorm,{washBank:.926,washOars:.786,washFlood:.881});
+Object.assign(suites.washLast,{washBank:.913,washOars:.631,washFlood:.86});
+suites.vowCoda={vowBank:.603,vowOars:.238,vowFlood:.934};
+nextIn.vowCoda=[];fadeIn.vowCoda=.278;
 suites.fordShallows={fordBank:.432,canal:.749,lamplit:.233};
 suites.fordTurning={fordBank:.627,fordOars:.853,current:.481};
 nextIn.fordTurning=['fordFlood'];nextIn.fordShallows=['fordOars'];
@@ -82,7 +92,10 @@ export function waterMusic(s){
   const key=s.fight?.key===reel?'cog':musicFor(o);
   if(!s.fight)return key+'Way';
   const boss=s.enemies.find(q=>q.boss&&q.hp>0);
+  if(s.fight.waiting)return key+'After';
   if(boss?.phaseTime)return key+'Still';
+  if(key==='vow'&&s.fight.strokes?.some(q=>q.coda&&q.t<q.life))return 'vowCoda';
+  if(boss&&boss.phase>1&&boss.hp>0&&boss.maxHp>0&&boss.hp/boss.maxHp<=.238)return key+'Last';
   if(boss)return key+(boss.phase>1?'Storm':'Rise');
   if(s.fight.index)return key+'Rise';
   return key+'Run';
