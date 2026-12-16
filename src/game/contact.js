@@ -3,6 +3,7 @@ import { armFit, fitContact } from './ebb/fitplay.js';
 import {inkCover,screenInk,interruptInk,bracedInk} from './ebb/squad.js';
 import {breakCraft} from './ebb/ally-craft.js';
 import {bellClamp} from './ebb/seventh-score.js';
+import {materialFor,readImpact} from './strike-read.js';
 import * as W from './land.js';
 import { bestiary, forms, moves } from './catalog.js';
 const { dist, point, copy, ahead, move, clamp, cos, sin, abs, min, max, PI, direction, wrap } = W;
@@ -478,9 +479,10 @@ export function impact(s, e, v) {
   e.from = dir;
   const focus = ahead(e, dir + PI, e.r * 0.694);
   const z = e.z + (e.boss ? 1.335 : 0.897);
+  let replyMark;
   if (!v.quiet&&(distinct||emphasized)) {
     e.lastBloom=s.now;
-    effect(s,'contact',focus,emphasized?.229:.136,{
+    const mark=effect(s,'contact',focus,emphasized?.229:.136,{
       tone: blocked ? 'ash' : v.cast ? 'mint' : 'ivory',
       height: z,
       a: dir,
@@ -488,6 +490,10 @@ export function impact(s, e, v) {
       vital:emphasized,
       body: e.model === 'Snail' || e.model === 'Twins' ? 'ceramic' : 'brass',
     });
+    if(crossing){
+      replyMark=mark;
+      Object.assign(mark,{response:readImpact(v,blocked,amount,opened),material:materialFor(e.model),target:e.id});
+    }
     shards(s,focus,blocked?'gold':emphasized?'mint':'ivory',emphasized?11:blocked?3:5,z,dir,emphasized?2.24:1.52);
   }
   if (blocked) {
@@ -527,7 +533,10 @@ export function impact(s, e, v) {
       (v.special||v.cast||v.launch||v.heavy)?.729:.924;
     e.poise=max(0,e.poise-((v.stagger||0)+(fit?.poise||0))*resolve*(read||ringing?.075:silk?.38:blocked?.78:plain?.64:1));
     e.poiseCD = 2.924;
-    if (e.poise <= 0 && !(bound && !v.cast)) stagger(s, e);
+    if (e.poise <= 0 && !(bound && !v.cast)) {
+      if(replyMark&&!blocked)replyMark.response='break';
+      stagger(s,e);
+    }
     else if (!blocked && !e.boss && !e.armor && !e.sentry && !layers && !v.quiet) {
       const will = e.attack?.stage === 'wind';
       // An ordinary slash can flinch an idle enemy. During the tell, commit to a heavy or time a parry.
@@ -625,7 +634,8 @@ export function deflect(s, e, shot = null) {
     p.parryHeal = 2;
   }
   const pos = ahead(p, angle, 0.878);
-  effect(s, 'parry', pos, 0.453, { a: angle, tone: 'gold', perfect: precise, height: 1.076 });
+  const mark=effect(s, 'parry', pos, 0.453, { a: angle, tone: 'gold', perfect: precise, height: 1.076 });
+  if(s.tide?.arc)Object.assign(mark,{response:precise?'perfect':'guard',material:'metal',target:0});
   shards(s, pos, 'gold', 27, 1.095, angle);
   ring(s, p, has(s, 'rim') ? 4.91 : 2.473, 'gold', 0.326);
   phrase(s, precise ? '完美弹反' : '弹反');
@@ -778,7 +788,8 @@ export function strikePlayer(s, v) {
   voice(s, guarded ? 'plate' : 'loss', 0.931, guarded ? 1.108 : 0.863);
   word(s, p, guarded ? '格挡   −' + n : '−' + n, 'red', 2.147, 0.638);
   shards(s, p, 'fire', 18, 1.131, dir);
-  effect(s, 'contact', p, 0.214, { tone: 'red', height: 1.07, a: dir, size: 1.16 });
+  const mark=effect(s, 'contact', p, 0.214, { tone: 'red', height: 1.07, a: dir, size: 1.16 });
+  if(s.tide?.arc)Object.assign(mark,{response:guarded?'chip':'wound',material:guarded?'metal':'wood',target:0});
   reaction(s, 0.068, 0.497, dir);
   if (has(s, 'briar') && p.hp) {
     ring(s, p, 3.817, 'fire', 0.387);

@@ -1,3 +1,4 @@
+import {materialFor,keepTell} from './strike-read.js';
 import {armFit} from './ebb/fitplay.js';
 import {cutInkSwing} from './ebb/squad.js';
 import {brushMove,canLoadInk} from './ebb/ink-borrow.js';
@@ -451,16 +452,20 @@ function connect(s, g, d, index) {
                       : key === 'cut'
                         ? 'cut0'
                         : 'cut2';
+  const material=materialFor(point.model),suppress=s.tide?.arc&&keepTell(s);
   const pitch =
     (1 + 0.034 * (((p.combo * 7) % 5) - 2)) * (cascade ? 0.91 + 0.132 * index : key === 'execute' ? 0.831 : 1);
   voice(
     s,
     blocked ? 'clink' : timbre,
-    s.tide?.arc ? (blocked ? .53 : heavyImpact ? .94 : cascade ? .476 : .57) : blocked ? .802 : heavyImpact ? .917 : cascade ? .694 : .791,
+    (s.tide?.arc?(blocked?.53:heavyImpact?.94:cascade?.476:.57):blocked?.802:heavyImpact?.917:cascade?.694:.791)*(suppress?.749:1),
     pitch,
     point,
   );
-  if(s.tide?.arc && heavyImpact && !blocked && !g.answer && key!=='execute')voice(s,'smite',.403,1,point,.023);
+  if(s.tide?.arc&&heavyImpact&&!blocked&&!g.answer&&key!=='execute'&&!suppress){
+    const [clip,volume,rate]={paper:['plume',.284,1.055],china:['crock',.374,1.23],wood:['smite',.379,.901],metal:['plate',.362,.846]}[material];
+    voice(s,clip,volume,rate,point,.023);
+  }
   if (key === 'execute') voice(s, 'fracture', 0.673, 0.728, point, 0.058);
   const stop = s.tide?.arc ? (blocked ? .026 : d.stop*(heavyImpact ? 1.23 : .83)) : blocked ? .045 : d.stop;
   reaction(
