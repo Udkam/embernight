@@ -20,11 +20,12 @@ const chartPlaces=names.filter(id=>id!==last).map(id=>islands[id]);
 const fullX=Math.max(...chartPlaces.map(o=>Math.abs(o.x-hub.x)));
 const fullY=Math.max(...chartPlaces.map(o=>Math.abs(o.y-hub.y)));
 
-export function atlasFrame(selected,width,height,zoom){
+export function atlasFrame(selected,width,height,zoom,here){
   const trail=selected.outer?ribbons[selected.book]:null;
   const detail=!!zoom&&selected.book>=0;
   const ward=books[selected.book];
-  const appendix=pocket[selected.annex],annex=appendix?.ids??null;
+  const home=pocket[islands[here]?.annex];
+  const appendix=pocket[selected.annex]||(home?.ids.includes(selected.id)?home:null),annex=appendix?.ids??null;
   const padX=Math.min(width*.18,89),padY=Math.min(height*.22,63);
   const outerX=Math.min(48,width*.122),outerY=Math.min(34,height*.117);
   let origin=hub,k=Math.min(width/373,height/366,(width-2*outerX)/(2*fullX),(height-2*outerY)/(2*fullY));
@@ -46,8 +47,8 @@ export function transit(way,path){
   return path.some(({path:edge})=>edge.slug===way.slug);
 }
 
-export function chain(way){
-  const a=islands[way.street],b=islands[way.end];
+export function chain(way,from=way.street,to=way.end){
+  const a=islands[from],b=islands[to];
   return [[a.x,a.y],...way.points,[b.x,b.y]];
 }
 

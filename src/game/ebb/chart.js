@@ -1,12 +1,13 @@
-import { books,ribbons,heart,last,islands,names,crossings,creeks,isDelta,hintTarget,keyhole,cache,finished,emblems,routeTo,roadAllowed } from './delta.js';
+import { books,ribbons,heart,last,islands,names,crossings,keyhole,cache,emblems,roadAllowed } from './delta.js';
 import {atlasFrame,transit,chain} from './projection.js';
 import {board,roomPlate} from './murals.js';
 import {marginNote,uncollected,journeyGoal,bellGoal} from './pursuit.js';
 import {canFerry} from './ferry.js';
-import { puzzle,letter,deepTask } from './passage.js';
-import { clamp,dist } from '../land.js';
+import {deepTask} from './passage.js';
+import {nightPassage} from './night-passage.js';
+import {plateLabels,onPlate} from './chart-markers.js';
 import { primary } from '../layout.js';
-const {PI,cos,sin,min,max,abs}=Math;
+const {PI,cos,sin}=Math;
 const ivory='#f6edd2',gold='#ffcc7c',ink='#091725',teal='#85d0c7',grey='#8ba6ae';
 export function nightChart(d,s,L,opts){
   const {text,spaced,rect,c,linear,rule,region,group,circle,diamond,segment}=d;
@@ -14,12 +15,12 @@ export function nightChart(d,s,L,opts){
   // The folio freezes simulation, not advice. Keep the current cue in its
   // own rail under the tabs, independent of the map selection and its zoom.
   const warning=s.fight?deepTask(s):'',top=edge+(warning?37:0);
-  const end=h-(portrait?207:57), width=portrait?w:w*.687;
+  const end=h-(portrait?237:57), width=portrait?w:w*.662;
   const selected=islands[m.cursor]||islands[s.id],focus=selected.id,count=emblems(s).length;
-  const {place,k,detail,group:kin,trail,ward,annexTitle}=atlasFrame(selected,width,end-top,m.detail);
+  const {place,k,detail,group:kin,trail,ward,annexTitle}=atlasFrame(selected,width,end-top,m.detail,s.id);
   const project=q=>{const [x,y]=place(q);return [x,y+top];};
   const distW=(x,y)=>project({x,y});
-  const path=routeTo(s.id,focus,s), guide=new Set(path.map(o=>o.to));
+  const route=nightPassage(s,focus),path=route.path,guide=new Set(path.map(o=>o.to));
   const isRoute=way=>transit(way,path);
   rect(0,0,w,h,linear(0,0,w*.85,h,[[0,'#0d2832'],[.57,'#081824'],[1,'#050f19']]));
   c.save();c.beginPath();c.rect(0,top,width,end-top);c.clip();
@@ -66,6 +67,19 @@ export function nightChart(d,s,L,opts){
       segment(...ps[j-1],...ps[j],lit?gold:seen?'#8eada9':'#63869399',lit?3.52:seen?2.46:1.44);
     }
   }
+  if(path.length){
+    const a=onPlate(chain(path[0].path,s.id,path[0].to).map(([x,y])=>distW(x,y)),.57);
+    if(a)group(()=>d.shape([[10,0],[-5,-5],[-2,0],[-5,5]],ivory,ink,1.4),a.x,a.y,a.angle);
+  }
+  if(route.closed){
+    const a=onPlate(chain(route.closed.path,route.closed.from,route.closed.to).map(([x,y])=>distW(x,y)),.48);
+    if(a)group(()=>{
+      circle(0,0,9.1,'#182029','#f5b890',1.6);
+      segment(-3.8,-3.8,3.8,3.8,ivory,1.95);
+      segment(-3.8,3.8,3.8,-3.8,ivory,1.95);
+    },a.x,a.y);
+  }
+  const entries=[];
   for(const id of names){
     const o=islands[id],book=books[o.book],here=s.id===id,chosen=id===focus;
     if(id===last)continue;
@@ -92,11 +106,20 @@ export function nightChart(d,s,L,opts){
     }
     if(here)circle(x,y,3.677,ink,ivory,1.164);
     if(pin||chosen)circle(x,y,r+4.336,null,chosen?gold:teal,2.11);
-    if(chosen||detail&&kin.includes(o)){
-      const size=chosen?18.541:15.841,tx=clamp(x,63,width-63),ty=clamp(y+(chosen?-27:23),top+15,end-17);
-      d.shade(tx,ty,121,28,.888);text(o.zh,tx,ty,size,chosen?gold:ivory,'center','serif',670,107,2.411);
-    }
-    region('loc/'+id,x-15,y-15,30,30,o.zh);
+    const rank=chosen?4:here?3:pin?2:detail&&kin.includes(o)?1:0;
+    entries.push({id,x,y,r,rank,label:rank?o.zh:null});
+  }
+  const positions=plateLabels(entries,{width,top,end});
+  for(const n of entries){
+    const near=entries.reduce((v,o)=>o===n?v:Math.min(v,Math.hypot(n.x-o.x,n.y-o.y)),Infinity);
+    const hit=Math.max(4,Math.min(15,(near-1)*.49));
+    region('loc/'+n.id,n.x-hit,n.y-hit,hit*2,hit*2,islands[n.id].zh);
+    const label=positions.get(n.id);
+    if(!label)continue;
+    const {x,y,w,h,size}=label,colour=n.rank===4?gold:ivory;
+    d.shade(x,y,w,h,.906);
+    text(n.label,x,y,size,colour,'center','serif',665,w-8,2.1);
+    region('loc/'+n.id,x-w*.5,y-h*.5,w,h,n.label);
   }
   if(!detail){
     const [x,y]=project(islands[last]),can=count>=4;
@@ -117,6 +140,7 @@ export function nightChart(d,s,L,opts){
   const goal=journeyGoal(s);
   const currentBattle=s.id===last&&warning;
   const subtitle=focus===last?(currentBattle?'战斗已暂停':bellGoal(s)):
+    route.kind==='sealed'?(s.seen[focus]?selected.story||selected.rule:'对岸尚未到过。'):
     marginNote(s,focus)||(!s.pin&&(focus===goal?.id||focus===heart&&(goal?.id===last||goal?.done))?currentBattle?'钟室内正在交战':goal?.clue:'')||
     (canFerry(s,focus)&&!s.done[focus]?'折渡已通，直接登船去找「'+ward.gift+'」。':keyhole(s,focus)||(s.done[focus]?focus===heart?'补给、换招、归岸':selected.story||'沿桥寻找四枚河印':selected.rule||'沿桥寻找四枚河印'));
   text(label,p,ry,portrait?15:19,trail?.colour||ward?.colour||teal,'center','serif',640,sw);
@@ -124,9 +148,15 @@ export function nightChart(d,s,L,opts){
   const body=ry+sep+(portrait?28:51);
   text(subtitle.slice(0,17),p,body,portrait?15.7:18,ivory,'center','serif',532,sw);
   if(subtitle.length>17)text(subtitle.slice(17),p,body+23,portrait?15:17.3,grey,'center','serif',526,sw);
+  const rail=portrait?h-105:body+58,actionY=portrait?h-63:h-126;
+  const tone=route.kind==='sealed'?'#ffc49a':route.kind==='here'?teal:gold;
+  const inside=(route.kind==='sealed'?'×  ':route.kind==='walk'?'→  ':'')+route.tag+'    '+route.line;
+  const panelW=Math.max(110,sw-4);
+  rule(p,rail-14,panelW,'#917959',.59);
+  text(inside,p,rail,portrait?15.7:16.4,tone,'center','serif',645,panelW-4);
   if(!portrait){
-    const y=body+79;
-    const lower=y+151,available=h-175-lower,span=Math.min(193,available);
+    const y=rail+37;
+    const lower=y+125,available=h-146-lower,span=Math.min(181,available);
     if(poster&&span>66){
       const width=sw*.942,corner=p-width/2;
       c.save();c.beginPath();c.rect(corner,lower,width,span);c.clip();
@@ -134,25 +164,26 @@ export function nightChart(d,s,L,opts){
       c.drawImage(poster,0,poster.height*.12,ex*width,ex*span,corner,lower,width,span);
       c.restore();
       rect(corner,lower,width,span,linear(0,lower,0,lower+span,[[0,'#050c172f'],[.52,'#060d1a1b'],[1,'#040913df']]));
-      let note=focus===heart?'六桥始发':focus===last?'河心':s.id===last?'回到退潮台':path.length?'过桥 '+path.length+' 次   ·   先到'+islands[path[0].to].zh:'你在这里';
-      text(note,p,lower+span-16,16,ivory,'center','serif',635,width-10);
+      text(annexTitle||ward?.name||'退潮台 / 河心',p,lower+span-16,15.5,ivory,'center','serif',576,width-10);
     }
-    rule(p,y,sw*.87,'#967242',.53);
-    text('河印   '+count+' / 6       信物   '+a.secrets.length+' / 6',p,y+34,18.632,teal,'center','serif',644,sw);
-    text('书信   '+a.readings.length+' / 48    折渡   '+(a.ferries?.length||0)+' / 6    工坊   '+(a.workshops?.length||0)+' / 6',p,y+66,16.78,grey,'center','serif',579,sw);
-    if(h-y>249&&!currentBattle&&subtitle!==goal?.clue)text(trail?(s.done[trail.rows[1][0]]?trail.stamp+' · '+trail.boon:'在'+trail.rows[1][1]+'找回「'+trail.stamp+'」'):ward&&cache(s,selected.book)?ward.gift+' · '+ward.blessing:goal?.clue||'集齐四印，钟室开门',p,y+121,16.3,gold,'center','serif',600,sw);
+    if(y+45<actionY-21){
+      rule(p,y,sw*.87,'#967242',.53);
+      text('河印   '+count+' / 6       信物   '+a.secrets.length+' / 6',p,y+34,18.632,teal,'center','serif',644,sw);
+    }
+    if(y+78<actionY-21)text('书信   '+a.readings.length+' / 48    折渡   '+(a.ferries?.length||0)+' / 6    工坊   '+(a.workshops?.length||0)+' / 6',p,y+66,16.78,grey,'center','serif',579,sw);
   }
-  const actionY=portrait?h-63:h-126;
-  for(const [i,key,label,on] of [[0,'mark',s.pin===focus?'撤标':'引路',focus!==s.id&&s.id!==last&&focus!==last],
-    [1,'warp',canFerry(s,focus)&&!s.done[focus]?'折渡':'摆渡',!s.fight&&(s.done[focus]||canFerry(s,focus))&&focus!==s.id]]){
-    const dx=side*.212,x=p+(i?1:-1)*dx,caption=(opts.touch?'':opts.pad?(i?'Y  ':'A  '):i?'T   ':'Enter   ')+label;
+  for(const [i,key,label,on] of [[0,'mark',s.pin===focus||focus===s.id&&s.pin?'撤标':'引路',route.mayPin],
+    [1,'warp',route.boat||'摆渡',!!route.boat]]){
+    const dx=side*.212,x=p+(i?1:-1)*dx;
+    const caption=on?(opts.touch?'':opts.pad?(i?'Y  ':'A  '):i?'T   ':'Enter   ')+label:
+      i?'暂无摆渡':route.kind==='here'?'当前地点':route.kind==='sealed'?'不可引路':'没有步行标记';
     rect(x-dx+5,actionY-21,2*dx-10,42,on?(i?'#205954':'#813829'):'#14242d');
     text(caption,x,actionY,17.962,on?ivory:grey,'center','serif',630,2*dx-17);
     if(on)region(key,x-dx+4,actionY-24,2*dx-8,48,label);
   }
   if(!portrait){
-    text('◆ 守门人    ○ 街巷    □ 工坊    红角 余信',width*.5,end+24,15.987,grey,'center','serif',551,width-21);
-    text(opts.touch?'点选地点，再引路或摆渡':'↑ ↓ 选择    ·    空格 切近景',p,h-46,16.331,grey,'center','serif',526,sw);
+    text('→ 步行    × 封口    ◇ 守门人    □ 工坊    红角 余信',width*.5,end+24,15.4,grey,'center','serif',551,width-21);
+    text(opts.touch?'点选地点，再引路或摆渡':(opts.pad?'十字键 选择 · X':'↑ ↓ 选择 · '+primary('dash'))+' 切近景',p,h-46,16.331,grey,'center','serif',526,sw);
   }
   if(warning){
     const y=edge+19;
