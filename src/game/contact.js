@@ -13,6 +13,11 @@ export const has = (s, key) => s.bag.includes(key);
 // the currently equipped art. The normal resource cost still applies.
 export const borrowed = (s) => max(s.p.counter, s.p.evade);
 export const artCost = (s) => forms[s.form].cost + (s.tide?.arc ? 10 : 0) - (has(s, 'ink') ? 15 : 0);
+export const shadowSpan = 6;
+export const artRest = (s) => s.tide?.arc ? 3.9 : 2.166;
+const liveShadow = (s) => s.tide?.arc && s.form === 'veil';
+export const artLock = (s) => max(s.p.artCD, liveShadow(s) ? s.p.clone : 0);
+export const artPeriod = (s) => liveShadow(s) ? shadowSpan : artRest(s);
 export const maxSteps = (s) => (has(s, 'step') ? 3 : 2);
 export const echoOf = (s) => (s.seals.length === 2 ? 'both' : s.seals[0] || null);
 export const meter = (s, n) => (s.p.focus = clamp(s.p.focus + n, 0, 100));

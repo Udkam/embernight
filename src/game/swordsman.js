@@ -19,7 +19,7 @@ import { moves, forms, variations, replayMove } from './catalog.js';
 import {
   has,
   borrowed,
-  artCost,
+  artCost, artLock, artRest, shadowSpan,
   maxSteps,
   echoOf,
   meter,
@@ -268,9 +268,11 @@ function connect(s, g, d, index) {
   const push = last && isSpin ? 1.158 : d.push;
   let hits = 0,
     plates = 0,
+    wounded = 0,
     point = null;
   for (const e of s.enemies) {
     if (!e.hp || !inSwing(p, dir, reach, spread, e, e.r) || !onScreenLine(s, p, e)) continue;
+    const hp = e.hp;
     const response = impact(s, e, {
       dir: direction(p, e),
       damage: power,
@@ -289,6 +291,7 @@ function connect(s, g, d, index) {
     if (!response) continue;
     hits++;
     if (response === 2) plates++;
+    if (response === 1 && e.hp < hp) wounded++;
     if (!point || dist(e, p) < dist(point, p)) point = e;
   }
   const cut=cutInkSwing(s,g,d);
@@ -412,7 +415,13 @@ function connect(s, g, d, index) {
     meter(s,(key==='wheel'?(tide?2:3):d.heavy?(tide?5:7):(tide?3:5))+min(4,(hits-1)*2));
   }
   if (blocked) meter(s, 2);
-  if (key === 'tide' && hits >= 3) meter(s, Math.ceil(artCost(s) * 0.5));
+  // Bells can still be struck and emit a good response, but aren't victims.
+  if (key === 'tide' && wounded >= 3) {
+    const refund = Math.ceil(artCost(s) * 0.5);
+    const before = p.focus;
+    meter(s, refund);
+    if (p.focus > before) word(s, p, '返刀意 +' + Math.round((p.focus - before)*10)/10, 'mint', 1.92, .82);
+  }
   if (key === 'lift') {
     p.airFollow = 0.825;
     if (has(s, 'lift')) meter(s, 12);
@@ -610,7 +619,7 @@ export function queueAction(s, key, aim, intent = null, over = 0) {
 }
 function cast(s, i) {
   const p = s.p;
-  if (answer(s, i, start) || p.artCD) return;
+  if (answer(s, i, start) || artLock(s)) return;
   const cost = artCost(s),
     variant = borrowed(s) > 0;
   if (p.focus < cost) {
@@ -622,7 +631,7 @@ function cast(s, i) {
     if(s.fight)s.fight.inkPaid=true;
   }
   meter(s, -cost);
-  p.artCD = s.tide?.arc ? 3.9 : 2.166;
+  p.artCD = artRest(s);
   if (has(s, 'frost')) s.chill = 2;
   if (s.form === 'veil') {
     if (directed(i)) {
@@ -632,8 +641,8 @@ function cast(s, i) {
     p.swing = null;
     p.charge = 0;
     p.guard = guardWindow(s);
-    p.clone = 6;
-    p.twin = variant ? 6 : 0;
+    p.clone = shadowSpan;
+    p.twin = variant ? shadowSpan : 0;
     p.z = 0;
     p.blink = 0.284;
     phrase(s, forms[s.form].name);
