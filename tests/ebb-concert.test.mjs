@@ -66,7 +66,7 @@ test('each lower ward uses its own synchronized acoustic overture, struggle, rev
   for(const o of Object.values(islands)){
     if(o.id===heart)continue;
     const s={run:true,id:o.id,p:{floor:0},tide:{arc:{},ledger:{}},enemies:[]};
-    const [way,run,storm]=o.annex?['filmWay','filmRun','filmStorm']:nocturnes[o.id===last?7:o.outer?o.book+8:o.book+1].mixes;
+    const [way,run,storm]=['lobby','cinema'].includes(o.annex)?['filmWay','filmRun','filmStorm']:nocturnes[o.id===last?7:o.outer?o.book+8:o.book+1].mixes;
     assert.equal(movement(s),way);keys.add(way);
     assert.deepEqual(incoming(s,way),[Object.keys(parts[run])[1]]);
     s.fight={index:0};assert.equal(movement(s),run);

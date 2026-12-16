@@ -2,6 +2,8 @@ import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
 import {inkLanding} from './ink-borrow.js';
 import {curtainPoint,cinemaLetter} from './cinema.js';
 import {bankCache,outerCaches} from './bank-cues.js';
+import {driftAct,driftOutcome,trestleCrank,driftStory} from './drift.js';
+import {driftId} from './drift-layout.js';
 import {canEncore} from './rally.js';
 import {routes,routeStatus} from './spurs.js';
 import {forge} from './forge.js';
@@ -158,6 +160,11 @@ export class LowJourney extends RiverJourney {
       if(!led.includes(s.id))led.push(s.id);
       hint(s,outerCaches[s.id].name+'已打开。',5.2);
     }
+    if(s.id===driftId){
+      a.driftResult=driftOutcome({...s,fight:b})||'still';
+      hint(s,a.driftResult==='lights'?'三盏窗灯都在。可踏过屋脊靠向葬雪礼堂。':
+        a.driftResult==='fast'?'船快靠岸了。从低舷走向百汤井。':'船稳在原岸。舱尾还留了一张泊船单。',5.2);
+    }
     s.p.openRoutes=crossWays(s);
   }
   rewards(key){
@@ -232,6 +239,7 @@ export class LowJourney extends RiverJourney {
   }
   interact(){
     const s=this.s;
+    if(s.fight&&driftAct(s))return;
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
@@ -242,6 +250,22 @@ export class LowJourney extends RiverJourney {
       (a.bankFinds??=[]).push(s.id);s.cash+=c.coin;s.stats.coins+=c.coin;
       menu(this,c.name,c.story,[option('resume','收好碎金','碎金 +'+c.coin)]);
       voice(s,'crock',.544,.82,c.pos);this.save(true);return;
+    }
+    if(q.id==='trestleCrank'&&trestleCrank(s)){
+      const gate=keyhole(s,s.id);
+      if(gate){hint(s,gate,3.72);return;}
+      if(!a.driftRig){
+        a.driftRig=true;s.done[s.id]=true;s.p.openRoutes=crossWays(s);s.pin=driftId;
+        voice(s,'hatch',.488,.879,q.pos);
+        hint(s,'船靠栈桥了。沿铜杆指的方向登船。',4.38);this.save(true);
+      }else hint(s,'绳仍搭在肩头，灯在水面。',3.429);
+      return;
+    }
+    if(q.id==='driftStory'&&driftStory(s)&&!a.driftMail&&a.driftResult){
+      a.driftMail=true;s.cash+=18;s.stats.coins+=18;
+      const rows={lights:'三家人都还在灯后。潮落之前，他们又煮起一壶茶。',fast:'这夜快了一刻。坏掉的轴承沉了下去，有人替那三扇窗盖好纸。',still:'整条街终于站稳了。旧屋的人敲了两声门，说坐一会儿再走。'};
+      menu(this,'泊船单',rows[a.driftResult],[option('resume','记好去向','碎金 +18')],'夜航浮坞 · 舱尾');
+      this.save(true);return;
     }
     if(q.id==='reelLatch'&&curtainPoint(s)){
       const gate=keyhole(s,s.id);

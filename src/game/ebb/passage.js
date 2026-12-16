@@ -7,6 +7,8 @@ import {squadLabel} from './squad.js';
 import {fanCue} from './ink-formation.js';
 import {bankLine,bankCache} from './bank-cues.js';
 import {curtainPoint,cinemaLetter,filmLine} from './cinema.js';
+import {driftClue,trestleCrank,driftStory} from './drift.js';
+import {driftId,mooringId} from './drift-layout.js';
 import {inkResidue,inkLanding} from './ink-borrow.js';
 import {bells} from './postmark.js';
 import {table,workSignal} from './workshops.js';
@@ -44,6 +46,13 @@ export function deepSignal(s,far=false) {
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
   }
   const boarding=dockPrompt(s);if(boarding)return boarding;
+  const crank=trestleCrank(s);
+  if(crank&&dist(s.p,crank)<(far?10:2.02))
+    return {id:'trestleCrank',name:'泊船绞柄',action:a.driftRig?'看灯绳':'把船绞过来',pos:crank};
+  if(crank&&!finished(s,s.id))return null;
+  const dockLog=driftStory(s);
+  if(dockLog&&a.driftResult&&!a.driftMail&&dist(s.p,dockLog)<(far?10:1.91))
+    return {id:'driftStory',name:'舱尾泊船单',action:'看去向',pos:dockLog};
   const latch=curtainPoint(s);
   if(latch){
     if(dist(s.p,latch)<(far?10:2.05))
@@ -88,6 +97,7 @@ export function deepMarker(s,id){
 }
 export function deepTask(s){
   const o=islands[s.id],a=s.tide.arc;
+  if(s.id===driftId&&driftClue(s))return driftClue(s);
   if(s.fight) {
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
     const coda=seventhCue(s);if(coda)return coda;
@@ -128,6 +138,8 @@ export function deepTask(s){
   if(child)return '第七只碗   ·   去应'+child.name+'   '+a.chorus+' / 6';
   const bridge=courseText(s);if(bridge)return bridge;
   if(s.id==='ReelFoyer')return keyhole(s,s.id)||(a.reelCurtain?'沿板道去丢帧戏院':'拧东侧绞柄，放开封幕');
+  if(s.id===mooringId)return keyhole(s,s.id)||(a.driftRig?'沿绷紧的泊绳登上夜航浮坞':'转动东边的泊船绞柄');
+  if(s.id===driftId&&finished(s,s.id)&&!a.driftMail)return '舱尾有泊船单，能看见哪条路已经升起';
   if(s.id==='LampCinema'&&finished(s,s.id)&&!a.reelStory)return '后排还有一封家书';
   if(o.quiet&&!finished(s,o.id))return table(s)?.goal||o.rule;
   const again=rallyTarget(s,true);

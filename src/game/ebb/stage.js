@@ -2,6 +2,8 @@ import * as T from '../../vendor/three.min.js';
 import { areas, lineDist, clamp, dist } from '../land.js';
 import { names, islands, heart, last, finished, crossings, books, creeks, roadAllowed } from './delta.js';
 import {fitCrossing} from './parcel.js';
+import {mountDrift} from './drift-stage.js';
+import {driftId} from './drift-layout.js';
 import {banks,apron} from './banks.js';
 import { puzzle,letter } from './passage.js';
 import { bellPlan,stations,openingGate,finalKey,darkKey,projectionFloor } from './courts.js';
@@ -226,9 +228,9 @@ function walkway(link,mat,colors){
 function mountCourt(o,colors,parts,mat){
   const group=new T.Group(), ornaments=[], anim=[],lamps=[];
   group.position.set(o.x,0,o.y);
-  group.add(court(o,mat,colors));
+  if(o.id!==driftId)group.add(court(o,mat,colors));
   let sheet;
-  if(o.boss){
+  if(o.boss&&o.id!==driftId){
     const fine=batch();fine.cap(o.edge,.027,colors[3],0,.9);
     sheet=fine.bake(mat);sheet.visible=false;group.add(sheet);
   }
@@ -244,8 +246,10 @@ function mountCourt(o,colors,parts,mat){
     return item;
   };
   const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':colors[2],side=(o.slot+o.book)%2?1:-1;
+  const floating=mountDrift(o,group,put,mat);
   for(const [x,y,r] of o.props){
-    put(prop,x,y,1.137*r,.317*side);
+    const solid=put(prop,x,y,1.137*r,.317*side);
+    if(floating)floating.deck.add(solid);
     lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
   }
   const shore=banks[o.id];
@@ -307,6 +311,7 @@ function mountCourt(o,colors,parts,mat){
     movieSets.push({mesh:put('EchoShutter',xy[0],xy[1],.84,PI*.5-a),a,height:0});
   }
   const central=put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
+  if(floating)floating.deck.add(central);
   const c=letter(o.id);
   if(c){
     const note=put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
@@ -314,6 +319,7 @@ function mountCourt(o,colors,parts,mat){
   }
   return {group,lamps,draw(s,t){
     const here=s.id===o.id,combat=here&&!!s.fight;
+    floating?.draw(s);
     if(barge){
       const tide=t*.667+o.variant;
       barge.position.x=shore.boat.x+cos(shore.boat.yaw)*.478*sin(tide);

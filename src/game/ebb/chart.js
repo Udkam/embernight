@@ -113,7 +113,7 @@ export function nightChart(d,s,L,opts){
   const p=portrait?mx:(w+width)*.5, side=portrait?w:w-width, y0=portrait?end:top;
   rect(portrait?0:width,y0,side,portrait?h-end:h-top,linear(0,y0,0,h,[[0,'#102530'],[1,'#07121d']]));
   const ry=portrait?y0+22:top+42,sep=portrait?30:53,sw=side-42;
-  const label=focus===last?'河心   ·   终章':annex?'幕背   ·   戏院':trail?trail.name+'   ·   '+(selected.quiet?'工坊':selected.boss?'外庭':'支路'):ward?ward.name+'    /    '+ward.scion:'下城六岸';
+  const label=focus===last?'河心   ·   终章':annex?(selected.annex==='drift'||selected.annex==='mooring'?'鲸骨   ·   夜航':'幕背   ·   戏院'):trail?trail.name+'   ·   '+(selected.quiet?'工坊':selected.boss?'外庭':'支路'):ward?ward.name+'    /    '+ward.scion:'下城六岸';
   const goal=journeyGoal(s);
   const currentBattle=s.id===last&&warning;
   const subtitle=focus===last?(currentBattle?'战斗已暂停':bellGoal(s)):

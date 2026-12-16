@@ -1,15 +1,24 @@
 // The atlas displays the same corners and bends that support the player.
 // Global view keeps the kitchen central; detail view fits the entire ward,
 // not the old three-room cutout.
-import {books,ribbons,heart,last,islands} from './delta.js';
+import {books,ribbons,heart,last,islands,names} from './delta.js';
+import {mooringId,driftId} from './drift-layout.js';
+
+const movie=['Apron','ReelFoyer','LampCinema','Cutcloud'];
+const dock=['Airlock','Keelbone',mooringId,driftId,'Crystal','Simmer'];
+const hub=islands[heart];
+const chartPlaces=names.filter(id=>id!==last).map(id=>islands[id]);
+const fullX=Math.max(...chartPlaces.map(o=>Math.abs(o.x-hub.x)));
+const fullY=Math.max(...chartPlaces.map(o=>Math.abs(o.y-hub.y)));
 
 export function atlasFrame(selected,width,height,zoom){
   const trail=selected.outer?ribbons[selected.book]:null;
   const detail=!!zoom&&selected.book>=0;
   const ward=books[selected.book];
-  const annex=selected.annex?['Apron','ReelFoyer','LampCinema','Cutcloud']:null;
+  const annex=selected.annex?dock.includes(selected.id)?dock:movie:null;
   const padX=Math.min(width*.18,89),padY=Math.min(height*.22,63);
-  let origin=islands[heart],k=Math.min(width/373,height/366);
+  const outerX=Math.min(48,width*.122),outerY=Math.min(34,height*.117);
+  let origin=hub,k=Math.min(width/373,height/366,(width-2*outerX)/(2*fullX),(height-2*outerY)/(2*fullY));
   const group=detail?(annex?annex.map(id=>islands[id]):(trail||ward).rows.map(row=>islands[row[0]])):[];
   if(detail){
     const xs=group.map(p=>p.x),ys=group.map(p=>p.y);

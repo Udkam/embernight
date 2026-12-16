@@ -10,6 +10,7 @@ import { projectFilm } from './filmstage.js';
 import {squadWitness,inkCover,bracedInk} from './squad.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
+import {driftSights} from './drift-sight.js';
 import {craftThread} from './ally-craft.js';
 import {bankCache} from './bank-cues.js';
 import { contours } from './contours.js';
@@ -83,6 +84,7 @@ export function strokeLayer(d,s,view,L,opts){
   }
   drawInkWitness(d,s,project,scale,opts);
   bankSights(d,s,project,scale);
+  driftSights(d,s,project);
   const reel=b.cutReel?.shadow;
   if(reel&&reel.until>b.timer){
     const [x,y]=project(reel,.1),r=scale*.57;

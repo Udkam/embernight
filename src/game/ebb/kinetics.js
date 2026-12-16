@@ -4,7 +4,7 @@ import {projectPose} from './filmstage.js';
 import {pivotPose} from './counterstep.js';
 import {articulate} from './pantomime.js';
 const {sin,cos,abs,min,max,PI}=Math;
-const four=new Set(['backplate','ox','otter','musk','fox','wolf']);
+const four=new Set(['backplate','ox','otter','musk','fox','wolf','drifter']);
 const drape=new Set(['brush','shade','fan','judge','marionette','potter','bride','chimes','relic','paperwright','stitch','clipper']);
 export function poseLow(e,{root,parts},t,pose,walk,move,down){
   if(!e.delta)return false;
@@ -94,6 +94,16 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down){
     body.rotation.x+=rush*.317;root.position.y-=rush*.267;
     if(head){head.rotation.x+=rush*.89;head.rotation.z+=press*.146*sin(t*14.77);}
     if(g('ArmR'))g('ArmR').rotation.x+=press*sin(t*17.49)*.249;
+  }
+  if(k==='drifter'){
+    const stomp=e.attack?.id==='floatStamp', shove=e.attack?.id==='bowPush';
+    body.rotation.x-=stomp?.46*load-.56*drive:shove?.271*load-.47*release:0;
+    body.rotation.z+=e.flank*(.159*load-.271*follow);
+    if(head){head.rotation.x+=.34*load+.293*drive;head.rotation.y-=e.flank*.29*twist;}
+    for(const [i,name] of [[1,'ArmR'],[-1,'ArmL']]){
+      const arm=g(name);
+      if(arm){arm.rotation.x+=stomp?.70*load-1.017*drive:.23*follow;arm.rotation.z+=i*(.198*load+.241*release);}
+    }
   }
   if(g('Tail'))g('Tail').rotation.set(.246*air+.34*drive,.561*sin(t*5.77)+twist*.31,.227*breath);
   if(g('Wheel'))g('Wheel').rotation.x=cyclist?e.walk*1.83+t*.467+.47*drive:.87*sin(t*1.632)+.46*drive;

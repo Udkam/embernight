@@ -15,6 +15,7 @@ import {carryBridge,observeBridge} from './ink-borrow.js';
 import {paperMarkSettled} from './ink-formation.js';
 import {craftMove} from './ally-craft.js';
 import {filmCutter,filmCut} from './cinema.js';
+import {turtleCast,driftAttack} from './drift.js';
 import { isDelta, cache, books, emblems } from './delta.js';
 
 const {min,max,abs,hypot}=Math;
@@ -212,6 +213,7 @@ function compose(s,e,n){
   const x=copy(p),branch=phase?3:2;
   b.rule=(b.rule||0)+1;
   if(k==='Lampcutter')return filmCutter(s,e,n);
+  if(k==='BackCityTurtle')return turtleCast(s,e,n);
   if(mid.outer)return court(s,e,n);
   if(k==='Apparitor')return shoot(s,e,n);
   switch(k){
@@ -403,6 +405,7 @@ export function ruleStep(s,dt){
   const living=s.enemies.filter(e=>e.hp>0);
   if(!living.length){b.strokes=[];if(b.inkSet)b.inkSet.fan=null;p.frost=0;return;}
   const boss=living.find(e=>e.boss);
+  driftAttack(s,dt);
   const stamps=b.footmarks??=[];
   if(!stamps.length||b.timer>=b.notedAt){
     b.notedAt=b.timer+.132;stamps.push(copy(p));if(stamps.length>23)stamps.shift();

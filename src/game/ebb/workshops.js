@@ -99,7 +99,7 @@ export const designs=[
 ];
 export function table(s){
   const o=islands[s.id];
-  if(!o?.quiet||!s.tide?.arc||s.fight||s.cut||finished(s,s.id))return null;
+  if(!o?.quiet||o.annex||!s.tide?.arc||s.fight||s.cut||finished(s,s.id))return null;
   const b=designs[o.book],a=s.tide.arc;
   const v=a.inlays?.[o.id]??b.start,n=a.tries?.[o.id]||0;
   const docks=b.docks.map(({x,y,name},k)=>({x:x+o.x,y:y+o.y,k,name}));
@@ -134,7 +134,7 @@ export function practice(s,k){
 
 export function validWorkshops(s){
   const a=s.tide.arc,owned=a.workshops??[];
-  const valid=id=>typeof id==='string'&&islands[id]?.quiet&&!!s.seen[id];
+  const valid=id=>typeof id==='string'&&islands[id]?.quiet&&!islands[id].annex&&!!s.seen[id];
   if(!Array.isArray(owned)||owned.length>6||owned.length!==new Set(owned).size||
      !owned.every(id=>valid(id)&&s.done[id]))return false;
   for(const run of ribbons){

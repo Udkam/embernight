@@ -1,0 +1,128 @@
+import {mooringId,driftId,turtleKey,mooringPos,driftPos,cables,axle,roofs,roofSurvey,crankLocal} from './drift-layout.js';
+import {areas,inside,copy,dist,lineFree,lineDist,sin,cos,PI} from '../land.js';
+import {effect,voice,ring,word,inSwing,hint,strikePlayer,impact} from '../contact.js';
+import {drawStroke,lane} from './strokes.js';
+
+const [dx,dy]=driftPos;
+const pole=q=>({x:dx+q.x,y:dy+q.y});
+const slot=(s)=>s.fight?.drift;
+export const trestleCrank=s=>s.id===mooringId?{x:mooringPos[0]+crankLocal.x,y:mooringPos[1]+crankLocal.y}:null;
+export const driftStory=s=>s.id===driftId?{x:dx+4.95,y:dy+6.12}:null;
+const enabled=s=>s.id===driftId&&[turtleKey,'encore'+driftId].includes(s.fight?.key);
+const shell=s=>s.enemies.find(e=>e.model==='BackCityTurtle'&&e.hp>0);
+const start=s=>s.fight.drift??={roll:0,lift:0,phase:1,side:-1,tilt:0,casts:0,cords:0,axle:false,water:-1.7,floodMark:0,cool:0,steps:0};
+const relay=q=>q.cords===7?'lights':q.axle?'fast':null;
+export const driftOutcome=s=>slot(s)?relay(slot(s)):null;
+export function roofHeight(s,p){
+  if(s?.id!==driftId)return 0;
+  const x=p.x-dx,y=p.y-dy;
+  return Math.max(0,...roofs.map(r=>roofSurvey(r,x,y)));
+}
+export function deckIncline(s,p){
+  if(s?.id!==driftId)return 0;
+  const x=p.x-dx,q=slot(s);
+  if(!q||!inside(areas[driftId],p,0))return 0;
+  return q.lift+q.roll*x;
+}
+export const driftHeight=(s,p)=>deckIncline(s,p)+roofHeight(s,p);
+export function deckPose(s){
+  const q=slot(s);
+  return s?.id===driftId&&q?{lift:q.lift,angle:Math.atan(q.roll),water:q.water,phase:q.phase}:null;
+}
+export function driftActions(s){
+  const q=slot(s);
+  if(!q||!enabled(s)||s.death||s.panel||s.countdown)return [];
+  const posts=q.axle?[]:cables.flatMap((c,n)=>q.cords&(1<<n)?[]:[{
+    id:'driftCord',...c,n,pos:pole(c),on:q.side===c.side&&q.roll*c.side<-.049&&q.cool<=0,
+  }]);
+  if(!q.axle&&q.cords!==7)posts.push({id:'driftAxle',name:'压水转轴',pos:pole(axle),on:false});
+  return posts;
+}
+export const driftReach=s=>driftActions(s).filter(a=>a.id==='driftCord'&&dist(a.pos,s.p)<1.79)
+  .sort((a,b)=>dist(a.pos,s.p)-dist(b.pos,s.p))[0]??null;
+export function driftAct(s){
+  const q=slot(s),a=driftReach(s),boss=shell(s);
+  if(!q||!a||!boss)return false;
+  if(!a.on){voice(s,'crock',.318,.731,a.pos);return true;}
+  q.cords|=1<<a.n;q.cool=1.12;q.side=-a.side;q.tilt=Math.max(q.tilt,.95);
+  boss.stun=Math.max(boss.stun,.53);
+  voice(s,'hatch',.535,.813+a.n*.119,a.pos);ring(s,a.pos,1.273,'gold',.48);
+  word(s,a.pos,'松缆','mint',1.83);
+  if(q.cords===7){hint(s,'三间屋的灯都浮上来了。沿屋顶回水下街。',4.71);q.water=-1.55;}
+  return true;
+}
+export function driftCut(s,g,d){
+  if(!enabled(s)||g.key!=='quake')return false;
+  const q=slot(s),e=shell(s),a=pole(axle);
+  const forward=inSwing(s.p,g.a,d.reach,d.spread,a,.52)&&lineFree(s.id,s.p,a,.32);
+  const crossed=g.started&&lineDist(a,g.started,s.p)<.59&&lineFree(s.id,g.started,a,.32);
+  if(!q||!e||q.axle||q.cords===7||!forward&&!crossed)return false;
+  q.axle=true;q.cool=1.212;q.side=0;q.tilt=.318;
+  e.stun=Math.max(e.stun,1.442);
+  impact(s,e,{damage:103,stagger:74,push:.12,cast:true,dir:g.a,bypass:true});
+  effect(s,'smash',a,.513,{tone:'gold',r:2.15});voice(s,'crock',.58,.726,a);
+  hint(s,'转轴断了，先卸力靠岸；灯房没能一同浮起。',4.15);
+  return true;
+}
+export function driftAttack(s,dt){
+  if(!enabled(s))return;
+  const e=shell(s);if(!e)return;
+  const b=s.fight,q=start(s);q.cool=Math.max(0,q.cool-dt);
+  if(e.phase>1&&q.phase===1){q.phase=2;q.floodMark=Math.max(q.floodMark,.92);hint(s,'低街进水。上屋顶听清下一浪；也能等浪过再下。',4.39);}
+  q.tilt=Math.max(0,q.tilt-dt);
+  const ordinary=sin(b.timer*.94);
+  if(!q.tilt&&!q.axle)q.side=ordinary>=0?1:-1;
+  const aim=q.axle?0:(q.tilt?-.104*q.side:-.082*ordinary);
+  q.roll+=(aim-q.roll)*Math.min(1,dt*4.7);
+  const lift=q.phase===2?.19+.079*cos(b.timer*1.14):.064*sin(b.timer*.78);
+  q.lift+=(lift-q.lift)*Math.min(1,dt*3.14);
+  const old=q.floodMark;q.floodMark=Math.max(0,old-dt);
+  const water=q.cords===7?-1.37:q.phase===2?.65:-1.16;
+  q.water+=(water-q.water)*Math.min(1,dt*.99);
+  // A crest injures no more than once. Feet on a lifted roof share the same
+  // transform as its mesh; rolling or jumping still obeys ordinary defence.
+  if(old>.018&&q.floodMark<=.018){
+    q.steps++;
+    if(q.phase===2&&q.cords!==7&&driftHeight(s,s.p)<q.water+.163)
+      strikePlayer(s,{source:e,power:23,red:true,field:true,dir:e.a});
+    else effect(s,'smash',s.p,.334,{r:1.088,tone:'mint'});
+  }
+}
+export function turtleCast(s,e,n){
+  const q=start(s);
+  q.casts++;q.side=q.axle?0:(n%2?1:-1);q.tilt=q.axle?0:1.76;
+  if(q.phase===2&&q.cords!==7){
+    q.floodMark=1.319;
+    voice(s,'keel',.511,.731,s.p);
+  }else{
+    const z={x:dx+q.side*5.63,y:dy-9.51};
+    lane(s,e,'tidePush',z,PI/2,19.1,1.1,1.148,.335,21,{driftWake:true});
+    voice(s,'hatch',.49,.803,e);
+  }
+  if(q.axle){
+    const target=copy(s.p);
+    drawStroke(s,e,'iron',target,1.57,.948,.379,22);
+  }
+  return q.phase===2?4.17:4.96;
+}
+export function driftClue(s){
+  const q=slot(s);if(!q)return '';
+  const a=driftReach(s);
+  if(q.floodMark&&q.phase===2&&q.cords!==7)return '下一浪：去屋顶，或掐准浪头冲过去';
+  if(a)return a.on?'按交互松开这根缆':'等绳桩压低，再松缆';
+  if(q.axle)return '转轴已断，靠岸前先避开飞溅的铁水';
+  if(q.cords===7)return '三盏灯已救下，守住最后一程';
+  return q.phase===2?'木街进水。只看屋顶的白边':'走上压低的负重侧；也可蓄重击拆转轴';
+}
+export function validDrift(s){
+  const t=s.tide.arc,q=slot(s);
+  const good=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
+  if(t?.driftRig!=null&&(t.driftRig!==true||!s.done.Keelbone||!s.seen[mooringId]))return false;
+  if(t?.driftResult!=null&&(!['lights','fast','still'].includes(t.driftResult)||!s.done[driftId]))return false;
+  if(t?.driftMail!=null&&(t.driftMail!==true||!t.driftResult||!s.done[driftId]))return false;
+  return q==null||enabled(s)&&good(q.roll,-.13,.13)&&good(q.lift,-.091,.285)&&good(q.water,-1.7,.653)&&
+    [1,2].includes(q.phase)&&[-1,0,1].includes(q.side)&&good(q.tilt,0,1.8)&&good(q.cool,0,1.3)&&
+    good(q.floodMark,0,1.4)&&Number.isSafeInteger(q.cords)&&good(q.cords,0,7)&&
+    Number.isSafeInteger(q.casts)&&good(q.casts,0,1600)&&Number.isSafeInteger(q.steps)&&good(q.steps,0,1600)&&
+    typeof q.axle==='boolean'&&!(q.axle&&q.cords===7);
+}

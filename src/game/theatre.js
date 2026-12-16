@@ -1,6 +1,8 @@
 import {openingGate,finalKey} from './ebb/courts.js';
 import { meshBytes } from './embedded.js';
 import { mountDelta } from './ebb/stage.js';
+import {driftId} from './ebb/drift-layout.js';
+import {driftHeight} from './ebb/drift.js';
 import { previewCamera, rehearsal } from './tide/wardrobe.js';
 import { prologue } from './tide/shots.js';
 import { reflection } from './tide/glaze.js';
@@ -163,7 +165,7 @@ export async function theatre(canvas) {
     height = 0,
     ratio = 1,
     quality = 1,
-    last = null;
+    last = null, deckFrame=null;
   const follow = { x: 0, z: 0, t: 0, w: 0, phi: 0, last: '' };
   const eye = new T.Vector3(),
     look = new T.Vector3();
@@ -187,6 +189,8 @@ export async function theatre(canvas) {
     const v = eye.set(x, h, y).project(camera);
     return { x: (v.x + 1) * width * 0.5, y: (1 - v.y) * height * 0.5 };
   }
+  const surface=(q)=>deckFrame?driftHeight(deckFrame,q):0;
+  const surfaceProject=(x,y,h=0)=>project(x,y,h+surface({x,y}));
   const actor = (name, x, y, t, a, phase = 1) => ({
     ...bestiary[name],
     model: name,
@@ -700,8 +704,12 @@ export async function theatre(canvas) {
         freeze: 0,
         death: 0,
       };
-    const { theta, phi, w, h, x, y, z } = f;
-    const env = cast.draw(s, t, f);
+    const { theta, phi, w, h, x, z } = f;
+    deckFrame=s.id===driftId&&!gear?s:null;
+    const y=f.y+surface({x,y:z});
+    const lift=q=>({...q,floor:(q.floor||0)+surface(q)});
+    const artwork=deckFrame?{...s,p:lift(s.p),enemies:s.enemies.map(lift),jars:s.jars.map(lift),fx:s.fx.map(lift)}:s;
+    const env = cast.draw(artwork, t, f);
     seaTime.value = t;
     channel.value = Number(!!f.river);
     sky.visible = !!(f.river || f.ferry);
@@ -726,7 +734,7 @@ export async function theatre(canvas) {
       scaleY: (width / w) * sin(phi),
       tilt: phi,
     });
-    vfx.draw(s, t, f, env, camera);
+    vfx.draw(artwork, t, f, env, camera);
     light.render(
       scene,
       effects,
@@ -775,20 +783,22 @@ export async function theatre(canvas) {
   resize();
   function targetInView(e){
     const base=(e.floor||0)+(e.z||0);
-    const {x,y}=project(e.x,e.y,base+(e.boss?1.67:.91));
+    const {x,y}=surfaceProject(e.x,e.y,base+(e.boss?1.67:.91));
     return x>=8&&x<=width-8&&y>=12&&y<=height-12;
   }
   function ground(x, y, elevation = 0) {
     const ray = new T.Vector3((2 * x) / width - 1, 1 - (2 * y) / height, 0).unproject(camera);
     const d = camera.getWorldDirection(new T.Vector3());
-    const u = (elevation - ray.y) / d.y;
-    return { x: ray.x + u * d.x, y: ray.z + u * d.z };
+    const at=h=>{const u=(h-ray.y)/d.y;return {x:ray.x+u*d.x,y:ray.z+u*d.z};};
+    let hit=at(elevation);
+    if(deckFrame)for(let i=0;i<4;i++)hit=at(elevation+surface(hit));
+    return hit;
   }
   return {
     draw,
     resize,
     dispose,
-    project,
+    project:surfaceProject,
     targetInView,
     ground,
     viewport,

@@ -10,6 +10,7 @@ import { Crossing } from '../src/game/ebb/crossing.js';
 import { books,heart,last,routeTo,islands,finished,emblems,keyhole,crossings,creeks,roadAllowed } from '../src/game/ebb/delta.js';
 import { puzzle,letter,deepSignal } from '../src/game/ebb/passage.js';
 import { curtainPoint,cinemaLetter } from '../src/game/ebb/cinema.js';
+import { trestleCrank,driftStory } from '../src/game/ebb/drift.js';
 import { touched } from '../src/game/ebb/paint.js';
 import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahead,lineFree } from '../src/game/land.js';
 import { checkpoint,validCheckpoint } from '../src/game/tide/record.js';
@@ -250,7 +251,7 @@ export function passage(opts={}){
         const before=tape.length;
         roam(id,[path]);
         assert.equal(s.id,id);
-        assert.ok((id===heart||islands[id].annex==='lobby'||finished(s,id))&&!s.fight&&!s.panel&&!s.death&&s.p.hp>0,from+' -> '+id);
+        assert.ok((id===heart||['lobby','mooring'].includes(islands[id].annex)||finished(s,id))&&!s.fight&&!s.panel&&!s.death&&s.p.hp>0,from+' -> '+id);
         traversed.push({from,id,slug:way.slug,start:before,end:tape.length,x:s.p.x,y:s.p.y,hp:s.p.hp});
         assert.ok(creeks[id].find(q=>q.to===from));
       }
@@ -400,6 +401,11 @@ export function passage(opts={}){
       roam('ReelFoyer');walk(curtainPoint(s),.51);command('interact');wait(25);
       roam('LampCinema');battle('LampCinema');walk(cinemaLetter(s),.52);command('interact');
       menu('reel/'+(opts.cinema==='stay'?'stay':'restore'));wait(28);
+    }
+    if(opts.wharf){
+      roam('WharfTrestle');walk(trestleCrank(s),.51);mark('wharf-crank');command('interact');wait(25);
+      roam('DriftDeck');battle('DriftDeck');walk(driftStory(s),.521);mark('wharf-post');
+      command('interact');if(s.panel)command('accept');wait(28);
     }
     if(opts.sideTrip)opts.sideTrip({s,j,walk,roam,battle,menu,command,mark,wait,warp});
     if(opts.survey)surveyAll();

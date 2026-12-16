@@ -80,7 +80,8 @@ fadeIn.fordShallows=.836;fadeIn.fordTurning=.386;
 // Keep the street as the source of truth, not a second numerical index.
 const riverKey={reed:'wash',silk:'veil',fire:'clay',ice:'rope',cog:'cog',sky:'sky',
   airmail:'post',kaleidoscope:'pane',harvest:'tea',ribcage:'lung',lastfair:'lion',seedbed:'seed'};
-export const musicFor=o=>o.id===last?'vow':o.annex?'film':riverKey[(o.outer?ribbons:books)[o.book].id];
+const cinema=o=>o.annex==='lobby'||o.annex==='cinema';
+export const musicFor=o=>o.id===last?'vow':cinema(o)?'film':riverKey[(o.outer?ribbons:books)[o.book].id];
 
 // Six bowls, two orders. The same keyboard voice continues through all
 // six responses. The other side doesn't enter until its name is known.
@@ -115,7 +116,7 @@ export function waterMusic(s){
   }
   if(s.id===heart)return a.epilogue?'vowWay':'fordWay';
   const key=s.fight?.key===reel?'cog':musicFor(o);
-  if(o.annex){
+  if(cinema(o)){
     const b=s.fight;
     if(!b)return a.reelStory?'filmAfter':'filmWay';
     const boss=s.enemies.find(q=>q.boss&&q.hp>0);
@@ -143,6 +144,7 @@ export function waterMusic(s){
     return b.inkSet.arrivals?'washPaperReserve':'washPaperRun';
   }
   if(s.fight.waiting)return key+'After';
+  if(s.fight.drift?.floodMark>0&&s.fight.drift.floodMark<.33)return key+'Still';
   if(boss?.phaseTime)return key+'Still';
   if(key==='vow'&&s.fight.strokes?.some(q=>q.coda&&q.t<q.life))return 'vowCoda';
   if(boss&&boss.phase>1&&boss.hp>0&&boss.maxHp>0&&boss.hp/boss.maxHp<=.238)return key+'Last';
