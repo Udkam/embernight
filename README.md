@@ -1,4 +1,10 @@
-# 断钟长夜 · 潮骨 13「回灯」
+# 断钟长夜 · 潮骨 17「引锋」
+
+本地试玩版，从 16「定弦」的 `45a5d09` 接续。[试玩方法](docs/试玩与验收.md) · [上版验收](docs/16-定弦-验收.md) · [改动记录](docs/logs/CHANGELOG.md)。双击交付目录的《断钟长夜.html》。普通轻重击会在起手时有限补步，松开方向可追斩近身目标。X 锁敌，M → 设置 → 近战索敌可调。
+
+从干净源码运行 `npm ci`、`npm run check`、`npm test`、`npm run build`。用 `node scripts/pack-embernight.mjs <绝对输出路径.html>` 打包，再用 `node scripts/audit-embernight.mjs <该路径.html>` 核验。旧版另存。以下为前期开发记录。
+
+## 潮骨 13「回灯」
 
 [第一批 01–04 验收](docs/13-回灯-验收.md) · [开始试玩](docs/试玩与验收.md)；双击上一级「断钟长夜.html」。下方 12 版为原起点和历史验证，不再是当前入口。13 最终用独立保存槽与本机交付，不发布。
 
