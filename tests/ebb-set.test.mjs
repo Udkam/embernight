@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const runtime=['EchoPier','EchoShutter','PaperDryer','FanPress','ScrollKeel','ReedFerry','DrownedChime','XuanStone','AnswerBell'];
+const runtime=['EchoPier','EchoShutter','PaperDryer','FanPress','ScrollKeel','ReedFerry','DrownedChime','XuanStone','AnswerBell',
+  'BackCityTurtle','DriftDeckSolid','TurtleCounterweight'];
 test('rebuilt scenery keeps the historic finale set and the four ink works',()=>{
   const buf=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url));
   assert.equal(buf.readUInt32LE(0),0x46546c67);
