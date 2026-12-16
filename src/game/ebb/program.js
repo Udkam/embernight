@@ -1,5 +1,6 @@
 import {islands,books,ribbons,heart,last,reel} from './delta.js';
 import {handed} from './postmark.js';
+import {crossingKind,bankWind} from './bank-layout.js';
 
 // Companion to scripts/studio/river_scores.py. The three recordings stay on
 // one musical clock. The held breath is a mix, never a fourth copy on disk.
@@ -62,6 +63,16 @@ suites.vowCoda={vowBank:.603,vowOars:.238,vowFlood:.934};
 nextIn.vowCoda=[];fadeIn.vowCoda=.278;
 suites.inkPrologue=suites.washPaperWay;nextIn.inkPrologue=['paperQuill'];fadeIn.inkPrologue=.361;
 nocturnes.push({title:'第七声前一拍',place:'墨坊 · 新演',mixes:['washPaperWay','washPaperRun','washPaperStorm']});
+// The cinema arranges the familiar shadow-play tune as a chamber reprise.
+// Keep the strings moving through a dropped frame; only the drums fall out.
+for(const [suffix,strings,drums,bass,time] of [
+  ['Way',.71,0,0,.63],['Run',.82,.40,0,.31],['Rise',.76,.61,0,.31],['Storm',.63,.582,.738,.31],
+  ['Still',.31,.07,0,.093],['After',.61,0,.29,.59],
+]){
+  const k='film'+suffix;
+  suites[k]={veilBank:strings,...(drums?{veilOars:drums}:{}),...(bass?{veilFlood:bass}:{})};
+  nextIn[k]=!drums?['veilOars']:!bass?['veilFlood']:[];fadeIn[k]=time;
+}
 suites.fordShallows={fordBank:.432,canal:.749,lamplit:.233};
 suites.fordTurning={fordBank:.627,fordOars:.853,current:.481};
 nextIn.fordTurning=['fordFlood'];nextIn.fordShallows=['fordOars'];
@@ -69,7 +80,7 @@ fadeIn.fordShallows=.836;fadeIn.fordTurning=.386;
 // Keep the street as the source of truth, not a second numerical index.
 const riverKey={reed:'wash',silk:'veil',fire:'clay',ice:'rope',cog:'cog',sky:'sky',
   airmail:'post',kaleidoscope:'pane',harvest:'tea',ribcage:'lung',lastfair:'lion',seedbed:'seed'};
-export const musicFor=o=>o.id===last?'vow':riverKey[(o.outer?ribbons:books)[o.book].id];
+export const musicFor=o=>o.id===last?'vow':o.annex?'film':riverKey[(o.outer?ribbons:books)[o.book].id];
 
 // Six bowls, two orders. The same keyboard voice continues through all
 // six responses. The other side doesn't enter until its name is known.
@@ -104,9 +115,25 @@ export function waterMusic(s){
   }
   if(s.id===heart)return a.epilogue?'vowWay':'fordWay';
   const key=s.fight?.key===reel?'cog':musicFor(o);
+  if(o.annex){
+    const b=s.fight;
+    if(!b)return a.reelStory?'filmAfter':'filmWay';
+    const boss=s.enemies.find(q=>q.boss&&q.hp>0);
+    if(b.waiting)return 'filmAfter';
+    if(boss?.phaseTime||b.strokes?.some(z=>!z.cut&&z.filmFrame&&z.wind>z.t&&z.wind-z.t<.29))return 'filmStill';
+    return boss?.phase>1?'filmStorm':boss?'filmRise':'filmRun';
+  }
   if(!s.fight)return s.id==='Landscape'&&a.inkFerry?'washPaperWay':key+'Way';
   const boss=s.enemies.find(q=>q.boss&&q.hp>0);
   const b=s.fight;
+  const bank=crossingKind(s);
+  if(bank){
+    if(b.waiting)return key+'After';
+    const set=b.inkSet,f=set.bank?.scene;
+    const duration=bankWind[bank];
+    if(f&&b.timer-f.at>duration-.292)return key+'Still';
+    return key+(set.arrivals?'Rise':'Run');
+  }
   if(b.inkSet||b.brushFerry){
     if(b.waiting)return 'washPaperAfter';
     if(boss?.phaseTime||b.inkSet?.fan?.q&&!b.inkSet.fan.printed||

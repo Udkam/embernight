@@ -561,5 +561,5 @@ export function hud(d, s, view, L, opts) {
     rect(0, 0, w, h, 'rgba(6,9,21,' + clamp(s.death * 0.87) + ')');
     d.spaced('灯火将尽', mx, my, 42.13, pale, 8, 'serif', 600);
   }
-  if (opts.muted) text('静音', mx, 25, 14.705, silver, 'center', 'body', 500, null, 3);
+  if (opts.muted) text('静音', mx, portrait?10.8:25, portrait?11.8:14.705, silver, 'center', 'body', 500, null, 3);
 }
