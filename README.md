@@ -69,3 +69,7 @@ npm run build
 主站使用 Vercel。将已推送到本仓库的完整提交号传给 [4c 入口站](https://github.com/Udkam/personal-web) 的 `scripts/import-embernight-game.mjs`，核对源文件哈希，完成入口站验收再发布。线上版本以 [release.json](https://foreseer.site/embernight/release.json) 为准。ChatGPT Sites 备用站从同一提交构建，静态目录由 `.openai/hosting.json` 指定。
 
 配乐由 Scott Buckley 创作，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。原曲、剪辑和其他素材详见[署名页](ASSET-CREDITS.md)。
+
+## 潮骨 14
+
+本地单文件能够离线运行。14 改了墨坊敌群、工台和六种探索构筑；参见 [墨坊验收](docs/14-墨坊-验收.md)。

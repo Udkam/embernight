@@ -5,6 +5,7 @@ import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {pieces,ledgerCards,stock,tickets} from '../src/game/ebb/armory.js';
 import {armFit,fitContact,stepFit} from '../src/game/ebb/fitplay.js';
+import {inkCover,bracedInk,squadWitness} from '../src/game/ebb/squad.js';
 import {heart} from '../src/game/ebb/delta.js';
 
 const menu=(j,key)=>{
@@ -39,6 +40,20 @@ test('choose, cancel, pay, re-equip, and continue a real bench checkpoint withou
   assert.equal(validCheckpoint(checkpoint(fault)),false);
 });
 
+test('two real input routes fit distinct pieces and earn a distinct result in the same ink duel',()=>{
+  const brine=passage({...short,fitting:'brine',style:'return'});
+  const shuttle=passage({...short,fitting:'shuttle',style:'arc'});
+  const br=brine.bouts.find(r=>r.id==='Landscape'),sh=shuttle.bouts.find(r=>r.id==='Landscape');
+  assert.ok(br.fit>0&&sh.fit>0);
+  assert.ok(br.guards>sh.guards);
+  assert.notEqual(br.hurt,sh.hurt);
+  assert.equal(brine.j.s.id,heart);assert.equal(shuttle.j.s.id,heart);
+  // This asserts the effects appeared, not that one build is stronger for all players.
+  const quiet=brine.bouts.slice(0,2),press=shuttle.bouts.slice(0,2);
+  assert.ok(quiet.every(v=>v.ink?.joined>=1));
+  assert.ok(press.reduce((v,r)=>v+(r.ink?.stopped||0),0)>=2);
+  assert.ok(press.reduce((v,r)=>v+(r.ink?.cut||0),0)>=1);
+});
 test('every unlocked piece and each location bonus appears in the player cabinet',()=>{
   const v=passage({seed:214,above:true,rim:true,back:true,ending:'answer',fitting:'brine',collect:true});
   const s=v.j.s,rows=ledgerCards(s);

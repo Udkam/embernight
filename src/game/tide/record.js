@@ -1,3 +1,4 @@
+import {validSquad} from '../ebb/squad.js';
 import { isDelta, islands, books, keys as lowerKeys, finished } from '../ebb/delta.js';
 import { rosterOK, validOath, openPassage } from '../ebb/oath.js';
 import { bestiary, forms, moves, patterns, relics } from '../catalog.js';
@@ -199,7 +200,7 @@ export function validState(s) {
   if (t.arc?.chapter && (!isDelta(t.arc.chapter) || !s.seen[t.arc.chapter])) return false;
   if (t.arc?.secrets?.some(k=>!books.some(q=>q.id===k)))return false;
   if (b?.strokes && (!list(b.strokes,90)||!b.strokes.every(q=>spot(q)&&finite(q.r,q.t,q.wind,q.life,q.a,q.reach,q.power))))return false;
-  return validOath(s,encounters,roomAt) && validVoyage(s) && clean(s);
+  return validOath(s,encounters,roomAt) && validSquad(s) && validVoyage(s) && clean(s);
 }
 
 // A checksum catches torn writes, not deliberate tampering. Never use the menu

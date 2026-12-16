@@ -8,6 +8,7 @@ import { clipCharge } from './ebb/duet.js';
 import { launch, moveActor, ruleStep, dissolve, landing } from './ebb/paint.js';
 import * as W from './land.js';
 import { bestiary, patterns, squad, replayMove } from './catalog.js';
+import {alignInk,squadStep} from './ebb/squad.js';
 import {
   impact,
   room,
@@ -174,8 +175,10 @@ function wave(s) {
   }
   b.waiting = false;
   b.fitting = null;
+  b.squad = null;
   b.clock = 0;
   b.attacker = 0;
+  alignInk(s);
   if (w.length > 1 || b.index > 0) voice(s, 'alarm', 0.313, 0.717);
 }
 export function engage(s, id, config = {}) {
@@ -955,7 +958,11 @@ export function foesStep(s, dt) {
       b.heat = b.id === 'Spire' ? 3.141 : 2.303;
     }
   }
-  for (const e of s.enemies) brain(s,e,dt);
+  const caller=squadStep(s);
+  for(const e of s.enemies){
+    if(!caller||e.id!==caller)brain(s,e,dt);
+    else {e.flash=max(0,e.flash-dt);e.recoil=max(0,e.recoil-dt);e.speedNow=0;}
+  }
   if(W.areas[b.id]?.delta)ruleStep(s,dt);
   separate(s);
   s.enemies = s.enemies.filter((e) => e.hp || e.fallen > 0);

@@ -3,6 +3,7 @@ import { islands, isDelta, heart, last, reel, names, books, finished, emblems, k
    hintTarget, cache } from './delta.js';
 import {carries,uncollected,journeyGoal,charmProgress} from './pursuit.js';
 import {canEncore,rally,rallyTarget,battleName} from './rally.js';
+import {squadLabel} from './squad.js';
 import {bells} from './postmark.js';
 import {table,workSignal} from './workshops.js';
 import { courseText,dockPrompt } from './ferry.js';
@@ -72,6 +73,7 @@ export function deepTask(s){
   const o=islands[s.id],a=s.tide.arc;
   if(s.fight) {
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
+    const tactic=squadLabel(s);if(tactic)return tactic;
     if(b.key===reel){
       const mark=b.strokes?.find(q=>!q.hit&&!q.rested&&q.t>= (q.veiled||0));
       if(mark?.shape==='shade')return mark.take===2?'第二次曝光   ·   换个方向藏身':'沿箭头跑到旧影身后';

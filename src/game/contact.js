@@ -1,5 +1,6 @@
 import { across } from './tide/ground.js';
 import { armFit, fitContact } from './ebb/fitplay.js';
+import {inkCover,screenInk,interruptInk,bracedInk} from './ebb/squad.js';
 import * as W from './land.js';
 import { bestiary, forms, moves } from './catalog.js';
 const { dist, point, copy, ahead, move, clamp, cos, sin, abs, min, max, PI, direction, wrap } = W;
@@ -407,9 +408,11 @@ export function impact(s, e, v) {
   }
   const read=attentive&&e.straight>3;
   const ringing=crossing && plain && bells(s).some(o=>o.answer) && !opened;
-  const blocked = (braced && !v.heavy) || jaws || hull || silk || read || ringing;
+  const screened=plain&&inkCover(s,v.origin||p,e);
+  const blocked = (braced && !v.heavy) || jaws || hull || silk || read || ringing || !!screened;
   const layers = e.script?.length || 0;
-  const defense = (jaws ? 1 - 0.31 * e.collar : silk ? .39 : blocked ? 0.236 : braced ? 0.71 : 1) * (1 - 0.084 * layers);
+  const defense = (jaws ? 1 - 0.31 * e.collar : silk ? .39 : blocked ? 0.236 : braced ? 0.71 :
+    plain&&bracedInk(s,e)&&front(e,p)?.70:1) * (1 - 0.084 * layers);
   let amount = Math.round(v.damage * defense * (opened && !v.execute ? 1.235 : 1) * damageScale(s));
   if (v.execute && opened) amount = Math.round(amount * 1.331);
   if (crossing) {
@@ -470,8 +473,11 @@ export function impact(s, e, v) {
     shards(s, focus, blocked ? 'gold' : v.heavy ? 'mint' : 'ivory', v.heavy ? 17 : 9, z, dir, 2.443);
   }
   if (blocked) {
+    if(screened&&(!screened.blockWord||screened.blockWord<.4)){
+      screenInk(s,screened);word(s,screened,'砚挡','gold',1.81,.65);screened.blockWord=.81;
+    }
     if (!e.blockWord) {
-      word(s,e,ringing?'先碎钟':read?'改用重击':silk?'冲断丝甲':'正面受阻','gold',2.753);
+      word(s,e,ringing?'先碎钟':screened?'绕到砚侧':read?'改用重击':silk?'冲断丝甲':'正面受阻','gold',2.753);
       if((read||ringing)&&crossing)crossing.shellHits++;
       e.blockWord = 1.751;
     }
@@ -483,6 +489,9 @@ export function impact(s, e, v) {
       critical: !!(opened || v.execute || v.heavy),
       tone: opened || v.execute ? 'gold' : 'ivory',
     });
+  if(amount>0&&interruptInk(s,e,v)){
+    word(s,e,'断墨','mint',2.1,.75);voice(s,'peg',.431,.93,e);
+  }
   if (e.hp === 0) {
     if(e.pivot)e.pivot=null;
     disperse(s, e);
