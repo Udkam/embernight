@@ -107,10 +107,10 @@ test('four seals via alternate roads can finish without consuming the optional c
   assert.equal(j.s.tide.arc.epilogue,'letgo');
 });
 
-test('a lost court restarts locally, a rematch does not farm money, a missing seal stays missing',()=>{
-  const v=passage({order:[0],finish:false,lose:'Registry',replay:['Washbank','Landscape'],snap:['Registry-retry']});
+test('an unbeaten court restarts locally, normal repeat earns no gold, a missing seal stays missing',()=>{
+  const v=passage({order:[0],finish:false,lose:'Registry',replay:['Washbank'],snap:['Registry-retry']});
   const {s}=v.j;
-  assert.equal(s.tide.arc.echoes.length,2);
+  assert.equal(s.tide.arc.echoes.length,1);
   assert.ok(keyhole(s,last));
   const j=new Crossing(214,v.images[0][1],{},{});j.resume();
   assert.equal(j.s.panel.type,'retry');assert.equal(j.s.id,'Registry');

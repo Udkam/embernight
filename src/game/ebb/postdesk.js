@@ -31,10 +31,10 @@ export function recognition(j){
     option('mail/close',o.outer?'去找那封信':'记下这句话',t.turn),
   ],t.label);
 }
-export function collect(j,raised){
+export function collect(j,progress){
   const s=j.s,o=islands[s.id],a=s.tide.arc,id=o.id,k=o.book;
   const receipt=testimony(id);
-  const rate=raised?'四封信作护符，生命上限 +5。':s.p.maxHp>=140?'护符已满。这封信留在碗底。':'每找回四封信，生命上限增加五点。';
+  const rate=progress.raised?'四封信作护符，生命上限 +'+progress.bonus+'。':!progress.available?'护符已满。这封信留在碗底。':'再找回 '+progress.next+' 封信，生命上限增加 '+progress.bonus+'。';
   const options=[option('resume','夹入航簿',rate)];
   if(o.slot===8&&canPost(s,k))options.push(option(ready(k),'立刻投信','两岸只能选一岸，收信人会在画境里回灯。'));
   if(o.slot===8&&!canPost(s,k))options.push(option('mail/seek/'+ribbons[k].id,'去'+ribbons[k].rows[1][1],'修好工坊，这封信才能寄出。'));

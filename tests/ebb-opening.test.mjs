@@ -30,9 +30,11 @@ test('retreat and re-engage is not a free victory or unlock',()=>{
   j.press('#1');
   for(let n=0;n<100;n++)j.step({});
   assert.ok(!j.s.fight && !j.s.tide.ledger.pier);
-  assert.equal(j.s.tide.arc.defers,'pier');
+  assert.ok(j.s.tide.arc.rallies.pier.held);
   assert.ok(validCheckpoint(checkpoint(j.s)));
   j.press('interact');
+  assert.equal(j.s.panel?.rally,'pier');assert.ok(!j.s.fight);
+  j.press('accept');
   assert.equal(j.s.fight.key,'pier');
 });
 for(const route of ['rush','reply','turn'])test('chime • '+route+' through the old finish, no state injection',()=>{

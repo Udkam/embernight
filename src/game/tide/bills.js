@@ -22,9 +22,12 @@ export const keeps={
 export const phaseNames={ Ark:'百舟悬顶', Weaver:'天衣', Hart:'一鹿两影' };
 export function invitation(s,id) {
   const t=s.tide;
-  if(mainCalls[id]) return mainCalls[id].find(k=>!t.ledger[k]);
+  if(mainCalls[id]) {
+    const key=mainCalls[id].find(k=>!t.ledger[k]);
+    return t.arc?.rallies?.[key]?.held?undefined:key;
+  }
   const key=wardCalls[id];
-  if(key && t.city?.visited.includes(id) && !t.ledger[key])return key;
+  if(key && t.city?.visited.includes(id) && !t.ledger[key] && !t.arc?.rallies?.[key]?.held)return key;
 }
 export const nextTip = (s) => {
   const e=s.enemies[0];

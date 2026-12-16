@@ -42,14 +42,16 @@ test('On the four-seal route the last court quotes the players actual order and 
 });
 
 test('The stage step interrupts neither saves nor a true stagger; no duplicate drops on a harder reprise',()=>{
-  const v=passage({above:true,order:[0],finish:false,replay:['Landscape'],
-    snap:['Landscape-cross','Landscape-won','encoreLandscape-won']});
+  const v=passage({above:true,order:[0,2,4,5],slots:[0,1,3,5],collect:false,
+    ending:'letgo',postReplay:['Landscape'],snap:['Landscape-cross','encoreLandscape-menu','encoreLandscape-won']});
   const [jump,first,again]=v.images.map(q=>q[1].state);
   assert.ok(jump.enemies.some(e=>e.pivot));
   assert.equal(again.stats.kills,first.stats.kills);
   assert.equal(again.stats.coins,first.stats.coins);
   assert.equal(again.cash,first.cash);
   assert.equal(again.results.gain,0);
+  assert.equal(again.tide.arc.epilogue,'letgo');
+  assert.ok(again.p.hp<=first.p.hp&&again.p.flasks<=first.p.flasks);
   jump.enemies.find(e=>e.pivot).pivot.end.y=204;
   assert.equal(validCheckpoint(checkpoint(jump)),false);
 });

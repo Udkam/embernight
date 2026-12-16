@@ -1,6 +1,7 @@
-import {reel,islands,last,finished} from './delta.js';
+import {reel,islands,last,heart} from './delta.js';
+import { battleName, canEncore, park, rally, quickRetries, restSite, lodgeName } from './rally.js';
 import { canAsk, watchWake } from './skiff.js';
-import { task, signals, guide } from '../tide/story.js';
+import { task, signals, guide, stops } from '../tide/story.js';
 import { LowJourney } from './low.js';
 import { quiesce } from '../tide/route.js';
 import { newArc, wordOf, adoptVoyage } from './oath.js';
@@ -20,8 +21,25 @@ export class Crossing extends LowJourney {
     // First playtest builds of this isolated edition predate the lower river.
     // The source save and checksum are immutable; add defaults only to our copy.
     const t=this.s?.tide;
-    if(this.s.run&&t?.arc)t.arc={...newArc(),...t.arc};
-    else if(adoptVoyage(this.s)&&t.stopped)this.present();
+    const s=this.s;
+    if(s.run&&t?.arc){
+      const a=t.arc={...newArc(),...t.arc};
+      const barred=k=>k?.startsWith('encore')&&!canEncore(s,k);
+      if(barred(s.fight?.key)&&a.start){
+        this.rollback();s.countdown=0;t.breath=128;
+        this.show(null);hint(s,'追战留到钟声以后。已经赢得的河印和信都还在。',4.79);
+        this.save(true);
+      }
+      if(barred(a.defers))a.defers=null;
+      if(barred(a.fallen?.key)){a.fallen=null;this.present();}
+      const pending=a.fallen?.key||a.defers;
+      if(pending&&!rally(s,pending)){
+        const q=park(s,pending,s.id===roomAt[pending]?s.p:areas[roomAt[pending]]);
+        q.left=Math.max(0,quickRetries-Math.max(0,(a.attempts[pending]||1)-1));
+      }
+      a.defers=null;
+      if(a.fallen)this.present();
+    }else if(adoptVoyage(s)&&t.stopped)this.present();
   }
   opening() {
     super.opening();
@@ -39,8 +57,8 @@ export class Crossing extends LowJourney {
   }
   encounter(key) {
     const s=this.s,a=s.tide?.arc;
-    if (key===reel&&(!a?.epilogue||!finished(s,last)||a.verdictPending))return false;
-    if (a && (a.fallen || a.defers===key)) return false;
+    if(key.startsWith('encore')&&!canEncore(s,key))return false;
+    if(a?.fallen||rally(s,key)?.held)return false;
     const ok=super.encounter(key);
     if(ok&&a) this.stageWave();
     return ok;
@@ -79,16 +97,22 @@ export class Crossing extends LowJourney {
     if (!a||prev!==s||!s.run||s.panel||s.death||s.cut||s.countdown) return;
     watchWake(s);
     if(s.fight){this.stageWave();return;}
-    if (a.defers && roomAt[a.defers]!==s.id) a.defers=null;
+    // Parked encounters survive leaving the room and saving.
   }
   afterBattle(b,won){
     const s=this.s,a=s.tide.arc;
     if(a){
       if(won&&b.key.startsWith('encore')&&a.start){
-        s.stats.coins=a.start.coins;s.stats.kills=a.start.kills;
-        s.results.gain=0;
+        const entry=a.start;
+        s.stats.coins=entry.coins;s.stats.kills=entry.kills;s.results.gain=0;
+        if(b.key!==reel){
+          s.p.hp=Math.min(s.p.hp,entry.hp);s.p.flasks=Math.min(s.p.flasks,entry.flasks);
+          s.p.focus=Math.min(s.p.focus,entry.focus);
+          a.ring=entry.ring;a.peals=entry.peals;
+        }
       }
       a.start=null;
+      if(won&&a.rallies)delete a.rallies[b.key];
       if(won&&!a.cleared.includes(b.key))a.cleared.push(b.key);
     }
     super.afterBattle(b,won);
@@ -97,78 +121,120 @@ export class Crossing extends LowJourney {
     if(b.key==='pier')hint(s,'两个孩子困在桥下。西边手轮能让船过。',5.1);
     if(b.key==='tow')hint(s,'青树下藏着哑钟。桥下回过声，试着敲它。',5.1);
   }
-  // A death is never a cleared room. A partial wave cannot be farmed for
-  // coins, summoned charges or a victory flag. Keep a retry available on disk.
-  defeat(){
-    const s=this.s,b=s.fight,t=s.tide,a=t?.arc;
-    if(!a||!b||!a.start)return super.defeat();
-    const entry=a.start,p=s.p,foe=s.enemies.find(e=>e.hp>0);
-    a.fallen={key:b.key,wave:b.index,finish:foe?.attack?.id||'',hp:foe?.hp||0,
-      best:b.best,hurt:b.hurt};
+  // Reset this attempt, not exploration. Retries cannot mint gold or oil.
+  rollback(){
+    const s=this.s,a=s.tide.arc,entry=a.start,p=s.p;
     a.ring=entry.ring;a.peals=entry.peals;a.start=null;
-    s.stats.coins=entry.coins;s.stats.kills=entry.kills;
-    s.cash=entry.cash;s.stream=entry.stream;
-    const spot=nearestSafe(s.id,{x:entry.x,y:entry.y},.436);
-    s.p=Object.assign(player({x:spot.x,y:spot.y}),{
+    s.stats.coins=entry.coins;s.stats.kills=entry.kills;s.cash=entry.cash;s.stream=entry.stream;
+    const spot=nearestSafe(s.id,entry,.436);
+    s.p=Object.assign(player(spot),{
       bridge:p.bridge,floor:0,sluice:p.sluice,maxHp:p.maxHp,maxFlasks:p.maxFlasks,
-      hp:Math.max(entry.hp,Math.ceil(p.maxHp*.8)),focus:entry.focus,
-      flasks:Math.max(entry.flasks,1),steps:maxSteps(s),shield:entry.shield,
+      hp:Math.max(entry.hp,1),focus:entry.focus,flasks:entry.flasks,steps:maxSteps(s),shield:entry.shield,
     });
     s.fight=null;s.enemies=[];s.shots=[];s.fields=[];s.fx=[];s.death=0;
-    s.banner=s.toast=null;s.transition=.26;
-    quiesce(s);
-    this.present();
-    this.save(true);
+    s.banner=s.toast=null;s.transition=.26;s.pin=null;s.locked=false;
+    quiesce(s);return spot;
+  }
+  pause(){
+    super.pause();
+    const s=this.s;
+    if(s.panel?.type==='pause'&&s.tide.arc?.start&&s.fight&&!s.fight.practice)
+      s.panel.items.splice(1,0,option('putOff','暂退本场','留住探索和入场资源。可以回到灯下再战。'));
+  }
+  defeat(){
+    const s=this.s,b=s.fight,a=s.tide?.arc;
+    if(!a||!b||!a.start)return super.defeat();
+    const foe=s.enemies.find(e=>e.hp>0);
+    a.fallen={key:b.key,wave:b.index,finish:foe?.attack?.id||'',hp:foe?.hp||0,best:b.best,hurt:b.hurt};
+    park(s,b.key,this.rollback());this.present();this.save(true);
   }
   present(){
-    const s=this.s, a=s?.tide?.arc, r=a?.fallen;
+    const s=this.s,r=s?.tide?.arc?.fallen;
     if(!r)return super.present();
-    this.show(panel('retry',clutch[r.key]||'灯灭之前',[
-      option('again','再战','从这场交锋开始，不跑图。'),
-      option('settle','暂退','本场未通过。换好武技后再来。'),
-    ],wordOf[r.key]?.[r.wave]||guardTips[r.key]||'留意敌人的动作。', 
-      '灯灭   /   第 '+a.attempts[r.key]+' 次   ·   本场受伤 '+r.hurt,null));
+    const left=rally(s,r.key)?.left??quickRetries;
+    this.show(panel('retry',battleName(r.key),[
+      left?option('again','快速再战','从第一波重开，恢复入场资源。剩 '+left+' 次。'):
+        option('rallyHome','回灯下整备','回'+lodgeName(s,r.key)+'补给，再回来。'),
+      option('settle','暂退','保留探索、剧情和已获胜的战斗。不结算本场。'),
+    ],wordOf[r.key]?.[r.wave]||guardTips[r.key]||'留意敌人的动作。','灯灭   /   重开余量 '+left+
+      ' / '+quickRetries+'   ·   本场受伤 '+r.hurt,null));
   }
   close(){
     if(this.s.panel?.type==='retry'&&this.s.tide?.arc?.fallen)return;
     return super.close();
   }
+  rejoin(key){
+    const s=this.s,row=rally(s,key);
+    if(!row?.held||!row.left||s.id!==roomAt[key]||key.startsWith('encore')&&!canEncore(s,key))return false;
+    const prior={...row};
+    if(!row.fresh)row.left--;
+    row.held=row.fresh=false;
+    this.show(null);this.handlers.flush?.();
+    if(!this.encounter(key)){Object.assign(row,prior);return false;}
+    this.sound('rise',.62,1.1);return true;
+  }
+  regroup(key){
+    const s=this.s,row=rally(s,key);
+    if(!row?.held||row.left||s.id!==roomAt[key])return false;
+    const id=restSite(s,key);
+    this.show(null);this.handlers.flush?.();
+    if(id===heart){
+      if(!this.travel(heart))return false;
+    }else{
+      const point=nearestSafe(id,id==='Docks'?{x:0,y:61.25}:stops.Haven,.49);
+      Object.assign(s.p,point,{floor:0,focus:Math.max(34,s.p.focus),shield:0});
+      quiesce(s);this.arrive(id);this.restock();s.transition=.62;
+    }
+    Object.assign(row,{left:quickRetries,fresh:true});
+    hint(s,'已在'+areas[id].zh+'整备。回'+areas[roomAt[key]].zh+'，到灯下再战。',4.55);
+    if(roomAt[key]!==s.id)s.pin=roomAt[key];
+    this.save(true);return true;
+  }
   select(index){
-    const s=this.s,a=s.tide?.arc,m=s.panel;
-    const key=m?.items[index??m.index]?.key;
-    if(a?.fallen&&(key==='again'||key==='settle')){
-      const r=a.fallen;a.fallen=null;
+    const s=this.s,a=s.tide?.arc,m=s.panel,item=m?.items[index??m.index],key=item?.key;
+    if(item?.disabled)return;
+    if(a?.fallen&&['again','settle','rallyHome'].includes(key)){
+      const r=a.fallen,row=rally(s,r.key);
+      if(!row||key==='again'&&!row.left||key==='rallyHome'&&row.left)return;
+      a.fallen=null;
+      if(key==='again')return this.rejoin(r.key);
+      if(key==='rallyHome')return this.regroup(r.key);
       this.show(null);this.handlers.flush?.();
-      if(key==='again'){
-        this.encounter(r.key);
-        this.sound('rise',.62,1.1);
-      }else{
-        a.defers=r.key;
-        hint(s,'暂留一盏。交互可再战，也可以离开整备。',5);
-        this.save(true);
-      }
-      return;
+      hint(s,'本场暂退。回到原处，点「'+(row.left?'再战':'回灯下整备')+'」。',3.7);
+      this.save(true);return;
+    }
+    if(key==='putOff'&&s.fight&&a?.start){
+      const k=s.fight.key;park(s,k,this.rollback());
+      this.show(null);this.handlers.flush?.();
+      hint(s,'本场暂退，原有探索仍在。',3.89);this.save(true);return;
+    }
+    if(m?.type==='confirm'&&m.rally&&(key==='rejoin'||key==='rallyHome')){
+      const q=signals(s);
+      if(q?.target!==m.rally||q.id!=='rally')return;
+      return key==='rejoin'?this.rejoin(m.rally):this.regroup(m.rally);
     }
     return super.select(index);
   }
   interact(){
-    const s=this.s,a=s.tide?.arc;
-    if(a?.defers&&roomAt[a.defers]===s.id&&!s.fight&&!s.cut&&!s.panel){
-      const key=a.defers;
-      a.defers=null;
-      this.encounter(key);
-      return;
+    const s=this.s,mark=signals(s);
+    if(!s.panel&&mark?.id==='rally'){
+      const home=lodgeName(s,mark.target);
+      const m=panel('confirm',mark.name,[
+        mark.retry?option('rejoin','再战','从第一波打起，不改探索记录。'):
+          option('rallyHome','回灯下整备','去'+home+'补给，再走回来。'),
+        option('cancel','先走一步'),
+      ],mark.retry?'只会主动再战。路过不触发。':'本轮快速再战已用完。回'+home+'整备后还能再打。',areas[s.id].zh);
+      m.rally=mark.target;this.show(m);return;
     }
-    if(canAsk(s)&&!signals(s)){
+    if(canAsk(s)&&!mark){
       watchWake(s,true);
       const {tide:t,id}=s,g=guide(s);
-      const query=!s.pin&&id==='Docks'?(t.letter?'纸船朝北。到摊上，记得拿货签对收据。':'先看东边的货签，或跟着纸船过桥。'):
-        !s.pin&&id==='Steps'&&!t.route?'跟着纸船   ·   沿西阶下桥':
-        g?.label?'纸船引路   ·   '+g.label:task(s);
+      const query=!s.pin&&id==='Docks'&&!t.ledger.hunt?(t.letter?'纸船朝北。到摊上，记得拿货签对收据。':'先看东边的货签，或跟着纸船过桥。'):
+        !s.pin&&id==='Steps'&&!t.route&&!t.ledger.hunt?'跟着纸船   ·   沿西阶下桥':
+        g?.clue||(g?.label?'纸船引路   ·   '+g.label:task(s));
       hint(s,query,3.492);
       if(s.toast)s.toast.pilot=true;
-      this.sound('pipe',.299,1.18);
-      return;
+      this.sound('pipe',.299,1.18);return;
     }
     super.interact();
   }

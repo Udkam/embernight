@@ -1,7 +1,8 @@
 // An errand is a projection of this traveller's real ledger, never a
 // second journal. Never turn a lock, a ferry shortcut, or an unread page
 // into a fictitious missing boss.
-import {books,ribbons,islands,names,heart,last,finished,keyhole,cache} from './delta.js';
+import {books,ribbons,islands,names,heart,last,finished,keyhole,cache,emblems} from './delta.js';
+import {openPassage} from './oath.js';
 import {canPost,complete,envelopes} from './postmark.js';
 
 export function carries(id) {
@@ -10,10 +11,19 @@ export function carries(id) {
 }
 export const uncollected=(s,id)=>carries(id)&&finished(s,id)&&!s.tide.arc.readings.includes(id);
 
+// Shared by the map and the act of picking up a letter. maxHp includes
+// discoveries from both banks, so late letters never promise a dead reward.
+export function charmProgress(s,total=s.tide.arc?.readings?.length||0){
+  const available=s.p.maxHp<140;
+  return {available,raised:available&&total>0&&total%4===0,
+    next:available?4-(total%4):0,bonus:5};
+}
+
 export function marginNote(s,id){
   const o=islands[id],a=s.tide.arc;
   if(!o||!a||o.book<0||!finished(s,id))return '';
-  if(uncollected(s,id))return o.slot===8?'庭主身后有一封可投的信':'还有一封寄笺，四封织一枚护符';
+  if(uncollected(s,id))return o.slot===8?'庭主身后有一封可投的信':
+    charmProgress(s).available?'还有一封寄笺，四封织一枚护符':'这里还有一封信，可收入航簿重读';
   if(o.slot===4&&!cache(s,o.book))return '三盏灯未齐，信物「'+books[o.book].gift+'」仍在这里';
   if(o.outer&&canPost(s,o.book)&&a.posts?.[ribbons[o.book].id]==null)return '回到工坊投信，或在退潮台翻开回邮';
   return '';
@@ -28,10 +38,27 @@ export function prerequisite(s,id) {
 }
 
 const walk=(id,clue)=>({id,clue: islands[id].zh+'   /   '+clue});
-const index=(i,clue)=>({mail:'mail/index/'+i,clue});
+const index=(i,clue)=>({mail:'mail/index/'+i,id:heart,clue});
+// The actionable chapter target. Render HUD/map and route/ask from here;
+// optional local objects can still take priority at touching distance.
+export function journeyGoal(s){
+  const a=s.tide?.arc;
+  if(!a||!openPassage(s))return null;
+  if(!a.chapter)return {id:heart,clue:'掀开碗盖，下城找四枚河印'};
+  if(a.chorus!=null)return {id:heart,clue:'应亮着的碗 · '+a.chorus+' / 6'};
+  if(a.verdictPending)return {id:last,clue:'去钟前，给水城一个答复'};
+  const count=emblems(s).length;
+  if(!a.epilogue){
+    if(count>=4)return {id:last,clue:'四印已足，在退潮台叩无名钟'};
+    const n=nextErrand(s);
+    return {...n,clue:n.clue+' · 河印 '+count+' / 4'};
+  }
+  if(!a.echoes?.some(e=>e.id===last))return {id:last,clue:'去无名钟室，揭开暗房的帘子'};
+  return nextErrand(s);
+}
 export function nextErrand(s) {
   const a=s.tide.arc;
-  if(a.chorus!=null)return {clue:'先应亮起的碗，再听下一声。'};
+  if(a.chorus!=null)return {id:heart,clue:'先应亮起的碗，再听下一声。'};
   for(const book of books){
     const [base,west,east,lock,,heir]=book.rows.map(q=>q[0]);
     if(finished(s,heir))continue;
@@ -57,8 +84,8 @@ export function nextErrand(s) {
     const missing=envelopes(a).indexOf(0);
     return index(missing,'有谁收了两封？'+books[missing].scion+'还没收到。');
   }
-  if(!a.home)return {clue:'叩无名钟，找一找第七只碗。'};
+  if(a.home==null)return {id:last,clue:'去无名钟室，听第七只碗。'};
   const id=names.find(id=>carries(id)&&!a.readings.includes(id));
   if(id)return walk(id,finished(s,id)?'地上还有一封信':'走访这条街，再收一封信');
-  return {clue:'所有的信都到了。还想向谁讨教？'};
+  return {done:true,clue:'夜巡已毕，可自由探索'};
 }

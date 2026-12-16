@@ -9,6 +9,8 @@ import { brake } from './pressure.js';
 
 import { isDelta } from '../ebb/delta.js';
 import { deepSignal, deepMarker, deepTask, deepGuide } from '../ebb/passage.js';
+import { rally, rallyTarget, battleName } from '../ebb/rally.js';
+import { journeyGoal } from '../ebb/pursuit.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -48,9 +50,9 @@ export function signals(s, far = false) {
     if (item) add(item.key,item.name,item.action,item.pos,t.city?.trial ? 6.3 : 3.15);
     if (s.id === 'Docks' && !t.letter) add('letter', '东桩', '揭下货签', cargo, 2.93);
     if (s.id === 'Grove' && !t.chime) add('chime', '哑钟', '敲钟', chime, 2.93);
-    if (s.id === 'Haven') add('stall', '热汤摊', '掀开碗盖', stall, 3.08);
+    if (s.id === 'Haven') add('stall','热汤摊',t.arc?.chapter?'到热汤摊':'掀开碗盖',stall,3.08);
     if (s.id === 'Hunt') {
-      if (t.ledger.watch && !t.ledger.hunt) add('teeth', '兽门', '敲第三声', challenge, 3.717);
+      if (t.ledger.watch && !t.ledger.hunt && !rally(s,'hunt')?.held) add('teeth', '兽门', '敲第三声', challenge, 3.717);
       if (t.ledger.hunt && !p.sluice) add('gate', '退水闸', '松闸', crank, 3.13);
     }
   }
@@ -60,7 +62,10 @@ export function signals(s, far = false) {
     add('turn', '潮枢', t.route ? '转动桥面' : '查看手轮', wheel, 2.54);
     if (!t.signal) add('answer', '铜管', '回敲第三声', pipe, 2.54);
   }
-  return events.sort((a, b) => a.d - b.d)[0] || null;
+  const local=events.sort((a,b)=>a.d-b.d)[0],again=rallyTarget(s,far);
+  // An unopened cargo tag, wheel or letter beats even a nearby retry.
+  if(local&&!(local.id==='ward'&&again&&again.d<local.d+.2))return local;
+  return again||null;
 }
 // The map only names clues seen by this traveller. A destination can
 // narrow down from a district to a landing as evidence comes in.
@@ -86,7 +91,7 @@ export function landmark(s,id) {
     return { key:'stall', name:'热汤摊', pos:stall, icon:'fire' };
   if (id==='Hunt') {
     if (t.ledger.hunt && !s.p.sluice) return { key:'gate', name:'东侧退水闸', pos:crank, icon:'disc' };
-    if (t.ledger.watch && !t.ledger.hunt) return { key:'teeth', name:'兽门铜环', pos:challenge, icon:'bell' };
+    if (t.ledger.watch && !t.ledger.hunt && !rally(s,'hunt')?.held) return { key:'teeth', name:'兽门铜环', pos:challenge, icon:'bell' };
   }
   return null;
 }
@@ -95,7 +100,7 @@ export function task(s) {
   const t = s.tide, p = s.p;
   if (t.pressure) return t.pressure.tick < 240 ? '链条闪金时弹反或冲刺' : '余震散去';
   if (t.relaying) return t.relaying.primed ? '往右走，到青灯下开闸' : '阿釜   ·   往右走，拧开铜管';
-  if (t.arc?.defers && !s.fight && !s.panel) return '交互再战   ·   随时可以离开';
+
   if (t.arc && s.fight?.bells?.some(b=>b.answer&&b.hp)) return '碎钟破甲   ·   波纹也能弹反';
   if (t.arc && s.fight?.key==='pier' && !s.fight.index) return '看翅尖收紧，闪金时弹反';
   if (t.arc && s.fight?.key==='tow') return '绕开钩索，先断折纸蝠';
@@ -113,6 +118,15 @@ export function task(s) {
     const target=landmark(s,s.pin);
     if (target || s.pin !== s.id) return '循金线去' + (target?.name || titleOf(s.pin));
   }
+  const again=rallyTarget(s,true);
+  if(again){
+    const active=signals(s);
+    if(active&&active.id!=='rally')return active.action+'   ·   '+active.name;
+    return (again.retry?'灯下可再战':'快速再战已用完，回灯下整备')+'   ·   '+battleName(again.target);
+  }
+  const quest=journeyGoal(s);
+  if(t.ledger.hunt&&p.sluice&&s.id==='Hunt'&&!t.arc?.chapter)return '沿东堤回无眠集';
+  if(quest)return quest.done?'夜巡已毕，可自由探索':(s.id==='Haven'?'热汤摊：':'先回热汤摊 · ')+quest.clue;
   if (local) return local;
   if (t.ledger.hunt) return s.id === 'Haven' ? '揭开摊上的碗盖' : s.id === 'Hunt' ? '从东堤回无眠集' : '回无眠集的热汤摊';
   if (t.voyage && s.id === 'Hunt') return t.ledger.watch ? '到兽穴中央敲第三声' : '往北走   ·   当心守闸人';
@@ -132,6 +146,8 @@ export function guide(s) {
   if(isDelta(s.id))return deepGuide(s);
   const p = s.p, t = s.tide;
   if(t.relaying||t.stopped||s.fight||t.turn||t.pressure)return null;
+  const quest=journeyGoal(s);
+  if(quest?.done&&!s.pin)return null;
   const gate=t.ledger.hunt&&!p.sluice;
   const fork=s.id==='Steps'&&!t.route&&!s.pin;
   if(!t.arc&&(gate||fork))return null;
@@ -145,5 +161,5 @@ export function guide(s) {
   const pos = line[0];
   const local = mark && s.id === goal && to === goal;
   const label = local ? (mark.key === 'answer' && !lower(p) ? '下楼梯' : mark.name) : titleOf(to);
-  return { goal, to, pos, label, local:!!local, signal:mark?.key, line, road: tideLand.road(p, 0.05)?.id };
+  return { goal, to, pos, label, local:!!local, signal:mark?.key, line, road: tideLand.road(p, 0.05)?.id, clue:!s.pin?quest?.clue:null };
 }

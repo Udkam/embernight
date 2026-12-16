@@ -1,7 +1,8 @@
 // Guidance is world-space. It never directs a player straight through the sea.
 import { islands, isDelta, heart, last, reel, names, books, finished, emblems, keyhole, routeTo,
    hintTarget, cache } from './delta.js';
-import {carries,uncollected,nextErrand} from './pursuit.js';
+import {carries,uncollected,journeyGoal,charmProgress} from './pursuit.js';
+import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {bells} from './postmark.js';
 import {table,workSignal} from './workshops.js';
 import { courseText,dockPrompt } from './ferry.js';
@@ -32,7 +33,7 @@ export function letter(id) {
 }
 export function deepSignal(s,far=false) {
   const {id,p,tide:{arc:a}}=s,o=islands[id];
-  if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death)return null;
+  if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death||s.countdown)return null;
   if(s.id===heart&&a.chorus!=null){
     const q=bells(s).find(row=>dist(row,p)<1.724);
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
@@ -46,15 +47,18 @@ export function deepSignal(s,far=false) {
   }
   const done=finished(s,id);
   if(id===heart)add('sound','退潮台','听钟与摆渡',o,3.152);
-  else if(!done)add('challenge',o.zh,keyhole(s,id)|| (o.boss?'叩门':'迎战'),o,3.417);
-  else {
+  else if(!done&&!rally(s,o.key)?.held)add('challenge',o.zh,keyhole(s,id)||(o.boss?'叩门':'迎战'),o,3.417);
+  else if(done){
     if(id===last)add('verdict','不响的钟',s.tide.arc.epilogue?'暗房与回答':'作出回答',o,4.12);
-    else add('recall',o.zh,o.quiet?'重读与投信':'重读与追战',o,2.47);
+    else add('recall',o.zh,o.quiet?'重读与投信':canEncore(s,'encore'+id)?'重读与追战':'重读',o,2.47);
     const l=letter(id);
     if(l&&!a.readings.includes(id))add('letter','水下寄笺','取走',l,1.969);
     for(const q of puzzle(s)?.posts||[])add('rune',q.name,'敲响',q,1.713);
   }
-  return offers.sort((a,b)=>a.d-b.d)[0]||null;
+  const mark=offers.sort((a,b)=>a.d-b.d)[0],again=rallyTarget(s,far);
+  if(mark&&(mark.id==='letter'||mark.id==='rune'))return mark;
+  if(again&&(!mark||again.d<=mark.d+.41))return again;
+  return mark||null;
 }
 export function deepMarker(s,id){
   const o=islands[id];
@@ -96,28 +100,31 @@ export function deepTask(s){
   if(child)return '第七只碗   ·   去应'+child.name+'   '+a.chorus+' / 6';
   const bridge=courseText(s);if(bridge)return bridge;
   if(o.quiet&&!finished(s,o.id))return table(s)?.goal||o.rule;
-  if(a.defers)return '交互再战，或先回退潮台整备';
+  const again=rallyTarget(s,true);
+  if(again)return (again.retry?'途中暂退过，可回灯下再战':'先回退潮台整备')+' · '+battleName(again.target);
   const q=puzzle(s);
   if(q&&!s.pin)return rites[q.type]+'  '+q.step+'/3';
-  if(s.id===last)return a.epilogue?'回到钟前，可进暗房或重新作答':finished(s,last)?'回到钟前，给水城一个答复':'走到钟室中央，面对掌钟人';
-  if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':'捡起水下寄笺   ·   已收 '+a.readings.length+' / 48';
+  const quest=journeyGoal(s);
+  if(s.id===last)return a.epilogue?(a.echoes.some(q=>q.id===last)?'钟前可翻看合照，或回退潮台':'去钟前揭开暗房的帘子'):finished(s,last)?'去钟前，给水城一个答复':'走到钟室中央，面对掌钟人';
+  if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':
+    charmProgress(s).available?'捡起寄笺 · 已收 '+a.readings.length+' / 48':'捡起寄笺 · 可收入航簿重读';
   if(s.pin&&isDelta(s.pin)&&s.id!==s.pin)return '沿金线去'+islands[s.pin].zh;
-  if(s.id===heart){
-    const n=emblems(s).length;
-    if(n===6&&a.epilogue)return nextErrand(s).clue;
-    if(n>=4)return '四印已足   ·   在台心叩无名钟';
-    return '沿六桥找回河印   ·   '+n+' / 4';
-  }
+  if(s.id===heart)return quest?.clue||'沿六桥找回河印';
   if(!finished(s,s.id))return keyhole(s,s.id)||(o.boss?'走到场心叩门   ·   '+o.rule:'走近灯架   ·   '+o.rule);
+  if(a.epilogue||emblems(s).length>=4)return quest?.clue||'可以回退潮台';
   const target=hintTarget(s);
-  if(o.slot===5)return '夜图可回退潮台   ·   河印 '+emblems(s).length+' / 6';
+  if(o.slot===5)return '夜图可回退潮台   ·   河印 '+emblems(s).length+' / 4';
   return '下一处   ·   '+islands[target].zh+(!a.readings.includes(s.id)&&letter(s.id)?'     旁有寄笺':'');
 }
 export function deepGuide(s){
   if(s.fight||s.cut||s.death||!s.run)return null;
-  const goal=hintTarget(s), target=islands[goal];
-  if(!target)return null;
-  const {id,p}=s, room=areas[id];
+  const {id,p}=s,room=areas[id],qgoal=journeyGoal(s),a=s.tide.arc;
+  if(id===last&&!s.pin&&a.epilogue&&a.echoes.some(q=>q.id===last))return null;
+  if(qgoal?.done&&!s.pin)return null;
+  const relay=qgoal?.id===last&&id!==last?heart:qgoal?.id;
+  const goal=s.pin||((a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||hintTarget(s);
+  const target=islands[goal];if(!target)return null;
+  const clue=!s.pin?qgoal?.clue:null;
   const line=[];
   const child=bells(s).find(q=>q.now);
   if(child){
@@ -133,7 +140,7 @@ export function deepGuide(s){
   if(goal===id) {
     if(dist(p,target)<2.639||puzzle(s)||table(s))return null;
     line.push(...pathAround(id,p,target,false));
-    return {goal,to:goal,label:target.zh,local:true,line,pos:line[0],road:null};
+    return {goal,to:goal,label:target.zh,local:true,line,pos:line[0],road:null,clue};
   }
   const route=routeTo(id,goal);
   if(!route.length)return null;
@@ -148,5 +155,5 @@ export function deepGuide(s){
   else line.push(q[index]);
   line.push(...q.slice(index+1),{x:islands[to].x,y:islands[to].y});
   while(line.length>1&&dist(p,line[0])<.897)line.shift();
-  return {goal,to,label:islands[to].zh,local:false,line,pos:line[0],road:null};
+  return {goal,to,label:islands[to].zh,local:false,line,pos:line[0],road:null,clue};
 }

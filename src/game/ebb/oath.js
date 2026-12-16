@@ -1,10 +1,12 @@
 // The first crossing keeps the old voyage intact for imported saves. New
 // runs use a separate slot and a deliberately authored sequence of matches.
 import {stockOK} from './photometry.js';
+import {validRallies} from './rally.js';
 import {validDelivery,delivered} from './postmark.js';
 import {validWorkshops} from './workshops.js';
 import { deltaWaves,reel,books,islands,heart,last,finished,emblems,isDelta,keyhole } from './delta.js';
-export const edition = 'embernight.chime.1';
+export const edition = 'embernight.chime.2';
+export const preceding = 'embernight.chime.1';
 export const act = {
   pier:  [['Moth'], ['Shears','Moth']],
   tow:   [['Hauler','Leaf']],
@@ -23,7 +25,7 @@ export const wordOf = {
   hunt: ['爪落两次之后侧闪。灯灭时引它撞灯座。'],
 };
 export function newArc() {
-  return {v:1, start:null, fallen:null, defers:null, attempts:{}, ring:0, peals:0,
+  return {v:1, start:null, fallen:null, defers:null, rallies:{}, attempts:{}, ring:0, peals:0,
     saves:0, ferries:[], posts:{}, chorus:null, home:null, workshops:[], inlays:{}, tries:{}, shellHits:0, rescueBell:false, notes:[], phase:0, cleared:[], secrets:[], pledges:{}, readings:[], echoes:[], decisions:[], chapter:null, epilogue:null, contract:null};
 }
 // Bring an exported Tide watch forward without reclassifying a withdrawal as
@@ -69,7 +71,7 @@ export function validOath(s, keys, rooms) {
     ![a.defers,a.fallen?.key||null].every(k=>k===null||keys.includes(k))||
     a.fallen && (s.fight||s.tide.ledger[a.fallen.key]||rooms[a.fallen.key]!==s.id||!count(a.fallen.wave))) return false;
   const unique=(arr,n,f)=>Array.isArray(arr)&&arr.length<=n&&new Set(arr).size===arr.length&&arr.every(f);
-  if(!validWorkshops(s)||!validDelivery(s))return false;
+  if(!validRallies(s,keys,rooms)||!validWorkshops(s)||!validDelivery(s))return false;
   if((s.fight?.key===reel||a.defers===reel||a.fallen?.key===reel||a.cleared.includes(reel))&&
     (!a.epilogue||!finished(s,last)||a.verdictPending))return false;
   if(!stockOK(s.fight))return false;

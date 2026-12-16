@@ -284,12 +284,14 @@ export function passage(opts={}){
         mark(id+'-gift');menu('resume');
       }
     }
-    if(opts.replay?.includes(id)){
-      const bank=s.cash;
-      walk(o,1.29);command('interact');menu('encore');fight();
-      assert.equal(s.cash,bank,'repeat reward at '+id);
-    }
+    if(opts.replay?.includes(id))reprise(id);
     mark(id+'-done');
+  }
+  function reprise(id){
+    const bank=[s.cash,s.stats.coins,s.stats.kills,s.tide.arc.epilogue];
+    walk(islands[id],1.29);command('interact');mark('encore'+id+'-menu');
+    menu('encore');fight();
+    assert.deepEqual([s.cash,s.stats.coins,s.stats.kills,s.tide.arc.epilogue],bank,'repeat reward at '+id);
   }
   function charter(k){
     const o=islands[heart],v=islands[books[k].rows[0][0]],a=direction(o,v);
@@ -383,6 +385,10 @@ export function passage(opts={}){
       assert.equal(s.tide.arc.epilogue,'home');mark('endDeep');menu('resume');wait(114);mark('returnDeep');
     }else{
       menu('vow/'+(opts.ending||'answer'));mark('endDeep');menu('hub');wait(111);mark('returnDeep');
+    }
+    for(const id of opts.postReplay||[]){
+      if(s.id!==id)warp(id);
+      reprise(id);warp(heart);
     }
     if(opts.darkroom){
       if(dist(s.p,islands[heart])>3)walk(islands[heart],1.075);

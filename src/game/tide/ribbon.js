@@ -202,7 +202,8 @@ export function touchSlots(s,L,active) {
   }
   put(dash,2,0,.821,guard.label==='迎浪'?'穿浪':'冲刺');
   put(guard,1,0,.832);
-  if(active && !s.fight) put({key:'interact',id:'hand',label:active.action,ready:true},2,1,.739,'交互');
+  if(active && !s.fight) put({key:'interact',id:'hand',label:active.action,ready:true},2,1,.739,
+    active.id==='rally'?(active.retry?'再战':'整备'):'交互');
   else if(canAsk(s)&&!echo) put({key:'interact',id:'hand',label:'问路',ready:true},2,1,.708,'问路');
   else if(echo) {
     if(L.w<11.42*r) moves.push({...echo,x:1.561*r,y:L.h-6.205*r,n:r,scale:.714,hint:echo.label});

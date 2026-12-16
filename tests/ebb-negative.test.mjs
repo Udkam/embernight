@@ -86,7 +86,8 @@ test('a short route cannot tank the shutters the way a standing target can in an
   assert.ok(q.hurt>190&&!q.won);
   assert.equal(result.j.s.tide.arc.echoes.length,0);
   const j=result.j;j.press('#1');
-  assert.equal(j.s.tide.arc.defers,reel);
+  assert.equal(j.s.tide.arc.rallies[reel].held,true);
   assert.ok(validCheckpoint(checkpoint(j.s)));
-  j.press('interact');assert.equal(j.s.fight?.key,reel);
+  j.press('interact');assert.equal(j.s.panel?.rally,reel);
+  j.press('accept');assert.equal(j.s.fight?.key,reel);
 });

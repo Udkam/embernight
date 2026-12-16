@@ -1,4 +1,5 @@
-import {nextErrand,prerequisite} from './pursuit.js';
+import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
+import {canEncore} from './rally.js';
 import {openPassage} from './oath.js';
 import {addDesk,recognition,collect,workshopPost,handleMail,ringHome} from './postdesk.js';
 import {invite,envelopes} from './postmark.js';
@@ -31,7 +32,7 @@ export class LowJourney extends RiverJourney {
     const text=a.epilogue==='home'?closing(a):a.chapter?'汤摊还留着你上次坐的那张凳子。碗底沉着'+count+'道印。':
       (t.signal?'阿釜把汤碗翻过来，露出一扇比指甲还小的门。':'碗底有两声细响。你放低身子，里面也有一座城。');
     menu(this,'热汤摊',text,addDesk(s,[
-      option('descend',a.chapter?'回到退潮台':'跟着碗底的灯走','下城六地可自由选路。带回四印，叩响无名钟。'),
+      option('descend',a.chapter?'回到退潮台':'跟着碗底的灯走',journeyGoal(s)?.clue||'下城六地自由选路。'),
       option('receipt',t.receipt?'再看收据':'翻开收据','细看两半货签。'),
       option('forms','换武技','三套刀谱可随时重选。'),
       option('finish','记下这一夜','只歇脚，不会封住下城入口。'),
@@ -64,7 +65,7 @@ export class LowJourney extends RiverJourney {
     if(first&&o.outer)hint(s,o.quiet?o.story:ribbons[o.book].introduction,5.65);
     a.chapter=id;
     t.trail=[];t.breath=49;
-    if(a.defers&&a.defers!==o.key)a.defers=null;
+
     this.save(true);
   }
   travel(id){
@@ -75,12 +76,11 @@ export class LowJourney extends RiverJourney {
     const point=id==='Haven'?stops.Haven:nearestSafe(id,{x:islands[id].x,y:islands[id].y+(id===heart?2.22:3.84)},.57);
     this.show(null);quiesce(s);s.pin=null;
     s.transition=.672;s.fx=[];s.banner=s.toast=null;
-    a.defers=null;
     Object.assign(s.p,{x:point.x,y:point.y,floor:0,a:-Math.PI/2,kx:0,ky:0});
     if(id===heart){
       this.restock();
-      if(a.epilogue&&!a.echoes.some(q=>q.id===last))hint(s,'无名钟室后面，亮起了一盏冲洗相片的红灯。',4.7);
-      else if(!a.epilogue)hint(s,'六条桥，四枚印。解开桥上小机关，还能乘船直抵藏物处。',5.84);
+      const goal=journeyGoal(s);
+      if(goal&&!goal.done)hint(s,goal.clue,4.7);
     }
     this.arrive(id);this.sound('keel',.532,.831);
     voice(s,'pipe',.41,1.223,s.p,.323);
@@ -97,7 +97,7 @@ export class LowJourney extends RiverJourney {
     drill(s,()=>this.save(true));
     const {tide:t,p}=s,a=t.arc,here=tideLand.site(p,.394);
     if(here&&s.id!==here)return this.arrive(here);
-    if(!here||s.fight||s.panel||t.breath||a.defers||here===heart||finished(s,here))return;
+    if(!here||s.fight||s.panel||t.breath||here===heart||finished(s,here))return;
     const o=islands[here];
     if(!o.boss&&!o.quiet&&!keyhole(s,here)&&dist(p,o)<5.942)this.encounter(o.key);
   }
@@ -138,8 +138,7 @@ export class LowJourney extends RiverJourney {
   soundings(){
     const s=this.s,count=emblems(s).length,a=s.tide.arc,errand=nextErrand(s);
     this.restock();
-    menu(this,'退潮台',count===6?errand.clue:count>=4?'六个方向里，已有四处回了声。水位低到能露出最后一扇门。':
-      '铜管接在碗底，六道小桥从你脚下伸出。每打通一座外庭，就能认回一个孩子。',addDesk(s,[
+    menu(this,'退潮台',journeyGoal(s)?.clue||'六条小桥从脚下伸出去。',addDesk(s,[
       option('approach',a.epilogue?'钟室与暗房':'叩无名钟',a.epilogue?'底片上有一个人，从来没入过镜。揭开帘子找他。':count<4?'尚缺 '+(4-count)+' 枚河印。':'可以先去，也可以继续找齐六印。','','bell',count<4),
       option('seek',errand.mail?'翻开六岸回邮':'辨认下一条路',errand.clue,'','bell',!errand.id&&!errand.mail),
       option('lowForms','重抄刀谱','换武技，补齐灯油。'),
@@ -219,9 +218,9 @@ export class LowJourney extends RiverJourney {
     if(q.id==='letter'){
       if(a.readings.includes(s.id))return;
       a.readings.push(s.id);
-      const raised=a.readings.length%4===0&&s.p.maxHp<140;
-      if(raised){s.p.maxHp+=5;heal(s,5);}
-      collect(this,raised);
+      const progress=charmProgress(s);
+      if(progress.raised){s.p.maxHp+=progress.bonus;heal(s,progress.bonus);}
+      collect(this,progress);
       ring(s,q.pos,2,'mint',.593);this.sound('pipe',.42,1.334);this.save(true);return;
     }
     if(q.id==='rune'){
@@ -259,7 +258,7 @@ export class LowJourney extends RiverJourney {
       const best=a.echoes.find(x=>x.id===s.id);
       menu(this,o.zh,o.story,[
         option('nextRoad','循灯去下一处',islands[hintTarget(s)].zh+'   ·   在夜图中另选也可以。'),
-        option('encore','追战',best?'上次最佳 '+best.best+' 秒。':'强化首敌，改变出场次序。不会重复给钱。'),
+        ...(canEncore(s,'encore'+s.id)?[option('encore','追战',best?'上次最佳 '+best.best+' 秒。':'强化首敌，改变出场次序。不重复结算首胜战利品。')]:[]),
         option('hub','回退潮台整备','可在夜图传送至已打通的地点。'),
         leave(),
       ],o.outer?ribbons[o.book].name+'   /   '+ribbons[o.book].stamp:book.name+'    /    '+(o.slot===5?book.reveal:book.scion));
@@ -299,6 +298,7 @@ export class LowJourney extends RiverJourney {
       s.form=key.slice(5);this.sound('rise',.582,.813);this.soundings();return;
     }
     if(key==='contest'||key==='encore'){
+      if(key==='encore'&&!canEncore(s,'encore'+s.id))return;
       this.show(null);this.handlers.flush?.();
       if(s.id===last&&key==='encore')this.restock();
       this.encounter(key==='encore'?'encore'+s.id:islands[s.id].key);return;
@@ -307,10 +307,10 @@ export class LowJourney extends RiverJourney {
       s.pin=null;
       const errand=key==='seek'?nextErrand(s):null;
       if(errand?.mail)return handleMail(this,errand.mail);
-      const next=errand?errand.id:hintTarget(s);
+      const next=errand?(errand.id===last&&s.id===heart?null:errand.id):hintTarget(s);
       s.pin=next&&next!==s.id?next:null;
       this.show(null);
-      hint(s,s.pin?'循灯去'+islands[s.pin].zh+'。':'河印已足。可以叩钟了。',4.158);this.save(true);return;
+      hint(s,s.pin?'循灯去'+islands[s.pin].zh+'。':errand?.clue||journeyGoal(s)?.clue||'可在夜图另择一路。',4.158);this.save(true);return;
     }
     if(key.startsWith('vow/')&&verdict[key.slice(4)]){
       const k=key.slice(4),[name,_,end]=verdict[k];
