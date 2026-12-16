@@ -10,7 +10,7 @@ import { Crossing } from '../src/game/ebb/crossing.js';
 import { books,heart,last,routeTo,islands,finished,emblems,keyhole,crossings,creeks } from '../src/game/ebb/delta.js';
 import { puzzle,letter,deepSignal } from '../src/game/ebb/passage.js';
 import { touched } from '../src/game/ebb/paint.js';
-import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahead } from '../src/game/land.js';
+import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahead,lineFree } from '../src/game/land.js';
 import { checkpoint,validCheckpoint } from '../src/game/tide/record.js';
 
 export const above=['Pharmacy','Sluices','Opera','Falls','Scribe','Bamboo','ReedHall','Ink',
@@ -206,7 +206,11 @@ export function passage(opts={}){
         older={x:p.x,y:p.y};
       }
       const room=areas[s.id];
-      const q=inside(room,p,.05)&&inside(room,goal,.05)?pathAround(s.id,p,goal)[0]||goal:goal;
+      const path=inside(room,p,.05)&&inside(room,goal,.05)?pathAround(s.id,p,goal):[];
+      // A single running tick can overshoot a waypoint after a different
+      // finishing step. Walk on only if the whole body clears the next leg.
+      const q=path.length>1&&dist(p,path[0])<.076&&lineFree(s.id,p,path[1],p.r)
+        ?path[1]:path[0]||goal;
       const a=direction(p,q);
       wait(Math.max(1,Math.min(17,Math.floor(dist(p,q)*12.75))),{x:cos(a),y:sin(a)});
     }

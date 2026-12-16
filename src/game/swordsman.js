@@ -2,7 +2,7 @@ import {armFit} from './ebb/fitplay.js';
 import { smear } from './tide/encore.js';
 import { answer, orbit } from './tide/undertow.js';
 import * as W from './land.js';
-import { inputMode, selectMark, bearing, followMark, remember, stepRoom } from './intent.js';
+import { inputMode, selectMark, bearing, followMark, remember, stepRoom, closingStep } from './intent.js';
 import { noteContact } from './training.js';
 import { moves, forms, variations, replayMove } from './catalog.js';
 import {
@@ -491,7 +491,8 @@ function swordTick(s, dt, i) {
   if (budget > g.spent) {
     // Approach the chosen body as it moves. A stopped step cannot be
     // banked and released as a teleport when a target disappears.
-    const amount = min(budget - g.spent, stepRoom(p, mark, g.a, g.key === 'pounce' ? 0.712 : 0.896));
+    const amount = min(budget - g.spent + closingStep(s, g, d, mark, dt),
+      stepRoom(p, mark, g.a, g.key === 'pounce' ? 0.712 : 0.896));
     if (amount > 0) slide(p, g.a, amount, room(s), true);
     g.spent = budget;
   }

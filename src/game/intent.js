@@ -3,11 +3,41 @@
 import { abs, ahead, clamp, copy, dist, direction, lineDist, turn, wrap, cos, min, max, PI } from './land.js';
 import { bells, onScreenLine } from './contact.js';
 import { visualRedirect } from './readable-motion.js';
+import { moves } from './catalog.js';
 
 const alive = (e) => e.hp > 0 && !(e.gather > 0.18 || e.phaseTime > 0);
 const available = (s) => [...s.enemies, ...bells(s)];
 const turnCap = (level) => (level === 2 ? 0.72 : 0.46);
 const smooth = (t) => t * t * (3 - 2 * t);
+const footwork = new Set([moves.cut, moves.draw, moves.finish, moves.lift, moves.cleave]);
+const tracksSide = (move) => footwork.has(move) || move === moves.chase || move === moves.dive;
+// Only a real, visible opponent can invite a slightly longer planted step.
+// Never extend a dash, an execution, a swing at scenery or a raw free-aim stroke.
+function allowance(s, move, mode, over, e) {
+  if (!s.aimHelp || !footwork.has(move) || e.kind === 'bell' ||
+      (mode === 'look' && over !== e.id && s.locked !== e.id)) return 0;
+  return s.aimHelp === 2 ? 0.36 : 0.23;
+}
+
+// A nearby mark can be beside the shoulder. At the end of a long chase
+// keep the original turn budget so that an unreachable corner stays empty.
+function shoulder(level, move, edge) {
+  if (!tracksSide(move)) return turnCap(level);
+  const weight = move.slide > 2 ? clamp((5.96 - edge) / 1.5) : 1;
+  return turnCap(level) + (level === 2 ? 0.52 : 0.50) * weight;
+}
+
+export function closingStep(s, g, move, e, dt) {
+  if (!e || g.beat) return 0;
+  const extra = allowance(s, move, g.mode, g.over, e);
+  if (!extra) return 0;
+  const beat = g.beats[0];
+  const part = clamp(g.t / beat) - clamp((g.t - dt * g.scale) / beat);
+  const gap = dist(s.p, e) - e.r - move.reach - (move.slide - g.spent);
+  // Distribute correction across the windup. No saved movement on a
+  // stopped step, a late target switch or a last-frame reversal.
+  return min(extra * part, max(0, gap + 0.035));
+}
 export const inputMode = (i) =>
   i.intent ?? (i.aim != null ? 'look' : Math.hypot(i.x, i.y) > 0.071 ? 'move' : 'free');
 export function remember(p, e) {
@@ -42,8 +72,8 @@ export function underCursor(s, view, pt) {
   return id;
 }
 
-// A deliberate lock owns the facing direction only. It never grants reach,
-// moves the feet, or redirects a strike through the edge of a pillar.
+// A deliberate lock owns facing, never a longer reach than the same
+// assisted attack or a line through a pillar.
 export function acquireLock(s, heading = null, over = 0) {
   if (!s.fight) return null;
   let best = Infinity, target = null;
@@ -72,7 +102,8 @@ export function selectMark(s, heading, range, mode = 'free', opts = {}) {
   if (s.locked) {
     const e = lockedFoe(s);
     if (e) {
-      if ((opts.broken && !e.stagger) || opts.ignore?.includes(e.id) || dist(s.p, e) - e.r > range)
+      if ((opts.broken && !e.stagger) || opts.ignore?.includes(e.id) ||
+          dist(s.p, e) - e.r > range + allowance(s, opts.move, mode, opts.over, e))
         return null;
       return e;
     }
@@ -93,12 +124,14 @@ export function selectMark(s, heading, range, mode = 'free', opts = {}) {
     )
       continue;
     const edge = dist(p, e) - e.r;
-    if (edge > range) continue;
+    const extra = allowance(s, opts.move, mode, opts.over, e);
+    if (edge > range + extra) continue;
     const angle = direction(p, e);
     const delta = abs(wrap(angle - heading));
     const seen = !raw && opts.over === e.id && delta < 0.93;
     const stay = p.attention > 0 && p.who === e.id;
     const through = !raw && opts.crossed === e.id && neutral;
+    const side = !raw && mode === 'move' && tracksSide(opts.move) && e.kind !== 'bell';
     const limit = raw
       ? 0.227
       : neutral
@@ -109,19 +142,20 @@ export function selectMark(s, heading, range, mode = 'free', opts = {}) {
           : 1.87
         : precise
           ? 0.336
-          : close
-            ? 0.96
-            : 0.714;
+          : side
+            ? edge <= opts.move.reach ? PI / 2 : close ? 1.38 : 1.14
+            : close ? 0.96 : 0.714;
     // A neutral cut can turn towards a close enemy on the blind side. A
     // stick, a pointer and the raw-aim setting still mean exactly what
     // the player held, and a frontal target wins when both are valid.
-    const near=s.tide?.arc&&neutral&&!raw&&opts.move&&e.kind!=='bell'&&
-      edge<=(e.attack?.stage==='wind'?3.442:2.74)&&p.attention<.16;
-    if((!seen&&!through&&!near&&delta>limit)||!onScreenLine(s,p,e))continue;
+    const near = s.tide?.arc && neutral && !raw && opts.move && e.kind !== 'bell' &&
+      edge <= (e.attack?.stage === 'wind' ? 3.442 : close ? 3.14 : 2.74) &&
+      (p.attention < 0.16 || tracksSide(opts.move));
+    if ((!seen && !through && !near && delta > limit) || !onScreenLine(s, p, e)) continue;
     // Reject an unreachable corner of the cone rather than promising a
     // mark that would require a harder turn or a longer step than allowed.
-    if (!raw && mode === 'move' && opts.move?.slide && delta > turnCap(s.aimHelp)) {
-      const end = ahead(p, turn(heading, angle, turnCap(s.aimHelp)), range - opts.move.reach);
+    if (!raw && mode === 'move' && opts.move?.slide && delta > shoulder(s.aimHelp, opts.move, edge)) {
+      const end = ahead(p, turn(heading, angle, shoulder(s.aimHelp, opts.move, edge)), range - opts.move.reach + extra);
       if (lineDist(e, p, end) > opts.move.reach + e.r) continue;
     }
     // Centred opponents win over a closer one on a flank. Only give weight
@@ -137,7 +171,7 @@ export function selectMark(s, heading, range, mode = 'free', opts = {}) {
           clamp(1 - delta / limit)
         : 0) -
       (e.stagger ? 0.16 : 0) +
-      (e.kind === 'bell' && !seen ? 0.15 : 0);
+      (e.kind === 'bell' && !seen ? (neutral && !raw && tracksSide(opts.move) ? 2.4 : 0.15) : 0);
     if (score < best) {
       best = score;
       target = e;
@@ -156,6 +190,17 @@ export function bearing(p, e, g, move, level) {
   // past one side of a stationary mark must not erode its own correction.
   const from = g.redirect || g.started;
   const delta = wrap(direction(from, e) - heading);
+  const edge = dist(from, e) - e.r;
+  if (tracksSide(move) && e.kind !== 'bell') {
+    const cap = shoulder(level, move, edge);
+    // Keep precise steering in the original soft zone. When the arc would
+    // graze past a flank, turn the whole step before the blade lands.
+    if (abs(delta) <= 0.404) return turn(heading, a, cap);
+    const need = clamp((edge - move.reach) / min(move.slide, move.reach / 2));
+    const follow = level === 2 ? 1 : max(smooth(need), smooth(clamp((abs(delta) - 0.58) / 0.37)));
+    const soft = max(0.38, smooth(clamp((0.714 - abs(delta)) / 0.31)));
+    return heading + clamp(delta * max(soft, follow), -cap, cap);
+  }
   const k = level === 2 ? clamp((0.96 - abs(delta)) / 0.348) : clamp((0.714 - abs(delta)) / 0.31);
   if (k === 1) return turn(heading, a, turnCap(level));
   // Nearby cuts retain their soft edge. When reaching the mark needs a
@@ -191,19 +236,30 @@ export function followMark(s, g, move, input, heading, dt) {
   const assisted = g.mode === 'move' && s.aimHelp !== 0;
   const from = assisted ? g.redirect || g.started : p;
   const off = e ? abs(wrap(direction(from, e) - g.heading)) : PI;
+  const side = assisted && tracksSide(move) && e?.kind !== 'bell';
   if (
     !e ||
     !alive(e) ||
     !onScreenLine(s, p, e) ||
-    dist(p, e) - e.r > budget + 0.24 ||
-    (assisted && abs(wrap(direction(p, e) - g.heading)) > PI / 2) ||
+    dist(p, e) - e.r > budget + max(0.24, allowance(s, move, g.mode, g.over, e)) ||
+    // A strafing moth can cross the shoulder between windup and contact.
+    // Retain only the already chosen body. A new heading still reselects.
+    (assisted && abs(wrap(direction(p, e) - g.heading)) > (side ? 1.98 : PI / 2)) ||
     (g.mode !== 'free' &&
-      off > (g.over === e.id ? 0.95 : g.mode === 'look' ? 0.43 : s.aimHelp === 2 ? 1.07 : 0.82))
+      off > (g.over === e.id ? 0.95 : g.mode === 'look' ? 0.43 : side ? 1.78 : s.aimHelp === 2 ? 1.07 : 0.82))
   )
     e = null;
   if (changed || (!e && g.target)) {
     e = selectMark(s, g.heading, budget, g.mode, { over: g.over, move });
     g.redirect = copy(p);
+  } else if (!e && s.aimHelp && !s.locked && tracksSide(move) && g.mode !== 'look' && g.t < g.beats[0] * 0.8) {
+    // A foe can enter range while the player is already winding up.
+    // Never swivel into a new target behind the blade on an empty swing.
+    const next = selectMark(s, g.heading, budget, g.mode, { move, foes: true });
+    if (next && abs(wrap(direction(p, next) - g.a)) < 0.96) {
+      e = next;
+      g.redirect = copy(p);
+    }
   }
   if (g.target !== (e?.id || 0)) {
     g.target = e?.id || 0;

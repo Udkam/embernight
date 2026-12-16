@@ -54,7 +54,8 @@ function read(k) {
     // Normal save and option validation runs before the first write under the new key.
     if (!qa && data === null && (k === bindingsKey || k === settingsKey)) {
       const suffix = k.slice(key.length);
-      data = localStorage.getItem(preceding + suffix) || localStorage.getItem('embernight.chime.2' + suffix) ||
+      data = localStorage.getItem(preceding + suffix) || localStorage.getItem('embernight.chime.3' + suffix) ||
+        localStorage.getItem('embernight.chime.2' + suffix) ||
         localStorage.getItem('embernight.chime.1' + suffix) ||
         localStorage.getItem(SAVE + suffix) ||
         localStorage.getItem('embernight.vigil.r3' + suffix);
@@ -226,7 +227,7 @@ function pointAt(pt) {
   if (!s.run || s.cut || s.panel || !stage) return null;
   const q = stage.ground(pt.x, pt.y, 0.93 + s.p.floor);
   if (Math.hypot(q.x - s.p.x, q.y - s.p.y) < 0.34) return null;
-  return { angle: direction(s.p, q), pt };
+  return { angle: direction(s.p, q), pt, movedAt: performance.now() };
 }
 coarse.addEventListener('change', (event) => {
   if (ready && event.matches && !pad.active) {
@@ -292,7 +293,11 @@ function keyboard(e) {
   hover = null;
   if (dir && m) journey.navigate(...dir);
   else {
-    if (dir && !held.has('mouse0') && !held.has('mouse1') && !held.has('mouse2')) aim = null;
+    const mouseHeld = held.has('mouse0') || held.has('mouse1') || held.has('mouse2');
+    // A pointer parked over empty ground shouldn't override a keyboard
+    // combo. Keep recent movement and an actual body under the cursor.
+    if (!mouseHeld && (dir || (aim && journey.s.aimHelp && (k === 'light' || k === 'heavy') &&
+        performance.now() - aim.movedAt > 420 && !underCursor(journey.s, stage, aim.pt)))) aim = null;
     if (!m && !journey.s.cut && (dir || holding.has(k))) held.set(code, k || code);
     const input = controls();
     if (dir && !m && !journey.s.cut && (input.x || input.y))
