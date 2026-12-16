@@ -1,0 +1,357 @@
+{
+  "voices": {
+    "bytes": 945049,
+    "seconds": 59.004195,
+    "tail": 0,
+    "rmsDB": -18.52,
+    "peakDB": -0.72,
+    "sha256": "0a5e5ee4df9915e1cd4558a9097a06466b6699e8bbf43ecf161df1218dae677d",
+    "cuts": {
+      "air0": [
+        0.08299319727891157,
+        0.6555102040816326
+      ],
+      "air1": [
+        0.8214965986394558,
+        0.5709750566893425
+      ],
+      "air2": [
+        1.4754648526077097,
+        0.651859410430839
+      ],
+      "cut0": [
+        2.2103174603174605,
+        0.6589795918367347
+      ],
+      "cut1": [
+        2.9522902494331067,
+        0.6589795918367347
+      ],
+      "cut2": [
+        3.694263038548753,
+        0.6589795918367347
+      ],
+      "split": [
+        4.436235827664399,
+        1.2014285714285715
+      ],
+      "plate": [
+        5.720657596371882,
+        1.7520861678004536
+      ],
+      "ready": [
+        7.555736961451247,
+        0.7459863945578231
+      ],
+      "alarm": [
+        8.384716553287982,
+        0.9489795918367347
+      ],
+      "guard": [
+        9.416689342403629,
+        0.6119727891156462
+      ],
+      "perfect": [
+        10.111655328798186,
+        2.151519274376417
+      ],
+      "break": [
+        12.346167800453514,
+        1.283424036281179
+      ],
+      "dash": [
+        13.712585034013605,
+        0.6949886621315192
+      ],
+      "evade": [
+        14.490566893424036,
+        1.1049659863945578
+      ],
+      "launch": [
+        15.678526077097505,
+        0.7939909297052155
+      ],
+      "roar": [
+        16.55551020408163,
+        2.0893197278911564
+      ],
+      "loss": [
+        18.7278231292517,
+        1.6336281179138321
+      ],
+      "fall": [
+        20.444444444444443,
+        1.1477324263038549
+      ],
+      "note": [
+        21.67517006802721,
+        1.2328571428571429
+      ],
+      "pick": [
+        22.991020408163266,
+        1.6999773242630385
+      ],
+      "click": [
+        24.773990929705214,
+        0.7671655328798186
+      ],
+      "rise": [
+        25.624149659863946,
+        1.7249886621315194
+      ],
+      "boom": [
+        27.432131519274375,
+        3.688253968253968
+      ],
+      "bell": [
+        31.203378684807255,
+        5.050975056689342
+      ],
+      "gong": [
+        36.33734693877551,
+        4.1479818594104305
+      ],
+      "foot0": [
+        40.56832199546485,
+        0.680907029478458
+      ],
+      "foot1": [
+        41.33222222222222,
+        0.7156689342403628
+      ],
+      "foot2": [
+        42.1308843537415,
+        0.7258730158730159
+      ],
+      "foot3": [
+        42.93975056689342,
+        0.6526530612244898
+      ],
+      "rising": [
+        43.675396825396824,
+        0.7519954648526077
+      ],
+      "glide": [
+        44.510385487528346,
+        0.6509750566893424
+      ],
+      "iron": [
+        45.244353741496596,
+        0.7719727891156463
+      ],
+      "plume": [
+        46.09931972789116,
+        0.6789795918367347
+      ],
+      "return": [
+        46.8612925170068,
+        0.846984126984127
+      ],
+      "crush": [
+        47.791269841269845,
+        0.8379818594104308
+      ],
+      "finish": [
+        48.71224489795918,
+        0.7301133786848073
+      ],
+      "fracture": [
+        49.5253514739229,
+        0.7709750566893424
+      ],
+      "tide": [
+        50.37931972789116,
+        1.2629705215419502
+      ],
+      "veil": [
+        51.72528344671202,
+        2.0799773242630386
+      ],
+      "oil": [
+        53.88825396825397,
+        1.5349886621315192
+      ],
+      "ink": [
+        55.5062358276644,
+        2.2299773242630385
+      ],
+      "latch": [
+        57.81920634920635,
+        1.1849886621315193
+      ]
+    },
+    "sources": {
+      "swish-3": "swishes.zip",
+      "swing": "rpg_sound_pack.zip",
+      "swish-8": "swishes.zip",
+      "swing3": "rpg_sound_pack.zip",
+      "swish-7": "swishes.zip",
+      "swish-10": "swishes.zip",
+      "chop": "RPGsounds_Kenney.zip",
+      "armor-light": "rpg_sound_pack.zip",
+      "sword_clash.2": "sword_clash_-_starninjas_0.zip",
+      "swish-2": "swishes.zip",
+      "sword_clash.5": "sword_clash_-_starninjas_0.zip",
+      "sword_clash.8": "sword_clash_-_starninjas_0.zip",
+      "sword_clash.4": "sword_clash_-_starninjas_0.zip",
+      "chainmail1": "rpg_sound_pack.zip",
+      "metalPot3": "RPGsounds_Kenney.zip",
+      "sword_clash.7": "sword_clash_-_starninjas_0.zip",
+      "chainmail2": "rpg_sound_pack.zip",
+      "sword.3": "sword_-_starninjas_1.zip",
+      "metalLatch": "RPGsounds_Kenney.zip",
+      "sword.9": "sword_-_starninjas_1.zip",
+      "sword.1": "sword_-_starninjas_1.zip",
+      "swish-12": "swishes.zip",
+      "sword_clash.9": "sword_clash_-_starninjas_0.zip",
+      "sword_clash.6": "sword_clash_-_starninjas_0.zip",
+      "metal-ringing": "rpg_sound_pack.zip",
+      "metalPot2": "RPGsounds_Kenney.zip",
+      "cloth2": "RPGsounds_Kenney.zip",
+      "swish-9": "swishes.zip",
+      "sword.10": "sword_-_starninjas_1.zip",
+      "swing2": "rpg_sound_pack.zip",
+      "doorClose_2": "RPGsounds_Kenney.zip",
+      "mnstr7": "rpg_sound_pack.zip",
+      "ogre2": "rpg_sound_pack.zip",
+      "dropLeather": "RPGsounds_Kenney.zip",
+      "coin2": "rpg_sound_pack.zip",
+      "handleCoins": "RPGsounds_Kenney.zip",
+      "metalClick": "RPGsounds_Kenney.zip",
+      "bookClose": "RPGsounds_Kenney.zip",
+      "sword-unsheathe2": "rpg_sound_pack.zip",
+      "doorClose_1": "RPGsounds_Kenney.zip",
+      "metalPot1": "RPGsounds_Kenney.zip",
+      "footstep00": "RPGsounds_Kenney.zip",
+      "cloth1": "RPGsounds_Kenney.zip",
+      "footstep03": "RPGsounds_Kenney.zip",
+      "footstep05": "RPGsounds_Kenney.zip",
+      "footstep09": "RPGsounds_Kenney.zip",
+      "knifeSlice2": "RPGsounds_Kenney.zip",
+      "swish-5": "swishes.zip",
+      "sword_clash.3": "sword_clash_-_starninjas_0.zip",
+      "drawKnife3": "RPGsounds_Kenney.zip",
+      "knifeSlice": "RPGsounds_Kenney.zip",
+      "sword_clash.1": "sword_clash_-_starninjas_0.zip",
+      "metal-small1": "rpg_sound_pack.zip",
+      "cloth-heavy": "rpg_sound_pack.zip",
+      "bookFlip1": "RPGsounds_Kenney.zip",
+      "beads": "rpg_sound_pack.zip",
+      "sword_clash.10": "sword_clash_-_starninjas_0.zip",
+      "swish-4": "swishes.zip",
+      "doorClose_3": "RPGsounds_Kenney.zip",
+      "drawKnife2": "RPGsounds_Kenney.zip",
+      "swish-6": "swishes.zip",
+      "bottle": "rpg_sound_pack.zip",
+      "metal-small2": "rpg_sound_pack.zip",
+      "sword-unsheathe4": "rpg_sound_pack.zip",
+      "bubble2": "rpg_sound_pack.zip",
+      "bookOpen": "RPGsounds_Kenney.zip",
+      "bookFlip3": "RPGsounds_Kenney.zip",
+      "doorOpen_1": "RPGsounds_Kenney.zip",
+      "creak3": "RPGsounds_Kenney.zip",
+      "footstep06": "RPGsounds_Kenney.zip"
+    }
+  },
+  "score": {
+    "pier": {
+      "bytes": 1570004,
+      "seconds": 78.42,
+      "tail": 29,
+      "rmsDB": -23.43,
+      "peakDB": -7.96,
+      "sha256": "9c130616ce182fb9a3cb5faad42975646ec99946952d3d04a8e22a867b2a6696",
+      "theme": "distant-sun",
+      "start": 19.81,
+      "blend": 4.55
+    },
+    "echo": {
+      "bytes": 1463947,
+      "seconds": 73.124989,
+      "tail": 0,
+      "rmsDB": -23.48,
+      "peakDB": -4.1,
+      "sha256": "ff1088b96b211c0e22fa782da3d1f262f6e3b2a8afc0a3b0e905059e62e6a1e4",
+      "theme": "encounter",
+      "start": 70.93,
+      "blend": 3.7
+    },
+    "gold": {
+      "bytes": 901269,
+      "seconds": 45.0,
+      "tail": 0,
+      "rmsDB": -18.94,
+      "peakDB": -4.76,
+      "sha256": "b697fdbce12f80b49f22c1e52f7d3d255bb7f1ec3a9bdc18588b2c8ede0bbf5d",
+      "theme": "encounter",
+      "start": 208.447,
+      "blend": 0.505
+    },
+    "hunt": {
+      "bytes": 1611277,
+      "seconds": 80.5,
+      "tail": 0,
+      "rmsDB": -18.2,
+      "peakDB": -4.67,
+      "sha256": "cc3e8b1f25aa72bdec72f5cf390719058406e3ab5cb7aa447208dea2cc91122d",
+      "theme": "endurance",
+      "start": 110.311,
+      "blend": 0.637
+    },
+    "rush": {
+      "bytes": 1092485,
+      "seconds": 54.545465,
+      "tail": 0,
+      "rmsDB": -17.99,
+      "peakDB": -4.17,
+      "sha256": "85199d4483e2477524c7eb271155657a5c987079be8debeb40b9c464f0ccfaf5",
+      "theme": "fury",
+      "start": 144.135,
+      "blend": 0.337
+    },
+    "siege": {
+      "bytes": 1024045,
+      "seconds": 51.136372,
+      "tail": 0,
+      "rmsDB": -18.23,
+      "peakDB": -4.86,
+      "sha256": "4381b2694a314b51a6bbf982129f6c281ba7b40504800f43082d444907b6b8a0",
+      "theme": "fury",
+      "start": 89.065,
+      "blend": 0.483
+    },
+    "throne": {
+      "bytes": 1296763,
+      "seconds": 64.772721,
+      "tail": 0,
+      "rmsDB": -18.4,
+      "peakDB": -3.38,
+      "sha256": "4bcb56b70cff877e7926fa74d3db291057a80165eeec626122884412ce93cc39",
+      "theme": "fury",
+      "start": 211.35,
+      "blend": 0.73
+    },
+    "dawn": {
+      "bytes": 1637922,
+      "seconds": 81.818186,
+      "tail": 0,
+      "rmsDB": -17.61,
+      "peakDB": -3.47,
+      "sha256": "f715cfc3bfa4fad4a76eff8bcbc578d2203968c93956b0eb3c1b9694adeef640",
+      "theme": "fury",
+      "start": 280.336,
+      "blend": 0.624
+    },
+    "rest": {
+      "bytes": 1847947,
+      "seconds": 92.32,
+      "tail": 0,
+      "rmsDB": -21.69,
+      "peakDB": -4.09,
+      "sha256": "dfdb64861a0d3efeb4a7481f2c97301fd557c4051e36882cfa82950373e721e0",
+      "theme": "vision",
+      "start": 58.13,
+      "blend": 5.96
+    }
+  }
+}

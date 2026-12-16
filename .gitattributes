@@ -1,0 +1,5 @@
+# Preserve identical release bytes across Git, Windows and the portal.
+src/** text=auto eol=lf
+src/**/*.glb binary
+src/**/*.mp3 binary
+src/vendor/three.min.js -whitespace

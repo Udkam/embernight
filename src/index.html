@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>断钟长夜 · Embernight</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050d18">
+  <meta name="description" content="长夜里，桥下传来三声敲击。提灯走过烛河，决定先救船上的孩子，还是去桥下应声。">
+  <meta property="og:title" content="断钟长夜 · Embernight">
+  <meta property="og:description" content="《断钟长夜》潮骨。转桥放船，或循青灯去桥底应声。碗底的城藏着六封回信，等你把孩子们的名字带回岸上。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="./assets/pilgrim.svg">
+  <link rel="stylesheet" href="./game/embernight.css">
+</head>
+<body>
+  <main id="playfield" aria-label="断钟长夜 · Embernight 潮骨">
+    <canvas id="world" aria-hidden="true"></canvas>
+    <canvas id="script" tabindex="0" aria-label="断钟长夜。方向键选择，回车确认，从菜单查看按键与刀谱。"></canvas>
+    <nav id="access" aria-label="当前操作"></nav>
+    <button id="fullscreen" type="button" aria-keyshortcuts="Alt+Enter" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+        <path class="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+        <path class="shrink" d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/>
+      </svg>
+      <span>全屏</span>
+    </button>
+    <div id="display-message" role="status"></div>
+    <p id="announce" role="status" aria-live="polite"></p>
+    <div id="loading" role="status">
+       <svg viewBox="0 0 120 95" aria-hidden="true">
+         <g fill="none" stroke="currentColor" stroke-width="2">
+           <circle cx="60" cy="48" r="31"/>
+           <path d="M4 72h34q6-7 7-24C46 31 53 29 60 29S74 31 75 48q1 17 7 24h34M41 65h38M60 28v-8m-14 58q14 8 28 0"/>
+           <path d="M13 48 20 42 26 48 20 54ZM94 48 101 42 107 48 101 54Z"/>
+         </g>
+         <path fill="currentColor" d="M60 2 65 10 60 18 55 10ZM60 37 63 46 70 49 63 52 60 61 57 52 50 49 57 46Z"/>
+       </svg>
+       <span>灯火渡河</span>
+    </div>
+    <dialog id="key-editor" aria-labelledby="key-heading">
+      <div id="key-content">
+        <header>
+          <button type="button" id="key-back">返回</button>
+          <h1 id="key-heading">自定义按键</h1>
+          <button type="button" id="key-reset">恢复默认</button>
+        </header>
+        <div class="key-tabs" role="group" aria-label="选择设备">
+          <button type="button" data-device="keyboard">键鼠</button>
+          <button type="button" data-device="pad">手柄</button>
+        </div>
+        <div id="key-list"></div>
+        <p id="key-status" role="status"></p>
+      </div>
+      <div id="key-question" role="alertdialog" aria-modal="true" aria-labelledby="key-title" aria-describedby="key-detail" hidden>
+        <h2 id="key-title"></h2>
+        <p id="key-detail" aria-live="polite"></p>
+        <div>
+          <button type="button" id="key-no">取消</button>
+          <button type="button" id="key-yes" hidden>确认</button>
+        </div>
+      </div>
+    </dialog>
+    <noscript>请开启浏览器的 JavaScript 和 WebGL 2，重新打开游戏。</noscript>
+  </main>
+  <script type="module" src="./game/main.js"></script>
+</body>
+</html>

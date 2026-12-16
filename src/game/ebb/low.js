@@ -1,0 +1,326 @@
+import {nextErrand,prerequisite} from './pursuit.js';
+import {openPassage} from './oath.js';
+import {addDesk,recognition,collect,workshopPost,handleMail,ringHome} from './postdesk.js';
+import {invite,envelopes} from './postmark.js';
+import {closing} from './testimony.js';
+import {practice} from './workshops.js';
+import {ribbons} from './tributaries.js';
+import { canFerry,drill,stopClock } from './ferry.js';
+import { RiverJourney } from '../tide/river.js';
+import { quiesce } from '../tide/route.js';
+import { names,books,heart,last,islands,isDelta,keyhole,finished,emblems,hintTarget,cache } from './delta.js';
+import { puzzle,letter,deepSignal,rites } from './passage.js';
+import { option, panel } from '../libretto.js';
+import { heal,hint,ring,voice,shards,word,maxSteps } from '../contact.js';
+import { areas,dist,nearestSafe,tideLand } from '../land.js';
+import { forms } from '../catalog.js';
+import { stops } from '../tide/story.js';
+
+const menu=(j,title,text,items,label='沉城纪事')=>j.show(panel('talk',title,items,text,label));
+const leave=()=>option('resume','离开');
+const verdict={
+  letgo:['放行','给活人留一条路','天亮那刻，六条街第一次同时开门。河水卷走口供与印泥。热汤摊上，碗一只只被翻正。'],
+  remember:['刻名','把下城写回航簿','天亮之前，你把每一个名字都写回去。河工歇下船桨。两岸的人轮流念，念到最后一个，天已大亮。'],
+  answer:['代响','六印与六件信物俱全','你把六件信物放回六只碗，借它们敲出最后一声。铜管里传来六个孩子的声音，参差不齐地说：「回来啦。」'],
+};
+export class LowJourney extends RiverJourney {
+  counter(){
+    const s=this.s,t=s.tide,a=t.arc;
+    if(!a||!openPassage(s))return super.counter();
+    const count=emblems(s).length;
+    const text=a.epilogue==='home'?closing(a):a.chapter?'汤摊还留着你上次坐的那张凳子。碗底沉着'+count+'道印。':
+      (t.signal?'阿釜把汤碗翻过来，露出一扇比指甲还小的门。':'碗底有两声细响。你放低身子，里面也有一座城。');
+    menu(this,'热汤摊',text,addDesk(s,[
+      option('descend',a.chapter?'回到退潮台':'跟着碗底的灯走','下城六地可自由选路。带回四印，叩响无名钟。'),
+      option('receipt',t.receipt?'再看收据':'翻开收据','细看两半货签。'),
+      option('forms','换武技','三套刀谱可随时重选。'),
+      option('finish','记下这一夜','只歇脚，不会封住下城入口。'),
+      leave(),
+    ]),'无眠集    /    '+count+' 枚河印');
+  }
+  present(){
+    const s=this.s,a=s.tide?.arc;
+    if(a&&s.tide.stopped){
+      super.present();
+      if(s.panel?.type==='finish'){
+        s.panel.items.unshift(option('returnDeep','继续守夜','回到热汤摊。'));
+        s.panel.index=0;
+      }
+      return;
+    }
+    if(a?.narration===s.id&&islands[s.id]&&finished(s,s.id))return recognition(this);
+    if(a?.verdictPending && s.id===last && finished(s,last))return this.judge();
+    return super.present();
+  }
+  arrive(id){
+    if(!isDelta(id))return super.arrive(id);
+    const s=this.s,t=s.tide,a=t.arc,o=islands[id];
+    const first=!s.seen[id];
+    s.id=id;s.seen[id]=true;
+    if(s.pin===id)s.pin=null;
+    if(id===heart)s.done[id]=true;
+    if(first)s.banner={id,t:0,duration:2.47};
+    if(first&&o.slot===0)hint(s,books[o.book].clue,5.22);
+    if(first&&o.outer)hint(s,o.quiet?o.story:ribbons[o.book].introduction,5.65);
+    a.chapter=id;
+    t.trail=[];t.breath=49;
+    if(a.defers&&a.defers!==o.key)a.defers=null;
+    this.save(true);
+  }
+  travel(id){
+    const s=this.s,t=s.tide,a=t.arc;
+    if(!a||s.fight||s.death||s.cut||!openPassage(s))return false;
+    if(!isDelta(id)&&id!=='Haven')return false;
+    if(id===last&&keyhole(s,id))return false;
+    const point=id==='Haven'?stops.Haven:nearestSafe(id,{x:islands[id].x,y:islands[id].y+(id===heart?2.22:3.84)},.57);
+    this.show(null);quiesce(s);s.pin=null;
+    s.transition=.672;s.fx=[];s.banner=s.toast=null;
+    a.defers=null;
+    Object.assign(s.p,{x:point.x,y:point.y,floor:0,a:-Math.PI/2,kx:0,ky:0});
+    if(id===heart){
+      this.restock();
+      if(a.epilogue&&!a.echoes.some(q=>q.id===last))hint(s,'无名钟室后面，亮起了一盏冲洗相片的红灯。',4.7);
+      else if(!a.epilogue)hint(s,'六条桥，四枚印。解开桥上小机关，还能乘船直抵藏物处。',5.84);
+    }
+    this.arrive(id);this.sound('keel',.532,.831);
+    voice(s,'pipe',.41,1.223,s.p,.323);
+    return true;
+  }
+  restock(){
+    const s=this.s;
+    heal(s,s.p.maxHp,false);
+    Object.assign(s.p,{flasks:s.p.maxFlasks,steps:maxSteps(s),focus:Math.max(s.p.focus,34)});
+  }
+  explore(){
+    const s=this.s;
+    if(!isDelta(s.id))return super.explore();
+    drill(s,()=>this.save(true));
+    const {tide:t,p}=s,a=t.arc,here=tideLand.site(p,.394);
+    if(here&&s.id!==here)return this.arrive(here);
+    if(!here||s.fight||s.panel||t.breath||a.defers||here===heart||finished(s,here))return;
+    const o=islands[here];
+    if(!o.boss&&!o.quiet&&!keyhole(s,here)&&dist(p,o)<5.942)this.encounter(o.key);
+  }
+  afterBattle(b,won){
+    const s=this.s,t=s.tide;
+    if(!isDelta(s.id))return super.afterBattle(b,won);
+    const a=t.arc,o=islands[s.id],book=books[o.book],rematch=b.key.startsWith('encore');
+    if(!won)return;
+    s.p.frost=0;
+    if(rematch){
+      const score=Math.round(b.timer*10)/10;
+      const prior=a.echoes.find(q=>q.id===s.id);
+      if(prior){prior.best=Math.min(prior.best,score);prior.count++;}
+      else a.echoes.push({id:s.id,best:score,count:1});
+      delete t.ledger[b.key];
+      s.cash=s.earnStart;
+      if(s.id===last){
+        this.restock();
+        voice(s,'hatch',.699,.869);voice(s,'pipe',.547,1.14,s.p,.394);
+        hint(s,'显影完成   ·   '+score+' 秒   ·   在钟前看合照',6);
+      }else hint(s,'追战已记   ·   '+score+' 秒   ·   不重复领取战利品',5);
+      t.breath=122;
+      return;
+    }
+    t.history[b.key]={seconds:Math.round(b.timer*10)/10,best:b.best,hurt:b.hurt,guards:b.guards};
+    t.breath=129;
+    if(s.pin===s.id)s.pin=null;
+    if(o.boss){s.p.flasks=Math.min(s.p.maxFlasks,s.p.flasks+1);heal(s,18);}
+    const after=o.slot===8?ribbons[o.book].after:o.slot===5?book.reveal:o.slot===4?rites[o.book]:o.story;
+    hint(s,after,5.777);
+    if(o.slot===5||o.slot===8){s.tide.arc.narration=s.id;voice(s,'homecall',.849,1,s.p,.349);}
+    else voice(s,'pipe',.43,.773,s.p,.361);
+    if(s.id===last){a.verdictPending=true;this.restock();}
+  }
+  rewards(key){
+    return isDelta(this.s.id)?[]:super.rewards(key);
+  }
+  soundings(){
+    const s=this.s,count=emblems(s).length,a=s.tide.arc,errand=nextErrand(s);
+    this.restock();
+    menu(this,'退潮台',count===6?errand.clue:count>=4?'六个方向里，已有四处回了声。水位低到能露出最后一扇门。':
+      '铜管接在碗底，六道小桥从你脚下伸出。每打通一座外庭，就能认回一个孩子。',addDesk(s,[
+      option('approach',a.epilogue?'钟室与暗房':'叩无名钟',a.epilogue?'底片上有一个人，从来没入过镜。揭开帘子找他。':count<4?'尚缺 '+(4-count)+' 枚河印。':'可以先去，也可以继续找齐六印。','','bell',count<4),
+      option('seek',errand.mail?'翻开六岸回邮':'辨认下一条路',errand.clue,'','bell',!errand.id&&!errand.mail),
+      option('lowForms','重抄刀谱','换武技，补齐灯油。'),
+      option('surface','回无眠集','六桥与捷径全部保留。'),leave(),
+    ]),'河印 '+count+' / 6     ·     信物 '+a.secrets.length+' / 6     ·     已补给');
+    this.save(true);
+  }
+  judge(){
+    const s=this.s,a=s.tide.arc;
+    const n=emblems(s).length;
+    const endings=Object.entries(verdict).map(([id,[name,text]])=>
+      option('vow/'+id,name,text,'','bell',id==='answer'&&(n<6||a.secrets.length<6))).concat(
+      option('hub','先回去找人','离开钟室。你的回答可以晚一点再给。'));
+    const lit=envelopes(a).filter(Boolean).length;
+    if(lit)endings.splice(3,0,option('mail/home','第七只碗',invite(s)?'回到退潮台。听六个孩子依次应声。':
+      '六印、六件信物，再给每个孩子寄一封信。已寄到 '+lit+' 人。','','bell',!invite(s)));
+    if(a.epilogue){
+      const kept=a.echoes.find(q=>q.id===last);
+      endings.unshift(option('mail/photo',kept?'翻看合照':'揭开暗房的帘子',kept?'洗印 '+kept.count+' 次   ·   最快 '+kept.best+' 秒。':'另有三场连战。不会改写结局。'));
+    }
+    menu(this,a.epilogue?'钟声以后':'谁敲第三声？',a.epilogue?
+      '帘后有人摆了六只矮凳。掌镜人反复数着凳子，始终差一只。':islands[last].story,endings,
+      '无名钟室     /     找回 '+n+' 人     ·     '+a.secrets.length+' 件信物');
+  }
+  navigate(dx,dy) {
+    const s=this.s,m=s.panel;
+    if(m?.type==='folio'&&!m.page&&isDelta(s.id)&&dy){
+      const options=names.filter(id=>id!==last||emblems(s).length>=4);
+      m.cursor=options[(options.indexOf(m.cursor)+dy+options.length)%options.length];
+      this.sound('click',.267);return;
+    }
+    return super.navigate(dx,dy);
+  }
+  press(key,...args){
+    const s=this.s,m=s.panel;
+    if(m?.type==='folio'&&!m.page&&isDelta(s.id)){
+      if(key.startsWith('loc/')&&isDelta(key.slice(4))){m.cursor=key.slice(4);this.sound('click',.27);return;}
+      if(key==='locate'){m.cursor=s.id;return;}
+      if(key==='magnify'||key==='dash'){m.detail=!m.detail;this.sound('note',.32);return;}
+    }
+    return super.press(key,...args);
+  }
+  mark(id,warp=false){
+    const s=this.s;
+    if(!isDelta(s.id))return super.mark(id,warp);
+    if(!isDelta(id)||s.panel?.type!=='folio'||s.panel.page)return;
+    if(!warp){
+      if(s.id===last&&id!==last||id===last&&s.id!==last)return;
+      s.pin=s.pin===id||id===s.id?null:id;this.sound('note',.381);return;
+    }
+    if(s.fight||(!s.done[id]&&!canFerry(s,id))||id===s.id)return;
+    this.travel(id);
+  }
+  interact(){
+    const s=this.s;
+    if(!isDelta(s.id)||s.fight)return super.interact();
+    const q=deepSignal(s);if(!q)return;
+    const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
+    if(q.id==='ratchet')return stopClock(s,()=>this.save(true));
+    if(q.id==='ferry'&&canFerry(s,q.target))return this.travel(q.target);
+    if(q.id==='bowl')return ringHome(this,q.pos);
+    if(q.id==='sound')return this.soundings();
+    if(q.id==='verdict')return this.judge();
+    if(q.id==='craft'){
+      const result=practice(s,q.k);if(!result)return;
+      if(result.done){
+        this.restock();this.sound('rise',.573,.942);
+        ring(s,q.pos,3.161,'gold',.59);
+        menu(this,result.b.title,result.b.solution,workshopPost(s,[option('resume','把印记带走',result.route.boon)]),
+          result.route.name+'   /   工坊 '+a.workshops.length+' · 已补给');
+      }else{
+        this.sound(result.changed?'peg':'crock',.437,.816+.109*(q.k+1));
+        ring(s,q.pos,1.693,result.changed?'mint':'gold',.327);hint(s,result.message,4.223);
+      }
+      this.save(true);return;
+    }
+    if(q.id==='letter'){
+      if(a.readings.includes(s.id))return;
+      a.readings.push(s.id);
+      const raised=a.readings.length%4===0&&s.p.maxHp<140;
+      if(raised){s.p.maxHp+=5;heal(s,5);}
+      collect(this,raised);
+      ring(s,q.pos,2,'mint',.593);this.sound('pipe',.42,1.334);this.save(true);return;
+    }
+    if(q.id==='rune'){
+      const v=puzzle(s),p=v.posts.find(o=>o.name===q.name);
+      if(!p)return;
+      const ok=v.order[v.step]===p.k;
+      a.pledges[v.type]=ok?v.step+1:v.order[0]===p.k?1:0;
+      ring(s,q.pos,2.67,ok?'mint':'fire',.611);
+      this.sound(ok?'peg':'crock',.74,[.87,1.04,1.21][p.k]);
+      if(a.pledges[v.type]===3){
+        a.secrets.push(book.id);
+        menu(this,book.gift,book.reply,[option('resume','收好信物',book.blessing)],book.name+'    /    '+a.secrets.length+' 件信物');
+        this.sound('rise',.517,.931);
+        this.restock();
+      }else hint(s,(ok?'应了第 '+(v.step+1)+' 响。':'错了，听听第一声。')+rites[v.type],4.31);
+      this.save(true);return;
+    }
+    if(q.id==='challenge'){
+      const gate=keyhole(s,s.id);
+      if(gate){hint(s,gate,4.25);s.pin=prerequisite(s,s.id);this.sound('crock',.38,.742);return;}
+      if(!o.boss)return this.encounter(o.key);
+      const text=o.id===last?'木门上刻着七个名字。你的名字排在末尾。':
+        o.outer?ribbons[o.book].introduction:o.slot===5?book.clue:'门背后传来一声轻敲。'+book.scion+'的信正压在门缝下。';
+      menu(this,o.zh,text,[option('contest','叩门',o.rule),option('hub','回退潮台整备','可从夜图回到已清过的街巷。'),leave()],
+        (o.outer?ribbons[o.book].name:book?.name||'河心')+'    /    刀谱 · '+forms[s.form].name);
+      return;
+    }
+    if(q.id==='recall'){
+      if(o.quiet){
+        const run=ribbons[o.book];
+        menu(this,o.zh,run.boon,workshopPost(s,[option('nextRoad','跟着河灯走',islands[hintTarget(s)].zh),
+          option('hub','退潮台','回到退潮台休整。'),leave()]),run.name+'   ·   '+run.stamp);
+        return;
+      }
+      const best=a.echoes.find(x=>x.id===s.id);
+      menu(this,o.zh,o.story,[
+        option('nextRoad','循灯去下一处',islands[hintTarget(s)].zh+'   ·   在夜图中另选也可以。'),
+        option('encore','追战',best?'上次最佳 '+best.best+' 秒。':'强化首敌，改变出场次序。不会重复给钱。'),
+        option('hub','回退潮台整备','可在夜图传送至已打通的地点。'),
+        leave(),
+      ],o.outer?ribbons[o.book].name+'   /   '+ribbons[o.book].stamp:book.name+'    /    '+(o.slot===5?book.reveal:book.scion));
+    }
+  }
+  close(){
+    const s=this.s;
+    if(s.panel?.leaf?.ack){
+      s.tide.arc.narration=null;this.show(null);this.save(true);return;
+    }
+    return super.close();
+  }
+  select(index){
+    const s=this.s,t=s.tide,m=s.panel,item=m?.items[index??m.index],key=item?.key,a=t?.arc;
+    if(!item||item.disabled||!a)return super.select(index);
+    if(key?.startsWith('mail/'))return handleMail(this,key);
+    if(key==='returnDeep'){t.stopped=false;this.show(null);this.save(true);return;}
+    if(key==='descend'){
+      if(a.chapter)return this.travel(heart);
+      menu(this,'河水往上流','上城说，退潮以后就没有人了。碗里的灯却亮了六次，一次比一次矮。',[
+        option('hub','把灯放下去','去退潮台。找到四名孩子便能见到掌钟人。'),
+        option('counter','先整备','回到热汤摊。'),
+      ],t.signal?'阿釜   /   「你答过我。再答他们一声吧。」':'碗底   /   两下敲门声');
+      return;
+    }
+    if(!isDelta(s.id)&&key!=='hub')return super.select(index);
+    if(key==='surface'||key==='hub'||key==='approach'){
+      if(s.id===last)a.verdictPending=false;
+      return this.travel(key==='hub'?heart:key==='surface'?'Haven':last);
+    }
+    if(key==='lowForms'){
+      menu(this,'重抄刀谱','弹反后，三式都能接回澜。',Object.entries(forms).map(([id,f])=>
+        option('bind/'+id,f.name,f.text,id===s.form?'当前':'','star')),'退潮台    /    已补给');
+      return;
+    }
+    if(key.startsWith('bind/')&&forms[key.slice(5)]){
+      s.form=key.slice(5);this.sound('rise',.582,.813);this.soundings();return;
+    }
+    if(key==='contest'||key==='encore'){
+      this.show(null);this.handlers.flush?.();
+      if(s.id===last&&key==='encore')this.restock();
+      this.encounter(key==='encore'?'encore'+s.id:islands[s.id].key);return;
+    }
+    if(key==='seek'||key==='nextRoad'){
+      s.pin=null;
+      const errand=key==='seek'?nextErrand(s):null;
+      if(errand?.mail)return handleMail(this,errand.mail);
+      const next=errand?errand.id:hintTarget(s);
+      s.pin=next&&next!==s.id?next:null;
+      this.show(null);
+      hint(s,s.pin?'循灯去'+islands[s.pin].zh+'。':'河印已足。可以叩钟了。',4.158);this.save(true);return;
+    }
+    if(key.startsWith('vow/')&&verdict[key.slice(4)]){
+      const k=key.slice(4),[name,_,end]=verdict[k];
+      a.verdictPending=false;a.epilogue=k;
+      if(!a.decisions.includes(k))a.decisions.push(k);
+      this.sound('homecall',.842,1);voice(s,'pipe',.45,.933,s.p,.458);voice(s,'keel',.351,1.021,s.p,1.421);
+      menu(this,name,end,[option('hub','守下一夜','回退潮台。未找到的信和信物仍在原处。'),option('surface','回上城','热汤摊和旧路全部保留。')],
+        '断钟长夜    /    河印 '+emblems(s).length+'   ·   书信 '+a.readings.length+'   ·   信物 '+a.secrets.length);
+      this.save(true);return;
+    }
+    return super.select(index);
+  }
+}

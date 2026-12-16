@@ -1,0 +1,54 @@
+{
+  "seconds": 7.599,
+  "frames": 364752,
+  "channels": 1,
+  "rmsDB": -20.56,
+  "peakDB": -2.7,
+  "bytes": 61152,
+  "sha256": "3b68c98b9e4857ad4785adabd20bab92694e4e07ae3c178aad83f04ae1d4e74e",
+  "cuts": {
+    "glint": [
+      0.09,
+      0.159
+    ],
+    "uncross": [
+      0.339,
+      0.318
+    ],
+    "peg": [
+      0.747,
+      0.666
+    ],
+    "homecall": [
+      1.503,
+      3.537
+    ],
+    "smite": [
+      5.13,
+      0.453
+    ],
+    "stave": [
+      5.673,
+      0.252
+    ],
+    "fired": [
+      6.015,
+      0.493
+    ],
+    "pact": [
+      6.598,
+      0.911
+    ]
+  },
+  "sources": {
+    "BrakeDrum1_Hammer_v2_Sum.wav": "ceb398df6b2b0e021836d5857fd4ec620c26aa19ecb7dd74266172748e976043",
+    "Claves1_Hit_v1_rr2_Sum.wav": "059f4555b380cfc9d9bbc89f8329ee16b81b340e42dd1f21e8ca47d508015133",
+    "Anvil_Hit1_v2_Sum.wav": "dfef593c86cb8ce18ee38b249dffc07f7c5ebb176ec827530bb3f80ce5aaec7d",
+    "LogDrumLo_MedM_v3_rr1_Sum.wav": "1428c9b05398c3b08aac4c36c5c5f57c52bca3c89627d693f3ecc00759c43fea",
+    "LogDrumHi_MedM_v2_rr2_Sum.wav": "335de488d1472eb01d3c156d32d2b86c1cc4a3a381cec2773242d4b177bc74da",
+    "gongHit_mf.wav": "7e520ad14acda55db7906984f7efc2430961419435d951f55c8cdd9cd7a71108",
+    "BellTree_Stroke2_v1_Sum.wav": "a9a25b98a0e055b8fe72275e9ee944d5a16df4bc3f86a4ba542387b3025807d6",
+    "Triangle6-HitM_v2_rr1_Sum.wav": "1375ce1147bfb0749b6dd83f3c93426f2cf741be7e89fd93f014626211edb0de"
+  },
+  "license": "VSCO 2 CE 1.1.0 / CC0 1.0 Universal"
+}

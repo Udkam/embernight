@@ -1,0 +1,17 @@
+{
+  "name": "embernight",
+  "version": "3.1.0",
+  "private": true,
+  "description": "断钟长夜 · Embernight — 3D 近战动作冒险序幕",
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build": "node build.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Udkam/embernight.git"
+  },
+  "homepage": "https://foreseer.site/embernight/"
+}

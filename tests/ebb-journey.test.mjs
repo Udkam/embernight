@@ -1,0 +1,119 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { passage } from './ebb-pilot.mjs';
+import { Crossing } from '../src/game/ebb/crossing.js';
+import { validCheckpoint,checkpoint } from '../src/game/tide/record.js';
+import { books,names,heart,last,creeks,routeTo,islands,crossings,deltaWaves,keyhole,emblems } from '../src/game/ebb/delta.js';
+import { lowerCast } from '../src/game/ebb/cast.js';
+import { areas,tideLand } from '../src/game/land.js';
+import { touched } from '../src/game/ebb/paint.js';
+
+test('every lower district has a walkable way in both directions; every crossing has a supported seam',()=>{
+  assert.ok(names.length>=62);
+  assert.ok(Object.keys(crossings).length>=105);
+  for (const id of names){
+    if(id!==last&&id!==heart) {
+      assert.ok(routeTo(id,heart).length);
+      assert.ok(routeTo(heart,id).length);
+    }
+    for(const {to,path} of creeks[id]){
+      assert.ok(creeks[to].some(z=>z.to===id));
+      const p=path.points;
+      for(let j=1;j<p.length;j++)for(let i=0;i<=42;i++){
+        const a=p[j-1],b=p[j],q={x:a[0]+(b[0]-a[0])*i/42,y:a[1]+(b[1]-a[1])*i/42,floor:0};
+        assert.ok(tideLand.support(q,.47,q),id+' to '+to+' at '+i);
+      }
+    }
+  }
+});
+
+test('all lower actors have a distinct physical root and a namespaced pose body in the packed kit',()=>{
+  const bytes=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url));
+  const data=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
+  const nodes=data.nodes.map(n=>n.name);
+  for(const [name,stats] of Object.entries(lowerCast)){
+    assert.equal(nodes.filter(q=>q===name).length,1,name+' root');
+    assert.equal(nodes.filter(q=>q===name+'Body').length,1,name+' body');
+    assert.ok(stats.zh&&stats.posture);
+  }
+  assert.ok(new Set(Object.values(lowerCast).map(q=>q.posture)).size>=54);
+});
+
+test('the ink collision footprint, box, lane, moving gap and refuge genuinely differ',()=>{
+  const z={x:0,y:0,r:1,a:0,reach:4,wind:1,t:1,spin:0};
+  assert.ok(touched({...z,shape:'box'},{x:.91,y:.91}));
+  assert.equal(touched({...z,shape:'disc'},{x:.91,y:.91}),false);
+  assert.ok(touched({...z,shape:'lane'},{x:3.36,y:.62}));
+  assert.equal(touched({...z,shape:'lane'},{x:-2,y:0}),false);
+  assert.equal(touched({...z,shape:'refuge'},{x:.4,y:-.4}),false);
+  assert.ok(touched({...z,shape:'refuge'},{x:3,y:1}));
+  const ring={...z,shape:'ring',gap:.71,r:4.1,reach:.5,spin:1.5};
+  assert.equal(touched(ring,{x:4.2,y:0}),false);
+  assert.ok(touched({...ring,t:2},{x:4.2,y:0}));
+});
+
+test('first title through all six boroughs, named endings and back to the market on an input tape',()=>{
+  const v=passage({above:true,back:true,rim:true,darkroom:true,captures:true,snap:['Landscape-world','answer','Proof-riddle']});
+  const {s}=v.j,a=s.tide.arc;
+  assert.equal(s.id,'Haven');assert.equal(a.epilogue,'answer');
+  assert.equal(a.secrets.length,6);assert.equal(a.readings.length,48);assert.equal(a.workshops.length,6);
+  assert.equal(emblems(s).length,6);
+  assert.ok(Object.keys(s.seen).length>=86);
+  assert.ok(Object.keys(s.tide.ledger).length>=70);
+  assert.ok(s.stats.kills>=211);
+  assert.ok(v.bouts.filter(q=>q.won).length>=55);
+  for(const name of Object.keys(lowerCast))assert.ok(v.seen.includes(name),name);
+  for(const id of names.filter(k=>islands[k].boss)) {
+    assert.ok(s.done[id],id); assert.ok(v.marks[id+'-change']>0,id+' changes form');
+  }
+  assert.ok(v.patterns.length>=24);
+  assert.ok(v.saveds.length>80);
+  v.saveds.forEach((q,i)=>assert.ok(validCheckpoint(q),'autosave '+i+' at '+q.state.id));
+  for(const [k,q] of v.images){
+    const j=new Crossing(214,q,{},{});j.resume();
+    assert.equal(j.s.id,q.state.id);
+    if(k==='answer')assert.ok(j.s.panel.items.some(z=>z.key==='vow/answer'&&!z.disabled));
+    if(k==='Landscape-world')assert.ok(j.s.fight.strokes.length);
+    assert.ok(validCheckpoint(checkpoint(j.s)));
+    if(k==='Landscape-world'){
+      const bad=structuredClone(j.s);
+      bad.fight.strokes[0].wind=NaN;
+      assert.equal(validCheckpoint(checkpoint(bad)),false);
+    }
+    for(const change of [
+      a=>a.readings.push(a.readings[0]),
+      a=>a.secrets.push('phantom'),
+      a=>a.pledges[11]=4,
+      a=>a.echoes.push({id:'DryHeart',best:-1,count:44}),
+      a=>a.cleared.push('madeUp'),
+    ]){
+      const bad=structuredClone(j.s);change(bad.tide.arc);
+      assert.equal(validCheckpoint(checkpoint(bad)),false);
+    }
+  }
+});
+
+test('four seals via alternate roads can finish without consuming the optional chambers',()=>{
+  const v=passage({seed:216,order:[3,5,1,2],ending:'remember',slots:[0,2,3,5],collect:false,snap:['answer']});
+  const {s}=v.j;
+  assert.equal(emblems(s).length,4);
+  assert.equal(s.tide.arc.epilogue,'remember');
+  assert.equal(s.tide.arc.secrets.length,0);
+  const j=new Crossing(216,v.images[0][1],{},{});j.resume();
+  const choices=j.s.panel.items;
+  assert.ok(choices.find(x=>x.key==='vow/answer').disabled);
+  j.press('#'+choices.findIndex(q=>q.key==='vow/letgo'));
+  assert.equal(j.s.tide.arc.epilogue,'letgo');
+});
+
+test('a lost court restarts locally, a rematch does not farm money, a missing seal stays missing',()=>{
+  const v=passage({order:[0],finish:false,lose:'Registry',replay:['Washbank','Landscape'],snap:['Registry-retry']});
+  const {s}=v.j;
+  assert.equal(s.tide.arc.echoes.length,2);
+  assert.ok(keyhole(s,last));
+  const j=new Crossing(214,v.images[0][1],{},{});j.resume();
+  assert.equal(j.s.panel.type,'retry');assert.equal(j.s.id,'Registry');
+  assert.ok(!j.s.done.Registry&&!j.s.tide.ledger.undertowRegistry);
+  j.press('accept');assert.equal(j.s.fight.key,'undertowRegistry');
+});

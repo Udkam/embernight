@@ -1,0 +1,254 @@
+// 六个退潮层。The playable floor, bridges, stage dressing, atlas and navigation
+// all read this survey. Dimensions in metres, +Y south, before Sculta's axis flip.
+import {bend} from './survey.js';
+import {ribbons} from './tributaries.js';
+export {ribbons};
+export const heart = 'Sounding', last = 'DryHeart';
+export const books = [
+ { id:'reed',name:'墨坊',scion:'阿釜',colour:'#9adbbc',mark:'舟',gift:'淡墨',
+   blessing:'碎印后多借一响',reveal:'码头刻着「阿釜」。木牌背后却是同样的两个字，笔迹小了一半。',
+   clue:'纸会起皱，墨要等干。先看它停笔的地方。',reply:'「这才是他写的。阿釜的釜，最后一点总要多点一次。」',
+   rows:[
+    ['Washbank','漂书汀','The Rinsing', [['Tadpole','Tadpole'],['Kite','Tadpole']], '过墨尾，绕到纸鸢侧面','小楷沿着河岸往上爬。最先干的是两个字：「等我」。'],
+    ['Blotter','砚脊桥','Stone Ink', [['Inkstone','Tadpole'],['Stamp','Inkstone']], '骗砚转身，背后重击','「船钱已结。」最底下的押印被刮去了，石粉还粘在指腹。'],
+    ['Album','百扇洄','Folded Fans', [['Kite','Kite','Stamp']], '红印落下前离开脚印','一柄扇子打开，是桥底的两人。折上，只剩了一个。'],
+    ['Registry','断印台','The Docket', [['NailSeal']], '印方落、印角空，贴侧拆印','印官把印柄交给你。木柄上，奶牙咬出两道小小的凹口。'],
+    ['Proof','白页渡','The Margin', [['Stamp','Kite'],['Inkstone','Nib','Tadpole']], '跟着未染的纸边走','册页间有个空格，恰够写一个名字。旁边夹着一小片干姜。'],
+    ['Landscape','无边卷','The White River', [['Shanshui']], '墨线落定再走，朱印追最后一步','画师拢起长卷，倒出一艘干干的纸船。他一直没有画水。'],
+   ]},
+ { id:'silk',name:'灯戏',scion:'小满',colour:'#fa95ac',mark:'灯',gift:'散戏',
+   blessing:'断线后硬直更长',reveal:'灯影里，小满把自己的名字唱了两遍。第二遍的声音在河对岸。',
+   clue:'薄幕没有厚度。脚印和提线却都在地上。',reply:'「她教过我，唱错了千万不要停。灯后面总有人接下一句。」',
+   rows:[
+    ['Wick','灯芯巷','Rushlights', [['Stilt','Tassel'],['Dancer','Stilt']], '打断高跷，别追扇尖','戏单背面画了两层观众席。底下一层没有楼梯。'],
+    ['Wings','侧台','The Wings', [['Drifter','Stilt','Dancer']], '假影落后半拍，先离开原地','红绳一头打在梁上，另一头系着一双没穿过的鞋。'],
+    ['Tint','染纱池','Dye Vat', [['Tassel','Koi'],['Dancer','Tassel']], '贴金线横穿，别沿线跑','引水渠里浮着粉色的水。捞起来，原来是褪了色的桃花纸。'],
+    ['Judges','判影关','Court of Masks', [['ShadowCourt']], '灯向外照，站到面具的背后','面具歪下来。两只眼洞，一只看河，一只看人。'],
+    ['Props','藏戏仓','Prop Room', [['Drifter','Drifter'],['Stilt','Dancer','Tassel']], '长影时收步，短影时反压','几百把扇骨中，只有一把包着棉花。扇动时一点声音也没有。'],
+    ['Apron','百偶戏楼','Hundred Dolls', [['Strings']], '看一、二落幕。冲断青线，掀开一侧','木偶谢幕，提线人还在鞠躬。你剪下最后一根线，她才叹了一口气。'],
+   ]},
+ { id:'fire',name:'瓷窑',scion:'六斤',colour:'#ffad64',mark:'窑',gift:'退火',
+   blessing:'碎瓷后熄灭同场火痕',reveal:'窑里没有烧童子，只有一千只碗。六斤在每一只碗底都按了指印。',
+   clue:'一处先裂，一处随后。别跟着瓷声跑。',reply:'「这只碗是给我的。只有这只，左耳朵歪了一点。」',
+   rows:[
+    ['Silt','淘泥沟','The Slip', [['Shard','Brick'],['Shard','Shard','Bellow']], '先退开碎瓷，抢风箱的气口','一双脚印钻进泥里。前脚掌印出六个指头。'],
+    ['Spin','拉坯房','The Wheel', [['Wheel','Bellow'],['Wheel','Shard']], '从侧面切过轮迹','旧木轮转动，墙上的身高刻度线一圈一圈地掠过去。'],
+    ['Biscuit','素烧间','The Bisque', [['Brick','Brick','Shears']], '引两块砖在同一直线上冲来','素胎还没挂釉。小手印一圈围着碗沿，像一朵肥花。'],
+    ['Flue','牛尾炉','Furnace Ox', [['KilnOx']], '引牛穿过炉口，白角一亮便向侧面冲','窑牛低下头。半只破碗从它的两角之间掉下来。'],
+    ['Shardgate','金缮阶','Gold Seams', [['Wheel','Shard','Puffer'],['Brick','Bellow']], '碎片先炸，等吹尽再近身','匠人用薄金把破碗补在一起。缺口永远留在同一个位置。'],
+    ['Vitrify','流釉庭','Running Glaze', [['Glazier']], '裂纹之间有冷釉，别沿金线退','窑主两手空空。她把最后一筐碗递下水，往自己掌心里倒了一勺汤。'],
+   ]},
+ { id:'ice',name:'冰渡',scion:'细雪',colour:'#aee9ff',mark:'雪',gift:'温襟',
+   blessing:'化解一次结霜后的迟滞',reveal:'河上结过整整三天冰。细雪把一排人牵到对岸，再折回去拿自己的手套。',
+   clue:'冰上有两套足迹，三趾朝前，五趾往回。',reply:'「她说总得有人把绳子从那一头拉紧。她就是那个人。」',
+   rows:[
+    ['Crust','初霜湾','First Frost', [['Otter','Icicle'],['Fox','Otter']], '冰棱锁步后再横闪','窄窄的冰辙里躺着一根红毛线。你把它拴在手腕上。'],
+    ['Moraine','逐雪峰','The Moraine', [['Musk','Icicle'],['Icicle','Fox']], '等鹿刨冰，向角外躲','桦树上刻着两行相反的箭头。向下那行矮得出奇。'],
+    ['Float','漂灯湖','Lesser Floes', [['Fox','Otter','Otter']], '狐影会扑向旧脚印，逆着它走','冰下数得清七盏灯。踩到第八块冰，水里亮了一下。'],
+    ['Muzzle','狼烟塔','Wolf Cairn', [['WhiteWolf']], '见爪印离开连线，等二扑再追','狼把绳头吐给你，鼻尖在绳结上拱了一下。'],
+    ['Snowdrift','盐雪台','Salt Snow', [['Musk','Puffer'],['Fox','Musk','Icicle']], '别把霜痕铺在回头路上','松软的雪堆里埋着一个孤零零的手套。内侧绣着一只鱼。'],
+    ['Crystal','葬雪礼堂','White Chapel', [['SnowBride']], '暖灯能解霜，避开合拢的冰花','冰娘取下盖头，那是一整面缀着鱼骨的网。网底已经空了。'],
+   ]},
+ { id:'cog',name:'机渠',scion:'乌豆',colour:'#d6cd76',mark:'机',gift:'逆轮',
+   blessing:'回钟可消去地上齿轨',reveal:'乌豆抄下每次开闸的时辰。最后一栏用红笔圈着同一粒更漏。',
+   clue:'别听最大的那口钟。数一数小齿卡住了几次。',reply:'「就是那一夜，钟走了两次。下半城的人却只过了一夜。」',
+   rows:[
+    ['Catch','倒擒闸','Escapement', [['Cog','Spring'],['Magnet','Cog']], '磁力收紧时横走，别贴墙','门轴上挂着一串黑豆。每开一次闸，就落下一颗。'],
+    ['Winder','发条井','Wound Spring', [['Spring','Spring','Pendulum']], '发条弹两次，横走不要回头','每一层楼都写着二更。最下一层用炭写了一句「又来啦」。'],
+    ['Counter','配重塘','Counterweights', [['Magnet','Pendulum'],['Cog','Magnet']], '趁摆锤转向，贴近磁芯','秤盘这头是千斤砣。另一头压着一张薄薄的户籍纸。'],
+    ['Turret','转轮堡','Rotary Fort', [['GearRook']], '棋车只走直角，沿对角逼近','齿尖留有撬动的痕迹。你用指甲剔下一小片竹筷。'],
+    ['Pendula','摆渡渠','The Pendula', [['Spring','Cog','Hauler'],['Magnet','Pendulum']], '先剪开拉力，等钟摆过肩','沟底有口倒扣的小钟，里面整整齐齐排着二十六粒豆子。'],
+    ['Bells','十二簧','The Twelve', [['Carillon']], '三声一组，最后一声留在钟圈内','钟师把十二根簧片摊在手里。第十三根悬在空中，微微发亮。'],
+   ]},
+ { id:'sky',name:'星台',scion:'望仔',colour:'#bca4fc',mark:'星',gift:'辨极',
+   blessing:'星轨空隙拓宽一尺',reveal:'望仔把下城的灯描成了星图。沿河一笔，竟能接回你手里的灯。',
+   clue:'星是地上的灯。看它的倒影，别抬头。',reply:'「这不是天河，是逃生的路。他在每根栏杆上留了一颗星。」',
+   rows:[
+    ['Dust','落星滩','Fallen Stars', [['Comet','Lune'],['Lens','Comet']], '月刃会折返，别站回原处','一盏坏掉的小灯把星星投在你的鞋尖。方向恰好向南。'],
+    ['Sight','窥管室','Spyglass', [['Lens','Prism'],['Comet','Prism']], '光束收窄时切到镜后','铜镜背面划满刻痕，三十七道，每道恰好一指宽。'],
+    ['Moonpool','缺月池','Broken Moon', [['Lune','Lune','Lens']], '穿过月环，再往里绕','月亮少了一小块。挪开身子，你才发现那是自己的影子。'],
+    ['Umbra','半蚀崖','The Umbra', [['Eclipse']], '月蚀换边，提前看亮边在哪','半面黑月坠入池中，剩下半面照见水底一条从未亮过的街。'],
+    ['Arcade','星轨廊','Ephemeris', [['Lens','Prism','Kite'],['Comet','Lune','Prism']], '棱镜分束前看清第一条线','走廊尽头钉着一张缩尺的河图。河心的墨团里嵌着一颗白扣。'],
+    ['Epicycle','天船仪','The Orrery', [['Orrery']], '跟着缺口转，留一步穿过合星','小小的天船停在你手里。它没有桨，只有几十双并列的鞋。'],
+   ]},
+];
+const { PI,sin,cos,hypot }=Math;
+const round=n=>Math.round(n*1e3)/1e3;
+// Each survey has one landmark, two feeders, a closer, an optional treasury,
+// and the outer court. Their causeways overlap differently once the tide drops.
+const layout=[
+ [[36,0],[68,-18],[68,18],[103,-16],[104,20],[137,-2]],
+ [[36,0],[70,-18],[65,18],[107,0],[90,41],[141,13]],
+ [[37,0],[71,-21],[69,17],[104,-17],[108,27],[139,3]],
+ [[36,0],[66,-21],[70,16],[103,12],[99,-25],[134,-2]],
+ [[36,0],[72,-17],[72,17],[108,-17],[108,17],[144,0]],
+ [[37,0],[68,-23],[66,19],[96,-34],[102,4],[136,-20]],
+];
+const lanes=[
+ [[0,1],[0,2],[1,2],[1,3],[2,4],[3,4],[3,5],[4,5]],
+ [[0,1],[0,2],[1,3],[2,3],[2,4],[3,4],[3,5],[4,5]],
+ [[0,1],[0,2],[1,3],[1,2],[2,4],[2,3],[3,5],[4,5]],
+ [[0,1],[0,2],[2,3],[1,4],[1,2],[3,4],[3,5],[4,5]],
+ [[0,1],[0,2],[1,2],[1,3],[2,4],[3,4],[3,5],[4,5]],
+ [[0,1],[0,2],[1,3],[2,4],[1,4],[3,4],[3,5],[4,5]],
+];
+const centre=[321,0];
+export const islands={},crossings={}, names=[], creeks={}, keys={}, deltaWaves={}, bills={};
+function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story=''){
+  const outer=slot>=6&&id!==last,quiet=outer&&slot===7;
+  const boss=slot===3||slot===5||outer&&slot===8||id===last;
+  const variant=book>=0?(book*5+slot*3)%7:0;
+  const rx=id===heart?15:outer?(boss?14.1:quiet?10.58:11.52):boss?15.2:[12.6,11.75,13.8,12.65,12.1,13.31,12.7][variant];
+  const ry=id===heart?14:outer?(boss?12.37:quiet?10.48:11.64):boss?13:[10.7,13.03,10.8,11.84,12.6,10.83,11.2][variant];
+  const count=outer?[8,12,14,10,8,12][book]:book===4?8:book===1?12:8+variant%3*2;
+  const start=outer?PI/count+variant*.047:book===4?PI/8:variant*.173;
+  // Superellipse under the masonry; convex even around eccentric shrines.
+  const edge=bend(id,Array.from({length:count},(_,j)=>{
+    const a=start+2*j*PI/count,t=2/(book===1?2.48:book===4?3:1.9+.242*variant);
+    const project=q=>Math.sign(q)*Math.abs(q)**t;
+    return [round(rx*project(cos(a))),round(ry*project(sin(a)))];
+  }));
+  // Keep the landing filters, the mid-line and the arena centre open.
+  const posts=[[[6,-4],[-6,4]],[[5,5],[-5,5],[-6,-5]],[[7,0],[-6,-4]],
+    [[7,-5],[-7,-5]],[[5,-5],[-5,5],[6,4]],[[7,4],[-7,-4]],[[-7,2],[7,2],[-5,-5]]];
+  const props=(quiet?[]:id===heart?[[6.7,6.7],[-6.7,-6.7],[6.7,-6.7],[-6.7,6.7]]:
+    (boss?[[8.4,5.8],[-8.4,-5.8]]:posts[variant])).map(([u,v],i)=>[u,v,boss?1.047:.811,'obelisk']);
+  const node={id,x:round(x),y:round(y),zh,en,role:'submerged',tone:Math.max(0,book%4),
+    book,slot,boss,variant,outer,quiet,delta:true,edge,props,spot:[0,0],jars:[],rule,story,key:'undertow'+id};
+  islands[id]=node; names.push(id);creeks[id]=[];keys[node.key]=node;
+  if(waves.length) {
+    bills[node.key]=[id,waves[0],zh,rule];
+    deltaWaves[node.key]=waves;
+    if(id!==last) {
+      const rematch='encore'+id;
+      const memory=waves.slice().reverse().map(row=>row.slice().reverse());
+      bills[rematch]=[id,memory[0],'追战 · '+zh,rule];deltaWaves[rematch]=memory;
+    }
+  }
+  return node;
+}
+function road(A,B,width,offset=0) {
+  const a=islands[A],b=islands[B],dx=b.x-a.x,dy=b.y-a.y,l=hypot(dx,dy);
+  const uv=[dx/l,dy/l],pt=(dist,k)=>[round(a.x+uv[0]*dist-uv[1]*k),round(a.y+uv[1]*dist+uv[0]*k)];
+  // Centre lines extend a few metres onto land to avoid a hole at the seam.
+  const points=[pt(7.6,0),pt(l/2,offset),pt(l-7.6,0)];
+  const path=crossings[A+'To'+B]={width,street:A,end:B,points};
+  creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
+}
+ground(heart,...centre,'退潮台','The Sounding',-1,-1);
+for(let b=0;b<books.length;b++){
+  const angle=b*PI/3-PI/2;
+  const {rows}=books[b],id=i=>rows[i][0];
+  for(let i=0;i<rows.length;i++){
+    const [name,zh,en,...rest]=rows[i],[u,v]=layout[b][i];
+    ground(name,centre[0]+u*cos(angle)-v*sin(angle),centre[1]+u*sin(angle)+v*cos(angle),zh,en,b,i,...rest);
+  }
+  road(heart,id(0),5.83);
+  for(const [i,j] of lanes[b])road(id(i),id(j),i+j===3?3.71:4.68,b===4?0:((i*5+j+b)%3-1)*2.17);
+}
+for(let b=0;b<books.length;b++){
+  const n=(b+1)%books.length;
+  road(books[b].rows[2][0],books[n].rows[1][0],3.74,(b%2?1:-1)*2.37);
+}
+// Rings are entered from either side. The quiet workshop gives a local
+// advantage but is optional: a traveller may skip it or come back later.
+for(const [b,run] of ribbons.entries()){
+  for(const [i,[id,zh,en,x,y,waves,rule,story,note]] of run.rows.entries()){
+    const obj=ground(id,centre[0]+x,y,zh,en,b,6+i,waves,rule,story);
+    obj.note=note;
+  }
+  const [left,garden,court,right]=run.rows.map(row=>row[0]);
+  road(run.from,left,4.416,b%2?1.69:-1.282);
+  road(run.extra,b%3===1||b===2?left:garden,3.986,b%2?-1.283:1.362);
+  road(left,garden,4.788,b%2?1:-1);
+  road(garden,court,4.162,(b%3-1)*1.557);
+  road(right,court,4.862,b%2?-1.391:1.389);
+  road(right,run.to,4.243,b%2?.721:-1.767);
+  road(left,right,b%2?3.448:4.124,b%2?-1.808:2.358);
+  if(b===1||b===3||b===5)road(right,garden,3.716,b%3?2.322:-2.45);
+}
+ground(last,548,0,'无名钟室','A Bell Without A Name',-1,7,[['Anchorite']],
+  '每换一层，先辨墨、霜、星的缺口','掌钟人摘下脸上的碗。没有脸，也没有人在里面。只有你小时候的声音，问了一句：「还走不走？」');
+// The same physical bell room after an ending: no duplicate atlas node, no
+// extra seal. Its rematch replaces an encore of the original final boss.
+export const reel='encore'+last;
+deltaWaves[reel]=[['Pinhole'],['Reelrunner'],['Apparitor']];
+bills[reel]=[last,deltaWaves[reel][0],'月照暗房','躲到旧影后面。走胶片上的缺口。'];
+// A landing is measured along the actual last segment of each bridge.
+// Offset a prop toward a free bank rather than spawning it on the centreline.
+// The player, seekers, stage, journal and guide all use the same final point.
+function dressBank(o){
+  const posts=[];
+  const free=(x,y,r)=>{
+    if(posts.some(([a,b,t])=>hypot(x-a,y-b)<r+t+.781))return false;
+    return !creeks[o.id].some(({path})=>{
+      const [a,b]=path.points;
+      const px=x+o.x,py=y+o.y;
+      const dx=b[0]-a[0],dy=b[1]-a[1];
+      const u=Math.max(-.26,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/(dx*dx+dy*dy)));
+      return hypot(px-a[0]-u*dx,py-a[1]-u*dy)<r+1.124;
+    });
+  };
+  for(const [x,y,r,name] of o.props) {
+    let found=false;
+    for(let j=0;j<32&&!found;j++){
+      const z=(j%2?-1:1)*Math.ceil(j/2)*.116;
+      const u=round(x*cos(z)-y*sin(z)),v=round(x*sin(z)+y*cos(z));
+      if(free(u,v,r)){posts.push([u,v,r,name]);found=true;}
+    }
+    if(!found)throw Error('No berth '+o.id);
+  }
+  o.props=posts;
+}
+for(const id of names)dressBank(islands[id]);
+export const spans=Object.values(crossings).map(v=>v.points);
+export const isDelta=id=>typeof id==='string'&&Object.hasOwn(islands,id);
+export const finished=(s,id)=>islands[id]?.quiet?!!s.tide.arc?.workshops?.includes(id):!!s.tide.ledger[islands[id]?.key];
+export const keepsake=(s,k)=>!!s.tide.arc?.workshops?.includes(ribbons[k]?.rows[1][0]);
+export const emblems=s=>books.filter(q=>finished(s,q.rows[5][0]));
+export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);
+export function keyhole(s,id) {
+  if(id===last)return emblems(s).length>=4?'':'集齐四枚河印';
+  if(!isDelta(id)||id===heart)return '';
+  const {book,slot}=islands[id],nodes=books[book].rows,done=i=>finished(s,nodes[i][0]);
+  if(islands[id].outer){
+    const [a,,,b]=ribbons[book].rows;
+    return slot===8&&!finished(s,a[0])&&!finished(s,b[0])?'先过'+a[1]+'或'+b[1]:'';
+  }
+  if(slot===5&&!done(3))return '先取'+nodes[3][1]+'的钥';
+  if(slot===3&&!(done(1)||done(2)))return '先清'+nodes[1][1]+'或'+nodes[2][1];
+  return '';
+}
+export function hintTarget(s){
+  if(s.id===last)return last;
+  if(s.pin&&isDelta(s.pin))return s.pin;
+  const here=islands[s.id];
+  if(!here)return heart;
+  if (s.id!==heart&&!finished(s,s.id)&&!keyhole(s,s.id))return s.id;
+  if(here.outer){
+    const run=ribbons[here.book];
+    const candidates=[0,3,1,2].map(i=>run.rows[i][0]).filter(id=>!finished(s,id));
+    if(candidates.length)return candidates.find(id=>creeks[here.id].some(q=>q.to===id)&&!keyhole(s,id))||candidates[0];
+    return run.to;
+  }
+  const ward=books[here.book],n=i=>ward?.rows[i][0];
+  if(ward&&!finished(s,n(5))){
+    if(!finished(s,n(1))&&!finished(s,n(2)))return n(1);
+    return finished(s,n(3))?n(5):n(3);
+  }
+  if (s.id!==heart)return heart;
+  return emblems(s).length>=4?heart:books.find(q=>!finished(s,q.rows[5][0])).rows[0][0];
+}
+export function routeTo(from,to){
+  if(from===to||!isDelta(from)||!isDelta(to))return [];
+  const todo=[[from,[]]],closed=new Set([from]);
+  for(const [p,line] of todo){
+    for(const {to:next,path} of creeks[p])if(!closed.has(next)){
+      const v=[...line,{to:next,path}];
+      if(next===to)return v;
+      closed.add(next);todo.push([next,v]);
+    }
+  }
+  return [];
+}
+

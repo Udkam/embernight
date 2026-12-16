@@ -1,0 +1,81 @@
+// All local rotations are measured from the authored joint, never a world
+// origin. The pre-contact hold, release and follow-through share the combat clock.
+import {projectPose} from './filmstage.js';
+import {pivotPose} from './counterstep.js';
+import {articulate} from './pantomime.js';
+const {sin,cos,abs,min,max,PI}=Math;
+const four=new Set(['backplate','ox','otter','musk','fox','wolf']);
+const drape=new Set(['brush','shade','fan','judge','marionette','potter','bride','chimes','relic']);
+export function poseLow(e,{root,parts},t,pose,walk,move,down){
+  if(!e.delta)return false;
+  const name=e.model,k=e.posture,g=id=>parts[name+id];
+  const {drive,load,twist,release,cast,follow}=pose;
+  const body=g('Body'),head=g('Head'),breath=sin(t*2.173+e.id);
+  const beat=sin(walk)*move,air=sin(t*(e.fly?5.28:3.61)+e.id);
+  const focus=e.phase>1?1:0,burst=e.phaseTime?sin(PI*e.phaseTime/e.leap):0;
+  const yaw=e.flank*(load*.48-drive*.66),cyclist=k==='saw'||k==='wheel';
+  const cloth=drape.has(k),quad=four.has(k);
+  const fold=k==='puff'||k==='stamp'||k==='windup';
+  const stretch=fold?.981+.196*load-.118*drive:1+.041*load-.048*drive;
+  body.scale.set(2-stretch,stretch,2-stretch);
+  body.rotation.set(.044*air-.216*load+.347*drive+.417*down+.033*abs(beat),
+    (cloth?.728:.321)*yaw+beat*(quad?.08:.118),.074*beat+.106*burst+.071*breath*(e.fly?1:0),'YXZ');
+  root.position.y+=(e.fly?.164*air:.081*abs(beat))+.021*breath-.115*down+.095*load;
+  if(k==='stamp'||k==='wrath')root.position.y+=.632*load-.139*drive;
+  if(k==='glide'||k==='comet')root.rotation.x+=-.25*load+.433*drive;
+  if(k==='swim')body.rotation.y+=sin(t*9)*.27;
+  if(head)head.rotation.set(-body.rotation.x*.51-.12*load+.172*drive,
+     -.44*body.rotation.y+.047*sin(t*2.019),-.037*beat+.062*breath);
+  for(const [i,side] of [[-1,'L'],[1,'R']]){
+    const foot=g('Leg'+side),arm=g('Arm'+side),tail=g('Tail'+side),wing=g('Wing'+side);
+    const step=sin(walk+(i>0?PI:0))*move;
+    if(foot)foot.rotation.x=step*(k==='stride'?.36:cloth?.22:.51)-.094*load+.167*drive;
+    if(arm){
+      if(quad)arm.rotation.x=-step*.507-.328*load+.334*drive;
+      else if(k==='brush'&&i<0)arm.rotation.set(-1.186*load+.627*drive-.084*breath,1.15*load-1.61*cast+.311*follow,-.08-.52*load+.362*drive,'YZX');
+      else if(k==='wrath'||k==='mason')arm.rotation.set(-1.112*load+.873*drive+.111*step,-i*.181*drive,i*(.142+.37*load));
+      else if(k==='judge'||k==='fan'||k==='potter'||k==='marionette'||k==='bride')
+        arm.rotation.set(-.489*load-.61*drive+.093*breath,twist*.38+i*.46*drive,i*(.106+.479*load+.782*release+.07*air));
+      else if(k==='pendulum'||k==='chimes')arm.rotation.set(-.518*load-.187*drive,i*twist*.488,i*(.573+.571*air+.71*load));
+      else arm.rotation.set(-.52*load+.421*drive-.238*step,yaw*.264,i*(.085*breath+.261*load+.357*drive));
+    }
+    if(wing)wing.rotation.set(-.381*drive+load*.113,i*.248*load,i*(.416*sin(t*(k==='glide'?4.813:11.71)+e.id)+.657*load-.524*drive));
+    if(tail)tail.rotation.set(.253*air+.193*move+.457*drive,.223*sin(t*4+i)+i*.42*cast,i*.14*breath);
+  }
+  if(k==='marionette'){
+    // A two-handed bow is slower and wider than the single lateral cut.
+    const bow=e.attack?.id==='puppetBow',loop=e.attack?.id==='puppetRing';
+    const tilt=bow?load*.567-drive*.477:loop?.183*load:0;
+    body.rotation.x+=tilt;
+    if(head)head.rotation.x-=tilt*.34+.124*load;
+    for(const [i,tag] of [[-1,'L'],[1,'R']]){
+      const arm=g('Arm'+tag);
+      if(!arm)continue;
+      arm.rotation.x-=.427+(.153+.188*load)*sin(t*6.133+i)+load*(bow?.984:loop?.712:.31);
+      arm.rotation.z+=i*(.264+.269*follow+load*(loop?.716:.147));
+    }
+  }
+  if(k==='ox'&&e.attack?.id==='oxrun'){
+    const press=e.attack.stage==='wind'?1:0, surge=e.attack.stage==='live'?1:0;
+    const rush=press*(.246+.491*load)+surge*.417;
+    body.rotation.x+=rush*.317;root.position.y-=rush*.267;
+    if(head){head.rotation.x+=rush*.89;head.rotation.z+=press*.146*sin(t*14.77);}
+    if(g('ArmR'))g('ArmR').rotation.x+=press*sin(t*17.49)*.249;
+  }
+  if(g('Tail'))g('Tail').rotation.set(.246*air+.34*drive,.561*sin(t*5.77)+twist*.31,.227*breath);
+  if(g('Wheel'))g('Wheel').rotation.x=cyclist?e.walk*1.83+t*.467+.47*drive:.87*sin(t*1.632)+.46*drive;
+  if(g('Plate'))g('Plate').rotation.z=t*(.573+focus*.347)+twist*1.184;
+  if(g('Pendulum'))g('Pendulum').rotation.z=.99*sin(t*2.58)+.417*load-.792*drive;
+  if(g('Orbit'))g('Orbit').rotation.y=t*(.632+focus*.73)+1.71*release;
+  if(g('Weight'))g('Weight').rotation.x=.171*air+.763*drive;
+  articulate(e,root,g,t,pose,walk,move);
+  projectPose(e,root,g,t,pose,walk,move);
+  pivotPose(e,body,root,head,g);
+  return true;
+}
+export function lowerSocket(e,m,place){
+  if(!e.delta)return null;
+  const joint=m[e.model+'Arm'+(e.posture==='brush'?'L':e.flank>0?'R':'L')]||m[e.model+'Head']||m[e.model+'Body'];
+  const brush=e.posture==='brush';
+  return {heel:place(joint,0,0,0),tip:brush?place(joint,-.589,-1.434,1.318):place(joint,e.flank*.232,.116,e.boss?.923:.642),accents:[]};
+}

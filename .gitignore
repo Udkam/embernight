@@ -1,0 +1,10 @@
+dist/
+.qa/
+*.tar.gz
+*.log
+node_modules/
+.env*
+.sites-runtime/
+work/
+outputs/
+__pycache__/

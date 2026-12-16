@@ -1,0 +1,131 @@
+// One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
+// Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
+// change which of the two surfaces an actor is standing on.
+import { crossings, names as lowerWards } from '../ebb/delta.js';
+import { quays } from './paths.js';
+import { inlets, ferries } from './inlets.js';
+import { wards, avenues } from './wards.js';
+const { abs, min, max, hypot } = Math;
+export const streets = ['Docks', 'Steps', 'Grove', 'Haven', 'Hunt', ...Object.keys(inlets), ...Object.keys(wards)];
+export const lanes = [0, 5, 8, 10];
+export const hubY = 29;
+export const wheel = { x: -3.86, y: 37.96, floor: 0 };
+export const pipe = { x: 0, y: 27.58, floor: -3.6 };
+export const bend = [{ x: -14.18, y: 29 }, { x: -17.15, y: 29 }, { x: -22.58, y: 22.32 }];
+export const aligned = (a, b) => abs((a.floor || 0) - (b.floor || 0)) < 0.85;
+export const lower = (p) => p.floor < -0.48;
+
+const fittings = [
+  [-3.86, 8.96, 0.76], [-4.83, -8.64, 0.55], [-0.99, -8.64, 0.55],
+  [8.06, 1.7, 0.84], [6.99, 1.7, 0.4], [9.14, 1.7, 0.4],
+  ...[[2.65, 6.64], [-2.65, 6.64], [-6.48, -2.18], [-12.35, 7.61], [4.93, 11.22],
+    [-5.67, 11.48]].flatMap(([x, z]) => [[x, z, 0.32], [-x, -z, 0.32]]),
+  ...[[-18.76, 1.27], [-15.1, -1.91], [-16.37, 1.94], [-17.34, -3.48],
+    [-20.76, -1.47], [-22.55, -3.71]].map(([x, z]) => [x, z, 0.22]),
+];
+function bank(x, z) {
+  // The north bank is the south bank turned through half a revolution.
+  return (x >= -6.46 && x <= 5.08 && z >= 6.06 && z <= 11.65) ||
+    (x >= -12.45 && x <= -6.4 && z >= 7.79 && z <= 11.01) ||
+    (x >= -12.46 && x <= -9.55 && z >= 2.57 && z <= 8) ||
+    (x >= -14.24 && x <= -6.04 && z >= -2.35 && z <= 2.6 &&
+      !(z > 1.64 && x > -9.55 && x < -6.45));
+}
+function strip(x, y, a, b, radius) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const t = max(0, min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy)));
+  return hypot(x - a.x - dx * t, y - a.y - dy * t) < radius;
+}
+function surface(x, z, h, bridge) {
+  const ax = abs(x), az = abs(z);
+  if (ax <= 9.64 && az <= 1.8 && abs(h + 3.6) < 0.47) return -3.6;
+  if (abs(ax - 8) <= 1.54 && x * z < 0 && az >= 1.8 && az <= 7.81) {
+    const grade = min(0, (az - 7.8) * 0.6);
+    if (abs(grade - h) < 0.54) return grade;
+  }
+  if (h < -0.41) return null;
+  if (bank(x, z) || bank(-x, -z)) return 0;
+  if (bridge === 'ns' && ax < 2.15 && az < 6.1) return 0;
+  if (bridge === 'ew' && az < 2.15 && ax < 6.1) return 0;
+  if (ax < 2.1 && az > 11.57 && az < 12.4) return 0;
+  if (x < -13.95 && (strip(x, z + hubY, bend[0], bend[1], 2.09) ||
+      strip(x, z + hubY, bend[1], bend[2], 2.09))) return 0;
+  return null;
+}
+const rim = Array.from({ length: 12 }, (_, i) => [Math.cos(i * Math.PI / 6), Math.sin(i * Math.PI / 6)]);
+export function station(p, r = 0.377, foot = p) {
+  const x = p.x, z = p.y - hubY;
+  if (x < -24.8 || x > 14.3 || abs(z) >= 12.4) return null;
+  const h = surface(x, z, foot.floor || 0, foot.bridge);
+  if (h == null) return null;
+  if (h < -3.1) {
+    if (hypot(max(0, abs(x) - 0.42), z + 1.42) < 0.2 + r ||
+        hypot(abs(x) - 4.9, z - 1.52) < 0.3 + r ||
+        hypot(x - 3.482, z + 1.55) < 0.483 + r) return null;
+  } else if (h > -0.6 && fittings.some(([a, b, size]) => hypot(a - x, b - z) < size + r)) return null;
+  // Check the rim against the union of the treads and the two bridgeheads.
+  // This leaves no invisible margins on the seams between adjacent meshes.
+  for (const [dx, dz] of rim)
+    if (surface(x + dx * r, z + dz * r, h, foot.bridge) == null) return null;
+  return h;
+}
+
+const promenades = Object.entries({ ...quays,...ferries,...avenues,...crossings }).map(([id, path]) => ({
+  ...path, id, points: path.points.map(([x, y]) => ({ x, y })),
+}));
+export function byway(p, radius = 0.393, open = p.sluice) {
+  if (p.floor < -0.32) return null;
+  for (const way of promenades) {
+    if (!open && way.id === 'Dyke') continue;
+    const r = way.width / 2 - radius;
+    for (let i = 1; i < way.points.length; i++) {
+      if (strip(p.x, p.y, way.points[i-1], way.points[i], r)) return way;
+    }
+  }
+  return null;
+}
+export function district(areas, roads, inside) {
+  const rooms = [...streets,...lowerWards].filter((id) => id !== 'Steps').map((id) => areas[id]);
+  const paths = lanes.map((i) => roads[i]);
+  function road(q, r) {
+    return paths.find((link) => {
+      const { center, length, width, u, v } = link;
+      const dx = q.x - center.x, dy = q.y - center.y;
+      const reach = link.id === 0 || link.id === 5 ? 1.16 : 1.65;
+      return abs(dx * u + dy * v) < length * 0.5 + reach - r &&
+        abs(dy * u - dx * v) < width * 0.5 - r;
+    });
+  }
+  function site(p, radius = 0.01) {
+    if (lower(p)) return 'Steps';
+    return rooms.find((o) => inside(o, p, radius))?.id ||
+      (station(p, radius) != null ? 'Steps' : null);
+  }
+  function support(q, r, foot, room) {
+    const h = station(q, r, foot);
+    if (h != null) {
+      q.floor = h;
+      return true;
+    }
+    if (lower(foot) || room === 'Steps') return false;
+    const place = rooms.find((o) => inside(o, q, r));
+    if (!place && !road(q, r) && !byway(q, r, foot.sluice)) return false;
+    if (place?.explore.some((w) => hypot(q.x - w.x, q.y - w.y) < r + w.r - 0.00005)) return false;
+    q.floor = 0;
+    return true;
+  }
+  return { support, site, road };
+}
+export function across(s, a, b) {
+  if (!aligned(a, b)) return false;
+  if (!s.tide || (s.fight?.id || s.id) !== 'Steps') return true;
+  const n = Math.ceil(hypot(b.x - a.x, b.y - a.y) / 0.27);
+  const foot = { bridge: s.p.bridge, floor: a.floor || 0 };
+  for (let i = 1; i < n; i++) {
+    const k = i / n;
+    const floor = station({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }, 0.045, foot);
+    if (floor == null) return false;
+    foot.floor = floor;
+  }
+  return aligned(foot, b);
+}

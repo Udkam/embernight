@@ -1,0 +1,152 @@
+// Guidance is world-space. It never directs a player straight through the sea.
+import { islands, isDelta, heart, last, reel, names, books, finished, emblems, keyhole, routeTo,
+   hintTarget, cache } from './delta.js';
+import {carries,uncollected,nextErrand} from './pursuit.js';
+import {bells} from './postmark.js';
+import {table,workSignal} from './workshops.js';
+import { courseText,dockPrompt } from './ferry.js';
+import { areas, dist, nearestSafe, lineDist, pathAround, inside, local } from '../land.js';
+
+export const patterns=[
+  [1,2,0], [2,1,0], [0,2,1], [2,0,1], [1,0,2], [0,1,2]
+];
+export const titles=['青一','朱二','金三'];
+export const inks=['#82edd9','#fe8564','#ffc458'];
+export const rites=[
+  '先朱后金，余下一笔留青。','谢幕时，三盏灯要倒着灭。','凉釉先洗，金缮封口，再印朱砂。',
+  '黄昏出门，渡青水，系红绳。','响过两声，退回第一声，再敲第三声。','北斗升起，跟着星次从一走到三。',
+];
+export function puzzle(s) {
+  const b=islands[s.id];
+  if(b?.slot!==4||!finished(s,s.id)||cache(s,b.book))return null;
+  const step=s.tide.arc.pledges[b.book]||0;
+  const posts=[[0,-6.61],[-4.88,3.42],[5.43,2.34]].map((q,k)=>({
+    ...nearestSafe(s.id,local(s.id,q),.826),k,name:titles[k],colour:inks[k]}));
+  return {posts,step,order:patterns[b.book],type:b.book};
+}
+export function letter(id) {
+  const o=islands[id];
+  if(!carries(id))return null;
+  if(o.outer)return nearestSafe(id,local(id,[[-6.11,1.84],[0,0],[1.44,-6.75],[6.22,-2.38]][o.slot-6]),.795);
+  return nearestSafe(id,local(id,[[6.1,-3.51],[-5.89,4.73],[-6.25,-3.83],[6.418,4.312],[0,-5],[0,-7.33]][o.slot]),.792);
+}
+export function deepSignal(s,far=false) {
+  const {id,p,tide:{arc:a}}=s,o=islands[id];
+  if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death)return null;
+  if(s.id===heart&&a.chorus!=null){
+    const q=bells(s).find(row=>dist(row,p)<1.724);
+    if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
+  }
+  const boarding=dockPrompt(s);if(boarding)return boarding;
+  if(o.quiet&&!finished(s,id))return workSignal(s,far)||null;
+  const offers=[];
+  function add(key,name,action,z,r=2.399){
+    const d=dist(p,z);
+    if(d<=(far?11:r))offers.push({id:key,name,action,pos:{x:z.x,y:z.y},d});
+  }
+  const done=finished(s,id);
+  if(id===heart)add('sound','退潮台','听钟与摆渡',o,3.152);
+  else if(!done)add('challenge',o.zh,keyhole(s,id)|| (o.boss?'叩门':'迎战'),o,3.417);
+  else {
+    if(id===last)add('verdict','不响的钟',s.tide.arc.epilogue?'暗房与回答':'作出回答',o,4.12);
+    else add('recall',o.zh,o.quiet?'重读与投信':'重读与追战',o,2.47);
+    const l=letter(id);
+    if(l&&!a.readings.includes(id))add('letter','水下寄笺','取走',l,1.969);
+    for(const q of puzzle(s)?.posts||[])add('rune',q.name,'敲响',q,1.713);
+  }
+  return offers.sort((a,b)=>a.d-b.d)[0]||null;
+}
+export function deepMarker(s,id){
+  const o=islands[id];
+  if(!o)return null;
+  if(o.quiet&&!finished(s,id))return {key:'craft',name:o.zh,pos:workSignal(s,true)?.pos||o,icon:'bell'};
+  const local=s.id===id&&puzzle(s);
+  if(local)return {key:'rune',name:'寻三盏灯',pos:o,icon:'bell'};
+  return {key:'challenge',name:o.zh,pos:o,icon:'bell'};
+}
+export function deepTask(s){
+  const o=islands[s.id],a=s.tide.arc;
+  if(s.fight) {
+    const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
+    if(b.key===reel){
+      const mark=b.strokes?.find(q=>!q.hit&&!q.rested&&q.t>= (q.veiled||0));
+      if(mark?.shape==='shade')return mark.take===2?'第二次曝光   ·   换个方向藏身':'沿箭头跑到旧影身后';
+      if(mark?.shape==='reel')return '胶片扫过来，穿白线之间的缺口';
+      return b.verse?.lift?'快门卡住了   ·   追击':b.index===2?'看准两次快门，提防横扫':b.index?'认准片盘上的缺齿':'旧影替你挡光';
+    }
+    if(b.heirs&&!b.coda&&!b.verse)return '弹反与借势反击可穿透河印';
+    if(b.furnace){
+      const strike=boss?.attack;
+      return !strike?.locked?'引红线穿过炉口':strike.caught?'白角亮了   ·   现在向侧面冲':'这次没对准   ·   避开蹄印和尾焰';
+    }
+    if(b.strokes?.some(q=>q.kind==='firing'&&!q.cut))return '离开尾焰，别贴着后蹄';
+    if(b.strokes?.some(q=>q.kind==='curtain'&&!q.cut))return '横冲青线，掀开一侧';
+    if(b.strokes?.some(q=>q.kind==='shuttle'&&!q.cut))return '飞梭走中缝，留在两侧';
+    if(b.strokes?.some(q=>q.t<q.wind&&q.kind==='refuge'))return '踏进有白边的净地';
+    if(boss?.model==='Shanshui'&&boss.phase>1)return '留白处能走，朱印落在旧脚印上';
+    const v=b.verse;
+    if(v&&!v.opened&&(o.outer||s.id==='Apron'||s.id==='Flue'))return o.rule;
+    if(v&&!v.opened&&v.face===6)return '第七声   ·   往空灯下跑';
+    if(v&&!v.opened)return ['避朱印，笔断处回身','冲断提线，或绕到光背后','避开金裂，等窑火熄下去','跟着足迹走进净地','避开轨道，再往里走','看月缺，别停在星环上'][v.face]||o.rule;
+    if(v?.lift&&v.age<v.opening+.927)return '破阵   ·   趁缺口追击';
+    if (a.ring===2)return '重击还一响，可清面前的飞弹';
+    return o.rule;
+  }
+  const child=bells(s).find(q=>q.now);
+  if(child)return '第七只碗   ·   去应'+child.name+'   '+a.chorus+' / 6';
+  const bridge=courseText(s);if(bridge)return bridge;
+  if(o.quiet&&!finished(s,o.id))return table(s)?.goal||o.rule;
+  if(a.defers)return '交互再战，或先回退潮台整备';
+  const q=puzzle(s);
+  if(q&&!s.pin)return rites[q.type]+'  '+q.step+'/3';
+  if(s.id===last)return a.epilogue?'回到钟前，可进暗房或重新作答':finished(s,last)?'回到钟前，给水城一个答复':'走到钟室中央，面对掌钟人';
+  if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':'捡起水下寄笺   ·   已收 '+a.readings.length+' / 48';
+  if(s.pin&&isDelta(s.pin)&&s.id!==s.pin)return '沿金线去'+islands[s.pin].zh;
+  if(s.id===heart){
+    const n=emblems(s).length;
+    if(n===6&&a.epilogue)return nextErrand(s).clue;
+    if(n>=4)return '四印已足   ·   在台心叩无名钟';
+    return '沿六桥找回河印   ·   '+n+' / 4';
+  }
+  if(!finished(s,s.id))return keyhole(s,s.id)||(o.boss?'走到场心叩门   ·   '+o.rule:'走近灯架   ·   '+o.rule);
+  const target=hintTarget(s);
+  if(o.slot===5)return '夜图可回退潮台   ·   河印 '+emblems(s).length+' / 6';
+  return '下一处   ·   '+islands[target].zh+(!a.readings.includes(s.id)&&letter(s.id)?'     旁有寄笺':'');
+}
+export function deepGuide(s){
+  if(s.fight||s.cut||s.death||!s.run)return null;
+  const goal=hintTarget(s), target=islands[goal];
+  if(!target)return null;
+  const {id,p}=s, room=areas[id];
+  const line=[];
+  const child=bells(s).find(q=>q.now);
+  if(child){
+    line.push(...pathAround(id,p,child,false));
+    return {goal:id,to:id,label:child.name,local:true,line,pos:line[0]||child,road:null};
+  }
+  if(!s.pin&&uncollected(s,id)){
+    const q=letter(id);
+    if(dist(p,q)<1.969)return null;
+    line.push(...pathAround(id,p,q,false));
+    return {goal:id,to:id,label:'寄笺',local:true,line,pos:line[0]||q,road:null};
+  }
+  if(goal===id) {
+    if(dist(p,target)<2.639||puzzle(s)||table(s))return null;
+    line.push(...pathAround(id,p,target,false));
+    return {goal,to:goal,label:target.zh,local:true,line,pos:line[0],road:null};
+  }
+  const route=routeTo(id,goal);
+  if(!route.length)return null;
+  const {path,to}=route[0],q=path.points.map(([x,y])=>({x,y}));
+  let index=0;
+  for(let j=1;j<q.length;j++){
+    const dx=q[j].x-q[j-1].x,dy=q[j].y-q[j-1].y;
+    const t=(p.x-q[j-1].x)*dx+(p.y-q[j-1].y)*dy;
+    if(t>-.62&&lineDist(p,q[j-1],q[j])<path.width*.81)index=j;
+  }
+  if(inside(room,p,.04))line.push(...pathAround(id,p,q[index],false));
+  else line.push(q[index]);
+  line.push(...q.slice(index+1),{x:islands[to].x,y:islands[to].y});
+  while(line.length>1&&dist(p,line[0])<.897)line.shift();
+  return {goal,to,label:islands[to].zh,local:false,line,pos:line[0],road:null};
+}

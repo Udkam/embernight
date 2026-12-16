@@ -1,0 +1,110 @@
+// World-space diagrams; no mouse-only buttons. The small symbols sit on
+// the exact docking points the interaction checks. Every puzzle works muted.
+import {table,tether,twin,beatAt} from './workshops.js';
+import {PI,TAU,cos,sin,dist} from '../land.js';
+const ink='#10212d',gold='#f7c66f',mint='#9bf8de',light='#fdf0ce',red='#e37161';
+function kite(d,s,h){
+  const {line,at,m:v}=h,wire=tether(v.v);
+  line([-8,3],[-8,4],gold,4);
+  line([3.14,7.72],[4.87,7.72],red,6.2);
+  for(const x of [3.14,4.87])line([x,6.79],[x,8.07],red,3.8);
+  for(let i=1;i<wire.length;i++){
+    const a=wire[i-1],b=wire[i],q=(s.now*.697)%1;
+    line(a,b,ink,6.711);line(a,b,light,3.153);
+    d.diamond(...at(a[0]*(1-q)+b[0]*q,a[1]*(1-q)+b[1]*q),4.21,gold);
+  }
+  for(const [i,q] of v.b.docks.entries()){
+    const r=(v.v&(1<<i))?-1:1;
+    line([q.x-.944,q.y-.944*r],[q.x+.944,q.y+.944*r],ink,10);
+    line([q.x-.944,q.y-.944*r],[q.x+.944,q.y+.944*r],gold,5.19);
+  }
+}
+function theatre(d,s,h){
+  const {at,line,m}=h,a=m.v*PI/4;
+  const dx=7.397*cos(a),dy=7.397*sin(a);
+  line([-dx,-dy],[dx,dy],ink,6.717);line([-dx,-dy],[dx,dy],gold,2.732);
+  const ghost=twin(m.v,{x:s.p.x-m.o.x,y:s.p.y-m.o.y});
+  const [x,y]=at(ghost.x,ghost.y);
+  d.circle(x,y-14,7.732,'#acdac6b9',ink,1.612);
+  d.shape([[x-5.1,y-7.4],[x+5.1,y-7.4],[x+8.6,y+5.3],[x-8.6,y+5.3]],'#a0f6e4c2',mint,1.7);
+  d.glow(x,y-6,31,'#a1f5e875');
+  for(const [i,q] of m.b.docks.entries()){
+    if(!i)continue;
+    const [u,v]=at(q.x,q.y);
+    d.rect(u-16,v-11,32,18,dist(q,ghost)<1.34?'#67c29a':i===1?'#224f7f':'#aa4239');
+    for(const dx of [-11,11])d.segment(u+dx,v+5,u+dx,v+13,light,3.5);
+  }
+}
+function pots(d,s,h){
+  const {at,line,m}=h;
+  const [x,y]=at(0,-5.237);
+  for(let k=0;k<2;k++){
+    const v=k?m.v%4:m.v>>2,n=k?3:5;
+    const [u,b]=at(k?2.04:-2.04,-4.283),w=k?32:46;
+    d.rect(u-w/2,b-43,w,49,ink);d.rect(u-w/2+3,b-38*v/n,w-6,38*v/n+1,'#61cebd');
+    for(let j=0;j<=n;j++)d.segment(u-w/2,b-j*38/n,u-w/2+9,b-j*38/n,j===4?gold:light,2);
+    d.text(v+' / '+n,u,b+18,16.777,light,'center','serif',657,55,2.57);
+  }
+  for(const [i,p] of m.b.docks.entries()){
+    const q=m.b.docks[(i+1)%3];line([p.x,p.y],[q.x,q.y],'#f1de9781',1.767);
+  }
+}
+function freight(d,s,h){
+  const {at,m}=h;
+  for(let i=0;i<16;i++){
+    const x=((i%4)-1.5)*2.016,y=((i>>2)-1.5)*2.016;
+    const hull=r=>[at(x-r,y-r),at(x+r,y-r),at(x+r,y+r),at(x-r,y+r)];
+    const full=m.b.barriers.includes(i);
+    d.shape(hull(.958),full?'#5f7285':'#142e43c0',full?'#aacde4':'#4d8398',1.73);
+    if(full){
+      for(const v of [-1,1])d.segment(...at(x+.634*v,y-.623),...at(x-.634*v,y+.623),'#bdd5db',2.421);
+    }
+    if(i===6)d.diamond(...at(x,y),11.416,'#315468',mint,2.513);
+    if(i===m.v){
+      d.shape(hull(.747),'#7a4628',gold,2.781);
+      d.shape(hull(.478),'#af7349',light,1.666);
+      d.circle(...at(x,y),4.17,ink);
+    }
+  }
+}
+function drum(d,s,h){
+  const {at,line,m}=h,beat=beatAt(s),t=beat.part;
+  for(let j=0;j<4;j++){
+    const a=TAU*j/4-PI/2,active=beat.n===j;
+    const pt=[4.5*cos(a),4.5*sin(a)],done=m.v&(1<<j);
+    line([0,0],pt,done?mint:'#c8985a9e',2.439);
+    const [x,y]=at(...pt);
+    const hot=active&&beat.open;
+    if(active)d.glow(x,y,67,hot?'#ffd878d9':'#fea55956');
+    d.circle(x,y,23,done?'#3b786b':hot?gold:ink,light,2.28);
+    d.text(done?'成':String(j+1),x,y,18.816,hot&&!done?ink:light,'center','serif',701,36,1.222);
+    if(active)d.circle(x,y,8+32*(1-t),null,hot?mint:gold,3.456);
+  }
+}
+function garden(d,s,h){
+  const {at,m}=h;
+  for(const [j,p] of m.b.docks.entries()){
+    const a=j*TAU/7-PI/2,pt=(x,y)=>at(x*cos(a)-y*sin(a),x*sin(a)+y*cos(a));
+    const lit=!!(m.v&(1<<j));
+    const blade=Array.from({length:32},(_,i)=>pt(3.67+2.686*cos(i*TAU/32),1.339*sin(i*TAU/32)));
+    d.shape(blade,lit?'#feab9eae':'#2a4251c7',lit?'#ffe1b0':'#9aadb6',2.046);
+    d.segment(...pt(1.148,0),...pt(5.574,0),lit?light:'#799eab',1.656);
+    for(const side of [-1,1])for(const x of [2.3,3.3])d.segment(...pt(x,0),...pt(x+.612,side*.832),lit?light:'#738fa1',1.4);
+    if(lit)d.glow(...pt(3.827,0),35,'#ffdeab75');
+    else d.diamond(...at(p.x,p.y),4.97,ink,light,1.29);
+  }
+}
+const craft=[kite,theatre,pots,freight,drum,garden];
+export function inlay(d,s,project){
+  const m=table(s);if(!m)return;
+  const at=(x,y)=>project({x:m.o.x+x,y:m.o.y+y},.082);
+  const line=(a,b,col,w)=>d.segment(...at(...a),...at(...b),col,w);
+  craft[m.o.book](d,s,{m,at,line});
+  for(const q of m.docks){
+    const [x,y]=project(q),near=dist(s.p,q)<1.595,restore=q.k<0;
+    if(restore&&m.v===m.b.start&&!m.n)continue;
+    const tone=restore?'#b3c1c4':near?gold:mint;
+    d.circle(x,y,near?13.36:9.89,null,tone,near?3.217:1.938);
+    if(!near&&!restore)d.text(q.name,x,y+20,15.146,light,'center','serif',656,88,3.341);
+  }
+}

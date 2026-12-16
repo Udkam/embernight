@@ -1,0 +1,202 @@
+// Navigation is measured along the same landings as player motion. Two
+// vertices can share X,Y with 3.6 m of clearance between their floors.
+import { tideLand, dist } from '../land.js';
+import { wards, avenues } from './wards.js';
+import { ferries, inlets } from './inlets.js';
+import { quays } from './paths.js';
+
+const A = [0, 57.8], S = [0, 38.8], N = [0, 19.6], W = [-11.32, 29], E = [11.52, 29],
+  U = [-8, 39.41], V = [8, 18.51], G = [-36.85, 18], H = [1.87, 2.41], B = [-43, -8];
+// Stop short of solid props. The two pipe mouths project inside the deck.
+const berths = {
+  letter: [A,[5.66,57.65]],
+  drop: [A,[0,52.7],[-5.712,52.16]],
+  answer: [[0,29,-3.6]],
+  turn: [[-2.349,39.41]],
+  chime: [G,[-42.8,20.6],[-44.64,23.24]],
+  stall: [H,[0,0.53]],
+  teeth: [B,[-43,-12.48]],
+  gate: [B,[-31,-14.16],[-27.8,-13.88]],
+};
+const annex = Object.fromEntries(Object.entries({...inlets,...wards}).map(([id,o])=>[id,[o.x,o.y+1.43]]));
+const seats = { ...annex, Docks: A, Steps: S, Grove: G, Haven: H, Hunt: B,
+  ...Object.fromEntries(Object.entries(berths).map(([key,line])=>[key,line.at(-1)])) };
+const pos = ([x, y, floor = 0]) => ({ x, y, floor });
+const networks = new Map();
+export const southLanding=pos(U);
+
+const travel = {
+  Bend: {"before":[[-112.2,28.5]]},
+  Whistle: {"after":[[-106.02,55.3]]},
+  Cloud: {"before":[[-82.94,-8.86]]},
+  Fox: {"after":[[-55.44,-16.86],[-46.11,-15.758]]},
+  Nest: {"after":[[-84.84,76.96]]},
+  Gauge: {"before":[[-74.01,78.71]],"after":[[-53.58,57.68],[-48.19,57.271]]},
+  FurnaceSteps: {"before":[[-43.37,84.32]]},
+  Deck: {"before":[[-8.936,87.136]]},
+  Canoe: {"before":[[25.56,81.19]]},
+  Silk: {"after":[[48.71,26.92]]},
+  Marquee: {"before":[[79.404,45.65]]},
+  Moss: {"before":[[74.752,44.9]]},
+  Stormway: {"after":[[109.472,23.864]]},
+  Shade: {"after":[[85.18,6.41],[80.77,4.784]]},
+  Gourd: {"after":[[71.283,-0.981],[74.317,1.92]]},
+  Highwalk: {"before":[[105.97,-8.14]],"after":[[48.529,-21.381]]},
+};
+export function spans(p) {
+  const lines = [
+    [A, [0, 46], S],
+    [A, [-5, 59.419], ...quays.Reed.points.slice(0,3), ferries.Basin.points[0], ...quays.Reed.points.slice(3), W],
+    [S, [-2.349, 39.41], U, [-11.32, 38.42]],
+    [N, [1.178, 18.51], V, [11.52, 19], E],
+    [U, [-8, 36.976], [-8, 29, -3.6], [0, 29, -3.6], [8, 29, -3.6], [8, 21.024], V],
+    [W, [-17.15, 29], [-22.58, 22.32], [-29, 21], G],
+    [N, [0, 9.78], H],
+    [E, ...quays.Loft.points.slice(0,3), ferries.Lintel.points[0], ...quays.Loft.points.slice(3), [10.133, 1.48], H],
+    [H, [-6.85, 5.5], [-11.79, 6.2225], [-23.736, 12.53], [-28.4, 15.468], G],
+    [...ferries.Basin.points,annex.Keel],
+    [...ferries.Lintel.points,annex.Loom],
+    [annex.Ink, ...ferries.Track.points,annex.Keel],
+    [G,[-43.2,20.63],...ferries.Parchment.points,annex.Ink],
+    [A,[6.5,59.71],[10,59.14],...ferries.Viaduct.points,annex.Loom],
+    [G, [-38.4, 7], [-40, -1], B],
+    p.bridge === 'ew' ? [W, [0, 29], E] : [S, [0, 29], N],
+  ];
+  for (const [name,way] of Object.entries(avenues)) {
+    const start=seats[way.street], end=seats[way.end];
+    lines.push([start,...(travel[name]?.before || []),...way.points,...(travel[name]?.after || []),...(end ? [end] : [])]);
+  }
+  if (p.sluice) lines.push([B, [-31, -14.16], ...quays.Dyke.points, [-7, 0.6], H]);
+  return lines;
+}
+
+export function pathTo(p, goal) {
+  const branch = berths[goal];
+  return branch?.length > 1 ? [...spans(p),branch] : spans(p);
+}
+
+function create(p, goal) {
+  const vertices = new Map();
+  function vertex(q) {
+    const id = q.join('/');
+    if (!vertices.has(id)) vertices.set(id, { ...pos(q), edges: [], length: Infinity, next: null });
+    return vertices.get(id);
+  }
+  for (const line of pathTo(p, goal)) {
+    for (let j = 1; j < line.length; j++) {
+      const a = vertex(line[j - 1]), b = vertex(line[j]);
+      a.edges.push(b);
+      b.edges.push(a);
+    }
+  }
+  const end = vertex(seats[goal]);
+  const pending = new Set([end]);
+  end.length = 0;
+  while (pending.size) {
+    let v;
+    for (const node of pending) if (!v || node.length < v.length) v = node;
+    pending.delete(v);
+    for (const w of v.edges) {
+      const value = v.length + dist(v, w);
+      if (value >= w.length) continue;
+      w.next = v;
+      w.length = value;
+      pending.add(w);
+    }
+  }
+  return [...vertices.values()];
+}
+
+function height(p, v) {
+  // Sample at the same pitch as move(). With different pitches a glancing
+  // line can pass one test and graze a lamppost in the other.
+  const n = Math.ceil(dist(v, p) / 0.172);
+  let floor = p.floor;
+  for (let k = 1; k <= n; k++) {
+    const q = { x: p.x + (v.x - p.x) * k / n, y: p.y + (v.y - p.y) * k / n };
+    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice })) return null;
+    floor = q.floor;
+  }
+  return floor;
+}
+
+function sight(p,v) {
+  const z=height(p,v);
+  return z!=null && Math.abs(v.floor-z)<0.016;
+}
+
+function walkable(p,v) {
+  const z=height(p,v);
+  if (z==null) return false;
+  v.floor=z;
+  return true;
+}
+
+// Rooms have wide aprons behind pillars, trees and the stall. When the
+// centre-line is hidden, find a short approach on the actor's own floor.
+// Try the larger fan first. Only very tight corners need the second pass.
+function approach(p,nodes) {
+  const order = (q) => nodes.map((v) => ({ v, d: dist(q,v) + Math.abs(q.floor - v.floor) }))
+    .sort((a,b) => a.d - b.d);
+  function attach(q, ranked) {
+    const nearby = ranked.filter(({d})=>d<=Math.max(11.3,ranked[0].d+2.3));
+    nearby.sort((a,b) => a.d + a.v.length - b.d - b.v.length || b.d - a.d);
+    let head = nearby.find(({v})=>sight(q,v))?.v;
+    // A long apron can exceed the nearest-node radius. Once its far end
+    // is visible keep that forward cue instead of turning back to the pier.
+    if (head?.next && (dist(q,head)<1.247 || dist(q,head.next)>11.3) && sight(q,head.next))
+      head=head.next;
+    return head;
+  }
+  const ranked = order(p), direct = attach(p,ranked);
+  if (direct) return direct;
+  for (const pitch of [1.63,0.61]) {
+    const seen = new Set(), candidates = [{ ...p, ticks:0, cost:0 }];
+    for (let n=0; candidates.length && n<96; n++) {
+      candidates.sort((a,b)=>b.cost-a.cost);
+      const q = candidates.pop();
+      if (q.ticks) {
+        q.next = attach(q,order(q));
+        if (q.next) {
+          let first=q;
+          while(first.parent) {
+            const a=first.parent;
+            a.next=first;
+            first=a;
+          }
+          return first.next;
+        }
+      }
+      for (let x=-1;x<=1;x++) for(let y=-1;y<=1;y++) {
+        if (!x&&!y) continue;
+        const v = { x:q.x+pitch*x, y:q.y+pitch*y, floor:q.floor, r:p.r, bridge:p.bridge, sluice:p.sluice };
+        const key = Math.round(v.x/pitch)+'/'+Math.round(v.y/pitch)+'/'+Math.round(q.floor);
+        if (seen.has(key)) continue;
+        // Ramps change height more than a single step. Connect in short
+        // strides to avoid either skipping the lower level or tunnelling.
+        if (!walkable(q,v)) continue;
+        seen.add(key);
+        v.parent=q;
+        v.ticks=q.ticks+1;
+        v.cost=v.ticks*pitch+dist(v,ranked[0].v);
+        candidates.push(v);
+      }
+    }
+  }
+  return null;
+}
+
+const cache = new WeakMap();
+export function trace(p, goal) {
+  if (!Object.hasOwn(seats,goal)) return [];
+  const key = p.bridge + (p.sluice ? '+' : '-') + goal;
+  const last = cache.get(p);
+  if (last?.key === key && dist(last, p) < 0.52 && Math.abs(last.floor - p.floor) < 0.35 &&
+      last.line.length && (dist(last,p) < 0.00001 || (dist(p,last.line[0])>0.832 && sight(p,last.line[0])))) return last.line;
+  if (!networks.has(key)) networks.set(key, create(p, goal));
+  const head = approach(p,networks.get(key));
+  const line = [];
+  for (let q = head; q; q = q.next) line.push({ x: q.x, y: q.y, floor: q.floor });
+  cache.set(p, { key, x: p.x, y: p.y, floor: p.floor, line });
+  return line;
+}

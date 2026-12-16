@@ -1,0 +1,149 @@
+import { areas, dist, tideLand } from '../land.js';
+import { lower, pipe, wheel, streets } from './ground.js';
+import { cargo, chime, drain, crank, stall, challenge } from './script.js';
+import { trace } from './survey.js';
+import { districtNote, cityTask } from './errands.js';
+import { counterTarget } from './undertow.js';
+import { nextTip } from './bills.js';
+import { brake } from './pressure.js';
+
+import { isDelta } from '../ebb/delta.js';
+import { deepSignal, deepMarker, deepTask, deepGuide } from '../ebb/passage.js';
+export function newTide(s) {
+  s.p.bridge = 'ns';
+  s.p.floor = 0;
+  s.done = {};
+  s.tide = {
+    route: null, revision: 0, turn: 0, turns: 0, rescue: false, relay: false, stopped: false,
+    cast: 0, pressure: null, drop: null, ledger: {}, mark: s.seed % 2, reward: null, pool: [],
+    read: false, folio: 0, signal: false,
+  };
+  s.jars = s.jars.filter((j) => ['Docks', 'Grove', 'Hunt'].includes(j.site));
+  return s;
+}
+export const places = ['Docks', 'Steps', 'Haven', 'Grove', 'Hunt', ...streets.slice(5)];
+export const titleOf = (id) => areas[id].zh;
+export const stops = {
+  Docks: { x: 0, y: 57.8 }, Steps: { x: 0, y: 38.8 }, Grove: { x: -34, y: 22.7 },
+  Haven: { x: 1.87, y: 2.41 }, Hunt: { x: -42.51, y: -6.14 },
+  ...Object.fromEntries(streets.slice(5).map(id=>[id,{x:areas[id].x,y:areas[id].y+4.54}])),
+};
+
+export function signals(s, far = false) {
+  const p = s.p, t = s.tide, events = [];
+  if (s.fight || s.cut || s.death || !s.run || t.turn || t.pressure || t.stopped) return null;
+  if(isDelta(s.id))return deepSignal(s,far);
+  function add(id, name, action, pos, radius = 2.46) {
+    const d = dist(p, pos);
+    if ((far ? d <= 11 : d <= radius) && Math.abs((p.floor || 0) - (pos.floor || 0)) < 1)
+      events.push({ id, name, action, pos, d });
+  }
+  if (t.relaying) {
+    const primed = t.relaying.primed;
+    add(primed ? 'drain' : 'prime', primed ? '退水闸' : '铜管', primed ? '开闸' : '拧开铜管', primed ? drain : pipe, 2.24);
+    return events[0];
+  }
+  if (t.voyage) {
+    const item=districtNote(s,s.id);
+    if (item) add(item.key,item.name,item.action,item.pos,t.city?.trial ? 6.3 : 3.15);
+    if (s.id === 'Docks' && !t.letter) add('letter', '东桩', '揭下货签', cargo, 2.93);
+    if (s.id === 'Grove' && !t.chime) add('chime', '哑钟', '敲钟', chime, 2.93);
+    if (s.id === 'Haven') add('stall', '热汤摊', '掀开碗盖', stall, 3.08);
+    if (s.id === 'Hunt') {
+      if (t.ledger.watch && !t.ledger.hunt) add('teeth', '兽门', '敲第三声', challenge, 3.717);
+      if (t.ledger.hunt && !p.sluice) add('gate', '退水闸', '松闸', crank, 3.13);
+    }
+  }
+  if (s.id === 'Docks' && !t.drop && t.ledger.pier)
+    add('drop', '试钟台', '试一次落钟', brake, 3.12);
+  if (s.id === 'Steps') {
+    add('turn', '潮枢', t.route ? '转动桥面' : '查看手轮', wheel, 2.54);
+    if (!t.signal) add('answer', '铜管', '回敲第三声', pipe, 2.54);
+  }
+  return events.sort((a, b) => a.d - b.d)[0] || null;
+}
+// The map only names clues seen by this traveller. A destination can
+// narrow down from a district to a landing as evidence comes in.
+export function landmark(s,id) {
+  if(isDelta(id))return deepMarker(s,id);
+  const t=s.tide;
+  if (!t.voyage || t.stopped) return null;
+  if (s.seen[id]) {
+    const local=districtNote(s,id);
+    if (local) return local;
+  }
+  if (id==='Steps') {
+    if (!t.signal && (s.heard.rap || s.heard.pipe || t.chime)) return { key:'answer', name:'桥下铜管', pos:pipe, icon:'wave' };
+    if (s.seen.Steps) return { key:'turn', name:'转桥手轮', pos:wheel, icon:'disc' };
+  }
+  if (id==='Docks') {
+    if (!t.letter && (s.heard.cargo || t.receipt)) return { key:'letter', name:'东桩货签', pos:cargo, icon:'bag' };
+    if (!t.drop && t.ledger.pier) return { key:'drop', name:'西侧试钟台', pos:brake, icon:'bell' };
+  }
+  if (id==='Grove' && !t.chime && (s.heard.chime || (s.seen.Grove && t.signal)))
+    return { key:'chime', name:'林间哑钟', pos:chime, icon:'bell' };
+  if (id==='Haven' && (s.seen.Haven || t.letter || t.ledger.hunt))
+    return { key:'stall', name:'热汤摊', pos:stall, icon:'fire' };
+  if (id==='Hunt') {
+    if (t.ledger.hunt && !s.p.sluice) return { key:'gate', name:'东侧退水闸', pos:crank, icon:'disc' };
+    if (t.ledger.watch && !t.ledger.hunt) return { key:'teeth', name:'兽门铜环', pos:challenge, icon:'bell' };
+  }
+  return null;
+}
+export function task(s) {
+  if(isDelta(s.id))return deepTask(s);
+  const t = s.tide, p = s.p;
+  if (t.pressure) return t.pressure.tick < 240 ? '链条闪金时弹反或冲刺' : '余震散去';
+  if (t.relaying) return t.relaying.primed ? '往右走，到青灯下开闸' : '阿釜   ·   往右走，拧开铜管';
+  if (t.arc?.defers && !s.fight && !s.panel) return '交互再战   ·   随时可以离开';
+  if (t.arc && s.fight?.bells?.some(b=>b.answer&&b.hp)) return '碎钟破甲   ·   波纹也能弹反';
+  if (t.arc && s.fight?.key==='pier' && !s.fight.index) return '看翅尖收紧，闪金时弹反';
+  if (t.arc && s.fight?.key==='tow') return '绕开钩索，先断折纸蝠';
+  if (t.arc && s.fight?.key==='watch' && !s.fight.index) return '断青线，再绕到伞背';
+  if (t.voyage && s.fight) {
+    if (counterTarget(s)) return '弹反成功   ·   可用回澜';
+    if (s.fight.key === 'hunt' && t.stageSeen === 2) return '引它撞向熄灭的灯座';
+    return nextTip(s) || ({ pier:'闪金弹反   ·   赤焰冲刺', tow:'贴近避索   ·   侧闪肩撞', shoal:'切断青光，别让蛾续灯', watch:'金光弹反   ·   赤掌侧闪', hunt:'留意落爪的节拍' })[s.fight.key];
+  }
+  if (s.fight) return s.fight.duel ? '破势后接重击' : '闪金弹反   ·   赤焰冲刺';
+  const local=t.voyage && cityTask(s);
+  if (t.city?.trial) return local;
+  if (t.ledger.hunt && !s.p.sluice) return '去兽穴东侧松闸';
+  if (s.pin) {
+    const target=landmark(s,s.pin);
+    if (target || s.pin !== s.id) return '循金线去' + (target?.name || titleOf(s.pin));
+  }
+  if (local) return local;
+  if (t.ledger.hunt) return s.id === 'Haven' ? '揭开摊上的碗盖' : s.id === 'Hunt' ? '从东堤回无眠集' : '回无眠集的热汤摊';
+  if (t.voyage && s.id === 'Hunt') return t.ledger.watch ? '到兽穴中央敲第三声' : '往北走   ·   当心守闸人';
+  if (t.voyage && s.id === 'Haven') return '西去月葬林   ·   摊前可歇脚';
+  if (t.arc && s.id==='Docks') return t.ledger.pier ? (t.drop?'沿北桥去百灯阶':'北桥找阿釜   ·   西桩可试钟') : (t.letter?'向北救船   ·   收据在无眠集':'向北救船   ·   东桩挂着半枚印');
+  if (s.id === 'Docks') return t.drop ? '向北过桥   ·   西栈可绕行' : t.ledger.pier ? '向北过桥   ·   西侧可试钟' : '沿灯火向北';
+  if (s.id === 'Steps') {
+    if (t.turn) return '潮枢转动中';
+    if (lower(p)) return t.signal ? '沿青灯走到东侧楼梯' : '桥底敲两下，去铜管回第三声';
+    if (!t.route) return t.arc ? '转轮放船，或循青灯下桥' : '直过桥，或循青灯下桥';
+    return '西去月葬林，北到无眠集';
+  }
+  if (s.id === 'Grove') return t.ledger.tow && !t.ledger.shoal ? '往北走   ·   留意灯火' : '沿北桥进兽穴';
+  return '听一听水里的钟声';
+}
+export function guide(s) {
+  if(isDelta(s.id))return deepGuide(s);
+  const p = s.p, t = s.tide;
+  if(t.relaying||t.stopped||s.fight||t.turn||t.pressure)return null;
+  const gate=t.ledger.hunt&&!p.sluice;
+  const fork=s.id==='Steps'&&!t.route&&!s.pin;
+  if(!t.arc&&(gate||fork))return null;
+  const goal=gate?'Hunt':s.pin||(fork||s.id==='Docks'?'Steps':t.ledger.hunt?'Haven':'Hunt');
+  const mark=fork?{key:'answer',name:'桥下铜管'}:
+    (gate||s.pin||s.id===goal&&t.arc)?landmark(s,goal):null;
+  if(s.id===goal&&!mark)return null;
+  const line = trace(p, mark?.key === 'ward' ? goal : mark?.key || goal);
+  if (!line.length) return null;
+  const to = line.map((q) => tideLand.site({ ...q, bridge: p.bridge },0.048)).find((id) => id && id !== s.id) || goal;
+  const pos = line[0];
+  const local = mark && s.id === goal && to === goal;
+  const label = local ? (mark.key === 'answer' && !lower(p) ? '下楼梯' : mark.name) : titleOf(to);
+  return { goal, to, pos, label, local:!!local, signal:mark?.key, line, road: tideLand.road(p, 0.05)?.id };
+}

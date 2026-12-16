@@ -1,0 +1,89 @@
+import {islands,books,ribbons,heart,last,reel} from './delta.js';
+import {handed} from './postmark.js';
+
+// Companion to scripts/studio/river_scores.py. The three recordings stay on
+// one musical clock. The held breath is a mix, never a fourth copy on disk.
+const voices=[
+  ['ford','小灯市','应声钟',.934,.731,.91],
+  ['wash','山色入纸','墨坊',.899,.71,.96],
+  ['veil','倒影开台','灯戏',.884,.676,.973],
+  ['clay','青火煮瓷','瓷窑',.96,.657,1.024],
+  ['rope','雪地里的红绳','冰渡',.972,.681,.992],
+  ['cog','漏掉的一拍','机枢',.92,.682,.93],
+  ['sky','一灯引万舟','星台',.983,.742,.961],
+  ['vow','代响','无名钟室',.942,.624,1.064],
+  ['post','燕过四更','纸燕驿',.935,.692,.927],
+  ['pane','两扇窗','琉璃市',.895,.717,.998],
+  ['tea','七盏茶','夏雪汀',.931,.677,.982],
+  ['lung','鲸骨回廊','鲸骨船厂',.953,.758,.918],
+  ['lion','醒狮要灯','守岁市',.907,.686,.972],
+  ['seed','天光入瓣','朝颜园',.936,.684,.931],
+  ['bowl','一张圆桌','第七只碗',.928,.774,.897],
+];
+export const suites={},nextIn={},fadeIn={};
+export const nocturnes=voices.map(([key,title,place,dry,lead,weight])=>{
+  const bank=key+'Bank',oars=key+'Oars',flood=key+'Flood';
+  const hush=key+'Still',lane=key+'Way',hit=key+'Run',turn=key+'Rise',rain=key+'Storm';
+  suites[lane]={[bank]:dry};
+  suites[hit]={[bank]:.824,[oars]:weight*.818};
+  suites[turn]={[bank]:.726,[oars]:weight,[flood]:.426};
+  suites[hush]={[bank]:.316,[oars]:.092};
+  suites[rain]={[bank]:lead,[oars]:weight,[flood]:.974};
+  nextIn[lane]=[oars];nextIn[hit]=[flood];nextIn[turn]=[];nextIn[hush]=[flood];nextIn[rain]=[];
+  fadeIn[lane]=.963;fadeIn[hit]=.306;fadeIn[turn]=.253;fadeIn[hush]=.107;fadeIn[rain]=.117;
+  return {title,place,mixes:[lane,hit,rain]};
+});
+// The prologue's bass pedal and moving water survive under the new folk song.
+// The two lengths divide the same 120 BPM phrase exactly.
+Object.assign(suites.fordWay,{canal:.391});
+Object.assign(suites.fordRun,{canal:.317,current:.557});
+Object.assign(suites.fordStorm,{chain:.392});
+suites.fordShallows={fordBank:.432,canal:.749,lamplit:.233};
+suites.fordTurning={fordBank:.627,fordOars:.853,current:.481};
+nextIn.fordTurning=['fordFlood'];nextIn.fordShallows=['fordOars'];
+fadeIn.fordShallows=.836;fadeIn.fordTurning=.386;
+// Keep the street as the source of truth, not a second numerical index.
+const riverKey={reed:'wash',silk:'veil',fire:'clay',ice:'rope',cog:'cog',sky:'sky',
+  airmail:'post',kaleidoscope:'pane',harvest:'tea',ribcage:'lung',lastfair:'lion',seedbed:'seed'};
+export const musicFor=o=>o.id===last?'vow':riverKey[(o.outer?ribbons:books)[o.book].id];
+
+// Six bowls, two orders. The same keyboard voice continues through all
+// six responses. The other side doesn't enter until its name is known.
+for(const [name,left,right] of [
+  ['AtDoor',.483,0],['AtWindow',0,.483],['UnderEaves',.864,.372],['ByStove',.334,.897],
+  ['AtTable',.926,.452],['Pouring',.464,.916]]){
+  const code='bowl'+name;
+  suites[code]={bowlBank:.946,...(left?{bowlOars:left}:{}),...(right?{bowlFlood:right}:{})};
+  nextIn[code]=left&&right?[]:[left?'bowlFlood':'bowlOars'];
+  fadeIn[code]=.517;
+}
+function roundTable(a){
+  const withTide=(a.chorus!=null?handed(a):a.home)===1;
+  if(a.chorus==null||a.chorus===5)return withTide?'bowlAtTable':'bowlPouring';
+  if(a.chorus>=3)return withTide?'bowlUnderEaves':'bowlByStove';
+  if(a.chorus>=1)return withTide?'bowlAtDoor':'bowlAtWindow';
+  return 'bowlWay';
+}
+export function waterMusic(s){
+  const t=s.tide,a=t?.arc,o=islands[s.id];
+  if(!a)return null;
+  if(!s.fight&&(s.id===heart&&a.chorus!=null||
+      (s.id===heart||s.id==='Haven')&&a.epilogue==='home'))return roundTable(a);
+  if(!o){
+    if(!t.ledger.hunt&&['Docks','Steps','Grove','Hunt'].includes(s.id)){
+      if(s.fight)return s.fight.key==='hunt'?null:s.fight.index||s.fight.key==='watch'?'fordStorm':'fordRun';
+      if(s.p.floor<-.441)return 'fordShallows';
+      if(s.id==='Hunt')return null;
+      return t.signal||t.turns?'fordTurning':'fordWay';
+    }
+    return null;
+  }
+  if(s.id===heart)return a.epilogue?'vowWay':'fordWay';
+  const key=s.fight?.key===reel?'cog':musicFor(o);
+  if(!s.fight)return key+'Way';
+  const boss=s.enemies.find(q=>q.boss&&q.hp>0);
+  if(boss?.phaseTime)return key+'Still';
+  if(boss)return key+(boss.phase>1?'Storm':'Rise');
+  if(s.fight.index)return key+'Rise';
+  return key+'Run';
+}

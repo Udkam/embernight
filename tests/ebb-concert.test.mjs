@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {marks} from '../src/game/ebb/earmarks.js';
+import {suites,nocturnes} from '../src/game/ebb/program.js';
+import {islands,heart,last} from '../src/game/ebb/delta.js';
+import {movement,incoming,loopOffset,cycleLength,tempo,parts} from '../src/game/tide/music.js';
+import {signal,answerTone,tollAnswer} from '../src/game/contact.js';
+import {Crossing} from '../src/game/ebb/crossing.js';
+
+const asset=f=>readFileSync(new URL('../src/assets/audio/tide/'+f,import.meta.url));
+test('8 short acoustic cues: checksum, nonoverlap, full decay and no bleed',()=>{
+  const manifest=JSON.parse(asset('earmarks.json'));
+  const pcm=asset('earmarks.mp3');
+  assert.equal(createHash('sha256').update(pcm).digest('hex'),manifest.sha256);
+  assert.equal(manifest.bytes,pcm.length);
+  assert.deepEqual(marks,manifest.cuts);
+  let silence=0;
+  for(const [start,duration] of Object.values(marks)){
+    assert.ok(start>=silence+.064);
+    assert.ok(duration>.11);
+    silence=start+duration;
+  }
+  assert.ok(silence<manifest.seconds);
+  assert.ok(marks.glint[1] < .18);
+  assert.ok(marks.uncross[1] > marks.glint[1]*1.8);
+  assert.ok(marks.homecall[1]>3);
+});
+test('there is one reaction cue per incoming action, and an answer needs two clean replies',()=>{
+  const j=new Crossing(214); j.press('accept'); j.press('skip');
+  const s=j.s; s.notes=[]; s.fight={};
+  const original={};
+  signal(s,original,s.p,4,.7,1);
+  assert.equal(s.notes.length,0);
+  for(let i=0;i<10;i++)signal(s,original,s.p,.1,.7,1);
+  assert.deepEqual(s.notes.map(q=>q.clip),['glint']);
+  answerTone(s);tollAnswer(s,s.p);
+  assert.equal(s.notes.some(q=>q.clip==='pact'),false);
+  answerTone(s);tollAnswer(s,s.p);tollAnswer(s,s.p);
+  assert.equal(s.notes.filter(q=>q.clip==='pact').length,1);
+});
+test('named river variations follow height, lever, pressure, fight and second wave without resetting the clock',()=>{
+  const s={run:true,id:'Docks',p:{floor:0},tide:{arc:{},ledger:{}}};
+  assert.equal(movement(s),'fordWay');s.p.floor=-2;
+  assert.equal(movement(s),'fordShallows');s.tide.turn=2;
+  assert.equal(movement(s),'fordTurning');s.tide.turn=0;
+  s.fight={key:'pier',index:0};assert.equal(movement(s),'fordRun');
+  s.fight.index=1;assert.equal(movement(s),'fordStorm');
+  assert.deepEqual(new Set(['fordWay','fordRun','fordStorm','fordShallows','fordTurning'].map(tempo)),new Set([120]));
+  assert.equal(loopOffset(11.33,1.33,32),10);
+  assert.equal(nocturnes.length,15);
+});
+test('each lower ward uses its own synchronized acoustic overture, struggle, reveal and coda',()=>{
+  const ledger=JSON.parse(asset('ledger.json'));
+  const stems=Object.entries(ledger.parts).filter(([k])=>/Bank$|Oars$|Flood$/.test(k));
+  assert.equal(stems.length,45);
+  const early=stems.slice(0,24),letters=stems.slice(24);
+  assert.equal(early.reduce((n,[,v])=>n+v.notes,0),6354);
+  assert.equal(letters.reduce((n,[,v])=>n+v.notes,0),4134);
+  assert.equal(letters.reduce((n,[,v])=>n+v.tracks,0),81);
+  assert.equal(stems.reduce((n,[,v])=>n+v.tracks,0),178);
+  assert.equal(new Set(stems.map(([,v])=>v.sha256)).size,45);
+  const keys=new Set();
+  for(const o of Object.values(islands)){
+    if(o.id===heart)continue;
+    const s={run:true,id:o.id,p:{floor:0},tide:{arc:{},ledger:{}},enemies:[]};
+    const [way,run,storm]=nocturnes[o.id===last?7:o.outer?o.book+8:o.book+1].mixes;
+    assert.equal(movement(s),way);keys.add(way);
+    assert.deepEqual(incoming(s,way),[Object.keys(parts[run])[1]]);
+    s.fight={index:0};assert.equal(movement(s),run);
+    const boss={hp:3,boss:1,phase:1};s.enemies.push(boss);
+    const rise=movement(s);boss.phaseTime=1;
+    const still=movement(s);boss.phaseTime=0;boss.phase=2;
+    assert.equal(movement(s),storm);
+    assert.equal(new Set([way,run,rise,still,storm]).size,5);
+    for(const name of [way,run,rise,still,storm]){
+      assert.equal(tempo(name),tempo(way));
+      assert.equal(cycleLength(name),cycleLength(way));
+      assert.ok(suites[name]);
+    }
+  }
+  assert.equal(keys.size,13);
+});
+test('both ways round the supper table use opposing answers but preserve the piano clock',()=>{
+  const a={epilogue:null,chorus:0,posts:{airmail:1}};
+  const s={run:true,id:heart,p:{floor:0},tide:{arc:a,ledger:{}},enemies:[]};
+  const match=(name,keys)=>{
+    const k=movement(s);
+    assert.equal(k,name);assert.equal(tempo(k),72);assert.equal(cycleLength(k),50);
+    assert.deepEqual(Object.keys(parts[k]),keys);
+  };
+  for(const dir of [1,-1]){
+    a.posts.airmail=+(dir===1);a.chorus=0;s.id=heart;
+    match('bowlWay',['bowlBank']);
+    a.chorus=1;
+    match(dir===1?'bowlAtDoor':'bowlAtWindow',['bowlBank',dir===1?'bowlOars':'bowlFlood']);
+    a.chorus=3;
+    match(dir===1?'bowlUnderEaves':'bowlByStove',['bowlBank','bowlOars','bowlFlood']);
+    a.chorus=null;a.home=dir;a.epilogue='home';s.id='Haven';
+    match(dir===1?'bowlAtTable':'bowlPouring',['bowlBank','bowlOars','bowlFlood']);
+  }
+});

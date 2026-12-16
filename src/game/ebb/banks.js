@@ -1,0 +1,117 @@
+// Outside-facing foundations follow the polygon. A storefront can only be
+// placed on an empty stretch of bank not shared by a landing or a road.
+import {islands,names,creeks,crossings,heart,last} from './delta.js';
+import {lineDist} from '../land.js';
+const {sin,cos,hypot,min,max,PI,atan2,abs}=Math;
+const fronts=['PaperQuay','LyricQuay','LoamQuay','NetQuay','CanalQuay','MoonQuay','SoupQuay'];
+const frontsBeyond=['SwallowPost','GlassArcade','TeaGrotto','WhaleSlip','SpringGate','DawnBower'];
+const sizes=[[4.46,2.71],[4.478,3],[4.63,2.96],[3.82,2.9],[4.451,2.82],[4.486,2.986],[3.86,2.38]];
+const center=(p,q)=>[(p[0]+q[0])*.5,(p[1]+q[1])*.5];
+const pathSegments=Object.values(crossings).flatMap(route=>route.points.slice(1).map((q,i)=>{
+  const p=route.points[i];
+  return [{x:p[0],y:p[1]},{x:q[0],y:q[1]},route.width*.5+.43];
+}));
+const taken=[];
+const clear=(pt,r)=>{
+  if(pathSegments.some(([a,b,width])=>lineDist(pt,a,b)<r+width))return false;
+  return !taken.some(q=>hypot(q.x-pt.x,q.y-pt.y)<q.r+r+.71);
+};
+const outerEdge=(o,px,py,extra=0)=>{
+  let outside=false;
+  o.edge.forEach(([x,y],i)=>{
+    const q=o.edge[(i+1)%o.edge.length],dx=q[0]-x,dy=q[1]-y;
+    if((px-o.x-x)*dy-(py-o.y-y)*dx>extra*hypot(dx,dy))outside=true;
+  });
+  return outside;
+};
+export function survey(o){
+  const k=o.book<0?6:o.book,count=o.edge.length;
+  const lanes=o.edge.map(([x,y],i)=>{
+    const [qx,qy]=o.edge[(i+1)%count],dx=qx-x,dy=qy-y,l=hypot(dx,dy);
+    const [cx,cy]=center([x,y],[qx,qy]),nx=dy/l,ny=-dx/l;
+    return {cx,cy,nx,ny,yaw:atan2(-nx,-ny),i,x,y,qx,qy,l};
+  });
+  const extent=(q,d,t=0)=>({x:o.x+q.cx+d*q.nx-q.ny*t,y:o.y+q.cy+d*q.ny+q.nx*t});
+  const shelf=[];
+  for(const q of lanes){
+    const p=extent(q,.97);
+    if(!pathSegments.some(([a,b,w])=>lineDist(p,a,b)<w+2.37))shelf.push(q);
+  }
+  const list=[];
+  if(o.id===heart){
+    for(let j=0;j<6;j++){
+      const a=j*PI/3, nx=cos(a),ny=sin(a),heading=atan2(-nx,-ny);
+      const d=14.36,scale=(ny>.7?.464:.791),height=2.841*scale;
+      const p={x:o.x+nx*(d+height),y:o.y+ny*(d+height)};
+      const type=j===4?'SoupQuay':ny>.7?'DrownedCairn':fronts[(j+2)%6];
+      if(!clear(p,1.6))continue;
+      list.push({i:j,x:p.x-o.x,y:p.y-o.y,cx:nx*(d-.52),cy:ny*(d-.52),nx,ny,yaw:heading,
+        type,span:4.336*scale,thick:height,scale});
+      taken.push({...p,r:3.5*scale});
+    }
+    return {list,shelf,boat:null};
+  }
+  const score=q=>q.ny*.884+sin((q.i+1)*(o.variant+.817))*.337+(q.l<6?.23:0);
+  let stores=0,landmarks=0;
+  for(const q of shelf.slice().sort((a,b)=>score(a)-score(b))){
+    if(q.ny>.283||q.cy>4.7||list.length>=4)continue;
+    const first=stores===0;
+    const front=first||landmarks&&stores<2&&o.slot!==2;
+    const scale=(first?1.014:.786)+.074*sin(q.i*3.11+o.slot);
+    const idx=first?k:o.slot===0||o.id===heart?6:k;
+    const type=first&&o.outer?frontsBeyond[k]:front?fronts[idx]:landmarks%2;
+    const [half,depth]=front?sizes[idx]:[3.386,1.957];
+    const span=scale*half,thick=scale*depth;
+    const spot=extent(q,thick+.43);
+    const offsets=[-1,-.5,0,.5,1].map(t=>extent(q,thick+.43,t*(span-1.064)));
+    const room=offsets.every(p=>clear(p,thick+.223)&&names.every(id=>{
+      const n=islands[id];if(id===o.id||hypot(n.x-p.x,n.y-p.y)>22)return true;
+      return outerEdge(n,p.x,p.y,thick+.24);
+    }));
+    if(!room)continue;
+    list.push({...q,type,scale,x:spot.x-o.x,y:spot.y-o.y,span,thick});
+    for(const p of offsets)taken.push({...p,r:thick+.09});
+    if(front)stores++;else landmarks++;
+  }
+  let boat=null;
+  if(o.id!==last)for(const q of shelf.filter(q=>q.ny>-.25).sort((a,b)=>abs(a.ny-.54)-abs(b.ny-.54))){
+    const p=extent(q,2.773);
+    const spots=[p,extent(q,2.773,-1.884),extent(q,2.773,1.884)];
+    if(spots.every(sp=>clear(sp,1.093)&&names.every(id=>id===o.id||hypot(islands[id].x-sp.x,islands[id].y-sp.y)>19||outerEdge(islands[id],sp.x,sp.y,1.6)))){
+      boat={x:p.x-o.x,y:p.y-o.y,yaw:q.yaw};for(const sp of spots)taken.push({...sp,r:1.09});break;
+    }
+  }
+  return {list,boat,shelf};
+}
+export const banks={};
+for(const id of names.slice().sort((a,b)=>Number(islands[b].boss)-Number(islands[a].boss)))banks[id]=survey(islands[id]);
+export function apron(o,b,colors){
+  const [,,,floor,side,trim,gilt,lamp]=colors;
+  const {list,shelf}=banks[o.id];
+  for(const q of list){
+    const along=(t,r)=>[q.cx+t*q.ny+r*q.nx,q.cy-t*q.nx+r*q.ny];
+    const outline=[along(-q.span,-.136),along(q.span,-.136),along(q.span,2*q.thick+.54),along(-q.span,2*q.thick+.54)];
+    b.cap(outline,-.286,floor,0,.813);
+    outline.forEach((a,j)=>{
+      const next=outline[(j+1)%4];
+      b.side(a,next,-1.86,-.354,side,.976);b.side(a,next,-.354,-.279,trim);
+      if(j>0)b.stone(along((j===2?1:-1)*q.span,.443),.131,.44,lamp,true,side);
+    });
+    for(const j of [-1,1])b.line(along(j*q.span,-.053),along(j*q.span,2*q.thick+.53),.08,-.257,gilt);
+  }
+  for(const q of shelf){
+    const along=(t,r)=>[q.cx+t*q.ny+r*q.nx,q.cy-t*q.nx+r*q.ny];
+    const n=min(5,Math.floor(q.l/1.528));
+    if(n<=1)continue;
+    for(let k=0;k<n;k++){
+      const w=min(3.07,q.l*.372),r=w*(k/(n-1)*2-1);
+      b.stone(along(r,.305),.121,.514+.186*cos(3.14*k),k===0||k===n-1?lamp:trim,k===0||k===n-1,side,7);
+      if(k)b.line(along(r-w*2/(n-1),.305),along(r,.305),.163,.284,trim,.016);
+    }
+    if(q.ny<-.311||list.some(site=>site.i===q.i))continue;
+    for(let j=0;j<8;j++){
+      const p=along(.391*q.l*sin((j+1)*4.21),.543+.14*cos(j*3.87));
+      b.stone(p,.246+.171*sin(j*9.1),-.54-.09*cos(j*3.55),j%3?side:floor,false,side,5+j%3);
+    }
+  }
+}
