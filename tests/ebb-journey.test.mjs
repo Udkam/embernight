@@ -1,3 +1,4 @@
+import {crossWays,roadAllowed} from '../src/game/ebb/delta.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,9 +17,11 @@ test('every lower district has a walkable way in both directions; every crossing
   assert.deepEqual(routeTo(heart,'DriftDeck'),[]);
   assert.deepEqual(routeTo(heart,'DebtStall'),[]);
   assert.deepEqual(routeTo(heart,'FoldStage'),[]);
-  const open={tide:{arc:{fanImprint:true,inkFerry:true,reelCurtain:true,reelStory:'restore',openedBanks:['Sight'],
+  const open={tide:{chronicle:{paperInvite:'return',paperHome:'return'},arc:{fanImprint:true,inkFerry:true,reelCurtain:true,reelStory:'restore',openedBanks:['Sight'],
     driftRig:true,driftResult:'lights',marketOpen:true,marketReceipt:true},
     ledger:Object.fromEntries(names.map(id=>[islands[id].key,true]))}};
+  const archive=structuredClone(open);archive.tide.chronicle={paperInvite:'archive',paperHome:'archive'};
+  const fast=structuredClone(open);fast.tide.arc.driftResult='fast';
   for (const id of names){
     if(id!==last&&id!==heart) {
       assert.ok(routeTo(id,heart,open).length,id+' return');
@@ -26,9 +29,10 @@ test('every lower district has a walkable way in both directions; every crossing
     }
     for(const {to,path} of creeks[id]){
       assert.ok(creeks[to].some(z=>z.to===id));
-      const p=path.points;
+      const p=path.points,legal=[open,archive,fast].find(s=>roadAllowed(s,path));
+      assert.ok(legal,path.slug+' does not open in either valid route');
       for(let j=1;j<p.length;j++)for(let i=0;i<=42;i++){
-        const a=p[j-1],b=p[j],q={x:a[0]+(b[0]-a[0])*i/42,y:a[1]+(b[1]-a[1])*i/42,floor:0,openRoutes:2047};
+        const a=p[j-1],b=p[j],q={x:a[0]+(b[0]-a[0])*i/42,y:a[1]+(b[1]-a[1])*i/42,floor:0,openRoutes:crossWays(legal)};
         assert.ok(tideLand.support(q,.47,q),id+' to '+to+' at '+i);
       }
     }

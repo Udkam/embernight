@@ -17,6 +17,8 @@ import {lockCourt} from './lock-layout.js';
 import {basinSignal} from './under-ledger.js';
 import {paperSignal} from './paper-road.js';
 import {docketHint,docketSignal} from './docket.js';
+import {paperHomeSignal,paperInviteSignal,paperAside,paperAt,paperLand} from './paper-home.js';
+import {paperHomeRoom} from './paper-home-layout.js';
 import {doubleId} from './pair-layout.js';
 import {inkResidue,inkLanding} from './ink-borrow.js';
 import {bells} from './postmark.js';
@@ -54,7 +56,7 @@ export function deepSignal(s,far=false) {
     const q=bells(s).find(row=>dist(row,p)<1.724);
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
   }
-  const dry=basinSignal(s,far)||paperSignal(s)||docketSignal(s);if(dry)return dry;
+  const dry=basinSignal(s,far)||paperSignal(s)||docketSignal(s)||paperHomeSignal(s,far)||paperInviteSignal(s,far);if(dry)return dry;
   const card=shiftCard(s);
   if(card&&a.lockFirst&&!a.lockSigned&&dist(s.p,card)<(far?10:1.91))
     return {id:'lockCard',name:'交班牌',action:'签下一更',pos:card};
@@ -112,6 +114,7 @@ export function deepSignal(s,far=false) {
 export function deepMarker(s,id){
   const o=islands[id];
   if(!o)return null;
+  if(id===paperHomeRoom)return {key:'paperRelay',name:o.zh,pos:paperAt(),icon:'bell'};
   if(o.quiet&&!finished(s,id))return {key:'craft',name:o.zh,pos:workSignal(s,true)?.pos||o,icon:'bell'};
   const local=s.id===id&&puzzle(s);
   if(local)return {key:'rune',name:'寻三盏灯',pos:o,icon:'bell'};
@@ -119,6 +122,7 @@ export function deepMarker(s,id){
 }
 export function deepTask(s){
   const o=islands[s.id],a=s.tide.arc;
+  if(paperAside(s))return paperAside(s);
   if(s.id===driftId&&driftClue(s))return driftClue(s);
   if(s.id===counterRoom&&foilClue(s))return foilClue(s);
   if(s.id===doubleId&&duetClue(s))return duetClue(s);
@@ -190,6 +194,11 @@ export function deepTask(s){
 export function deepGuide(s){
   if(s.fight||s.cut||s.death||!s.run)return null;
   const {id,p}=s,room=areas[id],qgoal=journeyGoal(s),a=s.tide.arc;
+  if(id===paperHomeRoom&&!paperLand(s)){
+    const aim=paperAt();if(dist(p,aim)<1.46)return null;
+    const line=pathAround(id,p,aim,false);
+    return {goal:id,to:id,label:'折纸木夹',local:true,line,pos:line[0]||aim,road:null};
+  }
   if(id===last&&!s.pin&&a.epilogue&&a.echoes.some(q=>q.id===last))return null;
   if(qgoal?.done&&!s.pin)return null;
   const relay=qgoal?.id===last&&id!==last?heart:qgoal?.id;

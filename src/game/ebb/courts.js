@@ -5,6 +5,7 @@ import {lockRails} from './lock-layout.js';
 export const bellPlan=Object.freeze({x:548,y:0,rx:22.4,ry:19.38,inner:11.42,stations:8});
 const design=(style,shape,props)=>({style,shape,props});
 export const courts={
+ NameEaves:design('bent-paper-eaves','arch',[]),
  Registry: design('seal-stacks','square',[[0,-7.8,1.28],[-6.3,1.8,1.39],[6.6,2.5,.93],[-4.2,-6.3,.74]]),
  Landscape:design('white-channel','scroll',[[-9.9,-2.6,1.51],[-9.9,3.26,.87],[8.8,4.4,1.38],[10.2,-4.2,.78]]),
  Judges:  design('jury-aisle','arch',[[-6.54,-4.6,.97],[6.54,-4.6,.97],[-8.8,2.1,.83],[8.8,2.1,.83]]),

@@ -5,6 +5,7 @@ import { areas,dist,lineFree } from '../land.js';
 import { enemyAt,roomAt } from './script.js';
 import {paperPractice} from '../ebb/paper-road.js';
 import {docketMemo} from '../ebb/docket.js';
+import {paperLand,paperRelay} from '../ebb/paper-home.js';
 
 export const chapterOrder=Object.freeze([
  {id:'ferry',name:'第一章 · 沉舟送药',need:s=>!!s.heard.kindle,
@@ -123,6 +124,7 @@ function entries(s,category,old){
   case 'story':{
     const seen=chapterOrder.filter(x=>x.need(s)).map(({id,name,line})=>[id,name,line]);
     if(ch?.under?.rubbed)seen.push(['bowl','碗沿缺口拓纸','缺口旁的潮籍把阿釜划掉半个字。退潮台的路可以自由选，拓纸不会替你锁门。']);
+    if(paperLand(s))seen.push(['nameEaves','藏名檐的回路',paperRelay(s).line]);
     if(docketMemo(s))seen.push(['docket','木柄与没有名字的一行',docketMemo(s)]);
     if(paperPractice(s)?.crossed)seen.push(['paper','白页渡没有画满','你从两头墨迹间亲自走过。那条没画满的河，让无边卷还有地方可以落脚。']);
     if(ch?.under?.echo)seen.push(['echo','退潮台的第一封回声','拿'+areas[ch.under.echo].zh+'亲手拾来的纸笺看过。愿意回一句，才知道要往灯下面找谁。']);

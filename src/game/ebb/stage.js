@@ -8,6 +8,8 @@ import {pageMark,paperPractice,paperScore} from './paper-road.js';
 import {mountWake} from './farewell-set.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 import {docketBench,docketChoice} from './docket.js';
+import {paperHomeRoom,paperRack} from './paper-home-layout.js';
+import {mountPaperHome} from './paper-home-set.js';
 import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
@@ -285,11 +287,11 @@ function mountCourt(o,colors,parts,mat){
   }
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
-  const renderWake=mountWake(o,put);
+  const renderWake=mountWake(o,put),renderPaper=mountPaperHome(o,put);
   let weir=null,docketPress=null;
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
-  for(const [x,y,r] of o.props){
+  for(const [x,y,r] of o.id===paperHomeRoom?[]:o.props){
     const special=o.id==='Landscape'&&x<-9&&y<0;
     const solid=special?(weir=put('RiverPaperWeir',x,y,.619,-.53)):
       o.id==='Registry'&&Math.abs(x)<.02&&y<-7?(docketPress=put('DocketPrintingPress',x,y,1.16,-.159)):
@@ -384,7 +386,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderWake(s,t,frame);
+    renderWake(s,t,frame);renderPaper(s,t,frame);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
@@ -459,7 +461,7 @@ function mountCourt(o,colors,parts,mat){
       }
     }
     const witnessed=o.id===heart&&underLedger(s);
-    central.visible=!witnessed&&!combat&&(!o.quiet||finished(s,o.id));
+    central.visible=o.id!==paperHomeRoom&&!witnessed&&!combat&&(!o.quiet||finished(s,o.id));
     if(basin){
       basin.visible=!!witnessed;
       basin.rotation.x=s.cut?.name==='bowlDown'?.57*(1-clamp((s.cut.elapsed-.98)/.83)):0;
@@ -525,6 +527,10 @@ export function mountDelta(scene,kit,light,stage){
       const o=islands[s.id];
       lamps.push({x:o.x,y:o.y,z:1.76,w:1.14+.167*sin(t*2)});
       if(s.id===heart&&underLedger(s))lamps.push({x:basinNote.x,y:basinNote.y,z:.553,w:.64});
+      if(s.id===paperHomeRoom){
+        lamps.unshift({x:o.x+paperRack.x+.114,y:o.y+paperRack.y-.054,z:1.61,w:1.47});
+        lamps.push({x:o.x-.603,y:o.y-4.37,z:2.03,w:1.18});
+      }
       const wake=wakeMode(s);
       if(s.id===heart&&wake==='home')lamps.unshift({x:wakeHome.x+.44,y:wakeHome.y+.332,z:1.481,w:1.95});
       if(s.id===last&&(wake==='remember'||wake==='answer'))lamps.unshift({x:wakeDesk.x-.31,y:wakeDesk.y-.481,z:1.89,w:1.459});

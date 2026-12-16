@@ -1,3 +1,6 @@
+import {paperHomeRoom} from '../src/game/ebb/paper-home-layout.js';
+import {paperAt} from '../src/game/ebb/paper-home.js';
+import {docketBench} from '../src/game/ebb/docket.js';
 // Button/stick-only survey. No room warp by assignment, spawning, load hacks or
 // rewards granted by the harness. Menus and travel are the same as the player.
 import assert from 'node:assert/strict';
@@ -433,6 +436,11 @@ export function passage(opts={}){
     if(opts.duet){
       roam('FoldStage');battle('FoldStage');walk(duetBill(s),.522);mark('duet-bill');
       command('interact');if(s.panel)command('accept');wait(27);
+    }
+    if(opts.eavesMode){
+      warp('Registry');walk(docketBench,.54);command('interact');menu('docket/'+opts.eavesMode);wait(23);
+      command('interact');wait(21);roam(paperHomeRoom);walk(paperAt(),.703);
+      command('interact');menu('resume');wait(27);
     }
     if(opts.sideTrip)opts.sideTrip({s,j,walk,roam,battle,menu,command,mark,wait,warp});
     if(opts.survey)surveyAll();

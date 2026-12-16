@@ -6,6 +6,7 @@ import {lockMeters} from './ebb/lock-sight.js';
 import {chapterInk,landingInk} from './tide/firstbell-stage.js';
 import {bowlSigns} from './ebb/bowl-sight.js';
 import {paperSigns} from './ebb/paper-sight.js';
+import {paperHomeSigns} from './ebb/paper-home-sight.js';
 import { primary } from './layout.js';
 import { coach } from './training.js';
 import * as W from './land.js';
@@ -432,6 +433,7 @@ export function hud(d, s, view, L, opts) {
       landingInk(d,s,view,L);
       bowlSigns(d,s,view,L);
       paperSigns(d,s,view,L);
+      paperHomeSigns(d,s,view,L);
       rect(
         0,
         0,

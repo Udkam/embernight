@@ -7,6 +7,7 @@ import {mooringId,driftId,mooringPos,driftPos,driftGates,deckName,deckBoundary} 
 import {counterEntry,counterRoom,entryAt,stallAt,foilGate} from './foil-layout.js';
 import {doubleId,doubleAt,doubleGate,doubles} from './pair-layout.js';
 import {lockAt,lockCourt,lockHarbor,watch as lockWatch} from './lock-layout.js';
+import {paperHomeRoom,paperHomeAt,paperGates,paperCourtyard} from './paper-home-layout.js';
 export {ribbons};
 export const heart = 'Sounding', last = 'DryHeart';
 export const books = [
@@ -100,7 +101,7 @@ const lanes=[
 const centre=[321,0];
 export const islands={},crossings={}, names=[], creeks={}, keys={}, deltaWaves={}, bills={};
 function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story='',annex=null){
-  const outer=slot>=6&&id!==last,quiet=outer&&slot===7||['lobby','mooring','till'].includes(annex);
+  const outer=slot>=6&&id!==last,quiet=outer&&slot===7||['lobby','mooring','till','paperhome'].includes(annex);
   const boss=slot===3||slot===5||outer&&slot===8||id===last||['cinema','drift','debt','pair','nightlock'].includes(annex);
   const variant=book>=0?(book*5+slot*3)%7:0;
   const rx=id===last?bellPlan.rx:id===heart?15:outer?(boss?14.1:quiet?10.58:11.52):boss?15.2:[12.6,11.75,13.8,12.65,12.1,13.31,12.7][variant];
@@ -118,7 +119,7 @@ function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story='',annex=null){
   // Keep the landing filters, the mid-line and the arena centre open.
   const posts=[[[6,-4],[-6,4]],[[5,5],[-5,5],[-6,-5]],[[7,0],[-6,-4]],
     [[7,-5],[-7,-5]],[[5,-5],[-5,5],[6,4]],[[7,4],[-7,-4]],[[-7,2],[7,2],[-5,-5]]];
-  const props=(quiet?[]:id===heart?[[6.7,6.7],[-6.7,-6.7],[6.7,-6.7],[-6.7,6.7]]:
+  const props=(id===paperHomeRoom?paperCourtyard:quiet?[]:id===heart?[[6.7,6.7],[-6.7,-6.7],[6.7,-6.7],[-6.7,6.7]]:
     (courts[id]?.props||posts[variant])).map(([u,v,r])=>[u,v,r||.811,'obelisk']);
   const node={id,x:round(x),y:round(y),zh,en,role:'submerged',tone:Math.max(0,book%4),
     book,slot,boss,variant,outer,quiet,annex,delta:true,design:courts[id]?.style,edge,props,spot:[0,0],jars:[],rule,story,key:'undertow'+id};
@@ -204,6 +205,11 @@ road('LampCinema',doubleId,4.411,3.116,'FoldedStageWalk',doubleGate,[1.89,-.32])
 ground(lockCourt,...lockAt,'夜闸值房','The Night Lock',3,17,[lockWatch],
   '砣先下，水后到；看盐白护石，或断开交班','下游还有人在等药。更夫要留水，测潮人要放人。旧账写着「照办」，无人肯先签。','nightlock');
 road(lockHarbor,lockCourt,4.1,[[318.4,169.8],[336.8,160.82]],'WatchHandoffWalk');
+ground(paperHomeRoom,...paperHomeAt,'藏名檐','Names Beneath the Eaves',0,18,[],
+  '顺竹檐找那架木夹','把字交给谁，决定哪座板桥有人替你留灯。','paperhome');
+road('Registry',paperHomeRoom,3.912,1.72,'ShadeRegistration',paperGates.reaching,[2.183,0]);
+road(paperHomeRoom,'Dewfall',3.441,-2.057,'PaperGoesHome',paperGates.returning);
+road(paperHomeRoom,'Aurora',3.667,1.603,'PaperInDawn',paperGates.keeping);
 ground(last,bellPlan.x,bellPlan.y,'无名钟室','A Bell Without A Name',-1,7,[['Anchorite']],
   '每换一层，先辨墨、霜、星的缺口','掌钟人摘下脸上的碗。没有脸，也没有人在里面。只有你小时候的声音，问了一句：「还走不走？」');
 // These are additional roads, not renamed regions. Their old-bank endpoints
@@ -246,7 +252,7 @@ function dressBank(o){
 for(const id of names)dressBank(islands[id]);
 export const spans=Object.values(crossings).map(v=>v.points);
 export const isDelta=id=>typeof id==='string'&&Object.hasOwn(islands,id);
-export const finished=(s,id)=>id===mooringId?!!s.tide.arc?.driftRig:id===counterEntry?!!s.tide.arc?.marketOpen:
+export const finished=(s,id)=>id===paperHomeRoom?!!s.tide.chronicle?.paperHome:id===mooringId?!!s.tide.arc?.driftRig:id===counterEntry?!!s.tide.arc?.marketOpen:
   islands[id]?.annex==='lobby'?!!s.tide.arc?.reelCurtain:
   islands[id]?.quiet?!!s.tide.arc?.workshops?.includes(id):!!s.tide.ledger[islands[id]?.key];
 export const keepsake=(s,k)=>!!s.tide.arc?.workshops?.includes(ribbons[k]?.rows[1][0]);
@@ -263,7 +269,10 @@ export const crossWays=s=>{
     (a.driftResult==='fast'&&finished(s,driftId)?driftGates.fast:0)|
     (a.marketOpen&&finished(s,'Firetrail')?foilGate.toll:0)|
     (a.marketReceipt&&finished(s,counterRoom)?foilGate.reopened:0)|
-    (finished(s,'LampCinema')&&finished(s,'Landscape')?doubleGate:0);
+    (finished(s,'LampCinema')&&finished(s,'Landscape')?doubleGate:0)|
+    (s.tide.chronicle?.paperInvite&&finished(s,'Registry')?paperGates.reaching:0)|
+    (s.tide.chronicle?.paperHome==='return'?paperGates.returning:0)|
+    (s.tide.chronicle?.paperHome==='archive'?paperGates.keeping:0);
 };
 export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);
@@ -278,6 +287,7 @@ export function keyhole(s,id) {
   if(id===counterRoom)return crossWays(s)&foilGate.toll?'':'先在票窗盖早到章';
   if(id===doubleId)return crossWays(s)&doubleGate?'':'分别过无边卷与丢帧戏院，再走上墨幕渡场';
   if(id===lockCourt)return '';
+  if(id===paperHomeRoom)return crossWays(s)&paperGates.reaching?'':'从断印台西侧带一页纸来';
   const {book,slot}=islands[id],nodes=books[book].rows,done=i=>finished(s,nodes[i][0]);
   if(islands[id].outer){
     const [a,,,b]=ribbons[book].rows;
@@ -293,6 +303,7 @@ export function hintTarget(s){
   const here=islands[s.id];
   if(!here)return heart;
   if (s.id!==heart&&!finished(s,s.id)&&!keyhole(s,s.id))return s.id;
+  if(here.id===paperHomeRoom)return finished(s,here.id)?(s.tide.chronicle.paperHome==='return'?'Dewfall':'Aurora'):'Registry';
   if(here.outer){
     const run=ribbons[here.book];
     const candidates=[0,3,1,2].map(i=>run.rows[i][0]).filter(id=>!finished(s,id));
