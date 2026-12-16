@@ -4,6 +4,7 @@ import {bend,mergeEdges} from './survey.js';
 import {courts,floorFor,bellPlan} from './courts.js';
 import {ribbons} from './tributaries.js';
 import {mooringId,driftId,mooringPos,driftPos,driftGates,deckName,deckBoundary} from './drift-layout.js';
+import {counterEntry,counterRoom,entryAt,stallAt,foilGate} from './foil-layout.js';
 export {ribbons};
 export const heart = 'Sounding', last = 'DryHeart';
 export const books = [
@@ -97,8 +98,8 @@ const lanes=[
 const centre=[321,0];
 export const islands={},crossings={}, names=[], creeks={}, keys={}, deltaWaves={}, bills={};
 function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story='',annex=null){
-  const outer=slot>=6&&id!==last,quiet=outer&&slot===7||annex==='lobby'||annex==='mooring';
-  const boss=slot===3||slot===5||outer&&slot===8||id===last||annex==='cinema'||annex==='drift';
+  const outer=slot>=6&&id!==last,quiet=outer&&slot===7||['lobby','mooring','till'].includes(annex);
+  const boss=slot===3||slot===5||outer&&slot===8||id===last||['cinema','drift','debt'].includes(annex);
   const variant=book>=0?(book*5+slot*3)%7:0;
   const rx=id===last?bellPlan.rx:id===heart?15:outer?(boss?14.1:quiet?10.58:11.52):boss?15.2:[12.6,11.75,13.8,12.65,12.1,13.31,12.7][variant];
   const ry=id===last?bellPlan.ry:id===heart?14:outer?(boss?12.37:quiet?10.48:11.64):boss?13:[10.7,13.03,10.8,11.84,12.6,10.83,11.2][variant];
@@ -135,7 +136,8 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const a=islands[A],b=islands[B],dx=b.x-a.x,dy=b.y-a.y,l=hypot(dx,dy);
   const uv=[dx/l,dy/l],pt=(dist,k)=>[round(a.x+uv[0]*dist-uv[1]*k),round(a.y+uv[1]*dist+uv[0]*k)];
   // Centre lines extend a few metres onto land to avoid a hole at the seam.
-  const points=[pt(7.6,landings[0]),pt(l/2,offset),pt(l-7.6,landings[1])];
+  const bends=Array.isArray(offset)?offset:[pt(l/2,offset)];
+  const points=[pt(7.6,landings[0]),...bends,pt(l-7.6,landings[1])];
   const slug=alias||A+'To'+B;
   const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
@@ -187,6 +189,13 @@ road('Airlock',mooringId,4.316,-2.69);
 road(mooringId,driftId,4.129,2.674,'DriftMooring',driftGates.rig,[0,-2.53]);
 road(driftId,'Crystal',3.482,5.67,'RoofLanding',driftGates.lights);
 road(driftId,'Simmer',3.691,-4.513,'AxleLanding',driftGates.fast);
+ground(counterEntry,...entryAt,'封灯票亭','The Hooded Ticket Booth',4,14,[],
+  '趁街灯还没亮，在票窗盖一记早到章','纸上盖了一个空圈，明天才该写时辰。','till');
+ground(counterRoom,...stallAt,'未开市','Before the Market Opens',4,15,[['DebtGuest']],
+  '等撕开收据才会定方向，别三次都用同一招','第一声更还没敲，柜台上已经有三张昨夜的收据。','debt');
+road('Firetrail',counterEntry,4.311,3.244);
+road(counterEntry,counterRoom,3.944,-2.482,'EarlyMarket',foilGate.toll);
+road(counterRoom,'LongWatch',3.411,[[168.9,59.7],[208.5,44.2]],'PaidLanternRoad',foilGate.reopened,[2.34,2.81]);
 ground(last,bellPlan.x,bellPlan.y,'无名钟室','A Bell Without A Name',-1,7,[['Anchorite']],
   '每换一层，先辨墨、霜、星的缺口','掌钟人摘下脸上的碗。没有脸，也没有人在里面。只有你小时候的声音，问了一句：「还走不走？」');
 // These are additional roads, not renamed regions. Their old-bank endpoints
@@ -229,7 +238,8 @@ function dressBank(o){
 for(const id of names)dressBank(islands[id]);
 export const spans=Object.values(crossings).map(v=>v.points);
 export const isDelta=id=>typeof id==='string'&&Object.hasOwn(islands,id);
-export const finished=(s,id)=>id===mooringId?!!s.tide.arc?.driftRig:islands[id]?.annex==='lobby'?!!s.tide.arc?.reelCurtain:
+export const finished=(s,id)=>id===mooringId?!!s.tide.arc?.driftRig:id===counterEntry?!!s.tide.arc?.marketOpen:
+  islands[id]?.annex==='lobby'?!!s.tide.arc?.reelCurtain:
   islands[id]?.quiet?!!s.tide.arc?.workshops?.includes(id):!!s.tide.ledger[islands[id]?.key];
 export const keepsake=(s,k)=>!!s.tide.arc?.workshops?.includes(ribbons[k]?.rows[1][0]);
 export const emblems=s=>books.filter(q=>finished(s,q.rows[5][0]));
@@ -242,7 +252,9 @@ export const crossWays=s=>{
     (a.openedBanks?.includes('Sight')&&finished(s,'Sight')&&finished(s,'Moonpool')?16:0)|
     (a.driftRig&&finished(s,'Keelbone')?driftGates.rig:0)|
     (a.driftResult==='lights'&&finished(s,driftId)?driftGates.lights:0)|
-    (a.driftResult==='fast'&&finished(s,driftId)?driftGates.fast:0);
+    (a.driftResult==='fast'&&finished(s,driftId)?driftGates.fast:0)|
+    (a.marketOpen&&finished(s,'Firetrail')?foilGate.toll:0)|
+    (a.marketReceipt&&finished(s,counterRoom)?foilGate.reopened:0);
 };
 export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);
@@ -253,6 +265,8 @@ export function keyhole(s,id) {
   if(id==='LampCinema')return crossWays(s)&4?'':'先在回片廊放开封幕';
   if(id===mooringId)return finished(s,'Keelbone')?'':'先扫清鲸骨滩，找回挂灯绳';
   if(id===driftId)return crossWays(s)&driftGates.rig?'':'先在挂灯栈桥绞起泊绳';
+  if(id===counterEntry)return finished(s,'Firetrail')?'':'先过逐火巷，取值更纸';
+  if(id===counterRoom)return crossWays(s)&foilGate.toll?'':'先在票窗盖早到章';
   const {book,slot}=islands[id],nodes=books[book].rows,done=i=>finished(s,nodes[i][0]);
   if(islands[id].outer){
     const [a,,,b]=ribbons[book].rows;

@@ -4,6 +4,8 @@ import {curtainPoint,cinemaLetter} from './cinema.js';
 import {bankCache,outerCaches} from './bank-cues.js';
 import {driftAct,driftOutcome,trestleCrank,driftStory} from './drift.js';
 import {driftId} from './drift-layout.js';
+import {marketWindow,marketPost} from './foil.js';
+import {counterRoom} from './foil-layout.js';
 import {canEncore} from './rally.js';
 import {routes,routeStatus} from './spurs.js';
 import {forge} from './forge.js';
@@ -74,7 +76,7 @@ export class LowJourney extends RiverJourney {
     if(id===heart)s.done[id]=true;
     if(first)s.banner={id,t:0,duration:2.47};
     if(first&&o.slot===0)hint(s,books[o.book].clue,5.22);
-    if(first&&o.outer)hint(s,o.quiet?o.story:ribbons[o.book].introduction,5.65);
+    if(first&&o.outer)hint(s,o.quiet||o.annex?o.story:ribbons[o.book].introduction,5.65);
     a.chapter=id;
     t.trail=[];t.breath=49;
 
@@ -266,6 +268,22 @@ export class LowJourney extends RiverJourney {
       const rows={lights:'三家人都还在灯后。潮落之前，他们又煮起一壶茶。',fast:'这夜快了一刻。坏掉的轴承沉了下去，有人替那三扇窗盖好纸。',still:'整条街终于站稳了。旧屋的人敲了两声门，说坐一会儿再走。'};
       menu(this,'泊船单',rows[a.driftResult],[option('resume','记好去向','碎金 +18')],'夜航浮坞 · 舱尾');
       this.save(true);return;
+    }
+    if(q.id==='marketWindow'&&marketWindow(s)){
+      const gate=keyhole(s,s.id);
+      if(gate){hint(s,gate,3.9);return;}
+      if(!a.marketOpen){
+        a.marketOpen=true;s.done[s.id]=true;s.p.openRoutes=crossWays(s);s.pin=counterRoom;
+        hint(s,'早到章盖好了。灯未亮也能走到未开市。',4.02);voice(s,'peg',.495,.853,q.pos);this.save(true);
+      }else hint(s,'时辰不写在票上。早到时，脚下本来就有路。',4.1);
+      return;
+    }
+    if(q.id==='marketPost'&&marketPost(s)&&!a.marketReceipt&&finished(s,s.id)){
+      a.marketReceipt=true;s.cash+=21;s.stats.coins+=21;s.p.openRoutes=crossWays(s);
+      menu(this,'赊来的时辰','柜上空出来的那格，并不是欠下的一刻。原来那时街坊们都在替路人提灯。',[
+        option('resume','把收据插回灯架','折返的旧灯板会亮到十二时集。碎金 +21'),
+      ],'未开市 · 拆封后的收据');
+      voice(s,'pipe',.527,.892,q.pos);this.save(true);return;
     }
     if(q.id==='reelLatch'&&curtainPoint(s)){
       const gate=keyhole(s,s.id);

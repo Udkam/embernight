@@ -105,6 +105,15 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down){
       if(arm){arm.rotation.x+=stomp?.70*load-1.017*drive:.23*follow;arm.rotation.z+=i*(.198*load+.241*release);}
     }
   }
+  if(k==='creditor'){
+    const write=e.attack?.id==='redSeal';
+    body.rotation.y+=.33*load-.51*drive;
+    const left=g('ArmL'),right=g('ArmR'),stamp=g('Spool'),balance=g('Plate');
+    if(left)left.rotation.z-=.772*load+.441*cast;
+    if(right)right.rotation.x-=write?.783*load-1.122*drive:.221*follow;
+    if(stamp)stamp.rotation.z+=.109*air+.19*release;
+    if(balance)balance.rotation.z+=.22*load-.3*follow;
+  }
   if(g('Tail'))g('Tail').rotation.set(.246*air+.34*drive,.561*sin(t*5.77)+twist*.31,.227*breath);
   if(g('Wheel'))g('Wheel').rotation.x=cyclist?e.walk*1.83+t*.467+.47*drive:.87*sin(t*1.632)+.46*drive;
   if(g('Plate'))g('Plate').rotation.z=t*(.573+focus*.347)+twist*1.184;

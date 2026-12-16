@@ -145,6 +145,7 @@ export function waterMusic(s){
   }
   if(s.fight.waiting)return key+'After';
   if(s.fight.drift?.floodMark>0&&s.fight.drift.floodMark<.33)return key+'Still';
+  if(s.fight.counterfoil?.order&&s.fight.timer-s.fight.counterfoil.order.at>.866)return key+'Still';
   if(boss?.phaseTime)return key+'Still';
   if(key==='vow'&&s.fight.strokes?.some(q=>q.coda&&q.t<q.life))return 'vowCoda';
   if(boss&&boss.phase>1&&boss.hp>0&&boss.maxHp>0&&boss.hp/boss.maxHp<=.238)return key+'Last';

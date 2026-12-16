@@ -3,9 +3,13 @@
 // not the old three-room cutout.
 import {books,ribbons,heart,last,islands,names} from './delta.js';
 import {mooringId,driftId} from './drift-layout.js';
+import {counterEntry,counterRoom} from './foil-layout.js';
 
 const movie=['Apron','ReelFoyer','LampCinema','Cutcloud'];
 const dock=['Airlock','Keelbone',mooringId,driftId,'Crystal','Simmer'];
+const market=['Firetrail',counterEntry,counterRoom,'LongWatch','Clappers'];
+const theatre={ids:movie,title:'幕背   ·   戏院'},float={ids:dock,title:'鲸骨   ·   夜航'},till={ids:market,title:'守岁   ·   未开市'};
+const pocket={lobby:theatre,cinema:theatre,mooring:float,drift:float,till,debt:till};
 const hub=islands[heart];
 const chartPlaces=names.filter(id=>id!==last).map(id=>islands[id]);
 const fullX=Math.max(...chartPlaces.map(o=>Math.abs(o.x-hub.x)));
@@ -15,7 +19,7 @@ export function atlasFrame(selected,width,height,zoom){
   const trail=selected.outer?ribbons[selected.book]:null;
   const detail=!!zoom&&selected.book>=0;
   const ward=books[selected.book];
-  const annex=selected.annex?dock.includes(selected.id)?dock:movie:null;
+  const appendix=pocket[selected.annex],annex=appendix?.ids??null;
   const padX=Math.min(width*.18,89),padY=Math.min(height*.22,63);
   const outerX=Math.min(48,width*.122),outerY=Math.min(34,height*.117);
   let origin=hub,k=Math.min(width/373,height/366,(width-2*outerX)/(2*fullX),(height-2*outerY)/(2*fullY));
@@ -31,7 +35,7 @@ export function atlasFrame(selected,width,height,zoom){
   // another point to the east. Respect that both when laying out and testing.
   const place=point=>point.id===last?[width-68,27]:
     [width*.5+k*(point.x-origin.x),height*.5+k*(point.y-origin.y)];
-  return {origin,k,place,detail,group,trail,ward,annex};
+  return {origin,k,place,detail,group,trail,ward,annexTitle:appendix?.title};
 }
 export function transit(way,path){
   return path.some(({path:edge})=>edge.slug===way.slug);

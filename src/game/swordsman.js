@@ -3,6 +3,7 @@ import {cutInkSwing} from './ebb/squad.js';
 import {brushMove,canLoadInk} from './ebb/ink-borrow.js';
 import {cutBankSwing,borrowBank} from './ebb/bank-cues.js';
 import {driftCut} from './ebb/drift.js';
+import {cutReceipt,settleReceipt,defensiveReceipt} from './ebb/foil.js';
 import {carriedMove} from './lock-memory.js';
 import { smear } from './tide/encore.js';
 import { answer, orbit } from './tide/undertow.js';
@@ -289,6 +290,7 @@ function connect(s, g, d, index) {
   if(cut){voice(s,'peg',.39,.943,cut);ring(s,cut,1.12,'mint',.31);}
   cutBankSwing(s,g,d);
   driftCut(s,g,d);
+  const paper=cutReceipt(s,g,d);
   const ink=borrowBank(s,g,d)||brushMove(s,g,d);
   smear(s,dir,reach,spread,hits);
   for (const e of bells(s)) {
@@ -304,6 +306,7 @@ function connect(s, g, d, index) {
   }
   const hitting = !!hits,
     blocked = hitting && hits === plates;
+  settleReceipt(s,g,d,hitting,last,paper);
   const tone =
     g.borrowed || key === 'execute' || key === 'return' ? 'gold' : key === 'pounce' ? 'fire' : 'mint';
   const skill = d.art || key === 'execute';
@@ -545,6 +548,7 @@ function dash(s, i) {
   p.airFollow = 0;
   if (!p.reload) p.reload = 0.971;
   s.stats.dashes++;
+  defensiveReceipt(s,'step');
   voice(s, 'dash', 0.661, 0.96);
   effect(s, 'wake', p, 0.25, { a, tone: 'mint', r: 1.41 });
 }
@@ -689,6 +693,7 @@ function command(s, i, action) {
     const aim = directed(i) || s.aimHelp === 0 ? null : selectMark(s, p.a, 5.626);
     p.keep = null;
     p.a = aim ? direction(p, aim) : pointer(p, i);
+    defensiveReceipt(s,'brace');
     effect(s, 'brace', p, 0.235, { a: p.a, tone: 'gold' });
     voice(s, 'guard', 0.573, 1.164);
     return true;

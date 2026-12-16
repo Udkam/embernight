@@ -4,6 +4,7 @@ import { names, islands, heart, last, finished, crossings, books, creeks, roadAl
 import {fitCrossing} from './parcel.js';
 import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
+import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
 import {banks,apron} from './banks.js';
 import { puzzle,letter } from './passage.js';
 import { bellPlan,stations,openingGate,finalKey,darkKey,projectionFloor } from './courts.js';
@@ -247,6 +248,14 @@ function mountCourt(o,colors,parts,mat){
   };
   const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':colors[2],side=(o.slot+o.book)%2?1:-1;
   const floating=mountDrift(o,group,put,mat);
+  if(o.id===counterEntry){
+    put('ReceiptCounter',counterStand.x,counterStand.y,.81,-.41);
+    put('NightTillParcels',counterStand.x-1.43,counterStand.y+1.73,.68,.107);
+  }
+  if(o.id===counterRoom){
+    for(const [i,c] of receiptKnots.entries())put('ReceiptCounter',c.x,c.y,.43,.042*(i-1),-.047);
+    put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
+  }
   for(const [x,y,r] of o.props){
     const solid=put(prop,x,y,1.137*r,.317*side);
     if(floating)floating.deck.add(solid);

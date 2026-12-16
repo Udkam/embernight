@@ -16,6 +16,7 @@ import {paperMarkSettled} from './ink-formation.js';
 import {craftMove} from './ally-craft.js';
 import {filmCutter,filmCut} from './cinema.js';
 import {turtleCast,driftAttack} from './drift.js';
+import {offerReceipts,foilStep} from './foil.js';
 import { isDelta, cache, books, emblems } from './delta.js';
 
 const {min,max,abs,hypot}=Math;
@@ -214,6 +215,7 @@ function compose(s,e,n){
   b.rule=(b.rule||0)+1;
   if(k==='Lampcutter')return filmCutter(s,e,n);
   if(k==='BackCityTurtle')return turtleCast(s,e,n);
+  if(k==='DebtGuest')return offerReceipts(s,e,n);
   if(mid.outer)return court(s,e,n);
   if(k==='Apparitor')return shoot(s,e,n);
   switch(k){
@@ -406,6 +408,7 @@ export function ruleStep(s,dt){
   if(!living.length){b.strokes=[];if(b.inkSet)b.inkSet.fan=null;p.frost=0;return;}
   const boss=living.find(e=>e.boss);
   driftAttack(s,dt);
+  foilStep(s);
   const stamps=b.footmarks??=[];
   if(!stamps.length||b.timer>=b.notedAt){
     b.notedAt=b.timer+.132;stamps.push(copy(p));if(stamps.length>23)stamps.shift();
@@ -491,7 +494,7 @@ export function ruleStep(s,dt){
       continue;
     }
     if(!touching||z.hit)continue;
-    const result=strikePlayer(s,{source:owner,field:true,red:true,power:z.power,dir:direction(z,p)});
+    const result=strikePlayer(s,{source:owner,field:true,red:z.foilVerb!=='brace',power:z.power,dir:direction(z,p)});
     if(result==='miss')continue;
     if(result==='evade'){reply(s,owner,z);if(z.fanPrint)z.slipped=true;}
     else if(b.verse&&z.measure===b.verse.number)b.verse.missed=true;

@@ -5,6 +5,11 @@ import {books,ribbons,islands,names,heart,last,finished,keyhole,cache,emblems} f
 import {routeStatus,travelClue} from './spurs.js';
 import {openPassage} from './oath.js';
 import {canPost,complete,envelopes} from './postmark.js';
+import {mooringId,driftId} from './drift-layout.js';
+import {counterEntry,counterRoom} from './foil-layout.js';
+
+const annexLocks={ReelFoyer:'Apron',LampCinema:'ReelFoyer',[mooringId]:'Keelbone',[driftId]:mooringId,
+  [counterEntry]:'Firetrail',[counterRoom]:counterEntry};
 
 export function carries(id) {
   const o=islands[id];
@@ -34,6 +39,7 @@ export function marginNote(s,id){
 export function prerequisite(s,id) {
   if(!keyhole(s,id))return id;
   if(id===last)return heart;
+  if(annexLocks[id])return prerequisite(s,annexLocks[id]);
   const {book,slot,outer}=islands[id];
   if(outer)return ribbons[book].rows[0][0];
   const rows=books[book].rows;

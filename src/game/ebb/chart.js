@@ -1,6 +1,6 @@
 import { books,ribbons,heart,last,islands,names,crossings,creeks,isDelta,hintTarget,keyhole,cache,finished,emblems,routeTo,roadAllowed } from './delta.js';
 import {atlasFrame,transit,chain} from './projection.js';
-import {board} from './murals.js';
+import {board,roomPlate} from './murals.js';
 import {marginNote,uncollected,journeyGoal,bellGoal} from './pursuit.js';
 import {canFerry} from './ferry.js';
 import { puzzle,letter,deepTask } from './passage.js';
@@ -16,14 +16,14 @@ export function nightChart(d,s,L,opts){
   const warning=s.fight?deepTask(s):'',top=edge+(warning?37:0);
   const end=h-(portrait?207:57), width=portrait?w:w*.687;
   const selected=islands[m.cursor]||islands[s.id],focus=selected.id,count=emblems(s).length;
-  const {place,k,detail,group:kin,trail,ward,annex}=atlasFrame(selected,width,end-top,m.detail);
+  const {place,k,detail,group:kin,trail,ward,annexTitle}=atlasFrame(selected,width,end-top,m.detail);
   const project=q=>{const [x,y]=place(q);return [x,y+top];};
   const distW=(x,y)=>project({x,y});
   const path=routeTo(s.id,focus,s), guide=new Set(path.map(o=>o.to));
   const isRoute=way=>transit(way,path);
   rect(0,0,w,h,linear(0,0,w*.85,h,[[0,'#0d2832'],[.57,'#081824'],[1,'#050f19']]));
   c.save();c.beginPath();c.rect(0,top,width,end-top);c.clip();
-  const plate=selected.book>=0?selected.book+(trail?7:0):6;
+  const plate=roomPlate(selected.id)??(selected.book>=0?selected.book+(trail?7:0):6);
   const poster=board(plate);
   // Enlarge one leaf under each detailed chart, framed by its survey.
   if(poster&&detail){
@@ -113,7 +113,7 @@ export function nightChart(d,s,L,opts){
   const p=portrait?mx:(w+width)*.5, side=portrait?w:w-width, y0=portrait?end:top;
   rect(portrait?0:width,y0,side,portrait?h-end:h-top,linear(0,y0,0,h,[[0,'#102530'],[1,'#07121d']]));
   const ry=portrait?y0+22:top+42,sep=portrait?30:53,sw=side-42;
-  const label=focus===last?'河心   ·   终章':annex?(selected.annex==='drift'||selected.annex==='mooring'?'鲸骨   ·   夜航':'幕背   ·   戏院'):trail?trail.name+'   ·   '+(selected.quiet?'工坊':selected.boss?'外庭':'支路'):ward?ward.name+'    /    '+ward.scion:'下城六岸';
+  const label=focus===last?'河心   ·   终章':annexTitle||(trail?trail.name+'   ·   '+(selected.quiet?'工坊':selected.boss?'外庭':'支路'):ward?ward.name+'    /    '+ward.scion:'下城六岸');
   const goal=journeyGoal(s);
   const currentBattle=s.id===last&&warning;
   const subtitle=focus===last?(currentBattle?'战斗已暂停':bellGoal(s)):

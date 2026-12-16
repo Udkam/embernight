@@ -11,6 +11,7 @@ export const lowerCast={
   ShadeTailor:mob('缝影娘',222,77,.61,4.83,7.13,1.418,9,1,'stitch'),
   Lampcutter:boss('剪灯师','没人离场，灯却灭了',2297,230,1.174,4.652,7.31,1.535,1,'clipper','失帧'),
   BackCityTurtle:boss('背城龟','三间灯房，也不能掉一间',2450,265,1.828,3.21,4.87,1.139,3,'drifter','浮屋露脊'),
+  DebtGuest:boss('赊时客','都说改日，哪一日是改日',2540,241,1.256,4.315,6.77,1.423,4,'creditor','撕去旧账'),
   Tadpole:mob('游墨',114,45,.473,5.87,9.137,1.27,4,0,'swim'),
   Kite:mob('纸鸢',151,57,.556,4.61,8.2,1.23,6,0,'glide',{fly:true,ranged:true}),
   Stamp:mob('朱印童',235,87,.644,2.46,5.27,1.43,8,0,'stamp',{sentry:true,ranged:true}),
@@ -68,6 +69,9 @@ export const lowerMoves={
   floatStamp:blast('压舷',1.017,.44,3.98,22,{red:true}),
   bowPush:lunge('踏潮',.91,.55,5.89,1.17,23,{lock:.54,slide:1.17}),
   copperTurn:arc('铜舵回抡',.727,.499,5.71,1.878,23,{lock:.493,slide:.311}),
+  redSeal:arc('落红印',.821,.573,4.78,1.68,22,{lock:.47,slide:.819}),
+  rushTill:lunge('扑柜',.913,.524,6.97,1.134,24,{lock:.635,slide:1.03}),
+  tallySeal:fan('拨算盘',1.029,.62,3,.495,7.31,18,{lock:.734}),
   lanternRun:lunge('移灯',1.032,.739,9.844,.877,24,{lock:.699,release:.57,red:true}),
   emptyShot:fan('空镜',1.168,.724,4,.641,7.132,13,{lock:.821}),
   dip:lunge('点墨',.661,.81,5.96,.512,11),
@@ -179,6 +183,7 @@ export function call(e,d){
     case 'ShadeTailor':return e.loneCraft&&n%2===0||d>4.92?'unthread':'sewShadow';
     case 'Lampcutter':return k&&n%3===1?'emptyShot':d>5.4||n%4===2?'lanternRun':'snipCorner';
      case 'BackCityTurtle':return k&&n%3===1?'floatStamp':d>4.9?'bowPush':n%3?'copperTurn':'floatStamp';
+     case 'DebtGuest':return k&&n%3===2?'tallySeal':d>5.77?'rushTill':'redSeal';
     case 'Tadpole':return d>3.35?'dip':'flipInk';
     case 'Kite':return d<5||n%3===2?'paperDive':'reedFall';
     case 'Stamp':return 'pressMark';

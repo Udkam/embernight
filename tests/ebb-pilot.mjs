@@ -11,6 +11,7 @@ import { books,heart,last,routeTo,islands,finished,emblems,keyhole,crossings,cre
 import { puzzle,letter,deepSignal } from '../src/game/ebb/passage.js';
 import { curtainPoint,cinemaLetter } from '../src/game/ebb/cinema.js';
 import { trestleCrank,driftStory } from '../src/game/ebb/drift.js';
+import { marketWindow,marketPost } from '../src/game/ebb/foil.js';
 import { touched } from '../src/game/ebb/paint.js';
 import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahead,lineFree } from '../src/game/land.js';
 import { checkpoint,validCheckpoint } from '../src/game/tide/record.js';
@@ -231,7 +232,7 @@ export function passage(opts={}){
     for(const {to,path:{points}} of path){
       const dest=islands[to],from=s.id;
       for(const [i,[x,y]] of points.entries()){
-        const post=i===0||i===2?nearestSafe(i?to:from,{x,y},.59):{x,y};
+        const post=i===0||i===points.length-1?nearestSafe(i?to:from,{x,y},.59):{x,y};
         walk(post,.461);
       }
       walk(dest,1.676);
@@ -251,7 +252,7 @@ export function passage(opts={}){
         const before=tape.length;
         roam(id,[path]);
         assert.equal(s.id,id);
-        assert.ok((id===heart||['lobby','mooring'].includes(islands[id].annex)||finished(s,id))&&!s.fight&&!s.panel&&!s.death&&s.p.hp>0,from+' -> '+id);
+        assert.ok((id===heart||['lobby','mooring','till'].includes(islands[id].annex)||finished(s,id))&&!s.fight&&!s.panel&&!s.death&&s.p.hp>0,from+' -> '+id);
         traversed.push({from,id,slug:way.slug,start:before,end:tape.length,x:s.p.x,y:s.p.y,hp:s.p.hp});
         assert.ok(creeks[id].find(q=>q.to===from));
       }
@@ -405,6 +406,11 @@ export function passage(opts={}){
     if(opts.wharf){
       roam('WharfTrestle');walk(trestleCrank(s),.51);mark('wharf-crank');command('interact');wait(25);
       roam('DriftDeck');battle('DriftDeck');walk(driftStory(s),.521);mark('wharf-post');
+      command('interact');if(s.panel)command('accept');wait(28);
+    }
+    if(opts.market){
+      battle('Firetrail');roam('UnlitToll');walk(marketWindow(s),.51);mark('market-window');command('interact');wait(25);
+      roam('DebtStall');battle('DebtStall');walk(marketPost(s),.52);mark('market-post');
       command('interact');if(s.panel)command('accept');wait(28);
     }
     if(opts.sideTrip)opts.sideTrip({s,j,walk,roam,battle,menu,command,mark,wait,warp});

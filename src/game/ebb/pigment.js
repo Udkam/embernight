@@ -119,13 +119,18 @@ export const grounds=`
           glowInk=vec3(.153,.081,.082)*dawn*border;
           sampleAt.y+=.0014*silk*prism*border;
           accent=vec3(.098,.061,.144);
-        }else{
+        }else if(plate<14.5){
           // Silver salts crystallise at the edge. No full-field flash.
           float salt=pow(.5+.5*sin(deck.y*.822+time*.89+deck.x*.161+inkLine*.411),6.);
           float gate=smoothstep(.8,.987,sin(deck.x*28.14+fine*.581));
           glowInk=vec3(.143,.087,.031)*border*(salt*.781+gate*paper*.627);
           accent=vec3(.228,.109,.062);
           printedAmount=.828+.166*border;
+        }else{
+          // A quiet shop has dry, matte ink. Only the paper cards light up.
+          glowInk=vec3(.039,.03,.018)*border*(.395+.605*paper);
+          accent=vec3(.119,.067,.045);
+          printedAmount=.849+.151*border;
         }
       }
       if(kind<.5){
