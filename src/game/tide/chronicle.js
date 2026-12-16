@@ -4,6 +4,7 @@ import { bestiary } from '../catalog.js';
 import { areas,dist,lineFree } from '../land.js';
 import { enemyAt,roomAt } from './script.js';
 import {paperPractice} from '../ebb/paper-road.js';
+import {docketMemo} from '../ebb/docket.js';
 
 export const chapterOrder=Object.freeze([
  {id:'ferry',name:'第一章 · 沉舟送药',need:s=>!!s.heard.kindle,
@@ -85,6 +86,10 @@ export function sceneHint(s){
  if(!activeChronicle(s))return null;
  const a=s.tide.chronicle.act;
  if(s.cut||s.death||s.panel||s.countdown)return null;
+ if(s.id==='Registry'&&s.fight?.registryRules){
+   const e=s.enemies.find(q=>q.hp&&q.model==='NailSeal');
+   if(e?.phase>1&&e.phaseTime>.872)return {kind:'phase',at:1.25-e.phaseTime,title:'第二式 · 转印',text:'第二块印转过了方向。看清新的白槽。'};
+ }
  if(s.id==='Landscape'&&s.fight?.brushFerry){
    const e=s.enemies.find(q=>q.hp&&q.model==='Shanshui');
    if(e?.phase>1&&e.phaseTime>.91)return {kind:'phase',at:1.25-e.phaseTime,title:'第二式 · 朱印回追',text:'墨河仍有缺口。朱印会照着旧脚印落下。'};
@@ -118,6 +123,7 @@ function entries(s,category,old){
   case 'story':{
     const seen=chapterOrder.filter(x=>x.need(s)).map(({id,name,line})=>[id,name,line]);
     if(ch?.under?.rubbed)seen.push(['bowl','碗沿缺口拓纸','缺口旁的潮籍把阿釜划掉半个字。退潮台的路可以自由选，拓纸不会替你锁门。']);
+    if(docketMemo(s))seen.push(['docket','木柄与没有名字的一行',docketMemo(s)]);
     if(paperPractice(s)?.crossed)seen.push(['paper','白页渡没有画满','你从两头墨迹间亲自走过。那条没画满的河，让无边卷还有地方可以落脚。']);
     if(ch?.under?.echo)seen.push(['echo','退潮台的第一封回声','拿'+areas[ch.under.echo].zh+'亲手拾来的纸笺看过。愿意回一句，才知道要往灯下面找谁。']);
     if(t.route){

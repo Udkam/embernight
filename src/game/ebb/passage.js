@@ -16,6 +16,7 @@ import {lockHint,shiftCard} from './lock-watch.js';
 import {lockCourt} from './lock-layout.js';
 import {basinSignal} from './under-ledger.js';
 import {paperSignal} from './paper-road.js';
+import {docketHint,docketSignal} from './docket.js';
 import {doubleId} from './pair-layout.js';
 import {inkResidue,inkLanding} from './ink-borrow.js';
 import {bells} from './postmark.js';
@@ -53,7 +54,7 @@ export function deepSignal(s,far=false) {
     const q=bells(s).find(row=>dist(row,p)<1.724);
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
   }
-  const dry=basinSignal(s,far)||paperSignal(s);if(dry)return dry;
+  const dry=basinSignal(s,far)||paperSignal(s)||docketSignal(s);if(dry)return dry;
   const card=shiftCard(s);
   if(card&&a.lockFirst&&!a.lockSigned&&dist(s.p,card)<(far?10:1.91))
     return {id:'lockCard',name:'交班牌',action:'签下一更',pos:card};
@@ -126,7 +127,7 @@ export function deepTask(s){
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
     const coda=seventhCue(s);if(coda)return coda;
     const theater=filmLine(s);if(theater)return theater;
-    const authored=bankLine(s);if(authored)return authored;
+    const authored=bankLine(s)||docketHint(s);if(authored)return authored;
     const wet=inkResidue(s),fan=fanCue(s);
     if(wet&&(b.inkArt?.used||0)<2)return wet.kind==='wet'?'在湿墨上蓄重击':wet.kind==='stamp'?'踩近残印，蓄重击拓印':'在墨痕上蓄重击，借笔铺桥';
     if(fan)return fan.locked?'印已定，绕开脚印':'开扇供印，先打断一翼';

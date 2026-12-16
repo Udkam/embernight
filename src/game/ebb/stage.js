@@ -7,6 +7,7 @@ import {basinNote,underLedger} from './under-ledger.js';
 import {pageMark,paperPractice,paperScore} from './paper-road.js';
 import {mountWake} from './farewell-set.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
+import {docketBench,docketChoice} from './docket.js';
 import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
@@ -285,11 +286,13 @@ function mountCourt(o,colors,parts,mat){
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
   const renderWake=mountWake(o,put);
-  let weir=null;
+  let weir=null,docketPress=null;
+  const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of o.props){
     const special=o.id==='Landscape'&&x<-9&&y<0;
     const solid=special?(weir=put('RiverPaperWeir',x,y,.619,-.53)):
+      o.id==='Registry'&&Math.abs(x)<.02&&y<-7?(docketPress=put('DocketPrintingPress',x,y,1.16,-.159)):
       put(prop,x,y,1.137*r,.317*side);
     if(floating)floating.deck.add(solid);
     lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
@@ -382,6 +385,18 @@ function mountCourt(o,colors,parts,mat){
   }
   return {group,lamps,draw(s,t,frame){
     renderWake(s,t,frame);
+    if(docket){
+      docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
+      const sheet=docket.getObjectByName('DocketProofPaper');
+      if(sheet)sheet.visible=docketChoice(s)!=='return';
+    }
+    if(docketPress){
+      const z=s.id==='Registry'&&s.fight?.strokes?.find(z=>z.docketGap!=null&&z.t>=(z.veiled||0)&&z.t<z.wind+.173);
+      const block=docketPress.getObjectByName('DocketMovingSeal'), lever=docketPress.getObjectByName('DocketPointer');
+      const p=z?clamp(z.t/z.wind):0;
+      if(block)block.position.y=.898-.47*p;
+      if(lever)lever.rotation.z=.348*p;
+    }
     if(practice){
       const lessons=paperPractice(s);
       practice.visible=!!paperScore(s)&&!s.fight;

@@ -760,9 +760,9 @@ function state() {
     field:journey.s.fight?.strokes?{
       exposures:journey.s.fight.prints||0,
       passes:journey.s.fight.whiteSteps||0, edition:journey.s.fight.domain??null,
-      marks:journey.s.fight.strokes.map(({kind,book,t,wind,life,brush,aperture,bridgeAt,bridged,hit,take,rested,veiled,shape})=>({
+      marks:journey.s.fight.strokes.map(({kind,book,t,wind,life,brush,aperture,bridgeAt,bridged,hit,take,rested,veiled,shape,docketGap,docketTurn})=>({
         kind,book,phase:t<wind?'draw':'set',remaining:+(wind-t).toFixed(2),life:+(life-t).toFixed(2),
-        brush,aperture,bridgeAt,bridged,hit,take,rested,shape,visible:!(t<veiled)
+        brush,aperture,bridgeAt,bridged,hit,take,rested,shape,docketGap,docketTurn,visible:!(t<veiled)
       }))
     }:undefined,
     storage: journey.s.saved,

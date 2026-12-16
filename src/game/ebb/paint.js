@@ -21,6 +21,7 @@ import {offerReceipts,foilStep} from './foil.js';
 import {duet,pairWire} from './pair.js';
 import {watchState,wetPoint,floatHits} from './lock-watch.js';
 import { isDelta, cache, books, emblems } from './delta.js';
+import {useDocket,pairDocket,usedSlit,docketTouch} from './docket.js';
 
 const {min,max,abs,hypot}=Math;
 import {drawStroke,lane,aimAt,seal,lineAcross,ash,frost,cable,warm,halo,wheel,crack,echoFoot} from './strokes.js';
@@ -36,7 +37,7 @@ export function touched(z,p,pad=.092){
   if(z.shape==='gaugerun')return floatHits(z,x,y,pad);
   if(z.shape==='lane'&&z.kind==='ink')return inkHit(z,x,y,pad);
   if(z.shape==='lane')return x>=-pad && x<=z.reach+pad && abs(y)<=r;
-  if(z.shape==='box')return abs(x)<=r&&abs(y)<=r;
+  if(z.shape==='box')return z.docketGap==null?abs(x)<=r&&abs(y)<=r:docketTouch(z,x,y,pad);
   if(z.shape==='ring')return abs(hypot(dx,dy)-z.r)<z.reach+pad&&abs(wrap(direction(z,p)-a))>z.gap;
   if(z.shape==='wedge')return hypot(dx,dy)<r&&abs(wrap(direction(z,p)-a))<z.reach;
   if(z.shape==='refuge')return hypot(dx,dy)>r;
@@ -87,6 +88,7 @@ export function launch(s,e,a){
       if(a.id==='grind')lane(s,e,'ink',e,angle,7.11,.833,1.82,.498,12);
       break;
     case 'NailSeal':
+      if(useDocket(s))break;
       if(a.id==='edict'||a.id==='stampRush'){
         const ortho=angle+PI/2;
         for(let dir of phase?[-1,1]:[e.flank]){
@@ -226,6 +228,7 @@ function compose(s,e,n){
   if(k==='Apparitor')return shoot(s,e,n);
   switch(k){
     case 'NailSeal':{
+      if(useDocket(s)&&pairDocket(s,e,phase,n).length)return phase?4.955:5.734;
       const a=n*PI*.25;
       for(let j=0;j<branch;j++){
         const q=nearestSafe(s.id,ahead(x,a,(j-1)*3.364),2.23);
@@ -475,6 +478,11 @@ export function ruleStep(s,dt){
           if(!owner.poise)stagger(s,owner);
         }
       }
+    }
+    if(usedSlit(s,z,before)){
+      z.rested=true;reply(s,owner,z);finishStep(s);meter(s,5);
+      ring(s,p,1.793,'mint',.411);word(s,p,'留名','mint',2.293);
+      voice(s,'peg',.448,1.093,p);
     }
     if(readyBonus(z,p)){
       z.rested=true;reply(s,owner,z);meter(s,8);answerTone(s);

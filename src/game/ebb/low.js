@@ -2,6 +2,7 @@ import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
 import {inkLanding} from './ink-borrow.js';
 import {canWake,wakeChoice,wakeChoices} from './farewell.js';
 import {crossedPaper,unfoldPaper} from './paper-road.js';
+import {docketMemo,setDocket} from './docket.js';
 import {curtainPoint,cinemaLetter} from './cinema.js';
 import {bankCache,outerCaches} from './bank-cues.js';
 import {driftAct,driftOutcome,trestleCrank,driftStory} from './drift.js';
@@ -303,6 +304,10 @@ export class LowJourney extends RiverJourney {
       hint(s,'从两头墨迹之间走过去；这张干纸不会伤人。',4.38);
       voice(s,'peg',.375,1.049,q.pos);this.save(true);return;
     }
+    if(q.id==='docketProof'){
+      menu(this,'木柄上的两道牙印','朱批使把名字按在木柄凹处，印台不留字，他就认不出自己是谁。纸还在。',[option('docket/archive','把名字留在城簿','留下见证。'),option('docket/return','把原纸还给家里','留住那一夜之前的名字。'),leave()],'断印台 · 收据背面');
+      return;
+    }
     if(q.id==='ratchet')return stopClock(s,()=>this.save(true));
     if(q.id==='inkboat'&&inkLanding(s))return this.travel(heart);
     if(q.id==='bankCache'){
@@ -521,6 +526,10 @@ export class LowJourney extends RiverJourney {
       this.show(null);voice(s,'pipe',.587,a.reelStory==='restore'?1.217:.849,s.p);
       hint(s,a.reelStory==='restore'?'有人起身。东侧板道通往裁云闸。':'留了一个座位。你可以由回片廊离开。',4.77);
       this.save(true);return;
+    }
+    if(key==='docket/archive'||key==='docket/return'){
+      if(setDocket(s,key.slice(7))){this.show(null);hint(s,docketMemo(s),4.13);voice(s,'peg',.431,.927,s.p);this.save(true);}
+      return;
     }
     if(key==='contest'||key==='encore'){
       if(key==='encore'&&!canEncore(s,'encore'+s.id))return;
