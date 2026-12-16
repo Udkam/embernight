@@ -1,7 +1,7 @@
 // Guidance is world-space. It never directs a player straight through the sea.
 import { islands, isDelta, heart, last, reel, names, books, finished, emblems, keyhole, routeTo,
    hintTarget, cache } from './delta.js';
-import {carries,uncollected,journeyGoal,charmProgress} from './pursuit.js';
+import {carries,uncollected,journeyGoal,charmProgress,seventhCue,bellGoal} from './pursuit.js';
 import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {squadLabel} from './squad.js';
 import {bells} from './postmark.js';
@@ -73,6 +73,9 @@ export function deepTask(s){
   const o=islands[s.id],a=s.tide.arc;
   if(s.fight) {
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
+    const coda=seventhCue(s);if(coda)return coda;
+    if(s.id==='Washbank')return s.enemies.some(q=>q.model==='Kite'&&q.hp>0&&(q.gather||0)<.14)
+      ? '绕到折翼一侧' : '看墨尾，横切细线';
     const tactic=squadLabel(s);if(tactic)return tactic;
     if(b.key===reel){
       const mark=b.strokes?.find(q=>!q.hit&&!q.rested&&q.t>= (q.veiled||0));
@@ -88,7 +91,6 @@ export function deepTask(s){
     if(b.strokes?.some(q=>q.kind==='firing'&&!q.cut))return '离开尾焰，别贴着后蹄';
     if(b.strokes?.some(q=>q.kind==='curtain'&&!q.cut))return '横冲青线，掀开一侧';
     if(b.strokes?.some(q=>q.kind==='shuttle'&&!q.cut))return '飞梭走中缝，留在两侧';
-    if(boss?.model==='Anchorite'&&b.memory===6&&b.strokes?.some(q=>q.kind==='refuge'&&q.t<q.wind))return '第七声 · 穿过铜轨开口，跑进外廊白边';
     if(b.strokes?.some(q=>q.t<q.wind&&q.kind==='refuge'))return '踏进有白边的净地';
     if(boss?.model==='Shanshui'&&boss.phase>1)return '留白处能走，朱印落在旧脚印上';
     const v=b.verse;
@@ -108,7 +110,7 @@ export function deepTask(s){
   const q=puzzle(s);
   if(q&&!s.pin)return rites[q.type]+'  '+q.step+'/3';
   const quest=journeyGoal(s);
-  if(s.id===last)return a.epilogue?(a.echoes.some(q=>q.id===last)?'钟前可翻看合照，或回退潮台':'去钟前揭开暗房的帘子'):finished(s,last)?'去钟前，给水城一个答复':'走到钟室中央，面对掌钟人';
+  if(s.id===last)return bellGoal(s);
   if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':
     charmProgress(s).available?'捡起寄笺 · 已收 '+a.readings.length+' / 48':'捡起寄笺 · 可收入航簿重读';
   if(s.pin&&isDelta(s.pin)&&s.id!==s.pin)return '沿金线去'+islands[s.pin].zh;

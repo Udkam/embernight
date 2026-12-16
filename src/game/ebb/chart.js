@@ -1,7 +1,7 @@
 import { books,ribbons,heart,last,islands,names,crossings,creeks,isDelta,hintTarget,keyhole,cache,finished,emblems,routeTo } from './delta.js';
 import {atlasFrame,transit,chain} from './projection.js';
 import {board} from './murals.js';
-import {marginNote,uncollected,journeyGoal} from './pursuit.js';
+import {marginNote,uncollected,journeyGoal,bellGoal} from './pursuit.js';
 import {canFerry} from './ferry.js';
 import { puzzle,letter,deepTask } from './passage.js';
 import { clamp,dist } from '../land.js';
@@ -10,7 +10,10 @@ const {PI,cos,sin,min,max,abs}=Math;
 const ivory='#f6edd2',gold='#ffcc7c',ink='#091725',teal='#85d0c7',grey='#8ba6ae';
 export function nightChart(d,s,L,opts){
   const {text,spaced,rect,c,linear,rule,region,group,circle,diamond,segment}=d;
-  const {mx,w,h,small,portrait}=L,m=s.panel,a=s.tide.arc,top=portrait?76:83;
+  const {mx,w,h,small,portrait}=L,m=s.panel,a=s.tide.arc,edge=portrait?76:83;
+  // The folio freezes simulation, not advice. Keep the current cue in its
+  // own rail under the tabs, independent of the map selection and its zoom.
+  const warning=s.fight?deepTask(s):'',top=edge+(warning?37:0);
   const end=h-(portrait?207:57), width=portrait?w:w*.687;
   const selected=islands[m.cursor]||islands[s.id],focus=selected.id,count=emblems(s).length;
   const {place,k,detail,group:kin,trail,ward}=atlasFrame(selected,width,end-top,m.detail);
@@ -109,9 +112,12 @@ export function nightChart(d,s,L,opts){
   const p=portrait?mx:(w+width)*.5, side=portrait?w:w-width, y0=portrait?end:top;
   rect(portrait?0:width,y0,side,portrait?h-end:h-top,linear(0,y0,0,h,[[0,'#102530'],[1,'#07121d']]));
   const ry=portrait?y0+22:top+42,sep=portrait?30:53,sw=side-42;
-  const label=focus===last?'退潮台叩钟':trail?trail.name+'   ·   '+(selected.quiet?'工坊':selected.boss?'外庭':'支路'):ward?ward.name+'    /    '+ward.scion:'下城六岸';
+  const label=focus===last?'河心   ·   终章':trail?trail.name+'   ·   '+(selected.quiet?'工坊':selected.boss?'外庭':'支路'):ward?ward.name+'    /    '+ward.scion:'下城六岸';
   const goal=journeyGoal(s);
-  const subtitle=marginNote(s,focus)||(!s.pin&&(focus===goal?.id||focus===heart&&(goal?.id===last||goal?.done))?goal?.clue:'')||(focus===last&&!s.done[last]?'在退潮台中心叩响铜管，沿回音入内。':canFerry(s,focus)&&!s.done[focus]?'折渡已通，直接登船去找「'+ward.gift+'」。':keyhole(s,focus)|| (s.done[focus]?focus===heart?'补给、换招、归岸':selected.story:selected.rule||'沿桥寻找四枚河印'));
+  const currentBattle=s.id===last&&warning;
+  const subtitle=focus===last?(currentBattle?'战斗已暂停':bellGoal(s)):
+    marginNote(s,focus)||(!s.pin&&(focus===goal?.id||focus===heart&&(goal?.id===last||goal?.done))?currentBattle?'钟室内正在交战':goal?.clue:'')||
+    (canFerry(s,focus)&&!s.done[focus]?'折渡已通，直接登船去找「'+ward.gift+'」。':keyhole(s,focus)||(s.done[focus]?focus===heart?'补给、换招、归岸':selected.story||'沿桥寻找四枚河印':selected.rule||'沿桥寻找四枚河印'));
   text(label,p,ry,portrait?15:19,trail?.colour||ward?.colour||teal,'center','serif',640,sw);
   spaced(selected.zh,p,ry+sep,portrait?23:34,ivory,4.163,'serif',640);
   const body=ry+sep+(portrait?28:51);
@@ -133,7 +139,7 @@ export function nightChart(d,s,L,opts){
     rule(p,y,sw*.87,'#967242',.53);
     text('河印   '+count+' / 6       信物   '+a.secrets.length+' / 6',p,y+34,18.632,teal,'center','serif',644,sw);
     text('书信   '+a.readings.length+' / 48    折渡   '+(a.ferries?.length||0)+' / 6    工坊   '+(a.workshops?.length||0)+' / 6',p,y+66,16.78,grey,'center','serif',579,sw);
-    if(h-y>249)text(trail?(s.done[trail.rows[1][0]]?trail.stamp+' · '+trail.boon:'在'+trail.rows[1][1]+'找回「'+trail.stamp+'」'):ward&&cache(s,selected.book)?ward.gift+' · '+ward.blessing:goal?.clue||'集齐四印，钟室开门',p,y+121,16.3,gold,'center','serif',600,sw);
+    if(h-y>249&&!currentBattle&&subtitle!==goal?.clue)text(trail?(s.done[trail.rows[1][0]]?trail.stamp+' · '+trail.boon:'在'+trail.rows[1][1]+'找回「'+trail.stamp+'」'):ward&&cache(s,selected.book)?ward.gift+' · '+ward.blessing:goal?.clue||'集齐四印，钟室开门',p,y+121,16.3,gold,'center','serif',600,sw);
   }
   const actionY=portrait?h-63:h-126;
   for(const [i,key,label,on] of [[0,'mark',s.pin===focus?'撤标':'引路',focus!==s.id&&s.id!==last&&focus!==last],
@@ -147,7 +153,11 @@ export function nightChart(d,s,L,opts){
     text('◆ 守门人    ○ 街巷    □ 工坊    红角 余信',width*.5,end+24,15.987,grey,'center','serif',551,width-21);
     text(opts.touch?'点选地点，再引路或摆渡':'↑ ↓ 选择    ·    空格 切近景',p,h-46,16.331,grey,'center','serif',526,sw);
   }
-  region('magnify',w-109,top-70,94,50,'查看分区');
-  text(detail?'全图':'细览',w-62,top-42,17,teal,'center','serif',600);
+  if(warning){
+    const y=edge+19;
+    rect(0,edge,w,36,'#152d36');rule(mx,edge+36,w,'#75bcac',.72);
+    text(warning,mx,y,portrait?17:19,ivory,'center','serif',650,w-32);
+  }
+  region('magnify',w-109,edge-70,94,50,'查看分区');
+  text(detail?'全图':'细览',w-62,edge-42,17,teal,'center','serif',600);
 }
-

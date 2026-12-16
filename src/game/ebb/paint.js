@@ -316,7 +316,6 @@ function compose(s,e,n){
         seal(s,e,p,1.814,1.363,18,refuge.gap+.34);
         const shelter=warm(s,e,refuge.q,2.677,wait,.327,24);
         if(shelter)shelter.coda=true;
-        hint(s,'第七声 · 穿过铜轨开口，跑上亮着的外廊钟座',wait+.309);
         return wait+1.342;
       }
       (b.recalled??=[]).push(style);

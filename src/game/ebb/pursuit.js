@@ -42,6 +42,25 @@ export function prerequisite(s,id) {
 
 const walk=(id,clue)=>({id,clue: islands[id].zh+'   /   '+clue});
 const index=(i,clue)=>({mail:'mail/index/'+i,id:heart,clue});
+export const seventhCue=s=>s.id===last&&s.fight?.strokes?.some(q=>q.coda&&q.kind==='refuge'&&!q.hit&&q.t<q.wind)
+  ? '穿过铜轨，进白边' : '';
+// One source of truth for the last court. Approaching, fighting and returning
+// use different verbs; a visited room must never send the player to its door.
+export function bellGoal(s){
+  const a=s.tide.arc, count=emblems(s).length, gate=keyhole(s,last);
+  if(s.id!==last){
+    if(gate)return '从退潮台进钟室前，集齐四枚河印';
+    if(a.verdictPending)return '由退潮台回钟室，给水城一个答复';
+    if(a.epilogue)return '由退潮台进钟室，揭开暗房的帘子';
+    return '河印 '+count+' / 6 · 在退潮台叩无名钟';
+  }
+  if(s.fight)return seventhCue(s)||(a.epilogue?'在暗房辨认旧影':'先应掌钟人的回声');
+  if(gate)return gate;
+  if(a.verdictPending)return '到钟前，给水城一个答复';
+  if(a.epilogue)return a.echoes?.some(q=>q.id===last)?'在钟前翻看合照，或回退潮台':'到钟前揭开暗房的帘子';
+  if(finished(s,last))return '到钟前，给水城一个答复';
+  return '走到钟室中央，面对掌钟人';
+}
 // The actionable chapter target. Render HUD/map and route/ask from here;
 // optional local objects can still take priority at touching distance.
 export function journeyGoal(s){
@@ -49,16 +68,16 @@ export function journeyGoal(s){
   if(!a||!openPassage(s))return null;
   if(!a.chapter)return {id:heart,clue:'掀开碗盖，下城找四枚河印'};
   if(a.chorus!=null)return {id:heart,clue:'应亮着的碗 · '+a.chorus+' / 6'};
-  if(a.verdictPending)return {id:last,clue:'去钟前，给水城一个答复'};
+  if(s.id===last||a.verdictPending)return {id:last,clue:bellGoal(s)};
   const count=emblems(s).length;
   if(!a.epilogue){
     const chosen=routeStatus(s);
     if(chosen)return {...chosen,clue:chosen.clue+' · 河印 '+count+(a.chartRoute==='letters'?' / 6':' / 4')};
-    if(count>=4)return {id:last,clue:'四印已足，在退潮台叩无名钟'};
+    if(count>=4)return {id:last,clue:bellGoal(s)};
     const n=nextErrand(s);
     return {...n,clue:n.clue+' · 河印 '+count+' / 4'};
   }
-  if(!a.echoes?.some(e=>e.id===last))return {id:last,clue:'去无名钟室，揭开暗房的帘子'};
+  if(!a.echoes?.some(e=>e.id===last))return {id:last,clue:bellGoal(s)};
   return nextErrand(s);
 }
 export function nextErrand(s) {

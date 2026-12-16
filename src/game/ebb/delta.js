@@ -10,7 +10,7 @@ export const books = [
    blessing:'碎印后多借一响',reveal:'码头刻着「阿釜」。木牌背后却是同样的两个字，笔迹小了一半。',
    clue:'纸会起皱，墨要等干。先看它停笔的地方。',reply:'「这才是他写的。阿釜的釜，最后一点总要多点一次。」',
    rows:[
-    ['Washbank','漂书汀','The Rinsing', [['Tadpole','Tadpole'],['Kite','Tadpole']], '过墨尾，绕到纸鸢侧面','小楷沿着河岸往上爬。最先干的是两个字：「等我」。'],
+    ['Washbank','漂书汀','The Rinsing', [['Tadpole','Tadpole'],['Kite','Tadpole']], '看墨尾，横切细线','小楷沿着河岸往上爬。最先干的是两个字：「等我」。'],
     ['Blotter','砚脊桥','Stone Ink', [['Inkstone','Tadpole'],['Stamp','Inkstone']], '骗砚转身，背后重击','「船钱已结。」最底下的押印被刮去了，石粉还粘在指腹。'],
     ['Album','百扇洄','Folded Fans', [['Kite','Kite','Stamp']], '红印落下前离开脚印','一柄扇子打开，是桥底的两人。折上，只剩了一个。'],
     ['Registry','断印台','The Docket', [['NailSeal']], '印方落、印角空，贴侧拆印','印官把印柄交给你。木柄上，奶牙咬出两道小小的凹口。'],
@@ -254,4 +254,3 @@ export function routeTo(from,to){
   }
   return [];
 }
-
