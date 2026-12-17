@@ -40,7 +40,7 @@ export function pilotLine(s,active,portrait){
   if(s.id==='Steps'&&!s.tide.route&&!s.pin&&s.p.floor>-.25&&!s.tide.turn&&!s.tide.pressure){
     const modern=s.tide.chronicle?.modern;
     if(modern?askedPilot(s):awake(s))return '跟着纸船   ·   沿西阶下桥';
-    if(portrait&&!modern)return '向北直过赶市   ·   左边另有两条路';
+    if(portrait)return modern?(s.p.bridge==='ns'?'直行赶市 · 西轮放船 · 青灯下桥':'西轮可转 · 青灯下桥'):'向北直过赶市   ·   左边另有两条路';
   }
   return null;
 }
