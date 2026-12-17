@@ -49,7 +49,7 @@ test('named river variations follow height, lever, pressure, fight and second wa
   s.fight.index=1;assert.equal(movement(s),'fordStorm');
   assert.deepEqual(new Set(['fordWay','fordRun','fordStorm','fordShallows','fordTurning'].map(tempo)),new Set([120]));
   assert.equal(loopOffset(11.33,1.33,32),10);
-  assert.equal(nocturnes.length,21);
+  assert.equal(nocturnes.length,22);
   assert.deepEqual(nocturnes.find(x=>x.title==='六盏低灯').mixes,['bankOpen','bankChoose','bankListen']);
   assert.deepEqual(nocturnes.find(x=>x.title==='第七声前一拍').mixes,['washPaperWay','washPaperRun','washPaperStorm']);
   assert.deepEqual(nocturnes.find(x=>x.title==='两盘之间').mixes,['scaleWay','scaleRun','scaleStorm']);
@@ -76,6 +76,17 @@ test('each lower ward uses its own synchronized acoustic overture, struggle, rev
       for(const [state,cue] of [[{},'lungRun'],[{scene:{stage:1}},'lungStill'],[{first:'weight'},'lungRise'],[{first:'gauge'},'lungStorm']]){
         s.fight={lockWatch:state};assert.equal(movement(s),cue);assert.equal(tempo(cue),tempo('lungWay'));
       }
+      continue;
+    }
+    if(o.id==='LongWatch'){
+      assert.equal(movement(s),'lionWatchWay');
+      assert.deepEqual(incoming(s,'lionWatchWay'),['lionTread','lionAnswer']);
+      s.fight={index:0};assert.equal(movement(s),'lionWatchStep');
+      const e={model:'YearLion',boss:true,hp:36,phase:1,phaseTime:.72};s.enemies.push(e);
+      assert.equal(movement(s),'lionWatchBreath');
+      e.phaseTime=0;e.phase=2;assert.equal(movement(s),'lionWatchStorm');
+      s.fight.waiting=true;assert.equal(movement(s),'lionWatchAfter');
+      for(const k of ['Way','Step','Breath','Storm','After'])assert.equal(cycleLength('lionWatch'+k),32);
       continue;
     }
     if(o.annex==='pair'){

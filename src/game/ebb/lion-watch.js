@@ -20,7 +20,7 @@ export function soundLionWick(s,z,owner){
 }
 export function lionMusic(s){
   const b=s.fight;
-  if(b?.waiting||!b&&s.done[lionCourt])return 'lionWatchAfter';
+  if(b?.waiting||!b&&s.done?.[lionCourt])return 'lionWatchAfter';
   if(!b)return 'lionWatchWay';
   const e=s.enemies.find(e=>e.model==='YearLion'&&e.hp>0);
   if(e&&(e.phaseTime>0||b.strokes?.some(z=>mark(z)&&z.owner===e.id&&near(s,z)&&
