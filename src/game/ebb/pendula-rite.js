@@ -81,5 +81,5 @@ export function reverseLine(s){
 }
 
 export function pendulaRiteReply(s){
- return s.id===pendulaRoom?'乌豆把这一更刻成三齿。少掉的那一齿，是他给迟到的渡船留的。带上轮芯；攒够两响后重击回钟，地上的齿轨就会松开。':null;
+ return s.id===pendulaRoom?'乌豆把这一更刻成三齿。少掉的那一齿，是他给迟到的渡船留的。带上轮芯；攒够两响后，用重击命中引出回钟，地上的齿轨就会松开。':null;
 }

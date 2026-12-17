@@ -1,7 +1,7 @@
 // The last performance has one physical cue at a time. The original bell fight
 // remains readable from previous mid-fight journals; only a fresh challenge opts in.
 import {areas,ahead,clamp,clear,copy,direction,dist,lineFree,nearestSafe,pathAround,wrap,PI} from '../land.js';
-import { books } from './delta.js';
+import { books,cache } from './delta.js';
 import { bellPlan, finalKey } from './courts.js';
 import {refugeAt} from './belltower.js';
 import {placeLantern} from './lamplight.js';
@@ -260,6 +260,13 @@ export function bellCue(s){
     return '第七响已落';
   }
   if(z?.name==='echo')return z.reply?'借来的笔已经答了':'还响：'+borrowedNames[u.borrow]+' · 朝印蓄重击，或去外廊';
+  if(z?.name==='back'){
+    const title='铜印 '+(s.fight.recalled.length+1)+'/'+u.order.length+' · ';
+    if(z.reply)return title+'已在缺齿侧答响';
+    const track=field(s,z);
+    if(!track)return title+'铜轨已收，钟声未落';
+    if(cache(s,4)&&s.tide.arc.ring===2)return title+'重击命中可用逆轮收轨，或走缺齿侧';
+  }
   if(z) return bellScenes[z.i][0]+' '+(s.fight.recalled.length+1)+'/'+u.order.length+' · '+bellScenes[z.i][1];
   const boss=owner(s);
   if(boss?.phase>=2&&!u.borrow&&!s.fight.coda)return '没带借招也能过：绕铜轨去外廊';

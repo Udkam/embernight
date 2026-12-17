@@ -1,4 +1,5 @@
 import {pendulaRoom,reverseFrame} from './ebb/pendula-rite.js';
+import {reversedTrace} from './ebb/reversed-rails.js';
 import { leafMoves } from './tide/leaves.js';
 import { turntable, fit } from './tide/wardrobe.js';
 import { aimLens, fingers, overSheet } from './tide/atlas.js';
@@ -824,6 +825,7 @@ async function open() {
       stream: () => music.stream?.stream,
       project: (x, y, h = 0) => stage.project(x, y, h),
       reverseRite:()=>journey.s.id===pendulaRoom?reverseFrame(journey.s):null,
+      reversedTrace:()=>reversedTrace(journey.s),
       filmGate:()=>{
         const f=filmAperture(journey.s);
         if(!f)return null;

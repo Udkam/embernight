@@ -27,12 +27,8 @@ import {iceRoute,pairHearth} from './ice-relay.js';
 import {scaleStop} from './counter-scale.js';
 
 const {min,max,abs,hypot}=Math;
-import {drawStroke,lane,aimAt,seal,lineAcross,ash,frost,cable,warm,halo,wheel,crack,echoFoot} from './strokes.js';
-export {drawStroke};
-export function penAngle(z){
-  const spinTime=max(0,z.t-z.wind);
-  return z.a+spinTime*z.spin;
-}
+import {drawStroke,lane,aimAt,seal,lineAcross,ash,frost,cable,warm,halo,wheel,crack,echoFoot,penAngle} from './strokes.js';
+export {drawStroke,penAngle};
 export function touched(z,p,pad=.092){
   const a=penAngle(z),dx=p.x-z.x,dy=p.y-z.y,r=z.r+pad;
   const x=dx*cos(a)+dy*sin(a),y=dy*cos(a)-dx*sin(a);

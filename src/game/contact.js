@@ -3,6 +3,7 @@ import { armFit, fitContact } from './ebb/fitplay.js';
 import {inkCover,screenInk,interruptInk,bracedInk} from './ebb/squad.js';
 import {breakCraft} from './ebb/ally-craft.js';
 import {bellClamp} from './ebb/seventh-score.js';
+import {isReversedRail,rememberRails} from './ebb/reversed-rails.js';
 import {materialFor,readImpact} from './strike-read.js';
 import * as W from './land.js';
 import { bestiary, forms, moves } from './catalog.js';
@@ -385,10 +386,13 @@ export function tollAnswer(s,at) {
   voice(s,'bell',.47,1.42,at,.139);
   ring(s,at,6.28,'gold',.57);ring(s,at,4.41,'mint',.43);
   effect(s,'smash',at,.624,{r:4.69,tone:'mint'});
-  shards(s,at,'gold',27,1.48);word(s,at,'第三声','gold',3.22);
+  const hazards=s.fight.strokes;
+  const hasWheel=hazards&&arc.secrets?.includes('cog');
+  const reversed=hasWheel&&rememberRails(s,hazards);
+  shards(s,at,'gold',27,1.48);word(s,at,reversed?'第三声 · 逆轮收轨':'第三声','gold',3.22);
   reaction(s,.084,.371,s.p.a,.115);
   scrape(s,at,6.15,true);
-  if(s.fight.strokes&&arc.secrets?.includes('cog'))s.fight.strokes=s.fight.strokes.filter(q=>!['rail','cog','brass'].includes(q.kind));
+  if(hasWheel)s.fight.strokes=hazards.filter(q=>!isReversedRail(q));
   for(const e of s.enemies) if(e.hp && dist(at,e)<6.2+e.r && onScreenLine(s,at,e)) {
     impact(s,e,{damage:54,stagger:81,push:1.36,heavy:true,cast:true,bypass:true,dir:direction(at,e)});
   }

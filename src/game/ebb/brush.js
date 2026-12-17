@@ -7,6 +7,7 @@ import { inlay } from './marquetry.js';
 import { breeze } from './breeze.js';
 import { brushTrial } from './ferry.js';
 import {pendulaRoom} from './pendula-rite.js';
+import {drawReversedRails} from './reversed-rails-sight.js';
 import { projectFilm } from './filmstage.js';
 import {filmRails} from './film-aperture-sight.js';
 import {shadeLampDraw} from './shade-lamp-set.js';
@@ -158,6 +159,7 @@ export function strokeLayer(d,s,view,L,opts){
       }
     }
   }
+  drawReversedRails(d,s,project,opts.reduced);
   const layers=b.strokes||[];
   const list=layers.some(z=>z.kind==='curtain')?[...layers.filter(z=>!z.cuttable),...layers.filter(z=>z.cuttable)]:layers;
   const box=(z,a,x,y)=>project(point(z,a,x,y));
