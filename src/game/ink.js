@@ -184,6 +184,13 @@ export function pen(canvas) {
   function type(size, font = 'body', weight = 500) {
     c.font = weight + ' ' + size + 'px ' + fonts[font];
   }
+  function metrics(str,size,font='body',weight=500) {
+    type(size,font,weight);
+    const m=c.measureText(String(str));
+    const above=Number.isFinite(m.actualBoundingBoxAscent)?m.actualBoundingBoxAscent:size*.63;
+    const below=Number.isFinite(m.actualBoundingBoxDescent)?m.actualBoundingBoxDescent:size*.34;
+    return {width:m.width,above,below,height:above+below};
+  }
   function text(
     str,
     x,
@@ -439,6 +446,7 @@ export function pen(canvas) {
     linear,
     glow,
     type,
+    metrics,
     text,
     spaced,
     lines,

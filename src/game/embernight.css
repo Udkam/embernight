@@ -46,6 +46,18 @@ canvas,
   position: absolute;
   pointer-events: none;
 }
+#access[data-pause='1'] { opacity: 1; }
+#access[data-pause='1'] button {
+  background: transparent;
+  border: 0;
+  color: transparent;
+  outline: none;
+}
+#access[data-pause='1'] button:focus-visible {
+  outline: 2px solid #c5edd9;
+  outline-offset: -2px;
+  border-radius: 4px;
+}
 #fullscreen {
   position: absolute;
   right: max(2px, calc(var(--edge-x) - max(22px, var(--ring) / 2)));

@@ -302,7 +302,9 @@ function dispatch(name, aim = null) {
 function keyboard(e) {
   if (e.type === 'keyup') held.delete(e.code);
   if (!ready || editor.active || fullscreen.key(e) || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-  if (e.target?.id === 'fullscreen' && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) return;
+  if ((e.target?.id === 'fullscreen' || e.target?.closest?.('#access button')) &&
+      ['Enter','NumpadEnter','Space'].includes(e.code)) return;
+  if(e.code==='Tab'&&journey.s.panel?.type==='pause')return;
   const code = e.code,
     k = journey.s.cut && code === 'Space' ? 'accept' : keymap[code],
     dir = directions[code];
@@ -335,6 +337,8 @@ function keyboard(e) {
       nudge = { angle: Math.atan2(input.y, input.x), mode: 'move' };
     if (k) dispatch(k, input.aim ?? (input.x || input.y ? Math.atan2(input.y, input.x) : undefined));
   }
+  if(journey.s.panel?.type==='pause'&&access.contains(document.activeElement)&&dir)
+    access.querySelector('[data-menu-index="'+journey.s.panel.index+'"]')?.focus({preventScroll:true});
   manualFrame();
 }
 function drag(e, pt) {
@@ -547,15 +551,26 @@ function syncAccess(s, tips) {
               .map((q) => q.label + '，' + q.keys.join(' 或 ') + '。' + q.note)
               .join('。'))
       : s.panel?.title || sceneCaption(s)?.filter(Boolean).reverse().join('。') || tips?.map((q) => q.text).join('。') || s.banner?.id || '';
-  const signature = label + '~' + ink.hot.map((q) => q.key + q.label).join('~');
+  const paused=m?.type==='pause';
+  const hadFocus=access.contains(document.activeElement);
+  access.dataset.pause=paused?'1':'0';
+  const signature = (paused?'pause~':'') + label + '~' + ink.hot.map((q) => q.key + q.label).join('~');
   if (signature !== a11y) {
     announce.textContent = label;
     a11y = signature;
     buttons = ink.hot.map((q) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.tabIndex = -1;
+      const item=paused&&/^#\d+$/.test(q.key)?Number(q.key.slice(1)):-1;
+      button.tabIndex=item<0?-1:0;
       button.textContent = q.label;
+      if(item>=0){
+        button.dataset.menuIndex=String(item);
+        button.addEventListener('focus',()=>{
+          if(journey.s.panel!==m)return;
+          m.index=item;hover=null;manualFrame();
+        });
+      }
       button.addEventListener('click', () => {
         music.unlock();
         dispatch(q.key);
@@ -564,6 +579,7 @@ function syncAccess(s, tips) {
       return button;
     });
     access.replaceChildren(...buttons);
+    if(!paused&&hadFocus)ui.focus({preventScroll:true});
   }
   ink.hot.forEach((q, i) => {
     const placement =

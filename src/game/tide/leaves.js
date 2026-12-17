@@ -3,6 +3,7 @@ import { storyProp } from './stilllife.js';
 import { prints } from './offerings.js';
 import { die, stroke } from './woodcut.js';
 import { areas, clamp } from '../land.js';
+import {pauseLayout} from './pause-layout.js';
 import { paper, ink, gold, muted, pale, blue, penline, verse, dusk, wake, returnMark } from './printing.js';
 const { min, max, sin, floor } = Math;
 const focus=(m,opts,i)=>!m.items[i].disabled && (opts.hover?.startsWith('#') ? opts.hover==='#'+i : i===m.index);
@@ -151,46 +152,34 @@ function encounterLeaf(d,s,L,opts,role) {
 }
 
 function pause(d,s,L,opts) {
-  const {w,h,mx,small,portrait}=L;
-  const m=s.panel;
-  const {rect,linear,text,spaced}=d;
-  const slim=portrait||w<794;
-  const width=slim?min(w-56,437):min(w*.313,459);
-  const x=slim?mx:w*.236;
-  const dy=min(80,h*.089);
-  const base=max(172,h*.291);
-  const titleY=base-1.052*dy;
-  const font=min(65,dy*.853);
-  rect(0,0,w,h,linear(0,0,slim?0:w,slim?h:0,slim?
-    [[0,'#040d18eb'],[.71,'#040b15e6'],[1,'#050d1cec']]:
-    [[0,'#050a14fd'],[.249,'#050d18ee'],[.481,'#050e19cb'],[.78,'#0208154b'],[1,'#03081248']]));
+  const {w,h}=L,m=s.panel,{rect,linear,text}=d;
+  const fit=pauseLayout(d,m,L,opts);
+  const {stacked,two,x,width,top,font,copy,items,status,instructions}=fit;
+  rect(0,0,w,h,linear(0,0,stacked?0:w,stacked?h:0,stacked?
+    [[0,'#06101beb'],[.71,'#080e17e7'],[1,'#050d1cf2']]:
+    [[0,'#050a14fd'],[.249,'#050d18ee'],[two?.617:.461,'#050e19d5'],[.81,'#0208154b'],[1,'#03081248']]));
   returnMark(d,m,L,opts);
-  if(!slim){
-    rect(w*.462,h*.798,w*.538,h*.202,linear(0,h*.798,0,h,[[0,'#03091400'],[1,'#030913d9']]));
-    const q=Object.values(s.seen).filter(Boolean).length;
-    const total=floor(s.played);
+  if(!stacked){
+    rect(w*.56,h*.798,w*.44,h*.202,linear(0,h*.798,0,h,[[0,'#03091400'],[1,'#030913d9']]));
+    const q=Object.values(s.seen).filter(Boolean).length,total=floor(s.played);
     const clock=floor(total/60)+' 分 '+String(total%60).padStart(2,'0')+' 秒';
     const a=w-53;
-    text(areas[s.id].zh,a,h-82,29.6,paper,'right','serif',630,w*.44,3.1);
-    text('行迹 '+q+'　 /　 '+clock,a,h-43,18.18,'#dfddcb','right','serif',550,w*.44,3.1);
+    text(areas[s.id].zh,a,h-71,26.3,paper,'right','serif',630,w*.3,3.1);
+    text('行迹 '+q+'　 /　 '+clock,a,h-37,17.2,'#dfddcb','right','serif',550,w*.3,3.1);
   }
-  text(slim?m.label:'断 钟 长 夜',x,titleY-font*.878,16.81,gold,'center','serif',600,width*.696,2.313);
-  text(m.title,x,titleY,font,paper,'center','title',582,width*.857);
-  for(let i=0;i<m.items.length;i++){
-    const it=m.items[i],active=focus(m,opts,i);
-    const y=base+(i+.371)*dy;
-    if(active) {
-      stroke(d,x,y,width*.952,dy*.886,'#9d2f23',-.017);
-      d.icon('arrow',x-width*.327,y,12.56,pale);
-    } else penline(d,x,y+.477*dy,width*.678,'#8d988c48');
-    const size=min(28.82,dy*.436);
-    spaced(it.title,x,y,size,active?paper:'#c1ceca',3.46,'serif',active?622:535);
-    d.region('#'+i,x-width*.47,y-dy*.483,width*.94,dy*.964,it.title);
+  text(stacked?m.label:'断钟长夜',x,top+7,14.1,gold,'center','serif',600,width*.91);
+  text(m.title,x,top+24+font*.52,font,paper,'center','title',582,width*.92);
+  for(const row of items){
+    const {it,i,x,y,w,h,n}=row,active=focus(m,opts,i);
+    if(active){
+      stroke(d,x,y,w*.93,h*.84,'#9d2f23',-.009);
+      d.icon('arrow',x-w*.32,y,min(11.9,h*.222),pale);
+    }else penline(d,x,y+.437*h,w*.71,'#8d988c48',.972);
+    text(it.title,x,y,n,it.disabled?'#809095':active?paper:'#c1ceca','center','serif',active?622:535,w*.73);
+    if(!it.disabled)d.region('#'+i,x-w*.47,y-h*.47,w*.94,h*.94,it.title);
   }
-  const y=min(h-36,base+6.416*dy);
-  const info=opts.touch?'':opts.pad?'A 确认　B 返回':'Enter 确认　Esc 返回';
-  text(m.text,x,y,small?16.2:17.59,s.saved?blue:'#f8a761','center','body',470,width);
-  if(info)text(info,x,y+min(h-15-y,34),15.32,muted,'center','body',460,width);
+  for(const q of status)text(q.str,x,q.y,copy,s.saved?blue:'#f8a761','center','body',q.weight);
+  for(const q of instructions)text(q.str,x,q.y,copy,muted,'center','body',q.weight);
 }
 
 export function handbill(d,s,L,opts) {
