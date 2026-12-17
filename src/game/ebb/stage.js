@@ -303,7 +303,7 @@ function mountCourt(o,colors,parts,mat){
   }
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
-  const renderWake=mountWake(o,put),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
+  const renderWake=mountWake(o,put,mat),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
   let weir=null,docketPress=null,spyglass=null,paperScale=null;
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
@@ -593,6 +593,7 @@ export function mountDelta(scene,kit,light,stage){
       if(s.id===last&&(wake==='remember'||wake==='answer'))lamps.unshift({x:wakeDesk.x-.31,y:wakeDesk.y-.481,z:1.89,w:1.459});
       if(s.id===last&&f.wake?.kind==='letgo'){
         const v=wakeSkiff(f.wake.depart);lamps.unshift({x:o.x+v.x-.32,y:o.y+v.z,z:.51,w:2.08});
+        if(f.wake.beat===0)lamps.unshift({x:o.x+4.224,y:o.y+17.562,z:1.173,w:1.912});
       }
       for(const p of puzzle(s)?.posts||[])lamps.push({x:p.x,y:p.y,z:.747,w:p.k?1.83:-2.018});
     }

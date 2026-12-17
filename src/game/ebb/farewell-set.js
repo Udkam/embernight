@@ -1,9 +1,10 @@
 import {heart,last} from './delta.js';
+import {mountDawnMooring} from './dawn-mooring-set.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 
 // The live follow-up is just the evidence of the last deliberate choice.
 // Re-entering, skipping, or re-reading never replays funds or routes.
-export function mountWake(o,put){
+export function mountWake(o,put,mat){
  if(o.id!==heart&&o.id!==last)return ()=>{};
  if(o.id===heart){
   const table=put('WakeTable',wakeHome.x-o.x,wakeHome.y-o.y,.997,.321,.027);
@@ -19,6 +20,7 @@ export function mountWake(o,put){
  }
  const records=put('WakeDesk',wakeDesk.x-o.x,wakeDesk.y-o.y,1.082,-.218,.042);
  const skiff=put('WakeSkiff',5.18,20.652,.933,-1.341,-1.044);
+ const moor=mountDawnMooring(put,skiff,mat);
  const pages=records.getObjectByName('WakeLedger'),rack=records.getObjectByName('WakeClapperRack');
  const name=pages?.getObjectByName('WakeWrittenName');
  const echoes=[['XuanStone',-.847,-.416,.219],['SilkLight',-.44,-.62,.238],['CobaltJar',.038,-.761,.282],
@@ -40,7 +42,8 @@ export function mountWake(o,put){
    skiff.visible=m==='letgo'&&!s.fight;
    const u=f?.kind==='letgo'?f.depart:1;
    const q=wakeSkiff(u);
-   skiff.position.set(q.x,-1.044+.061*Math.sin(u*5.1),q.z);
-   skiff.rotation.y=-1.341+.527*u;
+   skiff.position.set(q.x,q.h,q.z);
+   skiff.rotation.y=q.a;
+   moor(skiff.visible,f?.dock);
  };
 }
