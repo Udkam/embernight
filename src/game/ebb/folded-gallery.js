@@ -1,3 +1,5 @@
+import {proofEntry,hallReceipt,mountReceipt} from './receipt.js';
+import {measureReady} from './measure-return.js';
 import {foldRoom,foldWidth,foldView,measuring} from './folded-measure.js';
 
 const slab=(b,loop,lo,hi,c,lit=0)=>{
@@ -53,6 +55,27 @@ function marks(b,x,y,split,c,z=.07){
    b.line([x,y+d],[x+.63,y-.42+d],.161,z,c,.145);
  }
 }
+export function proofNorthWall(wall,plug,header){
+ const {first,last,mid,z,clear,width}=proofEntry;
+ const north=(b,start,end)=>{
+  slab(b,rect((start+end)*.5,z,(end-start)*.5,.42),-.69,1.33,'2a2d30');
+  slab(b,rect((start+end)*.5,-13.11,(end-start)*.5,.12),1.33,1.42,'a48d69');
+ };
+ north(wall,-16.75,first);north(wall,last,16.75);north(plug,first,last);
+ const upright=(b,x)=>{
+  slab(b,cut(x,-13.5,.36,.49),-.18,2.38,'665a55');
+  b.line([x,-13.11],[x+.82,-13.11],.16,1.43,'d4c087',.142);
+ };
+ for(const x of [-15.5,-9,-2.5,4,10.5,16])upright(x>first&&x<last?plug:wall,x);
+ // Post and lintel coexist with the former wall, but only on the banks.
+ // The lintel's underside is measured against the ready route's actual floor.
+ for(const x of [first-.47,last+.51]){
+  slab(header,cut(x,z,.42,.52),-.47,clear+.045,'625b4f');
+  slab(header,rect(x,z,.61,.58),clear-.109,clear+.12,'a59476');
+ }
+ slab(header,rect(mid,z,width*.5+.42,.59),clear,clear+.39,'716052');
+ header.line([first-.42,z+.44],[last+.41,z+.44],.105,clear+.47,'bc985d',.042);
+}
 export function mountRuleHall(T,batch,mat){
  const group=new T.Group(),floor=batch();
  for(const side of [-1,1]){
@@ -66,15 +89,13 @@ export function mountRuleHall(T,batch,mat){
  }
  floor.line([-18,-2.67],[18,-2.67],.12,.076,'86745c',.08);
  floor.line([-18,2.67],[18,2.67],.12,.076,'86745c',.08);
- // Collared north wall ends along the actual floor shoulder, outside
- // the actor radius. A long measuring rail points beyond each threshold.
- slab(floor,rect(0,-13.47,16.75,.42),-.69,1.33,'2a2d30');
- slab(floor,rect(0,-13.11,16.76,.12),1.33,1.42,'ac9168');
- for(const x of [-15.5,-9,-2.5,4,10.5,16]){
-   slab(floor,cut(x,-13.5,.36,.49),-.18,2.38,'665a55');
-   floor.line([x,-13.11],[x+.82,-13.11],.16,1.43,'d4c087',.142);
- }
+ const plug=batch(),header=batch();
+ proofNorthWall(floor,plug,header);
  group.add(floor.bake(mat));
+ const gate=plug.bake(mat),top=header.bake(mat);
+ gate.name='ProofNorthClosed154';top.name='ProofNorthLintel154';
+ const receipt=mountReceipt(batch,mat,hallReceipt.x-181,hallReceipt.y-129,hallReceipt.angle);
+ group.add(gate,top,receipt.group);
  const forward=[];
  for(const copper of [true,false]){
    const shape=batch(),c=copper?'a88459':'9ba097';
@@ -89,8 +110,11 @@ export function mountRuleHall(T,batch,mat){
    }
    const q=shape.bake(mat);q.visible=false;group.add(q);forward.push(q);
  }
- return {group,draw(s){
+ return {group,draw(s,t){
    const b=s.fight,fold=s.id===foldRoom&&measuring(b)?foldView(b.fold):null;
+   const open=measureReady(s)&&!fold;
+   gate.visible=!open;top.visible=open;receipt.group.visible=!fold;
+   receipt.draw(s,t);
    forward[0].visible=fold?.arch==='copper';forward[1].visible=fold?.arch==='stone';
  }};
 }

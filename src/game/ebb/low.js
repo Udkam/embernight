@@ -1,3 +1,4 @@
+import {proofReceiptCopy} from './receipt.js';
 import {applyGroveAccess} from '../tide/grove-bank.js';
 import {canvasMemo} from './canvas-yard.js';
 import {washRecord} from './wash-shelf.js';
@@ -540,6 +541,10 @@ export class LowJourney extends RiverJourney {
     if(q.id==='bowl')return ringHome(this,q.pos);
     if(q.id==='sound')return this.soundings();
     if(q.id==='verdict')return this.judge();
+    if(q.id==='proofReceipt'){
+      menu(this,'双面尺簿',proofReceiptCopy(s),[option('resume','合上尺簿')],islands[s.id].zh+' · 验尺低廊');
+      return;
+    }
     if(q.id==='seedhouseNote'){
       menu(this,'七格留种匣','去年雨大，园丁只保住七粒种。花心那圈先收了荆，露还会落。醒过来的枝都从一只芽眼伸出来，断了根，枝就不走了。',[option('resume','把刻词留在匣底')],'七瓣圃 · 晾种坡');
       return;

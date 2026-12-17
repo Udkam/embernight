@@ -1,3 +1,4 @@
+import {debtReceipt,mountReceipt} from './receipt.js';
 import {mountCounterReturn} from './measure-return-set.js';
 import {canvasApron,canvasBench,mountWashCord} from './canvas-yard.js';
 import {washStone,paintWashRunnels,washVat} from './wash-shelf.js';
@@ -420,10 +421,13 @@ function mountCourt(o,colors,parts,mat){
   const renderPendula=mountPendulaRite(o,put);
   const renderShoreSigns=mountShoreSigns(o,put),renderDarkroom=mountDarkroomWitness(o,put),renderGlazeCourt=mountGlazeCourt(o,put),renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put),renderWake=mountWake(o,put,mat),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
   let weir=null,docketPress=null,spyglass=null,paperScale=null,lungValve=null,mayflyLamps=null;
+  const debt=o.id===debtReceipt.id?mountReceipt(batch,mat,debtReceipt.x-o.x,debtReceipt.y-o.y,debtReceipt.angle):null;
+  if(debt)group.add(debt.group);
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of [paperHomeRoom,potsRoom].includes(o.id)?[]:o.props){
+    if(debt&&dist({x:o.x+x,y:o.y+y},debtReceipt)<.02)continue;
     if(o.id==='Shardgate'&&x===fittingProp[0]&&y===fittingProp[1])continue;
     if(o.id==='Wings'&&x===canvasBench[0]&&y===canvasBench[1])continue;
     if(o.id==='Washbank'&&x<-14){const vat=batch();washVat(vat,x,y);group.add(vat.bake(mat));continue;}
@@ -610,6 +614,7 @@ function mountCourt(o,colors,parts,mat){
       const leaf=rub.getObjectByName('RubbingPaper');
       if(leaf){leaf.position.y=witnessed?.echo?.length ? .087 : .178;leaf.rotation.x=witnessed?.rubbed ? .134 : 0;}
     }
+    if(debt)debt.draw(s,t);
     if(central?.visible)central.rotation.y=.231*sin(t*.76);
     for(const {part} of ornaments)part.visible=!combat&&finished(s,o.id)&&!s.tide.arc.readings.includes(o.id);
     for(const q of anim){

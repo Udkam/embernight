@@ -1,11 +1,13 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-const [src,dest]=process.argv.slice(2);
+const [src,dest,preset="seedhouse"]=process.argv.slice(2);
 if(!src||!dest)throw new Error('use: node seedhouse-pack.mjs origin.glb dest.js');
 const bytes=readFileSync(src),len=bytes.readUInt32LE(12);
 if(bytes.readUInt32LE(0)!==0x46546c67||bytes.readUInt32LE(16)!==0x4e4f534a||bytes.readUInt32LE(24+len)!==0x004e4942)throw Error('a GLB with exactly one mesh buffer is required');
 const doc=JSON.parse(bytes.toString('utf8',20,20+len)),bin=bytes.subarray(28+len);
-const allowed=new Set(['cap_frame','crosscut','eave','pier','posts_mix','roof_north','roof_south']);
+const models={seedhouse:{source:'seedhouse146.sculta',roots:['cap_frame','crosscut','eave','pier','posts_mix','roof_north','roof_south']},receipt:{source:'receipt154.sculta',roots:['arm','armPins','base','hinge','lip','stem']}};
+if(!models[preset])throw Error('unknown authoring preset');
+const {source,roots}=models[preset],allowed=new Set(roots);
 const read=(i)=>{
  const a=doc.accessors[i],v=doc.bufferViews[a.bufferView],n=(v.byteOffset||0)+(a.byteOffset||0);
  if(v.buffer!==0||v.byteStride||a.sparse||a.normalized)throw Error('explicit stride, sparse or normalized data is not supported');
@@ -26,7 +28,7 @@ const data=doc.nodes.filter(n=>n.mesh!=null).map(n=>{
 });
 if(allowed.size)throw Error('missing semantic scene roots');
 writeFileSync(dest,
- '// Generated from scripts/studio/seedhouse146.sculta by seedhouse-pack.mjs.\n'+
- 'export const seedhouseSourceHash='+JSON.stringify(createHash('sha256').update(bytes).digest('hex'))+';\n'+
- 'export const seedhouseKit='+JSON.stringify(data)+';\n');
+ '// Generated from scripts/studio/'+source+' by seedhouse-pack.mjs.\n'+
+ 'export const '+preset+'SourceHash='+JSON.stringify(createHash('sha256').update(bytes).digest('hex'))+';\n'+
+ 'export const '+preset+'Kit='+JSON.stringify(data)+';\n');
 console.log('Sculta parts/triangles:', data.length,data.reduce((n,p)=>n+p.indices.length/3,0));

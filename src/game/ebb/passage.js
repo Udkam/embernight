@@ -1,3 +1,4 @@
+import {proofNote} from './receipt.js';
 import {traceKind} from './borrowed-ink-trace.js';
 import {seedhouseSignal} from './seedhouse.js';
 import {canvasSlip,canvasMemo} from './canvas-yard.js';
@@ -61,6 +62,7 @@ export function letter(id) {
 export function deepSignal(s,far=false) {
   const {id,p,tide:{arc:a}}=s,o=islands[id];
   if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death||s.countdown)return null;
+  const evidence=proofNote(s,far);if(evidence)return evidence;
   const seed=!far&&seedhouseSignal(s);if(seed)return seed;
   const cold=coldSignal(s,far),vent=draftSignal(s,finished(s,'Flue'),far);if(cold||vent)return cold||vent;
   if(s.id===heart&&a.chorus!=null){
