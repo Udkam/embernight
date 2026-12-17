@@ -117,9 +117,9 @@ test('earned boardwalks remain physically shut on old saves and carry real movem
  const roads=[['PaperBackWalk',1],['DrownedReturn',2],['UnlitConstellation',16]];
  const v=bouts({order:[0,5],prepareReturn:true,sideTrip({s,roam,mark}){
  for(const [key,gate] of roads){
-  const way=crossings[key],[x,y]=way.points[1],p={x,y,floor:0,sluice:true};
+  const way=crossings[key],[x,y]=way.points[1],p={x,y,floor:way.observatory?.points.find(v=>v[0]===x&&v[1]===y)?.[2]??0,sluice:true};
   assert.equal(way.gate,gate);assert.equal(roadAllowed(s,way),false);
-  const tread=(open)=>(way.ink||way.silk)?gradeSupport({...p,openRoutes:open},.35,null)?.way.slug:byway(p,.35,true,open)?.id;
+  const tread=(open)=>(way.ink||way.silk||way.observatory)?gradeSupport({...p,openRoutes:open},.35,null)?.way.slug:byway(p,.35,true,open)?.id;
   assert.notEqual(tread(0),key);
   assert.equal(tread(gate),key);
  }
