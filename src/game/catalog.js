@@ -1,4 +1,5 @@
 // Enemy telegraphs and contact volumes use the same metre and second values.
+export const chargeReady=.386;
 export const forms = {
   flurry: {
     name: '踏月',

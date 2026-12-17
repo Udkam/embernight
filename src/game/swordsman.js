@@ -17,7 +17,7 @@ import { answer, orbit } from './tide/undertow.js';
 import * as W from './land.js';
 import { inputMode, selectMark, bearing, followMark, remember, stepRoom, closingStep } from './intent.js';
 import { noteContact } from './training.js';
-import { moves, forms, variations, replayMove } from './catalog.js';
+import { moves, forms, variations, replayMove,chargeReady } from './catalog.js';
 import {
   has,
   borrowed,
@@ -850,7 +850,7 @@ export function swordsman(s, i, dt) {
   if (p.charge) {
     const old = p.charge;
     p.charge += dt;
-    if (old < 0.386 && p.charge >= 0.386) {
+    if (old < chargeReady && p.charge >= chargeReady) {
       voice(s, 'ready', 0.463, 0.773);
       ring(s, p, 1.282, 'gold', 0.238);
       phrase(s, '蓄满');
@@ -861,7 +861,7 @@ export function swordsman(s, i, dt) {
     }
     p.a = orient(p, p.chargeAim ?? p.a, dt);
     if (!i.heavy || p.charge > 0.791) {
-      const charged=p.charge>=.386;
+      const charged=p.charge>=chargeReady;
       const target=!charged&&p.paperTarget?s.enemies.find(e=>e.id===p.paperTarget&&e.hp>0):null;
       start(
         s,
