@@ -9,6 +9,7 @@ import {beastCrossing,beastNeckLive,beastCrownObstructs} from './tide/beast-apro
 import {section} from './tide/town-layout.js';
 import {retreatDykeGrove} from './tide/dyke-grove-stand.js';
 import {firstPerformance,courierWeight,openingMoth,bootSoleY,settleBoots} from './tide/first-motion.js';
+import {readStride,strideContact,stanceFractions} from './tide/stride-contact.js';
 import * as T from '../vendor/three.min.js';
 import { keep, hangLantern } from './tide/shots.js';
 import { streets, lanes } from './tide/ground.js';
@@ -847,6 +848,26 @@ export function mount(scene, model, light, stage) {
     for (let k = 0; k < wheels.length; k++) wheels[k].rotation.z = (k % 2 ? 1 : -1) * t * (0.093 + k * 0.008);
     const opening=firstPerformance(s,frame);
     pilgrim(hero, p, t, subject?.scale || 1, s.death ? clamp(s.death / 0.68) : 0,opening?courierWeight(p):null);
+    hero.stride=null;
+    if(!opening&&readStride(s,p,frame)){
+      const legs=[hero.parts.ShinL,hero.parts.ShinR];
+      for(const leg of legs)leg.updateWorldMatrix(true,false);
+      const raw=strideContact(p,legs.map(v=>v.matrixWorld.elements));
+      const loads=stanceFractions(raw.boots);
+      let contact=raw;
+      if(loads.some(v=>v>.004)){
+        // Extend the stance instead of dropping the whole body to chase
+        // the older airborne pose. The two feet cross-fade at contact.
+        for(const [i,side] of ['L','R'].entries()){
+          hero.parts['Thigh'+side].rotation.x*=1-.34*loads[i];
+          legs[i].rotation.x*=1-.68*loads[i];
+          legs[i].updateWorldMatrix(true,false);
+        }
+        contact=strideContact(p,legs.map(v=>v.matrixWorld.elements));
+      }
+      hero.root.position.y+=contact.lift;
+      hero.stride={...contact,rawErrors:raw.boots.map(b=>b.error),floor:p.floor||0,velocity:p.speed};
+    }
     hero.root.visible = !frame.hide && (!s.tide?.relaying || !!frame.wardrobe);
     hero.parts.Moonblade.visible = !(
       frame.home ||
@@ -1250,5 +1271,5 @@ export function mount(scene, model, light, stage) {
     return {courier:hero.opening||null,moths:active.filter(({e,item})=>e.model==='Moth'&&item.opening)
       .map(({e,item})=>({id:e.id,...item.opening}))};
   }
-  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,openingJoints,brushJoints,lampCount: lamps.length };
+  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,openingJoints,brushJoints,strideJoints:()=>hero.stride,lampCount: lamps.length };
 }

@@ -33,6 +33,16 @@ export function openingMoth(e,frame){
 // Bottom support of the two actual boot ellipsoids authored in
 // scripts/studio/performers.py, transformed by the shin chain.
 const heel=[0,-.29,.043,.095,.088,.174],toe=[0,-.293,.149,.091,.068,.086];
+// Exact lowest point of each ellipsoid after the shin's authored transform.
+export function bootContact(e){
+ const at=([x,y,z,a,b,c])=>{
+  const length=hypot(e[1]*a,e[5]*b,e[9]*c)||1;
+  x-=a*a*e[1]/length;y-=b*b*e[5]/length;z-=c*c*e[9]/length;
+  return {x:e[0]*x+e[4]*y+e[8]*z+e[12],
+   h:e[1]*x+e[5]*y+e[9]*z+e[13],z:e[2]*x+e[6]*y+e[10]*z+e[14]};
+ };
+ const a=at(heel),b=at(toe);return a.h<=b.h?a:b;
+}
 export function bootSoleY(elements){
  const e=elements, low=([x,y,z,a,b,c])=>e[1]*x+e[5]*y+e[9]*z+e[13]-
    hypot(e[1]*a,e[5]*b,e[9]*c);

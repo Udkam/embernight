@@ -908,6 +908,7 @@ async function open() {
       },
       answerScene: () => stage.answerScene?.()||null,
       brushJoints: () => stage.brushJoints?.() || null,
+      strideJoints: () => stage.strideJoints?.() || null,
       stagedVerbs: () => (journey.s.fight?.strokes||[]).filter(z=>z.verbBeat!=null).map(z=>({
         id:z.id,kind:z.kind,thrown:!!z.verbThrown,t:z.t,wind:z.wind,life:z.life,hit:z.hit,
       })),
