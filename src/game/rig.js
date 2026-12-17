@@ -1,3 +1,4 @@
+import {installGroveWellTone} from './tide/grove-well-tone.js';
 import { rigDock } from './tide/dockfall.js';
 import {pierBell} from './tide/pier-watch-layout.js';
 import {tubeGesture} from './tide/pipe-echo.js';
@@ -765,7 +766,7 @@ export function mount(scene, model, light, stage) {
     return item;
   }
   const dock=rigDock(make);
-  let phantom;
+  let phantom,groveWellTuning=null;
   function draw(s, t, frame) {
     const { center, mode, subject } = frame,
       x = center.x,
@@ -773,6 +774,10 @@ export function mount(scene, model, light, stage) {
     const width = center.w * 0.5,
       depth = center.depth;
     const room = areas[frame.room];
+    if(room.id==='Grove'||s.id==='Grove'){
+      if(!groveWellTuning)groveWellTuning=installGroveWellTone(nodes);
+      groveWellTuning(!!s.tide);
+    }
     const inView = (a, b, r = 4) => Math.abs(a - x) < width + r && Math.abs(b - z) < depth + r;
     const title = mode === 'title',
       film = mode === 'film' || mode === 'ending';
