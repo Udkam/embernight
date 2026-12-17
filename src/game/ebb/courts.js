@@ -1,3 +1,4 @@
+import {kettleFloor,kettleYard} from './kettle-yard.js';
 import {wingsFloor,wingsProps} from './canvas-yard.js';
 import {washFloor,washPosts} from './wash-shelf.js';
 // The block plan for lower boss courts. Coordinates are metres relative to
@@ -63,6 +64,7 @@ export function floorFor(id,rx,ry,count,start,round){
  if(id==='Judges')return juryFloor;
  if(id==='Wick')return wickFloor;
  if(id==='Wings')return wingsFloor;
+ if(id===kettleYard)return kettleFloor;
  if(id==='Crust')return snowTerrace;
  if(id==='Winder')return winderBay;
  if(id===rookRoom)return rookYard;

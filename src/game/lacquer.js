@@ -556,7 +556,9 @@ export function lighting(renderer) {
     common.panelArt.value=domain?panels.take(domain-1):null;
     // Keep the full blue-and-white roundel at Vitrify. The firing warnings
     // are separate animated geometry above the original porcelain motif.
-    common.printGain.value=!film&&['Biscuit','Flue'].includes(room.id)?.10:1;
+    // At the steeping well keep the dried tea print, but yield contrast to
+    // the actual temporary green leaf refuges when the breather is live.
+    common.printGain.value=!film&&['Biscuit','Flue'].includes(room.id)?.10:!film&&room.id==='Simmer'?(battle?.key?.endsWith('Simmer')?.58:.78):1;
     const hanging=room.id==='Landscape'&&!film;
     common.panelStretch.value.set(hanging?.774:1,hanging?.923:1);
     const voyage=s.tide?.voyage && s.run && !room.river;

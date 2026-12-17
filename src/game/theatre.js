@@ -2,6 +2,7 @@ import {openingGate,finalKey} from './ebb/courts.js';
 import {kilnLookout} from './ebb/kiln-spine.js';
 import {flueFrame} from './ebb/flue-yard.js';
 import {landscapeFrame} from './ebb/landscape-sheet.js';
+import {kettleFrame,kettleYard,kettleActor} from './ebb/kettle-yard.js';
 import {rookFrame,rookRoom,rookBoss} from './ebb/rook-yard.js';
 import {juryFrame} from './ebb/backstage.js';
 import {serviceGate,serviceSlug} from './ebb/machine-cut.js';
@@ -586,6 +587,11 @@ export async function theatre(canvas) {
         if(s.id==='Flue'&&target.model==='KilnOx')({x,z,phi,w}=flueFrame(court,p,left,ratio));
         if(s.id==='Landscape'&&target.model==='Shanshui')({x,z,phi,w}=landscapeFrame(court,p,left,ratio));
         if(s.id===rookRoom&&target.model===rookBoss)({x,z,phi,w}=rookFrame(court,p,left,ratio));
+        if(s.id===kettleYard&&target.model===kettleActor){
+          const looming=b.strokes?.find(q=>q.shape==='saucer'&&!q.hit&&!q.cut&&q.t<q.wind&&q.t>=(q.veiled||0));
+          const leaf=looming?.leaves?.map(q=>({x:court.x+q.u,y:court.y+q.v})).sort((a,b)=>dist(p,a)-dist(p,b))[0];
+          ({x,z,phi,w}=kettleFrame(court,p,left,ratio,leaf));
+        }
         if(s.id==='Judges'&&target.model==='ShadowCourt')({x,z,phi,w}=juryFrame(court,p,left,ratio));
         if(s.id==='Crystal'&&target.model==='SnowBride'){
           const refuge=b.strokes?.find(q=>q.kind==='refuge'&&!q.hit&&!q.cut&&q.t<q.wind&&q.t>=(q.iceAt||0));
