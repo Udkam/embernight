@@ -38,6 +38,7 @@ import {paperSilkStone} from './backstage.js';
 import {layRookFloor,mountRook} from './rook-set.js';
 import {mountSilverReturn} from './silver-return-set.js';
 import {mountNursery} from './nursery-set.js';
+import {mountLanternArcade} from './lantern-arcade-set.js';
 import {mountObservatory} from './observatory-set.js';
 import {mountMachineWay,mountWeightYard} from './machine-set.js';
 import {mountJury} from './jury-set.js';
@@ -707,9 +708,9 @@ export function mountDelta(scene,kit,light,stage){
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
-        q.v=way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
+        q.v=way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
           walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
-        q.render=way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
+        q.render=way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
         root.add(q.v);
         bridgeCount++;
       }

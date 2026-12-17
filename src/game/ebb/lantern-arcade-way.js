@@ -1,0 +1,12 @@
+import {surveyWay} from './graded-path.js';
+export const fireAwning='FiretrailToHourDrum',gongWagon='ClappersToLongWatch';
+export function arcadeWay(slug,points,width){
+ const rise=slug===fireAwning?[
+  [0,0,0],[4.12,0,.1],[6.21,.345,.76],[8.68,.95,1.42],[10.26,1.085,2.24],
+  [11.89,.985,2.14],[13.93,.371,1.25],[15.63,0,.31],[19,0,0]
+ ]:slug===gongWagon?[
+  [0,0,0],[5.11,0,.22],[8.13,-.47,.80],[11.44,-.68,1.51],[14.67,-.749,2.46],
+  [16.95,-.677,2.52],[19.5,-.276,1.07],[21.34,0,.37],[29,0,0]
+ ]:null;
+ return rise?surveyWay({kind:slug===fireAwning?'fire awning':'gong wagon',rise},points,width):null;
+}
