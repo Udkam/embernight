@@ -20,6 +20,7 @@ const pigment={
  scaleWay:['#544332','#e8c180','lock'],hemWay:['#512e3d','#eccaa0','veil'],
  runnelWay:['#1d3c40','#f5cf90','runnel'],
  bankOpen:['#234457','#efdb9f','sixQuay'],
+ bookBefore:['#384251','#f1d7a2','namelessFolio'],
 };
 export const albumPalette=key=>pigment[key]||pigment.shore;
 

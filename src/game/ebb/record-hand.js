@@ -11,6 +11,11 @@ export const bookStrokes=Object.freeze([
  {start:[.658,lay,-.235],end:[.636,lay,-.131],from:2.843,to:3.142},
 ]);
 export const bookStand=Object.freeze([.639,0,.739]);
+// Continuous bed under the observed clerk; the physical ink cue has a
+// little silence in the accompaniment, not a sound embedded in a stem.
+export function recordMusic(c){
+ return c.index===0?'bookBefore':c.elapsed<bookStrokes.at(-1).to+.14?'bookPen':'bookNamed';
+}
 const standBrush=[.814,1.081,.161];
 const slot=[.034,1.05,.016];
 

@@ -128,6 +128,17 @@ for(const [key,bank,reply,fade] of [
 }
 nocturnes.push({title:'六盏低灯',place:'退潮台',mixes:['bankOpen','bankChoose','bankListen'],
  takes:['见岸','择路','停船']});
+// The desk has its own tiny acoustic ensemble. Both layers share one
+// transport from the old silence through the ink, choice and aftermath.
+for(const [key,bed,ink,fade] of [
+ ['bookBefore',.667,0,.463],['bookPen',.255,.061,.129],
+ ['bookNamed',.693,.637,.592],['bookRest',.626,.438,.518],
+]){
+ suites[key]={bookBank:bed,...(ink?{bookInk:ink}:{})};nextIn[key]=ink?[]:['bookInk'];
+ fadeIn[key]=fade;clockFor[key]='nameless-folio';
+}
+nocturnes.push({title:'一行迟到',place:'无名钟室 · 刻名',mixes:['bookBefore','bookPen','bookNamed'],
+ takes:['空行','落笔','写完']});
 const riverKey={reed:'wash',silk:'veil',fire:'clay',ice:'rope',cog:'cog',sky:'sky',
   airmail:'post',kaleidoscope:'pane',harvest:'tea',ribcage:'lung',lastfair:'lion',seedbed:'seed'};
 const cinema=o=>o.annex==='lobby'||o.annex==='cinema';
@@ -169,6 +180,7 @@ export function waterMusic(s){
     if(s.fight)return 'fordWay';
     return dockPrompt(s)?'bankListen':a.chartRoute?'bankChoose':'bankOpen';
   }
+  if(o.id===last&&!s.fight&&t.chronicle?.modern&&a.epilogue==='remember')return 'bookRest';
   if(!s.fight&&!a.epilogue&&o.slot===0&&!o.outer&&dockPrompt(s))return 'bankListen';
   const key=s.fight?.key===reel?'cog':musicFor(o);
   if(o.id==='Wings'&&t.chronicle?.modern){

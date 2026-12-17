@@ -1,4 +1,5 @@
 import {wakeMusic} from '../ebb/farewell.js';
+import {recordMusic} from '../ebb/record-hand.js';
 import { cycles, paces } from './soundbank.js';
 import { wards } from './wards.js';
 import {backwashScore} from './backwash.js';
@@ -92,7 +93,8 @@ export function movement(s) {
   if (desk) return program[desk.song].mixes[desk.mix];
   if (!s.run) return 'shore';
   if (s.death) return 'drowned';
-  if (s.cut) return wakeMusic[s.cut.name]||(s.cut.name==='bowlDown'?'vowWay':s.cut.name);
+  if (s.cut) return s.cut.name==='finalBook'&&t.chronicle?.modern?
+    recordMusic(s.cut):wakeMusic[s.cut.name]||(s.cut.name==='bowlDown'?'vowWay':s.cut.name);
   if (t.stopped) return 'still';
   if (t.relaying) return t.relaying.tick ? 'flood' : 'depth';
   if (t.pressure) {
@@ -125,6 +127,8 @@ export function movement(s) {
 
 export function incoming(s,key) {
   if (!s.run || s.tide.stopped) return [];
+  if(s.id==='DryHeart'&&!s.fight&&!s.cut&&s.tide.chronicle?.modern&&s.tide.arc?.verdictPending)
+    return ['bookBank','bookInk'];
   if (nextIn[key])return nextIn[key];
   if (nextVoices[key]) return nextVoices[key];
   if (key==='fire'||key==='swallow'||key==='teeth') return ['hollow'];

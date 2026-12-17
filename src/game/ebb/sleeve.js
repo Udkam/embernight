@@ -110,7 +110,18 @@ function sixQuay({p,s,o,accent,t}) {
   p('M-9-2Q0 8 8-2L12-9L-12-9Z',vellum,black,2.2);
   p('M-6-8L7-7',null,gold,1.2);
 }
-const engravings={post:swallow,pane:shutters,tea,lung:whale,lion:dance,seed:glory,bowl:supper,runnel,sixQuay};
+function namelessFolio({p,s,accent}){
+  p('M-49-25Q-25-34-1-14Q20-31 49-19L46 27Q22 20-1 34Q-26 21-48 28Z','#74524b',black,3);
+  p('M-44-25Q-24-32-1-10Q20-27 46-19L43 21Q18 18-1 30Q-24 18-43 23Z',vellum,black,1.9);
+  p('M-2-11L-1 30',null,'#77614a',2.4);
+  p('M-38-15Q-24-20-8-8M-37-7Q-24-13-9-1M-36 2Q-24-2-8 10M4-6Q22-16 37-11M5 1Q22-9 37-4',null,'#66827a',1.6);
+  p('M6 13Q23 4 34 8',null,'#a45d4f',2.2);
+  s(18,-2,1,.33,()=>{
+    p('M-1 12Q-2 1 .3-22L3-28L6-23L3 6L-2 15Z',accent,black,2);
+    p('M-1 12L-3 17L-5 18Z','#a45d4f');
+  });
+}
+const engravings={post:swallow,pane:shutters,tea,lung:whale,lion:dance,seed:glory,bowl:supper,runnel,sixQuay,namelessFolio};
 export function sleeve(c,name,accent,t) {
   const {set:s,path:p,dot:o,spark:star}=die(c), draw=engravings[name];
   if (!draw) return false;
