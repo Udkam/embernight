@@ -12,7 +12,7 @@ export const forms = {
     en: 'Starfall',
     cost: 55,
     tag: '聚怪',
-    text: '聚敌砸落，破势碎弹。伤到三名敌人返还一半刀意，击钟不算。',
+    text: '聚敌砸落，破势碎弹。伤三敌返半刀意，击钟不算；已定招式须破势才断。',
   },
   veil: {
     name: '留影',
@@ -28,7 +28,7 @@ export const variations = {
   veil: { name: '双影', text: '六秒内留下双影，出刀多两次回响。' },
 };
 export const echoes = {
-  hound: { name: '食灯', tag: '獒印', text: '扑向目标，落地震开敌人，留下灼烧的火圈。' },
+  hound: { name: '食灯', tag: '獒印', text: '扑向目标，落地震开敌人并留火。已定招式须破势才能打断。' },
   heron: { name: '绯羽', tag: '羽印', text: '扬起羽刃扫去来弹，数息后飞羽折返身边，再斩一次。' },
   both: { name: '双生', tag: '双印', text: '飞羽伴随食灯獒一同落下，从火圈边缘折返补斩。' },
 };

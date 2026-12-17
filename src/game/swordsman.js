@@ -12,6 +12,7 @@ import {bellSwing,recordBellBorrow} from './ebb/seventh-score.js';
 import {crossingKind} from './ebb/bank-layout.js';
 import {carriedMove} from './lock-memory.js';
 import { smear } from './tide/encore.js';
+import {commitHeld,edgeFocus} from './tide/tempo-rules.js';
 import { answer, orbit } from './tide/undertow.js';
 import * as W from './land.js';
 import { inputMode, selectMark, bearing, followMark, remember, stepRoom, closingStep } from './intent.js';
@@ -166,6 +167,7 @@ function start(s, key, i, specific = null, a = null) {
     drift: key === 'chase' && p.evade > 0,
     stiff: key === 'execute' || d.art || key === 'return',
     scale: has(s, 'haste') && p.combo >= 6 ? 1.181 : 1,
+    ...(W.areas[s.id]?.delta&&s.tide?.chronicle?.modern?{tempo39:true}:{}),
   };
   p.rest = 0;
   p.dodge = null;
@@ -273,7 +275,8 @@ function connect(s, g, d, index) {
     point = null;
   for (const e of s.enemies) {
     if (!e.hp || !inSwing(p, dir, reach, spread, e, e.r) || !onScreenLine(s, p, e)) continue;
-    const hp = e.hp;
+    const hp=e.hp, locked=e.attack;
+    const fixed=commitHeld(g,all,e,guardWindow(s));
     const response = impact(s, e, {
       dir: direction(p, e),
       damage: power,
@@ -287,12 +290,16 @@ function connect(s, g, d, index) {
       reply:key==='return'||key==='undertow'||g.drift||g.borrowed,
       execute: key === 'execute',
       melee: true,
-      cancel: all,
+      cancel: all&&!fixed,
+      keepCommit:fixed,
     });
     if (!response) continue;
     hits++;
     if (response === 2) plates++;
-    if (response === 1 && e.hp < hp) wounded++;
+    if (response === 1 && e.hp < hp) {
+      wounded++;
+      if(fixed&&e.hp>0&&e.attack===locked&&!g.keptTell){g.keptTell=true;word(s,e,'来招未断','fire',1.89,.61);}
+    }
     if (!point || dist(e, p) < dist(point, p)) point = e;
   }
   const cut=cutInkSwing(s,g,d);
@@ -412,11 +419,8 @@ function connect(s, g, d, index) {
   if (!g.hit && !blocked && key === 'undertow' && s.tide?.city?.granted.includes('west')) meter(s, 12);
   g.hit = true;
   energy(s, key);
-  if(!blocked&&!d.art){
-    const tide=W.areas[s.id]?.delta;
-    meter(s,(key==='wheel'?(tide?2:3):d.heavy?(tide?5:7):(tide?3:5))+min(4,(hits-1)*2));
-  }
-  if (blocked) meter(s, 2);
+  const gained=edgeFocus(g,d,wounded,plates,hits,blocked,!!W.areas[s.id]?.delta);
+  if(gained)meter(s,gained);
   // Bells can still be struck and emit a good response, but aren't victims.
   if (key === 'tide' && wounded >= 3) {
     const refund = Math.ceil(artCost(s) * 0.5);

@@ -545,7 +545,7 @@ export function impact(s, e, v) {
     else if (!blocked && !e.boss && !e.armor && !e.sentry && !layers && !v.quiet) {
       const will = e.attack?.stage === 'wind';
       // An ordinary slash can flinch an idle enemy. During the tell, commit to a heavy or time a parry.
-      if (!e.attack || (will && (v.launch || v.cancel || (v.heavy && e.attack.left > 0.19)))) {
+      if (!e.attack || (will&&!v.keepCommit&&(v.launch||v.cancel||(v.heavy&&e.attack.left>0.19)))) {
         if (will) {
           e.attack = null;
           e.next = null;
@@ -555,7 +555,8 @@ export function impact(s, e, v) {
       }
     }
   }
-  const inert = e.boss ? 0.115 : e.armor && !opened ? 0.39 : e.attack?.stage === 'live' ? 0.16 : 1;
+  const committed=e.attack?.stage==='live'||v.keepCommit&&e.attack?.stage==='wind';
+  const inert=e.boss ? .115 : e.armor&&!opened ? .39 : committed ? .16 : 1;
   if (!blocked && v.push) knock(e, dir, v.push * inert);
   if (v.launch && !e.boss && !e.sentry && (!(e.armor || layers) || opened || e.stagger > 0)) {
     e.attack = null;

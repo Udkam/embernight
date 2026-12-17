@@ -203,7 +203,8 @@ export function validState(s) {
      !declared(t.arc?.bankFinds,id=>t.arc?.openedBanks?.includes(id)))return false;
   if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 ||
       !['ns', 'ew'].includes(p.bridge) || !list(p.buffer, 16) || (p.swing &&
-        (!known(moves, p.swing.key) || !list(p.swing.beats, 20))) || (!p.hp && !s.death)) return false;
+        (!known(moves, p.swing.key) || !list(p.swing.beats, 20) ||
+          p.swing.tempo39!=null&&(p.swing.tempo39!==true||!isDelta(s.id)||!t.chronicle?.modern))) || (!p.hp && !s.death)) return false;
   if (!list(s.enemies, 24) || !list(s.fields, 160) || !list(s.shots, 512) ||
       !s.enemies.every((e) => validActor(e) && known(bestiary, e.model) &&
         (!e.attack || known(patterns, e.attack.id)) && uint(e.id) && list(e.route, 250)) ||
