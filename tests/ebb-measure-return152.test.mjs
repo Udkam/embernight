@@ -1,3 +1,4 @@
+import {nightPassage} from '../src/game/ebb/night-passage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -43,6 +44,10 @@ test('unchanged 151 saves unlock only after the true crossings win, and preserve
  const sealed=load('debt-before'),won=load('debt-revisit'),back=load('measure-won');
  assert.ok([sealed,won,back].every(cp=>validCheckpoint(cp)));
  assert.ok(!roadAllowed(sealed.state,way)&&roadAllowed(won.state,way)&&roadAllowed(back.state,way));
+ const oldChart=nightPassage(sealed.state,'MeasureHall'),newChart=nightPassage(won.state,'MeasureHall');
+ assert.match(oldChart.tag,/可从十二簧绕行/);
+ assert.equal(newChart.path[0].path.slug,measureReturn);
+ assert.match(newChart.tag,/验尺低廊/);
  for(const [cp,targets,where] of [[won,way.points,'MeasureHall'],[back,way.points.toReversed(),'DebtStall']]){
   const j=new Crossing(cp.state.seed,cp,{},{});j.resume();
   if(j.s.panel?.type==='wake')j.press('accept');

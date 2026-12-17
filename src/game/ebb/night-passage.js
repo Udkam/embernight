@@ -1,3 +1,4 @@
+import {measureReturn} from './measure-return.js';
 import {silverRoad} from './silver-return.js';
 // The night chart describes a journey without creating a parallel travel rule.
 // In particular, a closed bridge is never a pin destination or a gold line.
@@ -7,6 +8,7 @@ import {spillSlug} from './warm-tail.js';
 import {netWalk} from './mayfly-net.js';
 
 export const bridgeClues=Object.freeze({
+  [measureReturn]:'赊账摊与量夜回廊都要先走通；回廊照旧可从十二簧进出',
   [silverRoad]:'先过千面窖、在双影井打开暗面；原碎镜坊和双影井的路都通',
   PaperBackWalk:'在百扇洄拓残印，并过白页渡',
   DrownedReturn:'在无边卷借纸过墨河，并过白页渡',
@@ -55,6 +57,12 @@ export function nightPassage(s,focus){
   const near=reverse?{...reverse,from}:null;
   const starFork=direct.some(q=>q.path.slug==='UnlitConstellation');
   const paperSilk=direct.some(q=>q.path.slug==='AlbumToWings');
+  const proof=direct.find(q=>q.path.slug===measureReturn);
+  if(proof&&path.length){
+    const open=roadAllowed(s,proof.path);
+    return {...common,kind:'walk',path,closed:near,mayPin:true,tag:open?'验尺低廊':'低廊未通 · 可从十二簧绕行',
+      line:open?'过完两场，沿低檐直接到'+islands[focus].zh:bridgeClue(s,proof)};
+  }
   const spill=direct.find(q=>q.path.slug===spillSlug);
   if(spill&&path.length){
     const open=roadAllowed(s,spill.path);
