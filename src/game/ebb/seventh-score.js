@@ -4,7 +4,7 @@ import {areas,ahead,clamp,clear,copy,direction,dist,lineFree,nearestSafe,pathAro
 import { books,cache } from './delta.js';
 import { bellPlan, finalKey } from './courts.js';
 import {refugeAt} from './belltower.js';
-import {openEar,validEar} from './seventh-listening.js';
+import {openEar,validEar,chooseReply,replies} from './seventh-listening.js';
 import {placeLantern} from './lamplight.js';
 import {cable,drawStroke,halo,lineAcross,warm} from './strokes.js';
 import {effect,hint,impact,inSwing,meter,onScreenLine,ring,voice,word} from '../contact.js';
@@ -156,6 +156,24 @@ function seventh(s,e,u){
   e.attack=null;e.next=null;e.windCD=max(e.windCD,.21);
   voice(s,'pipe',.468,.641,refuge.q);voice(s,'pipe',.312,.782,refuge.q,.224);
 }
+function adjustCadence(s,e,u,mode){
+  const b=s.fight,p=s.p,n=copy(p),a=direction(e,p);
+  const id={approach:'near',dodge:'double',parry:'cross'}[mode];
+  const first=id==='cross'?lineAcross(s,e,'bellAnswer',n,a,4.72,.96,.755,.12,22,{listen:id}):
+    drawStroke(s,e,'bellAnswer',id==='near'?e:n,id==='near'?3.44:2.22,.75,.11,21,{listen:id});
+  if(!first)return false;
+  const late=id==='double'?drawStroke(s,e,'bellAnswer',n,2.85,1.35,.11,22,{listen:id,second:true}):null;
+  const expires=b.timer+(late||first).life+.022;
+  u.ear.used=true;u.live={name:'listen',i:-1,mark:first.id,p:n,side:null,a,reply:false,expires,mode,hit:false};
+  u.next=expires+.89;
+  e.attack=null;e.next=null;e.windCD=max(e.windCD,.215);
+  voice(s,'hatch',.315,id==='near'?.66:id==='double'?.84:1.12,n);
+  return true;
+}
+export function bellCadenceHit(s,z,result){
+  const q=activeBell(s)?.live;
+  if(z.listen&&q?.name==='listen'&&result!=='miss'&&result!=='evade')q.hit=true;
+}
 export function bellTick(s,e,touch){
   const b=s.fight,u=activeBell(s);
   if(!u||!e?.hp||e.phaseTime||e.gather||e.transform||s.death)return;
@@ -172,6 +190,11 @@ export function bellTick(s,e,touch){
       if(q.reply){u.short=true;u.via=copy(q.p);}
     }
     if(q.name==='coda'&&b.coda?.done)u.next=b.timer+.47;
+    if(q.name==='listen'&&!q.hit){
+      e.stun=max(e.stun,.72);e.windCD=max(e.windCD,.82);
+      ring(s,e,1.61,'mint',.51);
+      word(s,e,'空响','mint',1.89,.64);
+    }
     u.live=null;q=null;
   }
   if(b.coda?.done&&u.cashIn&&!s.death&&s.p.hp>0){
@@ -190,6 +213,8 @@ export function bellTick(s,e,touch){
     if(e.attack&&e.attack.stage!=='recover')return;
     echoIn(s,e,u);return;
   }
+  const mode=chooseReply(u.ear,b.timer);
+  if(mode&&(!e.attack||e.attack.stage==='recover')&&adjustCadence(s,e,u,mode))return;
   if(!e.attack||e.attack.stage==='recover')seventh(s,e,u);
 }
 export function bellClamp(s,e,amount){
@@ -263,6 +288,7 @@ export function bellCue(s){
     return '第七响已落';
   }
   if(z?.name==='echo')return z.reply?'借来的笔已经答了':'还响：'+borrowedNames[u.borrow]+' · 朝印蓄重击，或去外廊';
+  if(z?.name==='listen')return {approach:'收尺横压 · 先退离身边圆纹',dodge:'两次落声 · 别冲回原来的脚印',parry:'横钟断手 · 横离窄轨，不要接这声'}[z.mode];
   if(z?.name==='back'){
     const title='铜印 '+(s.fight.recalled.length+1)+'/'+u.order.length+' · ';
     if(z.reply)return title+'已在缺齿侧答响';
@@ -305,5 +331,7 @@ export function validBell(s){
     (u.ear==null||b.heirs===4&&validEar(u.ear,b.timer))&&
     (!v||where(v.p)&&(!v.side||where(v.side))&&safe(v.mark)&&v.mark<=s.serial&&Number.isFinite(v.a)&&
       safe(v.expires)&&v.expires<=b.timer+13.02&&typeof v.reply==='boolean'&&
-      (v.i===-1?['echo','coda'].includes(v.name):v.i===u.order[b.recalled.length]&&bellScenes[v.i]?.[3]===v.name));
+      (v.i===-1?['echo','coda'].includes(v.name)||v.name==='listen'&&u.ear?.used===true&&replies.includes(v.mode)&&
+        typeof v.hit==='boolean'&&s.enemies.some(e=>e.model==='Anchorite'&&e.phase===2):
+        v.i===u.order[b.recalled.length]&&bellScenes[v.i]?.[3]===v.name));
 }

@@ -65,7 +65,9 @@ test('the title-to-ending tapes play only the actually acquired four or six seal
    const z=active(s);
    if(z?.bellMark!=null&&!heard.includes(z.bellMark))heard.push(z.bellMark);
    if(u.live&&z&&!z.fired){
-     assert.ok(s.fight.strokes.filter(w=>!w.cut&&!w.paperSafe&&!w.hit).length<=1,'one hostile field in a scored cue: '+s.fight.strokes.map(w=>w.kind+':'+w.t.toFixed(2)));
+     const visible=s.fight.strokes.filter(w=>!w.cut&&!w.paperSafe&&!w.hit);
+     assert.ok(visible.length<=1||u.live.name==='listen'&&visible.every(w=>w.listen==='double')&&
+       visible[0].life<visible[1].wind,'no overlapping damaging fields: '+visible.map(w=>w.kind+':'+w.t.toFixed(2)));
      assert.ok(!s.enemies.some(q=>q.attack&&q.attack.stage!=='recover'));
    }
    if(u.credit)hold.add(u.credit);

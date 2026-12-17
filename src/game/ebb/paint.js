@@ -2,7 +2,7 @@ import {stepFit} from './fitplay.js';
 import {beginFold,foldBoss,measuring,marchFold,crossFold} from './folded-measure.js';
 import {glazeCast,onGlaze} from './glaze-court.js';
 import {refugeAt,openGallery} from './belltower.js';
-import {activeBell,bellPhase,bellPayCredit,bellTick,bellWire} from './seventh-score.js';
+import {activeBell,bellPhase,bellPayCredit,bellTick,bellWire,bellCadenceHit} from './seventh-score.js';
 import {bellPlan} from './courts.js';
 import { areas, clamp, direction, ahead, dist, lineDist, nearestSafe, copy, wrap, local, move, sin,cos,PI,TAU } from '../land.js';
 import { strikePlayer, hint, effect, ring, voice, answerTone, word, shards, meter, stagger, impact } from '../contact.js';
@@ -559,6 +559,7 @@ export function ruleStep(s,dt){
     if(!touching||z.hit)continue;
     const result=strikePlayer(s,{source:owner,field:true,red:z.foilVerb!=='brace',power:z.power,dir:direction(z,p)});
     if(result==='miss')continue;
+    if(z.listen)bellCadenceHit(s,z,result);
     if(result==='evade'){reply(s,owner,z);if(z.fanPrint)z.slipped=true;}
     else if(b.verse&&z.measure===b.verse.number)b.verse.missed=true;
     z.hit=true;

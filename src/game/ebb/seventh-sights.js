@@ -3,9 +3,29 @@
 import {activeBell,bellScenes} from './seventh-score.js';
 import {ahead,direction,dist,pathAround,TAU,PI} from '../land.js';
 const symbols={cut:'折',slip:'断',vent:'阀',shove:'灯',back:'齿',bend:'棱',echo:'借'};
+function traceCadence(d,s,project){
+ for(const z of s.fight.strokes.filter(k=>k.listen&&!k.fired)){
+   const double=z.listen==='double',future=double&&z.second&&z.t<z.wind-.63;
+   const front=z.listen==='cross';
+   const shape=front?Array.from({length:5},(_,i)=>{
+     const q=ahead(z,z.a,(i+.5)*z.reach/5);
+     return [project(ahead(q,z.a+PI*.5,z.r*.83),.11),project(ahead(q,z.a-PI*.5,z.r*.83),.11)];
+   }):Array.from({length:8},(_,i)=>{
+     const a=z.a+TAU*i/8;
+     return [project(ahead(z,a,z.r*.79),.11),project(ahead(z,a,z.r*1.025),.11)];
+   });
+   const tone=future?'#e6c59b':'#fff0c9';
+   for(const points of shape){d.shape(points,null,'#281c20',5.9,false);d.shape(points,null,tone,future?1.49:2.56,false);}
+   if(double){
+     const [x,y]=project(z,.13);
+     for(const dx of z.second?[-6,6]:[0])d.circle(x+dx,y,3.27,tone,'#27171a',1.3);
+   }
+ }
+}
 export function bellSights(d,s,project){
   const u=activeBell(s),q=u?.live;
   if(!q)return;
+  if(q.name==='listen'){traceCadence(d,s,project);return;}
   const z=s.fight.strokes?.find(k=>k.id===q.mark);
   if(!z||z.cut||z.fired)return;
   if(q.name==='coda'){
