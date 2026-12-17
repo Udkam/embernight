@@ -27,6 +27,7 @@ import { contours } from './contours.js';
 import { revealStage,kilnMouth } from './duetstage.js';
 import { hairline } from './quill.js';
 import {reedTrace} from './reed-set.js';
+import {exchangeSight} from './star-set.js';
 import {docketNotice} from './docket-sight.js';
 import {drawIce} from './ice-sight.js';
 import {drawBellThreshold} from './bell-threshold-set.js';
@@ -61,6 +62,7 @@ export function strokeLayer(d,s,view,L,opts){
   const mid=project(s.p),scale=view.viewport.scaleX/u;
   const b=s.fight;
   reedTrace(d,s,project);
+  exchangeSight(d,s,project,L);
   if(b?.fold?.rest>0&&b.fold.step<2){
     const r=.92, wrong=b.fold.rejected;
     const strokes=wrong?[[[-r,-r],[r,r]],[[-r,r],[r,-r]]]:[[[-r,0],[0,r]],[[0,r],[r,-r]]];

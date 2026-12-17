@@ -97,7 +97,7 @@ test('legacy single-room withdrawals migrate without opening the parked fight or
   assert.equal(signals(k)?.id,'rally');
 });
 test('before answering, the recall UI and direct combat entry both refuse all defeated court bosses',()=>{
-  const route=passage({above:true,rim:true,collect:true,cinema:true,wharf:true,market:true,duet:true,nightLock:true,measure:true,hunt:true,stop:'answer',snap:['Landscape-done','answer']});
+  const route=passage({above:true,rim:true,collect:true,cinema:true,wharf:true,market:true,duet:true,nightLock:true,measure:true,hunt:true,exchange:true,stop:'answer',snap:['Landscape-done','answer']});
   assert.ok(route.j.s.tide.arc.verdictPending);
   const j=read(route.images[0][1]);
   const room=j.s;Object.assign(room.p,{x:areas.Landscape.x,y:areas.Landscape.y});

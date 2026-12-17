@@ -25,6 +25,7 @@ import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahe
 import { checkpoint,validCheckpoint } from '../src/game/tide/record.js';
 import {foldRoom,foldView,measuring,foldWidth} from '../src/game/ebb/folded-measure.js';
 import {huntRoom} from '../src/game/ebb/reed-hunt.js';
+import {exchangeRoom} from '../src/game/ebb/star-exchange.js';
 
 export const above=['Pharmacy','Sluices','Opera','Falls','Scribe','Bamboo','ReedHall','Ink',
   'Keel','Beacon','Kiln','School','Ferry','Signs','Loom','Glass','Radio','Tram','Drums','Drums','warp/Pharmacy','Haven'];
@@ -161,6 +162,8 @@ export function passage(opts={}){
         if(trial===foldRoom&&b.fold?.step)mark(trial+'-fold-'+b.fold.step,false);
         if(trial===huntRoom&&b.reedHunt?.hidden)mark(trial+'-hidden',false);
         if(trial===huntRoom&&b.reedHunt?.open)mark(trial+'-'+b.reedHunt.open,false);
+        if(trial===exchangeRoom&&b.exchange?.state)mark(trial+'-'+b.exchange.state,false);
+        if(trial===exchangeRoom&&b.exchange?.shade>=0)mark(trial+'-false-mark',false);
         if(e?.phase>1&&!e.phaseTime&&strokes.length)mark(trial+'-world');
         if(e?.phase>1&&!e.phaseTime&&b.domain>0)mark(trial+'-field',false);
         if(e?.pivot?.t>e?.pivot?.hold+.147)mark(trial+'-cross',false);
@@ -472,6 +475,7 @@ export function passage(opts={}){
     }
     if(opts.measure)battle(foldRoom);
     if(opts.hunt)battle(huntRoom);
+    if(opts.exchange)battle(exchangeRoom);
     if(opts.eavesMode){
       warp('Registry');walk(docketBench,.54);command('interact');menu('docket/'+opts.eavesMode);wait(23);
       command('interact');wait(21);roam(paperHomeRoom);walk(paperAt(),.703);

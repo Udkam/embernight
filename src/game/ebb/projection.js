@@ -9,6 +9,7 @@ import {lockCourt} from './lock-layout.js';
 import {paperHomeRoom} from './paper-home-layout.js';
 import {foldRoom} from './folded-measure.js';
 import {huntRoom,huntEntry} from './reed-hunt.js';
+import {exchangeRoom,exchangeEntry} from './star-exchange.js';
 
 const movie=['Apron','ReelFoyer','LampCinema','Cutcloud'];
 const dock=['Airlock','Keelbone',mooringId,driftId,lockCourt,'Crystal','Simmer'];
@@ -18,7 +19,8 @@ const pair={ids:['ReelFoyer','LampCinema',doubleId,'Cutcloud'],title:'画舫   �
 const paper={ids:['Registry',paperHomeRoom,'Dewfall','Aurora'],title:'墨坊   ·   藏名檐'};
 const measure={ids:['Bells',foldRoom],title:'机渠   ·   量夜回廊'};
 const hunt={ids:[huntEntry,huntRoom],title:'鲸骨   ·   伏芦堰'};
-const pocket={lobby:theatre,cinema:theatre,mooring:float,drift:float,nightlock:float,till,debt:till,pair,paperhome:paper,measure,reedHunt:hunt};
+const exchange={ids:[exchangeEntry,exchangeRoom],title:'星台   ·   错星台'};
+const pocket={lobby:theatre,cinema:theatre,mooring:float,drift:float,nightlock:float,till,debt:till,pair,paperhome:paper,measure,reedHunt:hunt,exchange};
 const hub=islands[heart];
 const chartPlaces=names.filter(id=>id!==last).map(id=>islands[id]);
 const fullX=Math.max(...chartPlaces.map(o=>Math.abs(o.x-hub.x)));

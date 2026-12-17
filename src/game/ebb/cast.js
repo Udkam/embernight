@@ -5,6 +5,7 @@ import {farCast,farMoves,request} from './rimcast.js';
 export const lowerCast={
   Rulekeeper:boss('回廊掌尺','量不到的夜',1280,180,1.04,3.95,5.7,1.28,4,'foldRule','两扇对尺'),
   SiltWarden:boss('伏芦守汊人','把夜潮认进脚底',1390,193,.99,4.56,6.04,1.32,3,'reedPunt','洗去脚痕'),
+  StarSurveyor:boss('校星人','辨出放错的星',1480,197,1.05,4.44,6.9,1.36,5,'brassFork','实星错位'),
   ...farCast,
   Pinhole:mob('见光兔',318,87,.531,5.47,8.2,1.46,0,6,'shutter',{ranged:true}),
   Reelrunner:mob('片盘蜈',469,107,.792,4.641,6.242,1.29,0,6,'celluloid'),
@@ -60,6 +61,8 @@ export const lowerMoves={
   doubleGauge:arc('回尺两寸',.62,.94,5.15,1.79,21,{lock:.32,slide:1.09}),
   poleCut:arc('撑篙拨汊',.78,.89,4.21,1.33,19,{lock:.44,slide:.81}),
   pocketSlide:lunge('斜篙划水',.99,1.09,10.44,.739,24,{release:.34,lock:.63,red:true}),
+  compassHook:arc('掰星钩',.77,.83,4.69,1.19,20,{lock:.38,slide:.81}),
+  tallyTrace:lunge('描斜轨',1.047,1.14,10.52,.71,22,{release:.31,lock:.63,red:true}),
   rabbitPrint:fan('针孔',2.15,.529,2,1.427,8.711,9,{lock:1.481}),
   rabbitFold:lunge('叠耳',.717,.746,6.147,.688,13,{release:.321,lock:.391}),
   feedRoll:fan('上片',2.573,.618,3,.874,7.857,11,{lock:.521}),
@@ -191,6 +194,7 @@ export function call(e,d){
   switch(e.model){
     case 'Rulekeeper':return d>5.4||n%4===2?'gateSurvey':k&&n%3===1?'doubleGauge':'ruleShoulder';
     case 'SiltWarden':return d>4.84||k&&n%3===2?'pocketSlide':'poleCut';
+    case 'StarSurveyor':return d>5.63?'tallyTrace':'compassHook';
     case 'Pinhole':return n%2&&d<5.636?'rabbitFold':'rabbitPrint';
     case 'Reelrunner':return n%3===0?'feedRoll':d>3.52?'crawlRoll':'scissorLeg';
     case 'Apparitor':return d>5.373?(n%2?'longCape':'magnesium'):k&&n%3===1?'withering':n%4===3?'magnesium':'wetPlate';

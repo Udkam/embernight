@@ -305,6 +305,13 @@ function act(e, item, t, pose,reduced=false, first=false) {
     root.rotation.x+=.28*load-.31*thrust;
     return;
   }
+  if(model==='StarSurveyor'){
+    m.SurveyFork.rotation.set(.49*load-.82*thrust,torque*.84,.6-.93*load+1.61*thrust);
+    m.SurveyTabard.rotation.z=sin(step+.48)*moving*.1+.39*down;
+    for(let i=0;i<2;i++)m['SurveyBoot'+i].rotation.x=sin(step+i*PI)*moving*.51;
+    root.rotation.x+=.34*load-.3*thrust;
+    return;
+  }
   if (poseLow(e,item,t,pose,step,moving,down,reduced))return;
   if (streetPose(e,item,t,pose,step,moving,down))return;
   if (riverPose(e, item, t, pose, step, moving, down)) return;
@@ -875,6 +882,13 @@ export function mount(scene, model, light, stage) {
         pose={...pose,load:rise*(1-fall),drive:fall,release:fall,
           twist:(note.clockBeat===1?.96:note.clockBeat===4?-1.19:note.clockBeat===2?.48:-.57)*rise,
           cast:rise*.79,follow:fall*.71};
+      }
+      const exchange=e.model==='StarSurveyor'&&s.fight?.exchange;
+      if(exchange&&exchange.state!=='ready'){
+        const ink=s.fight.strokes?.find(q=>q.kind==='starCut');
+        const load=ink?ease(ink.t/ink.wind):exchange.state==='forecast'?.45:.68;
+        const fall=ink?ease((ink.t-ink.wind)/.14):0;
+        pose={...pose,load:load*(1-fall),drive:fall,release:fall,twist:exchange.cut==='arc'?.48:-.64,follow:fall*.8};
       }
       if(scale&&(e.id===scale.owner.id||e.id===scale.peer.id)){
         const z=scale.mark,loaded=clamp(z.t/z.wind),drive=clamp((z.t-z.wind)*10.36);

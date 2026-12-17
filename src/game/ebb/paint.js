@@ -2,11 +2,12 @@ import {stepFit} from './fitplay.js';
 import {beginFold,foldBoss,measuring,marchFold,crossFold} from './folded-measure.js';
 import {huntBoss,reeds,newHunt,huntMotion,huntAnswer} from './reed-hunt.js';
 import {resolveClockBeat} from './clock-chain.js';
+import {exchangeRoom,exchangeBoss,newExchange,markAt,previewExchange,landing as starLanding,rest as starRest} from './star-exchange.js';
 import {glazeCast,onGlaze} from './glaze-court.js';
 import {refugeAt,openGallery} from './belltower.js';
 import {activeBell,bellPhase,bellPayCredit,bellTick,bellWire,bellCadenceHit} from './seventh-score.js';
 import {bellPlan} from './courts.js';
-import { areas, clamp, direction, ahead, dist, lineDist, nearestSafe, copy, wrap, local, move, sin,cos,PI,TAU } from '../land.js';
+import { areas, clamp, clear,direction, ahead, dist, lineDist, nearestSafe, copy, wrap, local, move, sin,cos,PI,TAU } from '../land.js';
 import { strikePlayer, hint, effect, ring, voice, answerTone, word, shards, meter, stagger, impact,onScreenLine } from '../contact.js';
 import { court,playOuter,settleOuter,slipOuter } from './rimscore.js';
 import { extraHit,readyBonus } from './contours.js';
@@ -56,6 +57,12 @@ export function dissolve(s,e){
     e.depart=copy(e);e.land=copy(e);e.leap=e.phaseTime=1;
     e.targetable=false;s.locked=0;s.p.who=0;s.p.attention=0;
     ring(s,e,4.6,'gold',.9);voice(s,'gong',.69,.71,e);
+    return;
+  }
+  if(e.model===exchangeBoss&&b.id===exchangeRoom){
+    e.depart=copy(e);e.land=copy(e);e.leap=e.phaseTime=.86;
+    b.exchange=newExchange(b.timer);b.strokes=[];b.verse=null;
+    voice(s,'hatch',.39,.59,e);ring(s,e,2.12,'gold',.63);
     return;
   }
   const opens=openGallery(s,e);
@@ -130,6 +137,47 @@ export function reedHuntStep(s,e,dt){
  }
  voice(s,'glide',.59,action==='strike'?.71:1.09,e);
  return true;
+}
+export function exchangeStep(s,e){
+ if(s.fight?.id!==exchangeRoom||!e?.hp||e.gather||e.phaseTime||e.transform)return false;
+ const b=s.fight,p=s.p,now=b.timer,mid=areas[b.id],q=b.exchange??=newExchange(now);
+ if(q.state==='ready'){
+   if(now<q.due||e.attack||e.stagger||e.stun||e.air)return false;
+   previewExchange(q,now,mid,p,e,e.phase);
+   e.attack=null;e.next=null;e.kx=e.ky=0;e.z=0;
+   voice(s,'pipe',.315,1.17,markAt(q.index,mid));return true;
+ }
+ if(q.state==='forecast'){
+   if(e.stagger){
+     q.state='recover';q.shade=-1;q.due=now+.64;return true;
+   }
+   if(now<q.due)return true;
+   const at=markAt(q.index,mid);
+   ring(s,e,.88,'mint',.27);Object.assign(e,{...at,route:[],kx:0,ky:0,z:0});
+   q.state='landed';q.due=now+starLanding;q.shade=-1;
+   ring(s,at,1.32,'gold',.34);voice(s,'peg',.32,1.1,at);
+   return true;
+ }
+ if(q.state==='landed'){
+   if(now<q.due)return true;
+   // Do not track a live attack. Sample the destination and facing only
+   // after the visible boots-down pause; the marked stroke is then fixed.
+   e.a=direction(e,p);
+   const side=[-1,1].some(k=>clear(ahead(p,e.a+PI*.5*k,1.54),.46,b.id));
+   const arc=q.counter%2===0||!side;
+   let reach=min(9.51,dist(e,p)+1.65);
+   if(!arc)for(let d=.34;d<reach;d+=.19)if(!clear(ahead(e,e.a,d),.22,b.id)){reach=d;break;}
+   const z=arc?drawStroke(s,e,'starCut',e,5.92,.74,.146,21,{shape:'wedge',
+     a:e.a,reach:.915,foilVerb:'brace'}):
+     lane(s,e,'starCut',e,e.a,reach,.869,.78,.148,23);
+   q.cut=arc?'arc':'line';q.state='recover';q.due=now+(z?.life||.9)+starRest;
+   e.stun=max(e.stun,.036);e.windCD=max(e.windCD,.21);
+   return true;
+ }
+ if(now<q.due)return true;
+ q.state='ready';q.due=now+1.85;
+ e.windCD=max(e.windCD,.18);
+ return false;
 }
 export function launch(s,e,a){
   if(!e.delta||!isDelta(s.id))return;
@@ -497,7 +545,7 @@ export function ruleStep(s,dt){
       drawStroke(s,living[0],'brittle',e,2.163,.944,.25,12);
     }
   }
-  if(boss&&boss.model!==huntBoss&&!boss.phaseTime&&!boss.gather&&!boss.transform){
+  if(boss&&![huntBoss,exchangeBoss].includes(boss.model)&&!boss.phaseTime&&!boss.gather&&!boss.transform){
     if(b.furnace&&boss.attack?.id!=='oxrun')b.furnace=null;
     const v=b.verse;
     if(v){
@@ -520,7 +568,7 @@ export function ruleStep(s,dt){
     if(!owner?.hp&&z.kind!=='brittle'){scaleStop(s,z,true);paperMarkSettled(s,z);continue;}
     active.push(z);
     if(z.wakeCap!=null&&owner&&sharkWakeUnlaid(z,owner))continue;
-    const touching=!z.paperSafe&&touched(z,p,p.r*.226);
+    const touching=!z.paperSafe&&touched(z,p,p.r*.226)&&(z.kind!=='starCut'||onScreenLine(s,z,p,.15));
     if(z.bridgeAt!=null)observeBridge(s,z);
     if(register(s,z,before,touching)){
       finishStep(s);

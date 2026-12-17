@@ -3,6 +3,8 @@ import {foldRoom,foldBoss,measuring} from './folded-measure.js';
 import {rulekeeperKit,mountRuleHall} from './folded-gallery.js';
 import {huntRoom,huntBoss} from './reed-hunt.js';
 import {reedActor,mountReedBed} from './reed-set.js';
+import {exchangeRoom,exchangeBoss} from './star-exchange.js';
+import {surveyor,starCourt} from './star-set.js';
 import { areas, lineDist, clamp, dist } from '../land.js';
 import { names, islands, heart, last, finished, crossings, books, creeks, roadAllowed } from './delta.js';
 import {fitCrossing} from './parcel.js';
@@ -107,7 +109,8 @@ const kilnWorks=o=>['Biscuit','Flue','Vitrify'].includes(o.id);
 const kilnClay=['CobaltKiln','CobaltRack','CobaltJar','765f4b','51453b','9d8767','a18d6d','b1a188'];
 const measureStone=[null,null,null,'4d5456','242b31','76756a','b29363','e8cb95'];
 const reedStone=['ReedFerry','XuanStone','TideGauge','50665a','273b40','6d7970','baa47f','dad6b7'];
-const scheme=o=>o.id===foldRoom?measureStone:o.id===huntRoom?reedStone:kilnWorks(o)?kilnClay:o.id===mayflyRoom?mayfly:o.id===lionCourt?yearWatch:o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
+const starStone=['GiltArc','XuanStone','GiltLens','494553','2d2b3a','7d7983','aa967e','d5c3ab'];
+const scheme=o=>o.id===foldRoom?measureStone:o.id===huntRoom?reedStone:o.id===exchangeRoom?starStone:kilnWorks(o)?kilnClay:o.id===mayflyRoom?mayfly:o.id===lionCourt?yearWatch:o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
 const number=c=>typeof c==='string'?parseInt(c,16):c;
 const mix=(a,b,n)=>[0,1].map(i=>a[i]+(b[i]-a[i])*n);
 const local=(a,b,r)=>[a+r[0],b+r[1]];
@@ -238,7 +241,7 @@ function court(o,mat,colors){
   if(o.id==='Wick')paintWickRoster(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
-  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==mayflyRoom&&!sheet&&!kilnWorks(o)){
+  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&!sheet&&!kilnWorks(o)){
   const radius=o.boss?7.62:o.id===heart?7.29:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:o.id===heart?6:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);
@@ -300,7 +303,7 @@ function court(o,mat,colors){
     const q=[p[0]-o.x,p[1]-o.y];
     for(const j of [-1,1])b.line(q,at(.647,a+PI+j*.678,q),.086,.026,lamp,.386);
   }
-  if(o.id!==foldRoom&&o.id!==huntRoom&&!kilnWorks(o))apron(o,b,colors);
+  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&!kilnWorks(o))apron(o,b,colors);
   return b.bake(mat);
 }
 function walkway(link,mat,colors){
@@ -403,12 +406,12 @@ function mountCourt(o,colors,parts,mat){
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
   const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put);
   const shore=banks[o.id];
-  for(const q of kilnWorks(o)||o.id===huntRoom?[]:shore.list){
+  for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shore.list){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
     put(id,q.x,q.y,q.scale,q.yaw,-.14);
     lamps.push({x:o.x+q.x-1.713*q.nx,y:o.y+q.y-1.713*q.ny,z:2.167,w:o.id===lionCourt?1.56:o.book===3?-2.33:1.994});
   }
-  if(!shore.list.length&&!kilnWorks(o)&&o.id!==huntRoom){
+  if(!shore.list.length&&!kilnWorks(o)&&![huntRoom,exchangeRoom].includes(o.id)){
     // The crowded hub uses narrow pylons in the gaps between its six bridges.
     for(const q of shore.shelf.filter(u=>u.ny<=.142&&(o.id!==mayflyRoom||u.nx>=-.84))){
       const x=q.cx+2.426*q.nx,y=q.cy+2.426*q.ny;
@@ -466,7 +469,7 @@ function mountCourt(o,colors,parts,mat){
   const basin=o.id===heart?put('UnderBasin',0,0,1.097,.181,.037):null;
   const witness=mountBasinWitness(o,put);
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
-  const central=o.id===lockCourt||o.id===airlockRoom||o.id===huntRoom||kilnWorks(o)?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
+  const central=[lockCourt,airlockRoom,huntRoom,exchangeRoom].includes(o.id)||kilnWorks(o)?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   if(floating&&central)floating.deck.add(central);
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
   const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);
@@ -584,6 +587,7 @@ export function mountDelta(scene,kit,light,stage){
   const mat=light.material();
   stage.parts[foldBoss]=rulekeeperKit(T,batch,mat);
   stage.parts[huntBoss]=reedActor(T,batch,mat);
+  stage.parts[exchangeBoss]=surveyor(T,batch,mat);
   const replaced=new Set();
   kit.traverse(o=>{
     if(o.name)stage.parts[o.name]=o;
@@ -646,6 +650,7 @@ export function mountDelta(scene,kit,light,stage){
     }
     const obj=mountCourt(o,scheme(o),stage.parts,mat);
     if(id===huntRoom)obj.group.add(mountReedBed(batch,mat));
+    if(id===exchangeRoom)obj.group.add(starCourt(batch,mat));
     built.set(id,obj);root.add(obj.group);
     return obj;
   };

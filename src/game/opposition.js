@@ -5,9 +5,10 @@ import {
 import { announce, secondAct, repertory, orbit, premier, rehearsing, meet, echoes } from './tide/encore.js';
 import { call } from './ebb/cast.js';
 import { clipCharge } from './ebb/duet.js';
-import { launch, moveActor, ruleStep, dissolve, landing, measureStep, reedHuntStep } from './ebb/paint.js';
+import { launch, moveActor, ruleStep, dissolve, landing, measureStep, reedHuntStep,exchangeStep } from './ebb/paint.js';
 import {measuring,foldBoss} from './ebb/folded-measure.js';
 import {huntBoss} from './ebb/reed-hunt.js';
+import {exchangeBoss} from './ebb/star-exchange.js';
 import {sampleSharkWake} from './ebb/shark-wake.js';
 import {duetSpot,duetClock,openDuet} from './ebb/pair.js';
 import {meetFoes} from './tide/chronicle.js';
@@ -1014,6 +1015,7 @@ export function foesStep(s, dt, view) {
   litShadow(s);
   for(const e of s.enemies){
     if(e.model===huntBoss&&reedHuntStep(s,e,dt))continue;
+    if(e.model===exchangeBoss&&exchangeStep(s,e))continue;
     if(e.id!==caller&&!(Array.isArray(caller)&&caller.includes(e.id))&&!fan?.includes(e.id))brain(s,e,dt);
     else {e.flash=max(0,e.flash-dt);e.recoil=max(0,e.recoil-dt);e.speedNow=(e.paperRole===0&&s.fight.squad?.run||loaded?.includes(e.id)||dragged===e.id)?e.speedNow:0;}
   }

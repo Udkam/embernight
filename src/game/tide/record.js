@@ -1,6 +1,7 @@
 import {validFlue} from '../ebb/flue-director.js';
 import {validMeasure} from '../ebb/folded-measure.js';
 import {validHunt} from '../ebb/reed-hunt.js';
+import {validExchange} from '../ebb/star-exchange.js';
 import {validSquad} from '../ebb/squad.js';
 import {formationOK} from '../ebb/ink-formation.js';
 import {validateInk} from '../ebb/ink-borrow.js';
@@ -238,7 +239,7 @@ export function validState(s) {
       !s.enemies.every((e) => validActor(e) && known(bestiary, e.model) &&
         (!e.attack || known(patterns, e.attack.id)) && uint(e.id) && list(e.route, 250)) ||
       !s.shots.every(spot) || !s.fields.every(spot)) return false;
-  if(!validMeasure(s)||!validHunt(s))return false;
+  if(!validMeasure(s)||!validHunt(s)||!validExchange(s))return false;
   if (!record(t.ledger) || !Object.entries(t.ledger).every(([k, v]) =>
       encounters.includes(k) && ['won', 'lost'].includes(v)) ||
       ![null, 'rush', 'reply', 'turn'].includes(t.route) ||

@@ -12,6 +12,7 @@ import { touched } from '../src/game/ebb/paint.js';
 import * as three from '../src/vendor/three.min.js';
 import {rulekeeperKit} from '../src/game/ebb/folded-gallery.js';
 import {reedActor} from '../src/game/ebb/reed-set.js';
+import {surveyor} from '../src/game/ebb/star-set.js';
 
 test('every lower district has a walkable way in both directions; every crossing has a supported seam',()=>{
   assert.ok(names.length>=62);
@@ -55,9 +56,9 @@ test('all lower actors have a distinct physical root and a namespaced pose body 
   const data=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
   const nodes=data.nodes.map(n=>n.name);
   for(const [name,stats] of Object.entries(lowerCast)){
-    if(['Rulekeeper','SiltWarden'].includes(name)){
+    if(['Rulekeeper','SiltWarden','StarSurveyor'].includes(name)){
       const geo={facet(){},cap(){},side(){},line(){},bake(){return new three.Group();}};
-      const model=(name==='Rulekeeper'?rulekeeperKit:reedActor)(three,()=>geo,null);
+      const model=(name==='Rulekeeper'?rulekeeperKit:name==='SiltWarden'?reedActor:surveyor)(three,()=>({...geo,ring(){}}),null);
       assert.equal(model.name,name);assert.ok(model.getObjectByName(name+'Body'));
       if(name==='Rulekeeper')assert.ok(model.getObjectByName('RuleBeam').getObjectByName('RuleLeaf'));
       continue;
@@ -83,12 +84,12 @@ test('the ink collision footprint, box, lane, moving gap and refuge genuinely di
 });
 
 test('first title through all six boroughs, named endings and back to the market on an input tape',()=>{
-  const v=passage({above:true,back:true,rim:true,darkroom:true,cinema:true,wharf:true,market:true,duet:true,nightLock:true,measure:true,hunt:true,captures:true,snap:['Landscape-world','answer','Proof-riddle']});
+  const v=passage({above:true,back:true,rim:true,darkroom:true,cinema:true,wharf:true,market:true,duet:true,nightLock:true,measure:true,hunt:true,exchange:true,captures:true,snap:['Landscape-world','answer','Proof-riddle']});
   const {s}=v.j,a=s.tide.arc;
   assert.equal(s.id,'Haven');assert.equal(a.epilogue,'answer');
   assert.equal(a.secrets.length,6);assert.equal(a.readings.length,48);assert.equal(a.workshops.length,6);
   assert.equal(emblems(s).length,6);
-  assert.equal(Object.keys(s.seen).length,96);
+  assert.equal(Object.keys(s.seen).length,97);
   assert.ok(Object.keys(s.tide.ledger).length>=70);
   assert.ok(s.stats.kills>=211);
   assert.ok(v.bouts.filter(q=>q.won).length>=55);
