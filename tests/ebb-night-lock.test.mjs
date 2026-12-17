@@ -68,7 +68,19 @@ test('ordinary full-input runs win both orders; surviving rules and the one pape
  // the living partner get far enough into their distinct solo pattern.
  for(const [seed,order,solo] of [[79,'weight','driftPin'],[981,'gauge','hingeSweep']]){
   const seen=new Set();let max=0,setup=false,finish=false;
-  const v=passage({...tour,seed,snap:['FloodOffice-start','nightLock-card'],inspect(s){
+  const v=passage({...tour,seed,snap:['FloodOffice-start','nightLock-card'],
+  skirmish({s}){
+    const q=watchState(s),e=s.enemies.find(k=>k.hp>0);
+    if(q?.first!==order||finish||!e)return;
+    // Use actual footwork to leave room for the surviving partner to show
+    // the new move; a stronger/shorter player combo should not hide it.
+    const away=direction(e,s.p);
+    for(const bend of [0,.67,-.67,PI*.5,-PI*.5]){
+      const a=away+bend;
+      if(clear(ahead(s.p,a,.96),.49,s.id))return {x:cos(a),y:sin(a)};
+    }
+    return {};
+  },inspect(s){
     const q=watchState(s);if(!q)return;
     const z=s.fight.strokes||[];
     max=Math.max(max,s.enemies.filter(e=>e.hp&&['wind','live'].includes(e.attack?.stage)).length);
