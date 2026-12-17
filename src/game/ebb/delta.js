@@ -1,6 +1,7 @@
 import {kilnRun} from './kiln-way.js';
 import {inkWay} from './ink-waterways.js';
 import {backstageWay} from './backstage.js';
+import {nurseryWay} from './nursery-way.js';
 import {observatoryWay} from './observatory-way.js';
 import {netWalk,netGate,netBends,netOpen,netRise} from './mayfly-net.js';
 import {machineWay,serviceGate,serviceSlug,serviceOpen,serviceEnd,serviceHome} from './machine-cut.js';
@@ -159,7 +160,8 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const ink=inkWay(slug,points,width);
   const silk=backstageWay(slug,points,width);
   const winter=winterWay(slug,points,width),machine=machineWay(slug,points,width),observatory=observatoryWay(slug,points,width)||netRise(slug,points,width);
-  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{})};
+  const nursery=nurseryWay(slug,points,width);
+  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{}),...(nursery?{nursery}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);
