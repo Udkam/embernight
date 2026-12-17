@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
-import {inkProfile} from './ink-waterways.js';
+import {gradeProfile} from './graded-path.js';
 
 const {hypot,sin,cos,min,max}=Math;
 const lowerPalette=['4e5658','625951','7d7664'];
@@ -9,7 +9,7 @@ export function buildInkWaterway(b,way){
  const o=way.ink,low=o.kind==='lower',pal=low?lowerPalette:pressPalette;
  const [a,c,y,z]=o.bounds;
  contourSkin(b,{bounds:[a-.23,c+.23,y-.23,z+.23],pitch:.178,footer:pal[0],drop:1.89,
-   sample:(x,y)=>{const p=inkProfile(o,x,y);return {...p,floor:p.floor+.033};},
+   sample:(x,y)=>{const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.033};},
    paint(arr){
     const p=arr[0],warm=min(1,max(0,(p.edge-.32)/1.28));
     return {colour:warm>.35?pal[2]:pal[1],shade:.9+.078*warm+.025*sin(p.x*.348+p.y*.697)+.019*cos(p.x*.876-p.y*.392)};

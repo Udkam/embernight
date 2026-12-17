@@ -5,7 +5,7 @@ import {landscapeSheet,landscapeFrame,scrollHem} from '../src/game/ebb/landscape
 import {crossings} from '../src/game/ebb/delta.js';
 import {clearanceMesh} from './surface-clearance.mjs';
 import {buildInkWaterway} from '../src/game/ebb/ink-waterway-set.js';
-import {inkSupport} from '../src/game/tide/ground.js';
+import {gradeSupport} from '../src/game/tide/ground.js';
 import {readFileSync} from 'node:fs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
@@ -69,7 +69,7 @@ test('the ink shore is a higher press approach and a real gated low route, not t
  }
  const w=crossings.DrownedReturn,q=w.ink.points.find(z=>z[2]<-1.4);
  const open={x:q[0],y:q[1],r:.393,bridge:'ns',floor:q[2],openRoutes:2};
- assert.ok(inkSupport(open));assert.equal(inkSupport({...open,openRoutes:0}),null);
+ assert.ok(gradeSupport(open));assert.equal(gradeSupport({...open,openRoutes:0}),null);
  assert.ok(!tideLand.support({...open},open.r,{...open,openRoutes:0}));
 });
 test('a legacy flat-road record can continue at its original X/Y on the raised path',()=>{
