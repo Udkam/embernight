@@ -1,15 +1,22 @@
 import {wharfSurface} from './wharf-survey.js';
+import {mountHarbor} from './harbor-stage.js';
 export const wharfLook=(s,f)=>!!s.tide&&s.run&&!f.wardrobe&&f.mode!=='title'&&!s.cut;
-export function mountWharf(scene,parts,light){
+export function mountWharf(scene,parts,light,batch){
  const floor=parts.WharfDeck97.clone(true),hall=parts.WharfHall97.clone(true);
  const roof=parts.WharfHallRoof97.clone(true),terrace=parts.WharfTerrace97.clone(true);
  const objects=[floor,hall,roof,terrace],matte=floor.getObjectByName('WharfQuietRefuge97');
+ const finishHarbor=mountHarbor(scene,parts,light,batch);
+ const raw=floor.getObjectByName('WharfStoneFoundation97');
+ const old=['DocksFoundation','DocksFresco'].map(n=>parts[n]).filter(Boolean);
  const material=light.material();material.transparent=true;material.depthWrite=false;
  roof.traverse(m=>{if(m.isMesh)m.material=material;});
  for(const x of objects){x.visible=false;scene.add(x);}
- return (s,f,pool)=>{
+ return (s,t,f,pool)=>{
   const c=f.center,p=s.p,show=wharfLook(s,f)&&Math.abs(c.x)<37+c.w*.5&&Math.abs(c.z-57)<27+c.depth;
   for(const x of objects)x.visible=show;
+  const rebuild=show&&s.tide.voyage;
+  if(raw)raw.visible=!rebuild;
+  finishHarbor(s,t,f,rebuild,pool);
   const isPractice=!!s.tide?.pressure;
   if(parts.Levee)parts.Levee.visible=!show||isPractice;
   if(parts.BrakeFins)parts.BrakeFins.visible=!show||isPractice;

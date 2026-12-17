@@ -39,15 +39,15 @@ test('the shipping GLB has usable animated pivots on leaves and on parents with 
 });
 
 test('each signed route is walkable both ways on the correct level', () => {
-  for (const bridge of ['ns','ew']) for (const sluice of [false, true]) {
-    const options = { bridge, sluice, r: 0.393 };
+  for (const bridge of ['ns','ew']) for (const sluice of [false, true]) for(const freight of [false,true]) {
+    const options = { bridge, sluice, freight, r: 0.393 };
     for (const route of spans(options)) for (const points of [route, route.toReversed()]) {
       const [x, y, floor = 0] = points[0];
       const actor = { x, y, floor, ...options };
       for (const [x, y, height = 0] of points) {
         move(actor, x - actor.x, y - actor.y);
         assert.ok(dist(actor, { x,y }) < 0.01, JSON.stringify({ x, y, actor }));
-        assert.ok(Math.abs(actor.floor - height) < 0.02);
+        assert.ok(Math.abs(actor.floor - height) < 0.02,JSON.stringify({x,y,height,actor}));
       }
     }
   }

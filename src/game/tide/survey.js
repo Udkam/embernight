@@ -5,6 +5,9 @@ import { wards, avenues } from './wards.js';
 import { ferries, inlets } from './inlets.js';
 import { quays } from './paths.js';
 import {wharfPassages} from './wharf-survey.js';
+import {harborGrade,harborLower} from './harbor-layout.js';
+
+import {freightRoad,marketRoad} from './town-layout.js';
 
 const A = [0, 57.8], S = [0, 38.8], N = [0, 19.6], W = [-11.32, 29], E = [11.52, 29],
   U = [-8, 39.41], V = [8, 18.51], G = [-36.85, 18], H = [1.87, 2.41], B = [-43, -8];
@@ -23,6 +26,7 @@ const berths = {
 const annex = Object.fromEntries(Object.entries({...inlets,...wards}).map(([id,o])=>[id,[o.x,o.y+1.43]]));
 const seats = { ...annex, Docks: A, Steps: S, Grove: G, Haven: H, Hunt: B,
   ...Object.fromEntries(Object.entries(berths).map(([key,line])=>[key,line.at(-1)])) };
+const xyz=({points})=>points.map(q=>q.slice(0,3));
 const pos = ([x, y, floor = 0]) => ({ x, y, floor });
 const networks = new Map();
 export const southLanding=pos(U),eastLanding=pos(V);
@@ -49,6 +53,7 @@ export function spans(p) {
   const lines = [
     [A, [0, 46], S],
     [A,[6.5,59.71],[10,59.14],...wharfPassages.gallery.points,[6.5,59.71]],
+    [A,[-3.64,63.34],[-5.37,66.61],...harborLower.map(([x,y])=>[x,y,harborGrade({x,y}).floor]),[11.37,66.32],[10,59.14]],
     [A,[-5,59.419],...wharfPassages.terrace.points,quays.Reed.points[1]],
     [A, [-5, 59.419], ...quays.Reed.points.slice(0,3), ferries.Basin.points[0], ...quays.Reed.points.slice(3), W],
     [S, [-2.349, 39.41], U, [-11.32, 38.42]],
@@ -70,6 +75,8 @@ export function spans(p) {
     const start=seats[way.street], end=seats[way.end];
     lines.push([start,...(travel[name]?.before || []),...way.points,...(travel[name]?.after || []),...(end ? [end] : [])]);
   }
+  lines.push([V,...xyz(marketRoad).slice(1),[3.02,4.92],H]);
+  if(p.freight)lines.push([[ -8,29,-3.6],...xyz(freightRoad),[-8.67,51.16],[-7.42,54.86],[-5,59.419],A]);
   if (p.sluice) lines.push([B, [-31, -14.16], ...quays.Dyke.points, [-7, 0.6], H]);
   return lines;
 }
@@ -118,7 +125,7 @@ function height(p, v) {
   let floor = p.floor;
   for (let k = 1; k <= n; k++) {
     const q = { x: p.x + (v.x - p.x) * k / n, y: p.y + (v.y - p.y) * k / n };
-    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice })) return null;
+    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice, freight:p.freight })) return null;
     floor = q.floor;
   }
   return floor;
@@ -173,7 +180,7 @@ function approach(p,nodes) {
       }
       for (let x=-1;x<=1;x++) for(let y=-1;y<=1;y++) {
         if (!x&&!y) continue;
-        const v = { x:q.x+pitch*x, y:q.y+pitch*y, floor:q.floor, r:p.r, bridge:p.bridge, sluice:p.sluice };
+        const v = { x:q.x+pitch*x, y:q.y+pitch*y, floor:q.floor, r:p.r, bridge:p.bridge, sluice:p.sluice, freight:p.freight };
         const key = Math.round(v.x/pitch)+'/'+Math.round(v.y/pitch)+'/'+Math.round(q.floor);
         if (seen.has(key)) continue;
         // Ramps change height more than a single step. Connect in short
@@ -193,7 +200,7 @@ function approach(p,nodes) {
 const cache = new WeakMap();
 export function trace(p, goal) {
   if (!Object.hasOwn(seats,goal)) return [];
-  const key = p.bridge + (p.sluice ? '+' : '-') + goal;
+  const key = p.bridge + (p.sluice ? '+' : '-') + (p.freight ? 'f' : '-') + goal;
   const last = cache.get(p);
   if (last?.key === key && dist(last, p) < 0.52 && Math.abs(last.floor - p.floor) < 0.35 &&
       last.line.length && (dist(last,p) < 0.00001 || (dist(p,last.line[0])>0.832 && sight(p,last.line[0])))) return last.line;

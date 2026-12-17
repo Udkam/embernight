@@ -3,6 +3,7 @@ import {pierBell} from './tide/pier-watch-layout.js';
 import {tubeGesture} from './tide/pipe-echo.js';
 import {splitLive} from './tide/first-fork.js';
 import {wharfLook} from './tide/wharf-set.js';
+import {trimTownCanopy,townGalleries} from './tide/town-clearance.js';
 import {firstPerformance,courierWeight,openingMoth,bootSoleY,settleBoots} from './tide/first-motion.js';
 import * as T from '../vendor/three.min.js';
 import { keep, hangLantern } from './tide/shots.js';
@@ -613,6 +614,9 @@ export function mount(scene, model, light, stage) {
   // Static lamps are read back from the emissive Sculta vertices themselves.
   // Grouping close emitters lets the same flames inform local light and motes.
   model.updateMatrixWorld(true);
+  for(const name of ['HavenFoundation','HavenStone']){
+    nodes[name]?.traverse(o=>{if(o.isMesh)trimTownCanopy(o,townGalleries[name]);});
+  }
   const clusters = new Map(),
     v = new T.Vector3();
   for (const part of model.children) {
@@ -755,7 +759,9 @@ export function mount(scene, model, light, stage) {
       q.mesh.visible = !film || (!overlap && !(q.y > z + 2.6 && abs(q.x - x) < width + 0.742));
     }
     if (s.tide) nodes.DocksProp0.visible = false;
-    nodes.DocksStone.visible=!wharfLook(s,frame);
+    const refit=wharfLook(s,frame);
+    nodes.DocksStone.visible=!refit;
+    nodes.DocksFoundation.visible=nodes.DocksFresco.visible=!(refit&&s.tide.voyage);
     if (splitLive(s)&&!film&&!title) nodes.GroveProp3.visible=false;
     const embers = s.fight?.lamps || (s.tide?.ledger.hunt ? [0, 0] : [1, 1]);
     for (let j = 0; j < 2; j++) huntFires[j].visible = !!embers[j];

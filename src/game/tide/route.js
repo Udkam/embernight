@@ -16,6 +16,8 @@ import {pierTrigger,pierMeet} from './pier-watch-layout.js';
 import {strikeTube,echoTiming} from './pipe-echo.js';
 import {splitLive} from './first-fork.js';
 
+import {townFreight} from './town-layout.js';
+
 const span = 432;
 export function quiesce(s) {
   clearAction(s);
@@ -101,6 +103,7 @@ export class TideJourney extends Journey {
     if (!validCheckpoint(this.data)) return;
     const s=this.s=structuredClone(this.data.state);
     s.p.floor=legacyKilnFloor(s)??s.p.floor;
+    s.p.freight=townFreight(s);
     s.locked=0;
     s.assist = !!this.settings.assist;
     s.aimHelp = this.settings.aimHelp;
@@ -347,6 +350,7 @@ export class TideJourney extends Journey {
       ], '一条小船卡在桥下。手轮的齿间压着一箱药。', '百灯阶'));
     } else if (item.id === 'answer') {
       t.signal = true;
+      s.p.freight=townFreight(s);
       if (!t.route) t.route = 'reply';
       strikeTube(s,'reply');
       ring(s, pipe, 1.51, 'mint', 0.54);

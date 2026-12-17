@@ -33,6 +33,8 @@ import { scenes, enemyAt, roomAt } from './script.js';
 import { tideLand, inside, areas } from '../land.js';
 import { limit } from './keeper.js';
 
+import {townFreight,townFoot} from './town-layout.js';
+
 export const trialKey = 'embernight.tide.r1';
 export const encounters = Object.keys(enemyAt);
 const record = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -90,8 +92,14 @@ function raisedWharf(s,p){
   const spot=wharfSurface(p,.021,p.floor);
   return spot?.id==='terrace'&&Math.abs(p.floor-spot.floor)<.02;
 }
+function raisedTown(s,p){
+  if(s.fight||s.cut||s.tide.relaying||!['Steps','Haven'].includes(s.id))return false;
+  const lay=townFoot(p,.021);
+  return lay?.way.id==='EaveLane'&&Math.abs(lay.floor-p.floor)<.018;
+}
 function validMotion(s) {
   const p=s.p, b=s.fight, g=p.swing;
+  if(p.freight!=null&&p.freight!==townFreight(s))return false;
   if (!finite(s.cash,s.next,s.serial,s.locked,s.kick.t,s.kick.power,s.kick.a,s.freeze,s.slow,s.chill,
       s.transition,s.formShift,p.maxFlasks,p.reload,p.dashCD,p.walk,p.speed,p.stun,p.hurt,p.guardCD,
       p.kx,p.ky,p.seq,p.combo,p.streak,p.chain,p.parryGlow,p.counter,p.lag,p.charge,p.artCD,p.echoCD,
@@ -116,7 +124,7 @@ function validMotion(s) {
         !rosterOK(s,enemyAt[b.key])) return false;
   } else {
     // Probe a copy. The support check resolves stair height in place.
-    const q={...p};
+    const q={...p,freight:townFreight(s)};
     const older=legacyKilnFloor(s);
     if(older!=null)q.floor=older;
     if (!tideLand.support(q,.02,q) || Math.abs((older??p.floor)-q.floor)>.02) return false;
@@ -215,7 +223,7 @@ export function validState(s) {
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||
      !declared(t.arc?.bankFinds,id=>t.arc?.openedBanks?.includes(id)))return false;
-  if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 && !raisedWharf(s,p) && legacyKilnFloor(s)==null &&
+  if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 && !raisedTown(s,p) && !raisedWharf(s,p) && legacyKilnFloor(s)==null &&
         (b||cut||Math.abs(p.floor-(kilnSupport(p)?.floor??-99))>.02) ||
       !['ns', 'ew'].includes(p.bridge) || !list(p.buffer, 16) || (p.swing &&
         (!known(moves, p.swing.key) || !list(p.swing.beats, 20) ||

@@ -48,7 +48,7 @@ test('every street and quay has a physical, walkable approach in both bridge sta
   for(const bridge of ['ns','ew'])for(const sluice of [false,true]){
     const options={bridge,sluice,r:.393,floor:0};
     const lanes=spans(options),newPassages=Object.values(wharfPassages);
-    assert.equal(lanes.length,(sluice?45:44)+newPassages.length);
+    assert.equal(lanes.length,(sluice?45:44)+newPassages.length+2); // the actual port-to-scale loop and east covered street
     for(const {points} of newPassages)
       assert.equal(lanes.filter(line=>points.every(p=>line.includes(p))).length,1);
     for(const id of places)for(const goal of [...Object.keys(wards),...Object.keys(inlets)]){

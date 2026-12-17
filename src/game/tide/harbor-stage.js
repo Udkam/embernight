@@ -1,0 +1,57 @@
+import * as T from '../../vendor/three.min.js';
+import {areas} from '../land.js';
+import {contourSkin} from '../terrain-skin.js';
+import {harborGrade} from './harbor-layout.js';
+
+const {min,max,abs,sin,cos,hypot}=Math,deck=areas.Docks;
+const boundary=deck.bounds;
+function deckEdge(x,y){
+ return min(...boundary.map(w=>(x-w.x)*w.nx+(y-w.y)*w.ny));
+}
+export function harborSkin(x,y){
+ const old=deckEdge(x,y),local=harborGrade({x,y});
+ if(old>=0)return {edge:max(old,local.edge),floor:0,id:'original'};
+ return {edge:max(old,local.edge),floor:local.floor,id:local.edge>old?local.id:'original'};
+}
+export function buildHarborSkin(batch){
+ contourSkin(batch,{
+  bounds:[-16,25,45,76.5],pitch:.25,footer:'4e4a40',drop:1.65,
+  sample:harborSkin,
+  paint(v){
+   const p=v.find(q=>q.edge>=0)||v[0];
+   // Worn cobbles under the straight foot traffic to the pier, broad
+   // compressed loading clay behind it, darker timbers in the wet berth.
+   const pavers=p.y<63&&abs(p.x-.36*sin(p.y*.172))<2.42;
+   const low=p.floor<-.27;
+   const colour=low?'696555':pavers?'8b8570':p.y>63?'7b7462':'77746b';
+   const shade=.966+.019*sin(p.x*.713+p.y*.392)+.017*cos(p.y*.418);
+   return {colour,shade};
+  },
+ });
+}
+export function mountHarbor(scene,parts,light,batch){
+ const group=new T.Group(),mat=light.material();
+ group.name='WorkingHarbor101';group.visible=false;scene.add(group);
+ mat.uniforms.bakedClay.value=.183;
+ let built=false,line=null;
+ function attach(id){
+  const obj=parts[id].clone(true);
+  obj.visible=true;obj.traverse(q=>{if(q.isMesh)q.material=mat;});group.add(obj);return obj;
+ }
+ return (s,t,f,show,pool)=>{
+  group.visible=show;
+  if(!show)return;
+  if(!built){
+   const batches=batch();
+   buildHarborSkin(batches);group.add(batches.bake(mat));
+   line=attach('HarborDerrick101').getObjectByName('HarborLoadLine101');
+   attach('HarborTally101');
+   attach('HarborPunt101');
+   built=true;
+  }
+  // A hung wire swings from the block; the crane's bearing never drifts.
+  if(line)line.rotation.x=f.reduced?0:sin(t*1.46)*.043;
+  const p=s.p;
+  if(hypot(p.x-3.45,p.y-73.1)<11)pool.push({x:3.45,y:73.1,z:.88,w:.47});
+ };
+}

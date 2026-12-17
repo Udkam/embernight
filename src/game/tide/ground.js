@@ -8,6 +8,8 @@ import { quays } from './paths.js';
 import { inlets, ferries } from './inlets.js';
 import { wards, avenues } from './wards.js';
 import {wharfSurface,wharfObstruction} from './wharf-survey.js';
+import {harborSurface,harborBlocked} from './harbor-layout.js';
+import {townFoot,townSite,townBarrier} from './town-layout.js';
 const { abs, min, max, hypot } = Math;
 export const streets = ['Docks', 'Steps', 'Grove', 'Haven', 'Hunt', ...Object.keys(inlets), ...Object.keys(wards)];
 export const lanes = [0, 5, 8, 10];
@@ -113,15 +115,27 @@ export function district(areas, roads, inside) {
     });
   }
   function site(p, radius = 0.01) {
+    const town=townFoot(p,radius);
+    const crossing=town&&Math.abs(town.floor-(p.floor||0))<.14;
+    if(crossing){
+      const arrives=townSite(p,radius);
+      if(arrives)return arrives;
+      if(town.way.guard&&p.x< -9.64||!town.way.guard&&p.y<16.7)return null;
+    }
     if (lower(p)) return 'Steps';
     return rooms.find((o) => inside(o, p, radius))?.id ||
-      (wharfSurface(p,radius,p.floor||0)?'Docks':station(p,radius)!=null?'Steps':null);
+      (wharfSurface(p,radius,p.floor||0)||harborSurface(p,radius,p.floor||0)?'Docks':station(p,radius)!=null?'Steps':null);
   }
   function support(q, r, foot, room) {
     const h = station(q, r, foot);
     if (h != null) {
       q.floor = h;
       return true;
+    }
+    const town=!room&&townFoot(q,r,foot.floor||0);
+    if(town){
+      if(townBarrier(town,{...q,freight:foot.freight},r))return false;
+      q.floor=town.floor;return true;
     }
     if (lower(foot) || room === 'Steps') return false;
     const place = rooms.find((o) => inside(o, q, r));
@@ -136,6 +150,8 @@ export function district(areas, roads, inside) {
     }
     const walk=wharfSurface(q,r,foot.floor||0);
     if(walk){if(wharfObstruction(q,r))return false;q.floor=walk.floor;return true;}
+    const harbor=harborSurface(q,r,foot.floor||0);
+    if(harbor){if(harborBlocked(q,r,harbor.floor))return false;q.floor=harbor.floor;return true;}
     if(abs(foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0))return false;
     q.floor=0;return true;
   }

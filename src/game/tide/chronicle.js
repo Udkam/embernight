@@ -12,6 +12,7 @@ import {dawnMemory,validDawn} from './market-dawn.js';
 import {reelMemory,validReelExit} from '../ebb/reel-exit.js';
 import {letterMemo,validBackwash} from './backwash.js';
 import {wharfEvidence,validWharf} from './wharf-survey.js';
+import {harborClue,validHarbor,seenHarbor} from './harbor-layout.js';
 import {coldNote} from '../ebb/kiln-way.js';
 import {kilnTrace,kilnTraceLine} from '../ebb/kiln-trace.js';
 
@@ -158,6 +159,7 @@ function entries(s,category,old){
     for(const [id,name,line] of forms)
      if(memory.includes(id)||prior?.endings.includes(id))seen.push([id,'结局 · '+name,line]);
     for(const k of ch?.wharf||[]){const q=wharfEvidence[k];if(q)seen.push(['wharf/'+k,q.name,q.text]);}
+    if(seenHarbor(s))seen.push(['harborManifest',harborClue.name,harborClue.text]);
     seen.push(...dawnMemory(s));
     return seen;
   }
@@ -184,7 +186,7 @@ export function validChronicle(s){
  const list=(q,n,fn)=>Array.isArray(q)&&q.length<=n&&new Set(q).size===q.length&&q.every(fn);
  return m.v===1&&typeof m.modern==='boolean'&&f&&typeof f==='object'&&!Array.isArray(f)&&
    Object.entries(f).length<=caps.foes&&Object.entries(f).every(([k,v])=>easy(k)&&[1,2].includes(v))&&
-   (m.trace==null||m.trace===true&&s.tide.letter&&s.seen.Docks)&&validSky(s)&&validDawn(s)&&validReelExit(s)&&validBackwash(s)&&validWharf(s)&&
+   (m.trace==null||m.trace===true&&s.tide.letter&&s.seen.Docks)&&validSky(s)&&validDawn(s)&&validReelExit(s)&&validBackwash(s)&&validWharf(s)&&validHarbor(s)&&
    (!r||list(r.foes,caps.foes,easy)&&list(r.places,caps.places,allowedPlaces)&&list(r.endings,4,k=>forms.some(x=>x[0]===k))&&r.endings.length>0)&&
    (!a||(Number.isFinite(a.at)&&a.at>=0&&a.at<=s.now+.00001&&
     ((a.outcome==='opened'&&s.tide.ledger.hunt==='won')||(a.outcome==='withdrawn'&&s.tide.ledger.hunt==='lost'))));

@@ -1,4 +1,5 @@
 import {markWharf,wharfEvidence} from './wharf-survey.js';
+import {harborClue,seenHarbor} from './harbor-layout.js';
 import {flueArrival} from '../ebb/flue-director.js';
 import { TideJourney, quiesce } from './route.js';
 import { newCity, districtAction, stepCity } from './errands.js';
@@ -253,6 +254,13 @@ export class RiverJourney extends TideJourney {
     } else if (id === 'drain') {
       voice(s,'hatch',0.771,0.817,drain);
       toShore(s,'opened');
+    } else if(id==='harborManifest'&&t.chronicle){
+      const fresh=!seenHarbor(s);
+      if(fresh){t.chronicle.harborManifest=true;t.revision++;this.save(true);}
+      this.show(panel('talk',harborClue.name,[option('resume','留好货签','记入行旅志录。')],
+        harborClue.text,'沉舟埠 · 低水泊位'));
+      if(fresh)voice(s,'peg',.32,.883,signal.pos);
+      return;
     } else if(id.startsWith('dockSurvey/')){
       const key=id.slice('dockSurvey/'.length),note=wharfEvidence[key];
       if(!note)return;

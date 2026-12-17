@@ -19,6 +19,8 @@ import {backwashSignal,paperSite} from './backwash.js';
 import {splitLive,onUndecidedDeck,choosingExit,deckLine} from './first-fork.js';
 import {askedPilot} from '../ebb/skiff.js';
 import {wharfEvidence,wharfNote} from './wharf-survey.js';
+import {harborClue,seenHarbor} from './harbor-layout.js';
+import {townIndicator} from './town-layout.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -59,8 +61,12 @@ export function signals(s, far = false) {
     const wet=backwashSignal(s,far);
     if(wet)add(wet.id,wet.name,wet.action,wet.pos,1.41);
     if (s.id === 'Docks' && !t.letter) add('letter', '东桩', '揭下货签', cargo, 2.93);
-    if(s.id==='Docks'&&activeChronicle(s))for(const [key,note] of Object.entries(wharfEvidence))
-      add('dockSurvey/'+key,note.name,wharfNote(s,key)?'再看一眼':note.action,note,1.43);
+    if(s.id==='Docks'&&activeChronicle(s)){
+      for(const [key,note] of Object.entries(wharfEvidence))
+        add('dockSurvey/'+key,note.name,wharfNote(s,key)?'再看一眼':note.action,note,1.43);
+      if(Math.abs((p.floor||0)-harborClue.floor)<.32)
+        add('harborManifest',harborClue.name,seenHarbor(s)?'再看一眼':harborClue.action,harborClue,1.36);
+    }
     if (s.id === 'Docks' && t.letter&&activeChronicle(s)&&!t.chronicle.trace)
       add('dockTrace','缆棚的真水线','摸出旧槽',landingTrace,1.326);
     if (s.id === 'Grove' && !t.chime) add('chime', '哑钟', '敲钟', chime, 2.93);
@@ -171,6 +177,7 @@ export function task(s) {
   if (s.id === 'Docks') return t.drop ? '向北过桥   ·   西栈可绕行' : t.ledger.pier ? '向北过桥   ·   西侧可试钟' : '沿灯火向北';
   if (s.id === 'Steps') {
     if (t.turn) return '潮枢转动中';
+    if(townIndicator(s))return '西侧水闸已起 · 下沿回沉舟埠';
     if (choosingExit(s)) return '沿青灯走到东侧楼梯';
     if (lower(p)) return t.signal ? '沿青灯走到东侧楼梯' : '桥底敲两下，去铜管回第三声';
     if (!t.route) return onUndecidedDeck(s)?deckLine(s):t.arc ? '转轮放船，或循青灯下桥' : '直过桥，或循青灯下桥';

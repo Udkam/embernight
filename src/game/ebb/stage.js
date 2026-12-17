@@ -7,6 +7,8 @@ import {firstForkSet} from '../tide/first-fork-set.js';
 import {mountPipeEcho} from '../tide/pipe-echo-set.js';
 import {mountGroveSnag} from '../tide/haul-set.js';
 import {mountWharf} from '../tide/wharf-set.js';
+import {mountTown} from '../tide/town-stage.js';
+import {mountTownClearance} from '../tide/town-clearance.js';
 import {mountPierWatch} from '../tide/pier-watch-stage.js';
 import {mountDawnMarket} from '../tide/market-dawn-set.js';
 import {mountEastDyke} from '../tide/east-dyke-set.js';
@@ -570,7 +572,7 @@ export function mountDelta(scene,kit,light,stage){
   FallsFront.add(FallsRavine58.clone(true));
   const mail=mountBackwash(scene,stage.parts),east=mountEastDyke(scene,stage.parts),renderFirstFork=firstForkSet(scene,stage.parts);
   const echo=mountPipeEcho(scene,stage.parts),showGroveSnag=mountGroveSnag(scene,stage.parts);
-  const drawWharf=mountWharf(scene,stage.parts,light);
+  const drawWharf=mountWharf(scene,stage.parts,light,batch),drawTown=mountTown(scene,light,batch),seeTown=mountTownClearance(stage.parts,light);
   stage.pipeScene=echo.inspect;
   const root=new T.Group(),built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);
@@ -615,7 +617,7 @@ export function mountDelta(scene,kit,light,stage){
   stage.draw=(s,t,f)=>{
     const original=previous(s,t,f);
     fittings(s,t);
-    landing(s,t,f,original);pier(s,t,f,original);dawn(s,t,f,original);mail(s,t,f,original);east(s,t,f,original);renderFirstFork(s,t,f);echo.draw(s,f);showGroveSnag(s,f);drawWharf(s,f,original);
+    landing(s,t,f,original);pier(s,t,f,original);dawn(s,t,f,original);mail(s,t,f,original);east(s,t,f,original);renderFirstFork(s,t,f);echo.draw(s,f);showGroveSnag(s,f);drawWharf(s,t,f,original);drawTown(s,t,f,original);seeTown(s);
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     visibleBridges=0;
     if(!root.visible)return original;
