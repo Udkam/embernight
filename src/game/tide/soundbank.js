@@ -7,6 +7,9 @@ Object.assign(paces,{paperDrone:120,paperQuill:120,paperSurge:120});
 // Two counterweight voices: three coincident 30-second recordings, 16 cells of 7/8.
 Object.assign(cycles,{scaleBank:30,scaleOars:30,scaleFlood:30});
 Object.assign(paces,{scaleBank:112,scaleOars:112,scaleFlood:112});
+// Two needles: 24 actual 5/8 measures, 30 seconds, true common clock.
+Object.assign(cycles,{hemBank:30,hemPly:30,hemWeight:30});
+Object.assign(paces,{hemBank:120,hemPly:120,hemWeight:120});
 export const estuary = 24.0;
 export const ironwork = {
   "crock": [

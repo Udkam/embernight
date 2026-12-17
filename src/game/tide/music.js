@@ -1,7 +1,7 @@
 import {wakeMusic} from '../ebb/farewell.js';
 import { cycles, paces } from './soundbank.js';
 import { wards } from './wards.js';
-import { suites, nocturnes, nextIn, waterMusic, fadeIn } from '../ebb/program.js';
+import { suites, nocturnes, nextIn, waterMusic, fadeIn, clockFor } from '../ebb/program.js';
 
 // The clock belongs to a composition, not a location or an individual loop.
 // A single gain change can reveal the reeds, bows or drums at the current beat.
@@ -49,10 +49,14 @@ const bpm = {}, period = {};
 for(const [name,level] of Object.entries(parts)){
   const stem=Object.keys(level)[0];
   bpm[name]=paces[stem];
-  period[paces[stem]]=Math.max(period[paces[stem]]||0,cycles[stem]);
+  const clock=clockFor[name]||paces[stem];
+  period[clock]=Math.max(period[clock]||0,cycles[stem]);
 }
 export const tempo = key => bpm[key] ?? paces.canal;
-export const cycleLength = key => period[tempo(key)];
+// Legacy shared water themes still intentionally synchronize by pace. A
+// separately written room need not inherit their phrase at the same tempo.
+export const scoreClock = key => clockFor[key] || tempo(key);
+export const cycleLength = key => period[scoreClock(key)];
 
 // Each approach uses the opening voice of the fight ahead. Entering a new
 // street with the same music must not reset the phrase or decode it again.

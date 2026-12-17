@@ -3,7 +3,7 @@ import {routeCue,admitStrike,maskFor,scoreBreath} from './readable-sound.js';
 import { marks } from './ebb/earmarks.js';
 import { cuts } from './cues.js';
 import { cycles, estuary, ironwork } from './tide/soundbank.js';
-import { parts, tempo, cycleLength, envelope, loopOffset, movement, incoming, studio } from './tide/music.js';
+import { parts, tempo, scoreClock, cycleLength, envelope, loopOffset, movement, incoming, studio } from './tide/music.js';
 
 function bytes(name) {
   if (window.embernightAsset) {
@@ -230,7 +230,7 @@ export class Concert {
       const a=this.ctx, when=a.currentTime+.019;
       const previous=this.playing;
       const duration=envelope(previous,name);
-      const reset = this.origin==null || tempo(previous)!==tempo(name) || name==='kindle';
+      const reset = this.origin==null || scoreClock(previous)!==scoreClock(name) || name==='kindle';
       if (reset) this.origin=when;
       const level = (g,value) => {
         const param=g.gain;

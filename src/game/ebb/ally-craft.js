@@ -53,7 +53,8 @@ export function craftWatch(s){
   // landed, never on windup or during a live hit.
   if(b.shadeRig){e.attack=null;e.next=null;}
   b.craftWork={owner:e.id,peer:ally.id,at:b.timer,ends:b.timer+(e.model==='MountBinder'?.645:.883)};
-  voice(s,'plume',.372,.926,e);
+  if(b.shadeRig)voice(s,'hatch',.38,1.211,e);
+  else voice(s,'plume',.372,.926,e);
   return e.id;
 }
 export function craftThread(s){

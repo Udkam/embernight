@@ -61,7 +61,7 @@ export function lightCutsThread(s,a,b){
  for(let i=1;i<n;i++){
   const p={x:a.x+(b.x-a.x)*i/n,y:a.y+(b.y-a.y)*i/n};
   if(!lights.some(z=>shadeContains(s,z,p)))continue;
-  q.seams++;ring(s,p,.855,'gold',.41);word(s,p,'照断', 'mint',1.723);voice(s,'crock',.365,1.183,p);
+  q.seams++;q.cutAt=s.fight.timer;ring(s,p,.855,'gold',.41);word(s,p,'照断', 'mint',1.723);voice(s,'crock',.365,1.183,p);
   return true;
  }
  return false;
@@ -72,7 +72,7 @@ export function beginShadePull(s,owner,peer){
  if(!q||q.pulls||dist(owner,peer)<2.15)return;
  const angle=direction(peer,owner),span=Math.min(1.423,dist(owner,peer)-1.45),to=ahead(peer,angle,span);
  if(!clear(to,peer.r+.078,s.id)||!lineFree(s.id,peer,to,peer.r*.56))return;
- q.pulls=1;q.tow={owner:owner.id,peer:peer.id,from:copy(peer),angle,span,at:s.fight.timer};
+ q.pulls=1;q.pullAt=s.fight.timer;q.tow={owner:owner.id,peer:peer.id,from:copy(peer),angle,span,at:s.fight.timer};
  voice(s,'plume',.339,.794,peer);
 }
 export function shadePullThread(s){
@@ -99,7 +99,9 @@ export function validShadeLamp(s){
  return validFight(s)&&!s.fight.practice&&q.mode?.length===2&&Array.isArray(q.mode)&&q.mode.every(n=>n===0||n===1)&&
   sequence(q.switched)&&sequence(q.open)&&q.open.every((n,i)=>n===0&&q.switched[i]===0||Math.abs(n-q.switched[i]-.289)<.002)&&
   ['knob','seams','clears','pulls'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0&&q[k]<2000)&&q.seams<=1&&q.pulls<=1&&
-  Number.isFinite(q.travel)&&q.travel>=0&&q.travel<=1.47&&(!q.tow||q.pulls===1&&q.tow.owner!==q.tow.peer&&
+  Number.isFinite(q.travel)&&q.travel>=0&&q.travel<=1.47&&
+  (q.cutAt==null||q.seams===1&&Number.isFinite(q.cutAt)&&q.cutAt>=0&&q.cutAt<=s.fight.timer)&&
+  (q.pullAt==null||q.pulls===1&&Number.isFinite(q.pullAt)&&q.pullAt>=0&&q.pullAt<=s.fight.timer)&&(!q.tow||q.pulls===1&&q.tow.owner!==q.tow.peer&&
    [q.tow.owner,q.tow.peer].every(k=>Number.isSafeInteger(k)&&k>0&&k<=s.next)&&
    [q.tow.from?.x,q.tow.from?.y,q.tow.angle,q.tow.span,q.tow.at].every(Number.isFinite)&&
    q.tow.span>0&&q.tow.span<=1.423&&q.tow.at>=0&&q.tow.at<=s.fight.timer);

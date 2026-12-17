@@ -21,7 +21,7 @@ const voices=[
   ['seed','天光入瓣','朝颜园',.936,.684,.931],
   ['bowl','一张圆桌','第七只碗',.928,.774,.897],
 ];
-export const suites={},nextIn={},fadeIn={};
+export const suites={},nextIn={},fadeIn={},clockFor={};
 export const nocturnes=voices.map(([key,title,place,dry,lead,weight])=>{
   const bank=key+'Bank',oars=key+'Oars',flood=key+'Flood';
   const hush=key+'Still',lane=key+'Way',hit=key+'Run',turn=key+'Rise',rain=key+'Storm',
@@ -88,6 +88,18 @@ Object.assign(suites,{scaleWay:{scaleBank:.82},scaleRun:{scaleBank:.71,scaleOars
 Object.assign(nextIn,{scaleWay:['scaleOars'],scaleRun:['scaleFlood'],scaleStill:['scaleFlood'],scaleStorm:[],scaleAfter:[]});
 Object.assign(fadeIn,{scaleWay:.63,scaleRun:.23,scaleStill:.068,scaleStorm:.18,scaleAfter:.553});
 nocturnes.push({title:'两盘之间',place:'配重塘',mixes:['scaleWay','scaleRun','scaleStorm']});
+// Separate real instruments for the needles: all three share one phase.
+// During the turn/stitch, reserve room for the actual peg and enemy sound.
+for(const [name,bank,ply,draw,time,next] of [
+ ['Way',.857,0,0,.655,['hemPly']],['Run',.72,.65,0,.26,['hemWeight']],
+ ['Listen',.295,.071,0,.083,['hemWeight']],['Tow',.641,.73,.625,.221,[]],
+ ['Cut',.766,.322,0,.171,[]],['After',.846,.193,0,.58,[]]
+]){
+ const key='hem'+name;
+ suites[key]={hemBank:bank,...(ply?{hemPly:ply}:{}),...(draw?{hemWeight:draw}:{})};
+ fadeIn[key]=time;nextIn[key]=next;clockFor[key]='side-needles';
+}
+nocturnes.push({title:'侧台两针',place:'侧台',mixes:['hemWay','hemRun','hemTow']});
 const riverKey={reed:'wash',silk:'veil',fire:'clay',ice:'rope',cog:'cog',sky:'sky',
   airmail:'post',kaleidoscope:'pane',harvest:'tea',ribcage:'lung',lastfair:'lion',seedbed:'seed'};
 const cinema=o=>o.annex==='lobby'||o.annex==='cinema';
@@ -126,6 +138,16 @@ export function waterMusic(s){
   }
   if(s.id===heart)return a.epilogue?'vowWay':'fordWay';
   const key=s.fight?.key===reel?'cog':musicFor(o);
+  if(o.id==='Wings'&&t.chronicle?.modern){
+    const b=s.fight,q=b?.shadeRig;
+    if(!b)return s.done.Wings?'hemAfter':'hemWay';
+    if(q){
+      if(b.waiting)return 'hemAfter';
+      if(q.tow||q.pullAt!=null&&b.timer-q.pullAt<1.419)return 'hemTow';
+      if(q.cutAt!=null&&b.timer-q.cutAt<1.125)return 'hemCut';
+      return b.craftWork||q.open.some(n=>n>b.timer)?'hemListen':'hemRun';
+    }
+  }
   if(o.id==='Counter'&&t.chronicle?.modern){
     const b=s.fight;
     if(!b)return 'scaleWay';
