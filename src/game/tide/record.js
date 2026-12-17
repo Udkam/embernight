@@ -13,6 +13,7 @@ import {validateWatch} from '../ebb/lock-watch.js';
 import {validChronicle} from './chronicle.js';
 import {validUnder} from '../ebb/under-ledger.js';
 import {validKilnTrace} from '../ebb/kiln-trace.js';
+import {validGlaze} from '../ebb/glaze-court.js';
 import {validPaper} from '../ebb/paper-road.js';
 import {validDocket} from '../ebb/docket.js';
 import {validPaperHome} from '../ebb/paper-home.js';
@@ -198,7 +199,7 @@ export function validState(s) {
   if(p.openRoutes!=null&&p.openRoutes!==crossWays(s))return false;
   if(!validDrift(s))return false;
   if(!validFoil(s))return false;
-  if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s)||!validKilnTrace(s)||!validPaper(s)||!validWake(s)||!validDocket(s)||!validPaperHome(s))return false;
+  if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s)||!validKilnTrace(s)||!validGlaze(s)||!validPaper(s)||!validWake(s)||!validDocket(s)||!validPaperHome(s))return false;
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||

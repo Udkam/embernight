@@ -1,4 +1,5 @@
 import {stepFit} from './fitplay.js';
+import {glazeCast,onGlaze} from './glaze-court.js';
 import {refugeAt,openGallery} from './belltower.js';
 import {activeBell,bellPhase,bellPayCredit,bellTick,bellWire} from './seventh-score.js';
 import {bellPlan} from './courts.js';
@@ -273,6 +274,11 @@ function compose(s,e,n){
     case 'Strings':return rollCurtains(s,e,n);
     case 'KilnOx':return bankFire(s,e,n);
     case 'Glazier':{
+      if(onGlaze(s)){
+        const strips=glazeCast(s,e,phase,n);
+        if(strips.length)voice(s,'hatch',.432,phase?1.117:.907,strips[0]);
+        return every;
+      }
       const a=n*.742;
       for(let j=0;j<branch+1;j++){
         const t=a+TAU*j/(branch+1);

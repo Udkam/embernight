@@ -2,6 +2,7 @@ import {reel,islands,last,heart} from './delta.js';
 import {beginBell} from './seventh-score.js';
 import {docketKey} from './docket.js';
 import {iceKey} from './ice-relay.js';
+import {glazedKey} from './glaze-court.js';
 import {scaleKey} from './counter-scale.js';
 import {startChronicle,modernCopy,recallLedger,chapterBeat} from '../tide/chronicle.js';
 import {getLeaf,closeIndex} from '../tide/chronicle-menu.js';
@@ -94,6 +95,10 @@ export class Crossing extends LowJourney {
       b.registryRules=true;hint(s,'认印下的白槽。绕开印面或留在白槽。',3.97);
     }
     if(id===iceKey&&s.tide.chronicle?.modern)b.iceWeave=true;
+    if(id===glazedKey||id==='encoreVitrify'){
+      b.glazeCourt=true;
+      hint(s,'铜槽亮的才来火。横过浅釉缺口，别沿整条热缝退。',4.15);
+    }
     if(id===scaleKey&&s.tide.chronicle?.modern)b.scaleTactics=true;
     if(id===reel&&s.toast?.msg===guardTips[id])s.toast=null;
     if(id===islands[last].key&&!b.heirs){
