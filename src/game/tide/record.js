@@ -222,6 +222,7 @@ export function validState(s) {
       !s.seen.Flue||!finished(s,'Flue')))return false;
   if(t.arc?.coldEarBowl!=null&&(t.arc.coldEarBowl!==true||!s.seen.Biscuit&&!s.seen.Flue))return false;
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
+  if(t.arc?.wickRoster!=null&&(t.arc.wickRoster!==true||!finished(s,'Wick')))return false;
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||
      !declared(t.arc?.bankFinds,id=>t.arc?.openedBanks?.includes(id)))return false;

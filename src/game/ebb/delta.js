@@ -1,5 +1,6 @@
 import {kilnRun} from './kiln-way.js';
 import {inkWay} from './ink-waterways.js';
+import {backstageWay} from './backstage.js';
 import {allowDraft,kilnDraftGate} from './kiln-spine.js';
 // 六个退潮层。The playable floor, bridges, stage dressing, atlas and navigation
 // all read this survey. Dimensions in metres, +Y south, before Sculta's axis flip.
@@ -147,7 +148,8 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const slug=alias||A+'To'+B;
   const kiln=kilnRun(slug,points,width);
   const ink=inkWay(slug,points,width);
-  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{})};
+  const silk=backstageWay(slug,points,width);
+  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);
@@ -188,6 +190,7 @@ ground('LampCinema',468.13,-116.48,'丢帧戏院','The Missing Frame',1,11,[['La
   '影子不挡路，缺口才是门','散场后，还留着一张无人认领的家书。','cinema');
 road('Apron','ReelFoyer',4.04,-1.47);
 road('ReelFoyer','LampCinema',4.13,.78,'UnrolledCinema',4);
+road('Wings','Tint',4.67,[[373.53,-36.8],[376.28,-34.49],[380.67,-31.71]],'WingWashLane',4);
 road('LampCinema','Cutcloud',3.821,3.88,'LetterReturn',8);
 ground(mooringId,...mooringPos,'挂灯栈桥','Lamplighters’ Trestle',3,12,[],
   '从东边把泊船绳绞上来','三家窗子都亮着。有人压着灯结，等船头从水下冒出来。','mooring');

@@ -1,0 +1,80 @@
+import * as T from '../../vendor/three.min.js';
+import {contourSkin} from '../terrain-skin.js';
+import {gradeProfile} from './graded-path.js';
+import {audienceSeat} from './backstage.js';
+
+const {abs,cos,sin,hypot,min,max}=Math;
+function beam(b,a,z,width,lo,hi,tone){
+ // A real frame edge, with matching base and cap, outside the shared tread.
+ const l=hypot(a[0]-z[0],a[1]-z[1]),u=(a[1]-z[1])*width/l,v=(z[0]-a[0])*width/l;
+ const q=[[a[0]+u,a[1]+v],[z[0]+u,z[1]+v],[z[0]-u,z[1]-v],[a[0]-u,a[1]-v]];
+ const at=(p,h)=>[p[0],h,p[1]];
+ b.facet(q.map(p=>at(p,hi)),tone,true,0,.93);
+ q.forEach((p,i)=>{
+  const v=q[(i+1)%4];b.facet([at(p,lo),at(v,lo),at(v,hi),at(p,hi)],tone,false,0,.81+(i%3)*.056);
+ });
+}
+function rails(b,o){
+ const q=o.points,cloth=o.kind==='cloth',tone=cloth?'654843':'675346';
+ const runs=q.slice(1).map((b,i)=>[q[i],b]).filter(([a,z])=>abs(a[2]+z[2])*.5>(cloth?.52:.76));
+ for(const [a,z] of runs){
+  const d=hypot(a[0]-z[0],a[1]-z[1]);if(d<.63)continue;
+  const n=[(z[1]-a[1])/d,(a[0]-z[0])/d];
+  const at=(p,side,step=0)=>[p[0]+n[0]*side*(p[3]+.126+step),p[1]+n[1]*side*(p[3]+.126+step)];
+  const pt=([x,y],h)=>[x,h,y];
+  for(const side of cloth?[1]:[-1,1]){
+   const k=at(a,side),l=at(z,side),A=at(a,side,.231),Z=at(z,side,.231);
+   // Joined timber sills on the gallery, a lower dressed edge in the wash
+   // passage. Leave the frontage open to the theatre from the camera.
+   b.facet([pt(k,a[2]-.308),pt(l,z[2]-.308),pt(l,z[2]+.178),pt(k,a[2]+.178)],tone,false,0,.85);
+   b.facet([pt(k,a[2]+.178),pt(l,z[2]+.178),pt(Z,z[2]+.24),pt(A,a[2]+.24)],tone,true,0,.91);
+  }
+ }
+ const entry=runs[Math.floor(runs.length*.5)];if(!entry)return;
+ const [a,z]=entry,d=hypot(a[0]-z[0],a[1]-z[1]),u=(z[0]-a[0])/d,v=(z[1]-a[1])/d;
+ const center=a.map((p,i)=>(p+z[i])*.5),normal=[v,-u],w=center[3]+.761;
+ const at=(s,k,h)=>[center[0]+s*u+k*normal[0],center[2]+h,center[1]+s*v+k*normal[1]];
+ const G=cloth?.743:1.43,L=cloth?1.83:2.66;
+ // One frame with weathered cloth turned along the working edge. The
+ // diagonal tailoring follows rope gravity; nothing crosses the walking run.
+ for(const side of cloth?[1]:[-1,1]){
+  const a=at(-1.22,side*w,0),z=at(1.22,side*w,0);
+  for(const p of [a,z])beam(b,[p[0],p[2]],[p[0]+u*.266,p[2]+v*.266],.125,p[1]-.271,p[1]+L,'553931');
+  beam(b,[a[0],a[2]],[z[0],z[2]],.077,center[2]+L-.12,center[2]+L,'805840');
+  if(!cloth&&side<0)continue;
+  for(let i=0;i<10;i++){
+   const s=-1.17+.241*i,t=s+.241,wave=.073*sin(i*1.41),next=.073*sin((i+1)*1.41);
+   const q=[at(s,side*w+wave,L-.075),at(t,side*w+next,L-.075),at(t,side*w+next,G+.24*cos(t*.882)),at(s,side*w+wave,G+.24*cos(s*.882))];
+   b.facet(q,cloth?'825753':'713d46',false,0,.868+.098*cos(i*.91));
+  }
+ }
+}
+export function buildBackstage(b,way){
+ const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth';
+ contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:cloth?'513a35':'563e28',drop:cloth?1.27:2.16,
+  sample(x,y){const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.032};},
+  paint(q){
+   const p=q[0],outer=min(1,max(0,1-p.edge/1.21));
+   const row=abs(sin((.52*p.x+.41*p.y)*4.348));
+   return {colour:cloth?'897063':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
+  },
+ });
+ rails(b,o);
+}
+export function mountBackstageWay(way,batch,light){
+ const root=new T.Group(),b=batch(),mat=light.material();
+ mat.uniforms.bakedClay.value=.53;mat.uniforms.quay.value=1.14;
+ buildBackstage(b,way);root.add(b.bake(mat));
+ root.name='Backstage106_'+way.slug;root.userData.drawBackstage=()=>[];
+ return root;
+}
+export function paintWickRoster(b){
+ // A recessed ticket inlay, not a model the player can walk through.
+ const [x,y]=audienceSeat,at=(u,v,w=.023)=>[x+u+.18*v,w,y+v-.18*u];
+ b.facet([at(-.726,-.386),at(.739,-.364),at(.691,.366),at(-.732,.338)],'5a3729',true);
+ b.facet([at(-.561,-.264,.028),at(.593,-.25,.028),at(.563,.241,.029),at(-.591,.214,.029)],'ad9564',true);
+ for(let j=0;j<5;j++){
+  const q=-.421+j*.172;
+  b.facet([at(q,-.172,.034),at(q+.027,-.175,.034),at(q+.037,.17,.034),at(q,.151,.034)],'654731',true,0,.91);
+ }
+}

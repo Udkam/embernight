@@ -1,0 +1,42 @@
+import {surveyWay} from './graded-path.js';
+
+// The public approach rises to the fly tower; laundry leaves by a lower
+// zig-zag off the back of the same company. No salt quay or paper bank here.
+const walks={
+ WickToWings:{kind:'rig',rise:[[0,0,0],[6.17,0,0],[8.87,.802,.22],[11.43,1.16,.87],[13.12,1.16,.69],[16.08,0,0],[32,0,0]]},
+ WingWashLane:{kind:'cloth',rise:[[0,0,0],[6.37,0,0],[8.71,-.746,.47],[12.35,-.746,.96],[15.37,-.746,.88],[19.36,0,0],[40,0,0]]},
+};
+export function backstageWay(slug,points,width){
+ const q=walks[slug];return q?surveyWay(q,points,width):null;
+}
+
+// Jury hall wings stay passable behind the old mask stanchions. Do not
+// reach through the adjoining dressing rooms and do not move the exits.
+export const juryFloor=[[-19.02,-4.17],[-17.73,-8.43],[-14.94,-12.57],[-7.93,-14.38],[-1.67,-14.52],
+ [6.87,-14.07],[12.23,-13.39],[15.67,-11.16],[18.66,-7.14],[19.41,-2.54],
+ [18.44,5.54],[16.49,8.21],[13.54,11.61],[10.21,13.74],[3.92,14.44],[-5.91,14.12],
+ [-12.31,13.55],[-15.83,11.26],[-18.42,7.36],[-19.27,3.13]];
+
+// The public street widens towards the entrance stalls and hides the far
+// fly gallery behind a turn; the original north approach keeps its grade.
+export const wickFloor=[[-14.31,.07],[-12.71,-7.52],[-9.6,-12.5],[5.51,-10.32],
+ [11.82,-9.45],[13.36,-5.13],[13.64,4.11],[13,13.23],[10.11,17.42],
+ [5.88,20.37],[-4.61,19.14],[-11.45,14.64],[-14.17,7.02]];
+export const audienceSeat=Object.freeze([4.68,17.43]);
+export const wickRoster=Object.freeze({name:'末排座下的班牌',body:
+ '班牌没有写谁领唱，只写洗布的。小满在背面画了一条贴水巷，把侧台和染纱池拴在同一根绳上；绳尾留给愿意回片廊的人。'});
+
+const {min,max,abs}=Math;
+const clip=(v,a,b)=>min(b,max(a,v));
+export function juryFrame(o,p,g,aspect){
+ const dx=g.x-p.x,dy=g.y-p.y;
+ if(aspect<.928){
+  return {phi:.982,x:p.x+clip(dx*.447,-6.7,6.7),z:p.y+clip(dy*.399,-5.9,5.9)-.43,
+   w:clip(max(18.91,abs(dx)+6.47,(abs(dy)+7.17)*aspect),18.91,29.47)};
+ }
+ // The benches make a box beyond the footlights, not a perspective zoom
+ // to squeeze a photograph of the empty back of the model into the view.
+ return {phi:.822,x:o.x+clip(((p.x+g.x)*.5-o.x)*.357,-2.39,2.39),
+  z:o.y+clip(((p.y+g.y)*.5-o.y)*.435,-3.13,2.47)-.642,
+   w:max(38.37,aspect*20.84,abs(dx)+8.92)};
+}

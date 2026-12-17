@@ -12,6 +12,15 @@ const pathSegments=Object.values(crossings).flatMap(route=>route.points.slice(1)
   return [{x:p[0],y:p[1]},{x:q[0],y:q[1]},route.width*.5+.43];
 }));
 const taken=[];
+// The theatre is planned by use, not by the spare space from another room's
+// scenery draw. Keep the known original Wick façade and give the dye-yard
+// the smaller eastern frame instead of putting its old roof over the new lane.
+const theatreFronts={
+ Wick:{i:2,cx:-2.047,cy:-11.412,nx:.14263,ny:-.98978,x:-1.553,y:-14.834,yaw:-.14312,
+  type:'LyricQuay',scale:1.0093,span:4.52,thick:3.028},
+ Tint:{i:6,cx:10.665,cy:8.765,nx:.708,ny:.706,x:12.292,y:10.388,yaw:-2.355,
+  type:'SilkGate',scale:.724,span:2.453,thick:1.944},
+};
 const clear=(pt,r)=>{
   if(pathSegments.some(([a,b,width])=>lineDist(pt,a,b)<r+width))return false;
   return !taken.some(q=>hypot(q.x-pt.x,q.y-pt.y)<q.r+r+.71);
@@ -53,7 +62,15 @@ export function survey(o){
   }
   const score=q=>q.ny*.884+sin((q.i+1)*(o.variant+.817))*.337+(q.l<6?.23:0);
   let stores=0,landmarks=0;
-  for(const q of shelf.slice().sort((a,b)=>score(a)-score(b))){
+  const planned=theatreFronts[o.id];
+  if(planned){
+    list.push(planned);
+    for(const t of [-1,-.5,0,.5,1]){
+      const k=t*(planned.span-.7);
+      taken.push({x:o.x+planned.x-planned.ny*k,y:o.y+planned.y+planned.nx*k,r:planned.thick+.09});
+    }
+  }
+  for(const q of planned?[]:shelf.slice().sort((a,b)=>score(a)-score(b))){
     if(q.ny>.283||q.cy>4.7||list.length>=4)continue;
     const first=stores===0;
     const front=first||landmarks&&stores<2&&o.slot!==2;

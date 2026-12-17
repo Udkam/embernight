@@ -16,6 +16,7 @@ import {harborClue,validHarbor,seenHarbor} from './harbor-layout.js';
 import {goodsLedger,westFreight,validWest} from './port-quarter.js';
 import {coldNote} from '../ebb/kiln-way.js';
 import {kilnTrace,kilnTraceLine} from '../ebb/kiln-trace.js';
+import {wickRoster} from '../ebb/backstage.js';
 
 export const chapterOrder=Object.freeze([
  {id:'ferry',name:'第一章 · 沉舟送药',need:s=>!!s.heard.kindle,
@@ -143,6 +144,7 @@ function entries(s,category,old){
     if(ch?.starSurvey)seen.push(['stars',skyTitle,skyLesson]);
     const reel=reelMemory(s);
     if(reel)seen.push(['reelReceipt',reel[1],reel[2]]);
+    if(t.arc?.wickRoster)seen.push(['wickRoster',wickRoster.name,wickRoster.body]);
     const letter=letterMemo(s);
     if(letter)seen.push(['backwashLetter',...letter]);
     if(t.arc?.coldEarBowl)seen.push(['coldEarBowl',coldNote.title,coldNote.story]);

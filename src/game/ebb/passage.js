@@ -40,6 +40,7 @@ import { courseText,dockPrompt } from './ferry.js';
 import {nightPassage} from './night-passage.js';
 import {skySignal} from './sky-survey.js';
 import {kilnTraceSignal} from './kiln-trace.js';
+import {audienceSeat,wickRoster} from './backstage.js';
 import {puzzle,rites} from './lantern-rite.js';
 import {pendulaRoom,reversePoint,reverseSignal,reverseLine} from './pendula-rite.js';
 import { areas, dist, nearestSafe, lineDist, pathAround, inside, local } from '../land.js';
@@ -111,6 +112,7 @@ export function deepSignal(s,far=false) {
   else if(done){
     if(id===last)add('verdict','不响的钟',s.tide.arc.epilogue?'暗房与回答':'作出回答',o,4.12);
     else add('recall',o.zh,o.quiet?'重读与投信':canEncore(s,'encore'+id)?'重读与追战':'重读',o,2.47);
+    if(id==='Wick')add('wickRoster',wickRoster.name,'翻班牌背面',local(id,audienceSeat),1.87);
     const l=letter(id);
     if(l&&!a.readings.includes(id))add('letter',id===stitchRoom?'水轮缝机的寄笺':id===dewCopyRoom?'栏边字帖':id===mayflyRoom?'六灯木签':'水下寄笺',id===stitchRoom?'放开送纸槽':id===dewCopyRoom?'展字帖':id===mayflyRoom?'翻灯签':'取走',l,1.969);
     for(const q of puzzle(s)?.posts||[])add('rune',q.name,'敲响',q,1.713);

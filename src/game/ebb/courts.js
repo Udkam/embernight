@@ -4,6 +4,7 @@
 import {lockRails} from './lock-layout.js';
 import {flueYard} from './flue-yard.js';
 import {landscapeSheet} from './landscape-sheet.js';
+import {juryFloor,wickFloor} from './backstage.js';
 export const bellPlan=Object.freeze({x:548,y:0,rx:22.4,ry:19.38,inner:11.42,stations:8});
 const design=(style,shape,props)=>({style,shape,props});
 export const courts={
@@ -42,6 +43,8 @@ export const stations=Array.from({length:bellPlan.stations},(_,k)=>{
 export function floorFor(id,rx,ry,count,start,round){
  if(id==='Flue')return flueYard;
  if(id==='Landscape')return landscapeSheet;
+ if(id==='Judges')return juryFloor;
+ if(id==='Wick')return wickFloor;
  const d=courts[id];
  if(!d)return null;
  const n=id==='DryHeart'?24:Math.max(count,12),t=2/exponents[d.shape];

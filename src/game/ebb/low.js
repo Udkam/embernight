@@ -11,6 +11,7 @@ import {docketMemo,setDocket} from './docket.js';
 import {paperHomeRoom} from './paper-home-layout.js';
 import {preparePaper,paperRelay,placePaper,paperRoute,affirmPaper,paperReceiver,paperHanded} from './paper-home.js';
 import {curtainPoint,cinemaLetter} from './cinema.js';
+import {wickRoster} from './backstage.js';
 import {reelExit,setReelExit,affirmReelExit} from './reel-exit.js';
 import {bankCache,outerCaches} from './bank-cues.js';
 import {driftAct,driftOutcome,trestleCrank,driftStory} from './drift.js';
@@ -407,6 +408,12 @@ export class LowJourney extends RiverJourney {
       return;
     }
     if(q.id==='ratchet')return stopClock(s,()=>this.save(true));
+    if(q.id==='wickRoster'&&s.id==='Wick'&&finished(s,'Wick')){
+      const first=!a.wickRoster;a.wickRoster=true;
+      menu(this,wickRoster.name,wickRoster.body,[option('resume','把班牌扣回木板')],'灯芯巷 · 末排');
+      if(first){voice(s,'plume',.38,.938,q.pos);this.save(true);}
+      return;
+    }
     if(q.id==='inkboat'&&inkLanding(s))return this.travel(heart);
     if(q.id==='starSurvey'&&skySignal(s)){
       const fresh=readStars(s);
@@ -473,7 +480,7 @@ export class LowJourney extends RiverJourney {
       if(gate){hint(s,gate,3.72);return;}
       if(!a.reelCurtain){
         a.reelCurtain=true;s.done.ReelFoyer=true;s.p.openRoutes=crossWays(s);
-        voice(s,'hatch',.462,1.123,q.pos);hint(s,'封幕打开。从幕后走到戏院。',4.22);
+        voice(s,'hatch',.462,1.123,q.pos);hint(s,'封幕和洗布巷同时打开。从幕后进戏院。',4.22);
         s.pin='LampCinema';this.save(true);
       }else hint(s,'戏票后写着：散场音没有响。',3.9);
       return;
