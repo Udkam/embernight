@@ -171,7 +171,13 @@ export function windSound(s, e, a, spec) {
     a.taps = i + 1;
     const q = ahead(ahead(e, e.a, 1.36), e.a + PI / 2, i ? 0.79 : -0.79);
     voice(s, 'pad', 0.811, i ? 0.666 : 0.883, q);
-    effect(s, 'dust', q, 0.324, { tone: 'ash', a: e.a, paw:true });
+    const foot=nearestSafe('Hunt',q,.20);
+    if(dist(foot,q)<.83){
+      // Hold consecutive prints to the actual release. A brief cloud is
+      // an unreliable cue when muted or while the renderer misses frames.
+      const f=effect(s,'dust',foot,Math.max(.324,a.wind-a.winded+.10),{tone:'ash',a:e.a,paw:true});
+      Object.assign(f,{pawStamp:i+1,pawFoe:e.id,pawCycle:e.cycle});
+    }
     shards(s, q, 'gold', 7, 0.071, e.a, 1.21);
   }
 }

@@ -87,7 +87,7 @@ export const guardTips = {
   tow: '靠近曳索工，钩索便会松开。',
   shoal: '冲过光线，切断送给蛾的灯火。',
   watch: '亮面能弹反，暗面向侧方躲。',
-  hunt: '听两下爪声，侧身躲扑击。',
+  hunt: '等前爪两次落地，再侧身躲扑。',
 };
 for (const [key,[room,cast,label,tip]] of Object.entries({...bills,...lowerBills})) {
   roomAt[key]=room;

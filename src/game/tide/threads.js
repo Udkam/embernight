@@ -41,6 +41,28 @@ function shards(f, { trace, glow, grain, white, hot, cyan,reduced,tell }) {
     if (clash || i < 3) glow(tip,z,radius*(profile?3.81:5.82),tint,alpha*(tell?.23:.67));
   }
 }
+export function heldPaw(s,f){
+ const e=s.enemies.find(q=>q.id===f.pawFoe);
+ return e?.hp>0&&e.cycle===f.pawCycle&&e.attack?.stage==='wind'&&e.attack?.taps>=f.pawStamp;
+}
+function pawStroke(s,f,tools){
+ const {line,white,hot,cyan,reduced}=tools;
+ if(!heldPaw(s,f))return;
+ const stamped=f.pawStamp===2,weight=stamped?.96:.86,lift=f.floor+.078;
+ const front=ahead(ahead(f,f.a,1.16),f.a+PI*.5,stamped?.326:-.326);
+ // Three uneven grooves point towards the drag. The second contact adds
+ // a short heel bar, distinguishable by its shape alone.
+ for(const k of [-1,0,1]){
+  const q=ahead(front,f.a+PI*.5,k*.247),len=[.58,.93,.73][k+1];
+  const r=ahead(q,f.a+k*.11,len);
+  line(q,r,.138,lift,hot,weight);
+  line(q,r,.069,lift+.018,white,weight*.94);
+ }
+ if(stamped){
+  const p=ahead(front,f.a,.12);
+  line(ahead(p,f.a+PI*.5,-.23),ahead(p,f.a+PI*.5,.26),.079,lift+.014,reduced?white:cyan,.835);
+ }
+}
 function flakes(f,t,{trace,glow,grain,hot,white,fire,line}) {
   const k = clamp(f.t/f.time);
   if (f.kind === 'cinder') {
@@ -104,7 +126,8 @@ export function threads(s, t, env, tools) {
   weather(s,t,tools);
   playhouse(s,t,env,tools);
   for (const f of s.fx) {
-    if (f.kind === 'swallow' || f.kind === 'cinder' || f.paw) flakes(f,t,tools);
+    if(f.pawStamp)pawStroke(s,f,tools);
+    else if (f.kind === 'swallow' || f.kind === 'cinder' || f.paw) flakes(f,t,tools);
     if ((f.kind === 'contact' && f.body) || f.kind === 'parry') shards(f, tools);
   }
   const g = s.p.swing;

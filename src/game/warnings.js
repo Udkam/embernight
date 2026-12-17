@@ -258,6 +258,7 @@ export function combatArt(d, s, view, L, runtime) {
         scale: runtime.reduced?1:1+sin(PI*clamp(u*4))*.126,
       });
     } else if (f.kind === 'shards' || f.kind === 'dust' || f.kind === 'sparks') {
+      if(f.pawStamp)continue; // the grounded grooves are drawn in the world pass
       const shards = f.kind === 'shards',
         n = runtime.reduced?(shards?Math.min(f.n,6):2):(shards?f.n:f.kind==='sparks'?5:4);
       for (let j = 0; j < n; j++) {
