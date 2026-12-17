@@ -6,6 +6,14 @@ export const mooring=Object.freeze([3.64,.822,18.23]);
 export const shoreKeeper=Object.freeze([3.22,17.875]);
 export const wakeSkiff=u=>({x:5.18+4.77*u,z:21.063+9.027*u,
  h:-1.044+.061*Math.sin(u*5.1),a:-1.341+.527*u});
+export function departureFrame(room,depart,progress,portrait){
+ const q=wakeSkiff(depart),u=clamp(progress);
+ // The first shot already establishes the whole quay and released rope.
+ // In the outbound shot keep the crew legible while the background drifts
+ // past: a fixed distant shoreline made the pilot only a few mobile pixels.
+ return {x:room.x+q.x-(portrait?.21:.38),z:room.y+q.z-(portrait?.74:.392),
+    phi:portrait?.332:.284,w:portrait?6.91+1.17*u:8.44+1.89*u};
+}
 const smooth=(t,start,width)=>{const u=clamp((t-start)/width);return u*u*(3-2*u);};
 export function departure(t,beat,reduced){
  if(reduced)return beat===0?{lift:0,loose:0,depart:0}:{lift:1,loose:1,depart:.82};

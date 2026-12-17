@@ -2,7 +2,7 @@ import {answerPose,answerBell} from './answer-score.js';
 // Choices come from the existing verdict ledger. This score never grants a seal.
 import {areas,clamp,mix,direction,local} from '../land.js';
 import {heart,last,finished} from './delta.js';
-import {departure,wakeSkiff} from './dawn-mooring.js';
+import {departure,departureFrame} from './dawn-mooring.js';
 export {wakeSkiff} from './dawn-mooring.js';
 export const wakeScenes={
  finalGo:[[last,1.456,'号子没响，第一艘船就已经松了缆。','晨渡'],[last,2.781,'旧簿还是旧簿。先让他们过去。','旅人']],
@@ -46,9 +46,9 @@ export function wakeFrame(s,frame,subject,actor,reduced,portrait){
  Object.assign(subject,{x:p.x,y:p.y,a:direction(p,centre),pose:'idle'});
  let f;
  if(k==='letgo'){
-   const q=wakeSkiff(depart);
+   const q=departureFrame(room,depart,u,portrait);
    f=first?frame(room.x+4.381,room.y+19.64,.366,10.58*long,reduced?0:.174,.591,true):
-     frame(room.x+q.x-.695,room.y+q.z-.93,.172,(13.31+2.86*u)*long,reduced?0:.17,.591,true);
+     frame(q.x,q.z,q.phi,q.w,reduced?0:.17,.591,true);
  }else if(k==='home'){
    f=first?frame(centre.x,centre.y+.741,.508,8.714*long,reduced?0:.169,.558,true):
      frame(centre.x+.397+u*.593,centre.y+.78, .67,10.93*long,reduced?0:.063-.11*u,.694,false);
