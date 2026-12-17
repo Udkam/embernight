@@ -33,6 +33,7 @@ import {addDesk,recognition,collect,workshopPost,handleMail,ringHome,showHomeVer
 import {invite,envelopes} from './postmark.js';
 import {closing} from './testimony.js';
 import {practice} from './workshops.js';
+import {petalRoom,petalSeat} from './petal-workbench.js';
 import {airlockRoom} from './airlock-layout.js';
 import {stitchRoom,stitchReply} from './lung-letter.js';
 import {ribbons} from './tributaries.js';
@@ -69,7 +70,7 @@ export class LowJourney extends RiverJourney {
        pending.point&&dist(s.p,pending.point)>3.5))this.roomReply=null;
     else if(pending&&s.now>=pending.after&&!s.panel&&!s.fight&&!s.cut){
       this.roomReply=null;
-      if(pending.room===airlockRoom)this.workshopReply(pending.result);
+      if(pending.room===airlockRoom||pending.room===petalRoom)this.workshopReply(pending.result);
       else collect(this,pending.result);
     }
     if(crossedPaper(s,prev)){
@@ -482,6 +483,7 @@ export class LowJourney extends RiverJourney {
         // The award has already been committed. Show the last slide and
         // close before opening the optional workshop reading panel.
         if(s.id===airlockRoom)this.roomReply={state:s,room:s.id,after:s.now+.47,result};
+        else if(s.id===petalRoom)this.roomReply={state:s,room:s.id,after:s.now+petalSeat,result,point:q.pos};
         else this.workshopReply(result);
       }else{
         this.sound(result.changed?'peg':'crock',.437,.816+.109*(q.k+1));

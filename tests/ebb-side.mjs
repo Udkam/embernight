@@ -25,6 +25,7 @@ export function worker(id,step){
     if(i===0)mark(id+'-progress');
   }
   if(id==='Airlock'&&!s.panel)wait(60);
+  if(id==='Petals'&&!s.panel)wait(65);
   assert.ok(finished(s,id),id+' not learned');
   assert.ok(s.done[id]&&s.panel?.type==='talk',id+' reward');
   mark(id+'-discovery');menu('resume');wait(45);

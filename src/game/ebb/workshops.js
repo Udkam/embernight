@@ -1,7 +1,8 @@
 // Actions are pure and independent of rendering. The journey owns the only
 // state: a small integer per workshop plus a list of earned keepsakes.
 import {islands,finished,ribbons} from './delta.js';
-import {PI,TAU,cos,sin,dist,copy} from '../land.js';
+import {PI,cos,sin,dist,copy} from '../land.js';
+import {petalStart,petalGoal,petalDocks,petalsAt} from './petal-workbench.js';
 import {airStart,airGoal,airStops,airPull,airDock,slideFloat} from './airlock-layout.js';
 export {slideFloat};
 
@@ -30,7 +31,7 @@ export function twin(code,q){
   return {x:cos(theta)*q.x+sin(theta)*q.y,y:sin(theta)*q.x-cos(theta)*q.y};
 }
 const jars=v=>[v>>2,v%4];
-export const petalsAt=k=>(1<<k)|(1<<((k+6)%7))|(1<<((k+1)%7));
+export {petalsAt};
 export function beatAt(s){
   const q=s.now/(s.assist?.919:.679),k=Math.floor(q);
   return {n:k%4,open:Math.abs(q-k-.5)<(s.assist?.354:.252),part:q-k};
@@ -85,10 +86,10 @@ export const designs=[
     solution:'你停下手。第五响从半里外传来。附近街坊一户一户揭开门，想看看明天长什么样。'
   },
   {
-    start:36,limit:127,
-    docks:Array.from({length:7},(_,k)=>p(5.22*cos(k*TAU/7-PI/2),5.22*sin(k*TAU/7-PI/2),'转第'+(k+1)+'瓣')),
+    start:petalStart,limit:petalGoal,
+    docks:petalDocks,
     objective:v=>'让七瓣全部向阳，转一瓣也带动两旁    '+count(v)+' / 7',
-    turn(v,k){const next=v^petalsAt(k);return [next,next===127];},
+    turn(v,k){const next=v^petalsAt(k);return [next,next===petalGoal];},
     advice:'从起始图样看，第四、第五瓣不要动。其余各转一次。',title:'初开',
     solution:'七粒露珠滚到花心。最迟来的那一粒，映出你小时候弯腰系鞋带的模样。'
   },
