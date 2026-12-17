@@ -24,7 +24,8 @@
     "第七声前一拍",
     "两盘之间",
     "侧台两针",
-    "纸翼逆行"
+    "纸翼逆行",
+    "六盏低灯"
   ],
   "sources": {
     "clink1_0.wav": "0d439cd2b1f36f501b94c39661e39f91d160affe25c79f77dff7a2cd0ed7eadd",
@@ -1113,6 +1114,50 @@
       "bars": 18,
       "tracks": 3,
       "phase_signature": "3/4 (six eighths; 3+3 vs 2+2+2)"
+    },
+    "shoreBank": {
+      "seconds": 32.0,
+      "frames": 1536000,
+      "channels": 2,
+      "rmsDB": -25.29,
+      "peakDB": -8.38,
+      "bytes": 367200,
+      "sha256": "90dabaa3b2a24130e09f71e7260da72db933a0524a7f2009e50fa0c9fb21ba9c",
+      "bars": 16,
+      "bpm": 120,
+      "composition": "六盏低灯",
+      "composer": "Embernight original",
+      "samples": "VSCO-2-CE 1.1.0 / CC0",
+      "meter": "4/4",
+      "tracks": 3,
+      "notes": 89,
+      "instruments": [
+        "ClarinetSus.sfz",
+        "CelloEnsPizz.sfz",
+        "ViolaEnsSusVib-Quiet.sfz"
+      ]
+    },
+    "shoreReply": {
+      "seconds": 32.0,
+      "frames": 1536000,
+      "channels": 2,
+      "rmsDB": -28.19,
+      "peakDB": -8.81,
+      "bytes": 393048,
+      "sha256": "ee6f412aa7e3de15d83f8aa3bf615d5c633583dad1d5b96d51a991afcee6082c",
+      "bars": 16,
+      "bpm": 120,
+      "composition": "六盏低灯",
+      "composer": "Embernight original",
+      "samples": "VSCO-2-CE 1.1.0 / CC0",
+      "meter": "4/4",
+      "tracks": 3,
+      "notes": 63,
+      "instruments": [
+        "FluteSusNV.sfz",
+        "SViolinVib-Quiet.sfz",
+        "Marimba.sfz"
+      ]
     }
   },
   "ambience": {

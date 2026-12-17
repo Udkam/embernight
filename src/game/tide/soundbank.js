@@ -13,6 +13,9 @@ Object.assign(paces,{hemBank:120,hemPly:120,hemWeight:120});
 // Paper courier: original 24 three-four bars, 40 seconds without a click track.
 Object.assign(cycles,{runnelBank:40,runnelEddy:40,runnelWing:40});
 Object.assign(paces,{runnelBank:108,runnelEddy:108,runnelWing:108});
+// Six piers: 16 bars, same 32-second phrase in all three on-site mixes.
+Object.assign(cycles,{shoreBank:32,shoreReply:32});
+Object.assign(paces,{shoreBank:120,shoreReply:120});
 export const estuary = 24.0;
 export const ironwork = {
   "crock": [
