@@ -2,6 +2,7 @@ import {mirrorHint} from './silver-pane.js';
 import {whaleBrief} from './whale-pressure.js';
 import {stitchRoom} from './lung-letter.js';
 import {dewCopyRoom} from './dew-copy.js';
+import {mayflyRoom} from './mayfly-plan.js';
 // Guidance is world-space. It never directs a player straight through the sea.
 import { islands, isDelta, heart, last, reel, names, books, finished, emblems, keyhole, routeTo,
     hintTarget, cache } from './delta.js';
@@ -107,7 +108,7 @@ export function deepSignal(s,far=false) {
     if(id===last)add('verdict','不响的钟',s.tide.arc.epilogue?'暗房与回答':'作出回答',o,4.12);
     else add('recall',o.zh,o.quiet?'重读与投信':canEncore(s,'encore'+id)?'重读与追战':'重读',o,2.47);
     const l=letter(id);
-    if(l&&!a.readings.includes(id))add('letter',id===stitchRoom?'水轮缝机的寄笺':id===dewCopyRoom?'栏边字帖':'水下寄笺',id===stitchRoom?'放开送纸槽':id===dewCopyRoom?'展字帖':'取走',l,1.969);
+    if(l&&!a.readings.includes(id))add('letter',id===stitchRoom?'水轮缝机的寄笺':id===dewCopyRoom?'栏边字帖':id===mayflyRoom?'六灯木签':'水下寄笺',id===stitchRoom?'放开送纸槽':id===dewCopyRoom?'展字帖':id===mayflyRoom?'翻灯签':'取走',l,1.969);
     for(const q of puzzle(s)?.posts||[])add('rune',q.name,'敲响',q,1.713);
   }
   const mark=offers.sort((a,b)=>a.d-b.d)[0],again=rallyTarget(s,far);

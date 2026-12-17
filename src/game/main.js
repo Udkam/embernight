@@ -834,6 +834,7 @@ async function open() {
       lionJoints:()=>stage.lionJoints(),
       petalScene:()=>journey.s.id==='Petals'?stage.petalScene():null,
       dewCopyScene:()=>journey.s.id==='Dewfall'?stage.dewCopyScene():null,
+      mayflyScene:()=>journey.s.id==='Mayfly'?stage.mayflyScene():null,
       project: (x, y, h = 0) => stage.project(x, y, h),
       reverseRite:()=>journey.s.id===pendulaRoom?reverseFrame(journey.s):null,
       bookHand:()=>{
