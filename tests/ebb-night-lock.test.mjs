@@ -8,10 +8,13 @@ import {validCheckpoint,checkpoint} from '../src/game/tide/record.js';
 import {creeks,crossings,finished,roadAllowed,deltaWaves} from '../src/game/ebb/delta.js';
 import {lockCourt,lockKey,lockHarbor,lockLocal,lockPads,onLockPad,watch} from '../src/game/ebb/lock-layout.js';
 import {watchState,shiftCard,lockCrank,wetPoint} from '../src/game/ebb/lock-watch.js';
+import {lockCraft} from '../src/game/ebb/lock-craft.js';
+import {lockSurfaceState} from '../src/game/ebb/lock-water.js';
 import {lockCandidate} from '../src/game/intent.js';
 import {ahead,clear,cos,direction,dist,lineFree,pathAround,PI,sin} from '../src/game/land.js';
 import {touched} from '../src/game/ebb/paint.js';
 import {touchSlots} from '../src/game/tide/ribbon.js';
+import {sameNightOrders} from './night-lock-replay.mjs';
 
 const tour={seed:214,order:[3],slots:[0,1,2,3,4,5],rim:true,nightLock:true,collect:false,finish:false,prepareReturn:true,counterplay:true};
 const proof=(s,name)=>{
@@ -51,7 +54,9 @@ test('genuinely different physical cast, pivots and tower, one route across the 
  const glb=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url)),doc=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)));
  const roots=doc.scenes[0].nodes.map(i=>doc.nodes[i].name);
  assert.deepEqual(deltaWaves[lockKey],[watch]);
- for(const name of [...watch,'NightSluiceWorks'])assert.equal(roots.filter(x=>x===name).length,1);
+ for(const name of [...watch,'NightSluiceWorks','SluiceSaltTread','SluiceFieldDial','SluiceFieldPlummet'])
+   assert.equal(roots.filter(x=>x===name).length,1);
+ for(const name of ['SluiceDialHandle','SluiceJamFork'])assert.ok(doc.nodes.some(q=>q.name===name));
  for(const name of watch)for(const joint of ['Body','Head','ArmL','ArmR','LegL','LegR','Plate'])
   assert.ok(doc.nodes.some(q=>q.name===name+joint),name+joint);
  assert.ok(doc.nodes.some(q=>q.name==='NightSluiceSpool'));
@@ -99,6 +104,7 @@ test('ordinary full-input runs win both orders; surviving rules and the one pape
   assert.ok(v.bouts.some(b=>b.id===lockCourt&&b.won));
   assert.equal(v.j.s.id,'Sounding');
   assert.ok(max<=1&&setup&&finish&&seen.has('riseWater')&&seen.has(solo),Array.from(seen).join(','));
+  assert.equal(lockCraft(v.j.s),null);
   for(const [id,q] of v.images)if(process.env.LOCK_PROOF)
     writeFileSync(resolve(process.env.LOCK_PROOF,'24-'+id+'-'+order+'.json'),JSON.stringify(q));
  }
@@ -115,8 +121,13 @@ test('interact really reverses the hydraulic track, heavy brake really suppresse
  assert.ok(pathAround(s.id,s.p,m.wheel).length);
  walk(j,m.wheel,.818,125);assert.ok(lockCrank(s));
  assert.ok(touchSlots(s,{w:450,h:892,portrait:true,small:true},null).some(v=>v.key==='interact'&&v.label==='改水'));
+ const visible=lockCraft(s);assert.ok(visible.wheelOpen);assert.equal(visible.wheel,m.wheel);assert.equal(visible.weight,m.p);
+ assert.equal(lockSurfaceState(s),null);
  proof(s,'crank-ready');j.press('interact');assert.equal(q.diverted,1);assert.equal(m.row,-side);
+ const directed=lockCraft(s);assert.equal(directed.heading,-visible.heading);assert.ok(directed.turned&&!directed.wheelOpen);
  until(j,()=>!!water(s));const moved=water(s);assert.equal(moved.flood,-side);
+ assert.equal(lockSurfaceState(s).side,moved.flood);assert.equal(lockSurfaceState(s).bank,moved.dry);
+ tick(j,3);assert.equal(lockSurfaceState(s,true).phase,0);assert.ok(lockSurfaceState(s).phase>0);
  assert.equal(wetPoint(moved,lockLocal([0,side*3.1]),.07),false);
  assert.ok(wetPoint(moved,lockLocal([0,-side*3.1]),.07));
  proof(s,'crank-diverted');
@@ -128,7 +139,9 @@ test('interact really reverses the hydraulic track, heavy brake really suppresse
  proof(r,'brake-ready');brake.press('heavy',g,'look');tick(brake,55,{aim:g,intent:'look'});
  assert.equal(t.braked,1);assert.equal(k.counter,'brake');assert.ok(!mark(r));
  until(brake,()=>!!water(r));
- assert.equal(water(r).power,13);assert.ok(!mark(r));proof(r,'brake-relief');
+ assert.equal(water(r).power,13);assert.ok(!mark(r));
+ assert.ok(lockCraft(r).brake&&lockCraft(r).lift>1.45);
+ assert.equal(lockSurfaceState(r).bank,water(r).dry);proof(r,'brake-relief');
 
  for(const stand of [true,false]){
   const c=control(),f=c.s,u=watchState(f);
@@ -139,6 +152,19 @@ test('interact really reverses the hydraulic track, heavy brake really suppresse
   proof(f,stand?'dry-stone-ready':'wet-channel-ready');
   until(c,()=>z.fired);
   assert.equal(before-f.p.hp,stand?0:27);
+ }
+});
+
+test('the same unmodified battle checkpoint can be won in both orders by public game inputs',()=>{
+ const scene=passage({...tour,seed:981,stop:'FloodOffice-start'});
+ const old=checkpoint(scene.j.s);assert.ok(validCheckpoint(old));
+ const original=JSON.stringify(old);
+ const both=sameNightOrders(old);
+ assert.equal(JSON.stringify(old),original);
+ for(const result of both){
+  assert.ok(result.win);
+  assert.equal(result.first[0],result.order);assert.equal(result.ledger,result.order);
+  assert.ok(result.styles.includes(result.order==='gauge'?'hingeSweep':'driftPin'));
  }
 });
 
@@ -155,6 +181,7 @@ test('the original roles stay outside each other’s re-lock, and a real focused
    assert.equal(s.locked,far.id);assert.ok(dist(s.p,far)>7.1);
    assert.ok(s.p.x>=lockLocal([0,0]).x&&!s.p.dodge);assert.equal(far.hp,far.maxHp);
    assert.notEqual(far.model,near.model);assert.ok(lockCandidate(s,far,13));
+   assert.equal(lockCraft(s),null);
    proof(s,'nearest-live-'+first);
  }
 });

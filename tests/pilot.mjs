@@ -58,13 +58,13 @@ const closestThreat = (s, p, lag) => {
       consider(shot, (dist(shot, p) - shot.r - p.r) / shot.speed, false);
   return who && time < lag ? { who, time, red } : null;
 };
-export function habit(j, style = 'arc', t = 0) {
+export function habit(j, style = 'arc', t = 0, preferred) {
   const s = j.s,
     p = s.p,
     b = s.fight,
     site = b.id;
   const enemies = s.enemies.filter((e) => e.hp > 0);
-  const opponent = C.closestFoe(s);
+  const opponent = preferred && enemies.find(e=>e.model===preferred) || C.closestFoe(s);
   if (!opponent) return {};
   const bell = C.bells(s).sort((a, b) => dist(a, p) - dist(b, p))[0];
   const e = style === 'arc' && bell ? bell : opponent;
