@@ -1,3 +1,4 @@
+import {juryShift} from './jury-shift.js';
 import {stepFit} from './fitplay.js';
 import {beginFold,foldBoss,measuring,marchFold,crossFold} from './folded-measure.js';
 import {huntBoss,reeds,newHunt,huntMotion,huntAnswer} from './reed-hunt.js';
@@ -371,6 +372,14 @@ function compose(s,e,n){
       return phase?4.344:5.237;
     }
     case 'ShadowCourt':{
+      if(phase&&b.juryLamps){
+        const mark=juryShift(s);
+        if(mark){
+          lane(s,e,'judgment',mark.o,mark.a,mark.reach,mark.width,1.08,.295,21,{juryLamp:mark.index});
+          voice(s,'plate',.441,.886,mark.o);
+          return every;
+        }
+      }
       const away=direction(mid,p);
       const o=ahead(mid,away,4.541);
       b.lantern={...o,life:b.timer+2.243};

@@ -1,3 +1,4 @@
+import {juryRoom,juryKey} from './ebb/jury-director.js';
 import {
   riverSpawn, riverPattern, riverBrain, windSound, connectLamp, hooked, snag,
   collision, darken, devour,
@@ -254,6 +255,7 @@ export function engage(s, id, config = {}) {
   };
   if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
+  if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(ink)startInk(s);
   if(craft){s.fight.craftCast=true;beginShadeLamp(s);}
   if(s.tide?.arc&&config.key==='undertowLandscape')s.fight.brushFerry=true;
