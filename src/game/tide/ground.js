@@ -1,4 +1,4 @@
-import {kilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
+import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 import {draftObstruction} from '../ebb/kiln-spine.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
 // Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
@@ -81,9 +81,12 @@ export const kilnSupport=(p,r=.02,h=p.floor)=>kilnFloor(kilnWays,p,r,h);
 // On the old save format the two main roads were both flat. Read them at the
 // same X/Y; only the height changes, and never inside the kiln courts.
 export function legacyKilnFloor(s){
- if(s.fight||s.cut||s.death||!['Biscuit','Flue','Vitrify'].includes(s.id)||s.p.floor!==0)return null;
- const q=kilnSupport(s.p,.029,null);
- return q?.lane==='through'&&abs(q.floor)>.019?q.floor:null;
+ if(s.fight||s.cut||s.death||!['Biscuit','Flue','Vitrify'].includes(s.id))return null;
+ const q=kilnSupport(s.p,.028,null),h=s.p.floor;
+ if(!q||abs(h-q.floor)<=.019)return null;
+ const former=formerKilnFloor(kilnWays,s.p);
+ const flat=h===0&&former.some(v=>v.lane==='through');
+ return flat||former.some(v=>abs(v.floor-h)<.031)?q.floor:null;
 }
 export function byway(p, radius = 0.393, open = p.sluice, gates=p.openRoutes||0) {
   if (p.floor < -0.32) return null;

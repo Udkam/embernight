@@ -140,8 +140,8 @@ export const grounds=`
         float goldvein=smoothstep(.282,.522,glaze.r-glaze.b);
         fired+=goldvein*.091*vec3(1.,.571,.21)*(.513+.484*sin(1.4*time+radius+coarse));
         fired+=vec3(.976,.794,.624)*warm*.126+vec3(.368,.792,1.)*cold*.062;
-        c=mix(c,fired,printedAmount*canvas*core);
-        c+=glowInk*canvas*(1.-detail)*.362;
+        c=mix(c,fired,printedAmount*canvas*core*printGain);
+        c+=glowInk*canvas*(1.-detail)*.362*printGain;
       }else c+=accent*body*(.398+.76*edge)*(.724+.225*raid);
     }
   }

@@ -33,7 +33,8 @@ export const draftPhase=s=>s.tide.arc?.kilnDraftAt==null?0:
 export function draftObstruction(p,r,h,mask=0){
  if(mask&kilnDraftGate||abs(h-draftDoor.h)>.45)return false;
  const x=p.x-draftDoor.x,y=p.y-draftDoor.y,a=draftDoor.yaw,u=cos(a),v=sin(a);
- return abs(x*u+y*v)<.16+r&&abs(y*u-x*v)<draftHalf+.28+r;
+ // Include the door frame and space for the courier's chest/guard pose.
+ return abs(x*u+y*v)<.39+r&&abs(y*u-x*v)<draftHalf+.28+r;
 }
 export function draftSignal(s,finished,far=false){
  const a=s.tide.arc,p=s.p;

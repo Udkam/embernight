@@ -51,7 +51,7 @@ const paint = `
   uniform float atelier, eclipse, nightfall;
   uniform vec2 lantern, focus, center;
   uniform vec4 hearth[12];
-  uniform float finalDay, river;
+  uniform float finalDay, river, printGain;
   varying vec3 paint, world, N, sun;
   varying vec2 ceramic;
   ${noise}
@@ -412,6 +412,7 @@ export function lighting(renderer) {
     walkers: field(Array.from({length:4},()=>new T.Vector4())),
     drowned:field(new T.Vector4()),
     panelArt:field(null),
+    printGain:field(1),
     printLight:field(new T.Vector4()),
     haunt: field(0),
     flame: field(0),
@@ -532,6 +533,9 @@ export function lighting(renderer) {
     const amount=film?.982:shift?1:foe?.boss?.941:room.outer?(room.quiet?.687:room.boss?.786:.636):room.boss?.521:room.slot===4?.409:.119;
     common.drowned.value.set(domain,fade,clock,amount);
     common.panelArt.value=domain?panels.take(domain-1):null;
+    // Court murals are not threat cues. The actual three vents and amber
+    // damage shapes are separate geometry and keep their original contrast.
+    common.printGain.value=!film&&['Biscuit','Flue','Vitrify'].includes(room.id)?.10:1;
     const voyage=s.tide?.voyage && s.run && !room.river;
     const city=s.tide?.city, id=room.id, beam=id==='Beacon';
     const known=!!city?.visited.includes(id);

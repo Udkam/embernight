@@ -91,7 +91,9 @@ const eaves=['XuanGate','XuanStone','XuanCliff','536b66','323d42','a48969','b07a
 // On the one fighting mat, darken the cloth and draw the eye to the stage.
 const yearWatch=['YearWatchStage85','SilkLight','YearWatchDrum85','473a48','302735','8b6760','aa6456','dbb080'];
 const mayfly=['GiltArc','FrostPine','DawnPot','53686b','253c41','809382','877850','ccc69d'];
-const scheme=o=>o.id===mayflyRoom?mayfly:o.id===lionCourt?yearWatch:o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
+const kilnWorks=o=>['Biscuit','Flue','Vitrify'].includes(o.id);
+const kilnClay=['CobaltKiln','CobaltRack','CobaltJar','765f4b','51453b','9d8767','a18d6d','b1a188'];
+const scheme=o=>kilnWorks(o)?kilnClay:o.id===mayflyRoom?mayfly:o.id===lionCourt?yearWatch:o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
 const number=c=>typeof c==='string'?parseInt(c,16):c;
 const mix=(a,b,n)=>[0,1].map(i=>a[i]+(b[i]-a[i])*n);
 const local=(a,b,r)=>[a+r[0],b+r[1]];
@@ -183,7 +185,7 @@ function court(o,mat,colors){
       b.side(a,v,-.327,-.156,trim,.746);
       b.side(a,v,-.156,0,floor,.91);
       b.line(a,v,.129,.014,trim,.08);
-      if(j===0){
+      if(j===0&&!kilnWorks(o)){
         const u={x:o.x+p[0],y:o.y+p[1]};
         if(!creeks[o.id].some(({path})=>lineDist(u,...path.points.slice(0,2).map(([x,y])=>({x,y})))<path.width*.5+1))
           b.stone(p,.197,.34+seed()*.564,trim,true,side);
@@ -211,7 +213,7 @@ function court(o,mat,colors){
   }
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
-  if(o.id!==mayflyRoom){
+  if(o.id!==mayflyRoom&&!kilnWorks(o)){
   const radius=o.boss?7.62:o.id===heart?7.29:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:o.id===heart?6:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);
@@ -273,7 +275,7 @@ function court(o,mat,colors){
     const q=[p[0]-o.x,p[1]-o.y];
     for(const j of [-1,1])b.line(q,at(.647,a+PI+j*.678,q),.086,.026,lamp,.386);
   }
-  apron(o,b,colors);
+  if(!kilnWorks(o))apron(o,b,colors);
   return b.bake(mat);
 }
 function walkway(link,mat,colors){
@@ -328,7 +330,7 @@ function mountCourt(o,colors,parts,mat){
     });
     return item;
   };
-  const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':o.id===pendulaRoom?'PendulaInvertedBell71':colors[2],side=(o.slot+o.book)%2?1:-1;
+  const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':o.id===pendulaRoom?'PendulaInvertedBell71':kilnWorks(o)?'KilnAshTrough100':colors[2],side=(o.slot+o.book)%2?1:-1;
   const floating=mountDrift(o,group,put,mat);
   if(o.id===counterEntry){
     put('ReceiptCounter',counterStand.x,counterStand.y,.81,-.41);
@@ -369,18 +371,18 @@ function mountCourt(o,colors,parts,mat){
     if(floating)floating.deck.add(solid);
     if(o.id===shadeRoom){const i=shadeLampPosts.findIndex(b=>b.pole[0]===x&&b.pole[1]===y);if(i>=0)shadeKeepers[i]=solid;}
     if(solid===mayflyLamps)lamps.push({x:o.x+x,y:o.y+y,z:1.02,w:.721});
-    else if(o.id!==pendulaRoom)lamps.push({x:o.x+x,y:o.y+y,z:o.id===lionCourt?1.224:1.696,
+    else if(o.id!==pendulaRoom&&!kilnWorks(o))lamps.push({x:o.x+x,y:o.y+y,z:o.id===lionCourt?1.224:1.696,
       w:o.id===lionCourt?.563:o.book===3||o.book===5?-1.773:1.311});
   }
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
   const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put);
   const shore=banks[o.id];
-  for(const q of shore.list){
+  for(const q of kilnWorks(o)?[]:shore.list){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
     put(id,q.x,q.y,q.scale,q.yaw,-.14);
     lamps.push({x:o.x+q.x-1.713*q.nx,y:o.y+q.y-1.713*q.ny,z:2.167,w:o.id===lionCourt?1.56:o.book===3?-2.33:1.994});
   }
-  if(!shore.list.length){
+  if(!shore.list.length&&!kilnWorks(o)){
     // The crowded hub uses narrow pylons in the gaps between its six bridges.
     for(const q of shore.shelf.filter(u=>u.ny<=.142&&(o.id!==mayflyRoom||u.nx>=-.84))){
       const x=q.cx+2.426*q.nx,y=q.cy+2.426*q.ny;
@@ -390,7 +392,7 @@ function mountCourt(o,colors,parts,mat){
   }
   // This former berth is now inside the lowered loading court. The skiff
   // here was only decoration, not a route or collision shape.
-  const barge=o.id!=='Flue'&&shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
+  const barge=!kilnWorks(o)&&shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
   const skiff=o.id==='Landscape'&&put('ScrollKeel',4.23,6.41,.89,-.49,.051);
   const inkWitness=skiff?mountInkWitness(put,skiff):null;
   if(o.id===heart){
@@ -438,7 +440,7 @@ function mountCourt(o,colors,parts,mat){
   const basin=o.id===heart?put('UnderBasin',0,0,1.097,.181,.037):null;
   const witness=mountBasinWitness(o,put);
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
-  const central=o.id===lockCourt||o.id===airlockRoom||o.id==='Flue'?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
+  const central=o.id===lockCourt||o.id===airlockRoom||kilnWorks(o)?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   if(floating&&central)floating.deck.add(central);
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
   const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);
