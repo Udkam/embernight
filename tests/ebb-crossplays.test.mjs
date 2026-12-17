@@ -6,7 +6,7 @@ import {passage} from './ebb-pilot.mjs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {crossWays,crossings,creeks,islands,keyhole,roadAllowed} from '../src/game/ebb/delta.js';
-import {byway} from '../src/game/tide/ground.js';
+import {byway,inkSupport} from '../src/game/tide/ground.js';
 import {bankPreview,bankReceiver} from '../src/game/ebb/bank-cues.js';
 import {waterMusic,suites} from '../src/game/ebb/program.js';
 import {leaveInk} from '../src/game/ebb/ink-borrow.js';
@@ -119,8 +119,9 @@ test('earned boardwalks remain physically shut on old saves and carry real movem
  for(const [key,gate] of roads){
   const way=crossings[key],[x,y]=way.points[1],p={x,y,floor:0,sluice:true};
   assert.equal(way.gate,gate);assert.equal(roadAllowed(s,way),false);
-  assert.notEqual(byway(p,.35,true,0)?.id,key);
-  assert.equal(byway(p,.35,true,gate)?.id,key);
+  const tread=(open)=>way.ink?inkSupport({...p,openRoutes:open},.35,null)?.way.slug:byway(p,.35,true,open)?.id;
+  assert.notEqual(tread(0),key);
+  assert.equal(tread(gate),key);
  }
  // Start at the proven post-battle condition; this trial exercises the
  // geometry and saved gates, not the separately tested charged actions.

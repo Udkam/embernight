@@ -2,6 +2,7 @@ import {openingGate,finalKey} from './ebb/courts.js';
 import {kilnLookout} from './ebb/kiln-spine.js';
 import {flueFrame} from './ebb/flue-yard.js';
 import {landscapeFrame} from './ebb/landscape-sheet.js';
+import {crossings} from './ebb/delta.js';
 import { meshBytes } from './embedded.js';
 import { mountDelta } from './ebb/stage.js';
 import {driftId,turtleLoad} from './ebb/drift-layout.js';
@@ -98,16 +99,19 @@ export async function theatre(canvas) {
   sky.frustumCulled = false;
   sky.renderOrder = -50;
   scene.add(sky);
+  const trough=crossings.DrownedReturn.ink.points.map(([x,y,h,w])=>new T.Vector4(x,y,h,w));
   const water = new T.Mesh(
     new T.PlaneGeometry(1500, 1500),
     new T.ShaderMaterial({
-      uniforms: { moment: seaTime, channel, rings: { value: -1 }, shallows:{value:new T.Vector4()} },
+      uniforms: { moment: seaTime, channel, rings: { value: -1 }, shallows:{value:new T.Vector4()},
+        trough:{value:trough},drained:{value:0} },
       side: T.DoubleSide,
       vertexShader:
         'varying vec3 loc;void main(){vec4 p=modelMatrix*vec4(position,1.);loc=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
       fragmentShader: `
-      uniform float moment,channel,rings;
+      uniform float moment,channel,rings,drained;
       uniform vec4 shallows;
+      uniform vec4 trough[${trough.length}];
       varying vec3 loc;
       ${reflection}
       float tex(vec2 u){
@@ -116,6 +120,18 @@ export async function theatre(canvas) {
       }
       void main(){
         vec2 v=loc.xz;
+        // Opening the actual paper-return passage drains this surveyed cut.
+        // Nothing in the surrounding estuary changes height or disappears.
+        if(drained>.5 && v.x>320. && v.x<342. && v.y>-134. && v.y<-110.){
+          float best=1e6, height=0., halfWidth=0.;
+          for(int j=0;j<${trough.length-1};j++){
+            vec4 a=trough[j],b=trough[j+1]; vec2 delta=b.xy-a.xy;
+            float t=clamp(dot(v-a.xy,delta)/dot(delta,delta),0.,1.);
+            float d=distance(v,a.xy+t*delta);
+            if(d<best){best=d;height=mix(a.z,b.z,t);halfWidth=mix(a.w,b.w,t);}
+          }
+          if(height<loc.y+.018 && best<halfWidth-.032) discard;
+        }
         float t=moment;
         float s=sin(v.x*.93+v.y*.25+t*.8)+sin(2.7*v.y+.13*v.x-t*.43);
         float w=sin(9.3*v.y+.81*sin(v.x*1.52+t)+.65*s+t);
@@ -747,6 +763,7 @@ export async function theatre(canvas) {
     const basin=areas[s.id],estuary=basin?.delta&&s.run;
     const tideStyle=estuary?(basin.book<0?(s.fight?.memory??6):basin.book)+1:0;
     water.material.uniforms.shallows.value.set(basin?.x||0,basin?.y||0,tideStyle,estuary&&s.fight?.duel?1:0);
+    water.material.uniforms.drained.value=estuary&&!!(s.p.openRoutes&2)?1:0;
     water.position.y = estuary?-1.103:f.river ? -4.754 : f.ferry ? -1.941 : canal ? -4.246 : -9.26;
     water.material.uniforms.rings.value = canal ? (s.cut?.name === 'kindle' ? s.cut.elapsed : 12) : -1;
     camera.left = -w * 0.5;

@@ -1,4 +1,5 @@
 import {kilnRun} from './kiln-way.js';
+import {inkWay} from './ink-waterways.js';
 import {allowDraft,kilnDraftGate} from './kiln-spine.js';
 // 六个退潮层。The playable floor, bridges, stage dressing, atlas and navigation
 // all read this survey. Dimensions in metres, +Y south, before Sculta's axis flip.
@@ -145,7 +146,8 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const points=[pt(7.6,landings[0]),...bends,pt(l-7.6,landings[1])];
   const slug=alias||A+'To'+B;
   const kiln=kilnRun(slug,points,width);
-  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{})};
+  const ink=inkWay(slug,points,width);
+  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);

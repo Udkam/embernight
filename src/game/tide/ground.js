@@ -1,9 +1,10 @@
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 import {draftObstruction} from '../ebb/kiln-spine.js';
+import {inkGround} from '../ebb/ink-waterways.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
 // Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
 // change which of the two surfaces an actor is standing on.
-import { crossings, names as lowerWards } from '../ebb/delta.js';
+import { crossings, islands, names as lowerWards } from '../ebb/delta.js';
 import { quays } from './paths.js';
 import { inlets, ferries } from './inlets.js';
 import { wards, avenues } from './wards.js';
@@ -80,7 +81,23 @@ const promenades = Object.entries({ ...quays,...ferries,...avenues,...crossings 
   ...path, id, points: path.points.map(([x, y]) => ({ x, y })),
 }));
 const kilnWays=Object.values(crossings).filter(way=>way.kiln);
+const inkWays=Object.values(crossings).filter(way=>way.ink);
 export const kilnSupport=(p,r=.02,h=p.floor)=>kilnFloor(kilnWays,p,r,h);
+export const inkSupport=(p,r=.02,h=p.floor)=>inkGround(inkWays,p,r,h);
+export function legacyInkFloor(s){
+ if(s.p.floor!==0||s.fight||s.cut||s.death||!['Registry','Proof','Landscape'].includes(s.id))return null;
+ const q=inkSupport(s.p,.028,null);
+ if(!q||abs(q.floor)<.023||q.depth>(q.way.width*.5+.014)**2)return null;
+ // A road may pass beneath the chart's old flat courtyard at an end.
+ // An old save standing on that courtyard is not a displaced road save.
+ for(const id of [q.way.street,q.way.end]){
+  const {edge,x,y}=islands[id],u=s.p.x-x,v=s.p.y-y;
+  if(edge.every(([a,b],i)=>{
+    const [c,d]=edge[(i+1)%edge.length];return (c-a)*(v-b)-(d-b)*(u-a)>=.02*hypot(c-a,d-b)-.0001;
+  }))return null;
+ }
+ return q.floor;
+}
 // On the old save format the two main roads were both flat. Read them at the
 // same X/Y; only the height changes, and never inside the kiln courts.
 export function legacyKilnFloor(s){
@@ -94,7 +111,7 @@ export function legacyKilnFloor(s){
 export function byway(p, radius = 0.393, open = p.sluice, gates=p.openRoutes||0) {
   if (p.floor < -0.32) return null;
   for (const way of promenades) {
-    if (way.kiln||!open && way.id === 'Dyke') continue;
+    if (way.kiln||way.ink||!open && way.id === 'Dyke') continue;
     if(way.gate&&!(gates&way.gate))continue;
     const r = way.width / 2 - radius;
     for (let i = 1; i < way.points.length; i++) {
@@ -149,6 +166,8 @@ export function district(areas, roads, inside) {
       if(kilnObstruction(q,r,kiln.floor)||draftObstruction(q,r,kiln.floor,foot.openRoutes))return false;
       q.floor=kiln.floor;return true;
     }
+    const ink=inkGround(inkWays,q,r,foot.floor||0,foot.openRoutes||0);
+    if(ink){q.floor=ink.floor;return true;}
     const walk=wharfSurface(q,r,foot.floor||0);
     if(walk){if(wharfObstruction(q,r))return false;q.floor=walk.floor;return true;}
     const harbor=harborSurface(q,r,foot.floor||0);

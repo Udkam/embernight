@@ -10,15 +10,23 @@ export const freightGate=Object.freeze({x:-11.82,y:29,floor:-3.6,half:1.56});
 export const marketHall=Object.freeze({x:7.51,y:12.65,floor:.908});
 const {abs,max,min,sqrt,hypot}=Math;
 const clamp=n=>min(1,max(0,n));
-export function section(way,x,y){
+export function section(way,x,y,smooth=false){
  const key=way.points;
  let edge=-Infinity,n=0,z=0,depth=Infinity;
+ const samples=smooth?[]:null;
  for(let i=1;i<key.length;i++){
   const a=key[i-1],b=key[i],dx=b[0]-a[0],dy=b[1]-a[1];
   const t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy));
   const d=(x-a[0]-t*dx)**2+(y-a[1]-t*dy)**2;
+  const h=a[2]+(b[2]-a[2])*t;
   edge=max(edge,a[3]+(b[3]-a[3])*t-sqrt(d));
-  if(d<depth){depth=d;n=i;z=a[2]+(b[2]-a[2])*t;}
+  if(samples)samples.push([sqrt(d),h]);
+  if(d<depth){depth=d;n=i;z=h;}
+ }
+ if(samples){
+  const near=sqrt(depth);let grow=0,total=0;
+  for(const [d,h] of samples){const k=max(0,1-(d-near)/.621)**2;grow+=k;total+=k*h;}
+  if(grow>0)z=total/grow;
  }
  return {edge,floor:z,branch:n};
 }

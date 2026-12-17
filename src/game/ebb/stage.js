@@ -23,6 +23,7 @@ import {mountFlueFloor} from './flue-floor-set.js';
 import {mountKilnWay} from './kiln-way-set.js';
 import {mountKilnTrace} from './kiln-trace-set.js';
 import {scrollHem} from './landscape-sheet.js';
+import {mountInkWaterway} from './ink-waterway-set.js';
 import {mountGlazeCourt} from './glaze-court-set.js';
 import {mountDarkroomWitness} from './darkroom-set.js';
 import {mountShoreSigns} from './shore-signs-set.js';
@@ -640,9 +641,9 @@ export function mountDelta(scene,kit,light,stage){
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
-        q.v=way.kiln?mountKilnWay(way,batch,light,stage.parts):
+        q.v=way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):
           walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
-        q.render=way.kiln?q.v.userData.drawKiln:mountSkyBridge(way,q.v,stage.parts,mat);
+        q.render=way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:mountSkyBridge(way,q.v,stage.parts,mat);
         root.add(q.v);
         bridgeCount++;
       }

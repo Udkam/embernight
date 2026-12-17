@@ -28,7 +28,7 @@ import { bestiary, forms, moves, patterns, relics } from '../catalog.js';
 import { mainCalls, wardCalls } from './bills.js';
 import { woven, below } from './traces.js';
 import { wards } from './wards.js';
-import { streets,kilnSupport,legacyKilnFloor } from './ground.js';
+import { streets,kilnSupport,legacyKilnFloor,inkSupport,legacyInkFloor } from './ground.js';
 import { scenes, enemyAt, roomAt } from './script.js';
 import { tideLand, inside, areas } from '../land.js';
 import { limit } from './keeper.js';
@@ -127,7 +127,7 @@ function validMotion(s) {
   } else {
     // Probe a copy. The support check resolves stair height in place.
     const q={...p,freight:townFreight(s),westWing:westFreight(s)};
-    const older=legacyKilnFloor(s);
+    const older=legacyKilnFloor(s)??legacyInkFloor(s);
     if(older!=null)q.floor=older;
     if (!tideLand.support(q,.02,q) || Math.abs((older??p.floor)-q.floor)>.02) return false;
   }
@@ -226,7 +226,7 @@ export function validState(s) {
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||
      !declared(t.arc?.bankFinds,id=>t.arc?.openedBanks?.includes(id)))return false;
   if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 && !raisedTown(s,p) && !raisedWharf(s,p) && legacyKilnFloor(s)==null &&
-        (b||cut||Math.abs(p.floor-(kilnSupport(p)?.floor??-99))>.02) ||
+        (b||cut||Math.abs(p.floor-(kilnSupport(p)?.floor??inkSupport(p)?.floor??-99))>.02) ||
       !['ns', 'ew'].includes(p.bridge) || !list(p.buffer, 16) || (p.swing &&
         (!known(moves, p.swing.key) || !list(p.swing.beats, 20) ||
           p.swing.tempo39!=null&&(p.swing.tempo39!==true||!isDelta(s.id)||!t.chronicle?.modern))) || (!p.hp && !s.death)) return false;

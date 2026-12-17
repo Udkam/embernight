@@ -1,0 +1,37 @@
+import * as T from '../../vendor/three.min.js';
+import {contourSkin} from '../terrain-skin.js';
+import {inkProfile} from './ink-waterways.js';
+
+const {hypot,sin,cos,min,max}=Math;
+const lowerPalette=['4e5658','625951','7d7664'];
+const pressPalette=['636658','6a6154','96896e'];
+export function buildInkWaterway(b,way){
+ const o=way.ink,low=o.kind==='lower',pal=low?lowerPalette:pressPalette;
+ const [a,c,y,z]=o.bounds;
+ contourSkin(b,{bounds:[a-.23,c+.23,y-.23,z+.23],pitch:.178,footer:pal[0],drop:1.89,
+   sample:(x,y)=>{const p=inkProfile(o,x,y);return {...p,floor:p.floor+.033};},
+   paint(arr){
+    const p=arr[0],warm=min(1,max(0,(p.edge-.32)/1.28));
+    return {colour:warm>.35?pal[2]:pal[1],shade:.9+.078*warm+.025*sin(p.x*.348+p.y*.697)+.019*cos(p.x*.876-p.y*.392)};
+   },
+ });
+ // One folded retaining lip follows the actual low trough. The higher
+ // press path has a narrow receiving rim instead, away from its clay tread.
+ const q=o.points;
+ for(const sign of low?[-1,1]:[-1])for(let i=1;i<q.length;i++){
+  const a=q[i-1],b0=q[i],r=hypot(b0[1]-a[1],b0[0]-a[0]);
+  if(r<.36||Math.abs((a[2]+b0[2])*.5)<.385)continue;
+  const u=sign*(b0[1]-a[1])/r,v=sign*(a[0]-b0[0])/r;
+  const profile=(p,k)=>[p[0]+u*(p[3]+k),p[1]+v*(p[3]+k)];
+  const a0=profile(a,.135),a1=profile(a,.467),f0=profile(b0,.135),f1=profile(b0,.467);
+  const height=low?.458:.151,lip=([x,y],h)=>[x,h,y];
+  b.facet([lip(a0,a[2]-.19),lip(f0,b0[2]-.19),lip(f0,b0[2]+height),lip(a0,a[2]+height)],pal[0],false);
+  b.facet([lip(a0,a[2]+height),lip(f0,b0[2]+height),lip(f1,b0[2]+height+.076),lip(a1,a[2]+height+.076)],pal[1],true,0,.877);
+ }
+}
+export function mountInkWaterway(way,batch,light){
+ const b=batch(),mat=light.material();buildInkWaterway(b,way);
+ const q=b.bake(mat),root=new T.Group();root.add(q);
+ root.name='InkWay105_'+way.slug;root.userData.drawInk=()=>[];
+ return root;
+}

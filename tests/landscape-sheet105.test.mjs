@@ -4,6 +4,11 @@ import {areas,move,clear,tideLand} from '../src/game/land.js';
 import {landscapeSheet,landscapeFrame,scrollHem} from '../src/game/ebb/landscape-sheet.js';
 import {crossings} from '../src/game/ebb/delta.js';
 import {clearanceMesh} from './surface-clearance.mjs';
+import {buildInkWaterway} from '../src/game/ebb/ink-waterway-set.js';
+import {inkSupport} from '../src/game/tide/ground.js';
+import {readFileSync} from 'node:fs';
+import {Crossing} from '../src/game/ebb/crossing.js';
+import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 
 const room=areas.Landscape;
 const area=edge=>Math.abs(edge.reduce((sum,a,i)=>{
@@ -41,4 +46,40 @@ test('representative normal and portrait battle framing retain the duellists and
   for(const shot of [wide,phone])for(const x of [p.x,q.x])assert.ok(Math.abs(x-shot.x)+1.25<shot.w*.5);
   assert.ok(phone.w<wide.w*.7);
  }
+});
+test('the ink shore is a higher press approach and a real gated low route, not two flat bridges',()=>{
+ for(const id of ['RegistryToLandscape','DrownedReturn']){
+  const w=crossings[id],b=clearanceMesh();buildInkWaterway(b,w);
+  for(const line of [w.ink.points,w.ink.points.toReversed()]){
+   const [a,...steps]=line,p={x:a[0],y:a[1],floor:0,r:.393,bridge:'ns',openRoutes:id==='DrownedReturn'?2:0};
+   let deep=false,high=false;
+   for(const [x,y] of steps){
+    const long=Math.ceil(Math.hypot(x-p.x,y-p.y)/.092),dx=(x-p.x)/long,dy=(y-p.y)/long;
+    for(let k=0;k<long;k++){
+     const need={x:p.x+dx,y:p.y+dy},h=p.floor;move(p,dx,dy);
+     assert.ok(Math.hypot(need.x-p.x,need.y-p.y)<.046&&Math.abs(p.floor-h)<.119,JSON.stringify([id,need,p,h]));
+     deep||=p.floor<-1.37;high||=p.floor>1;
+     if(Math.abs(p.floor)>.417){
+      const hit=b.heights(p.x,p.y);assert.ok(hit.some(y=>Math.abs(y-p.floor)<.111),JSON.stringify([id,p,hit]));
+     }
+    }
+   }
+   assert.ok(id==='DrownedReturn'?deep&&!high:high&&!deep,JSON.stringify([id,high,deep]));assert.ok(Math.abs(p.floor)<.03);
+  }
+ }
+ const w=crossings.DrownedReturn,q=w.ink.points.find(z=>z[2]<-1.4);
+ const open={x:q[0],y:q[1],r:.393,bridge:'ns',floor:q[2],openRoutes:2};
+ assert.ok(inkSupport(open));assert.equal(inkSupport({...open,openRoutes:0}),null);
+ assert.ok(!tideLand.support({...open},open.r,{...open,openRoutes:0}));
+});
+test('a legacy flat-road record can continue at its original X/Y on the raised path',()=>{
+ const old=JSON.parse(readFileSync(new URL('./fixtures/landscape-61-entry.json',import.meta.url)));
+ const s=old.state;s.id='Registry';s.cut=null;
+ const [x,y]=crossings.RegistryToLandscape.ink.points.find(p=>p[2]>1);
+ // A fixture for the old flat crossing, not a rewrite of the original save.
+ Object.assign(s.p,{x,y,floor:0});
+ const legacy=checkpoint(s);assert.ok(validCheckpoint(legacy));
+ const j=new Crossing(s.seed,legacy,{},{});j.resume();
+ assert.deepEqual([j.s.p.x,j.s.p.y],[x,y]);assert.ok(j.s.p.floor>1);
+ assert.ok(validCheckpoint(checkpoint(j.s)));
 });
