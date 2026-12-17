@@ -86,7 +86,7 @@ const promenades = Object.entries({ ...quays,...ferries,...avenues,...crossings 
   ...path, id, points: path.points.map(([x, y]) => ({ x, y })),
 }));
 const kilnWays=Object.values(crossings).filter(way=>way.kiln);
-const gradedWays=Object.values(crossings).filter(way=>way.ink||way.silk||way.winter||way.machine||way.observatory||way.nursery||way.silver||way.lantern);
+const gradedWays=Object.values(crossings).filter(way=>way.ink||way.silk||way.winter||way.machine||way.observatory||way.nursery||way.silver||way.lantern||way.measure);
 export const kilnSupport=(p,r=.02,h=p.floor)=>kilnFloor(kilnWays,p,r,h);
 export const gradeSupport=(p,r=.02,h=p.floor)=>gradedGround(gradedWays,p,r,h);
 export function legacyGradeFloor(s){
@@ -135,7 +135,7 @@ export function legacyKilnFloor(s){
 export function byway(p, radius = 0.393, open = p.sluice, gates=p.openRoutes||0) {
   if (p.floor < -0.32) return null;
   for (const way of promenades) {
-    if (way.kiln||way.ink||way.silk||way.winter||way.machine||way.observatory||way.nursery||way.silver||way.lantern||way.machine||!open && way.id === 'Dyke') continue;
+    if (way.kiln||way.ink||way.silk||way.winter||way.machine||way.observatory||way.nursery||way.silver||way.lantern||way.measure||way.machine||!open && way.id === 'Dyke') continue;
     if(way.gate&&!(gates&way.gate))continue;
     const r = way.width / 2 - radius;
     for (let i = 1; i < way.points.length; i++) {
