@@ -826,6 +826,7 @@ async function open() {
         return {unit:L.u,cue:driftCueFrame(journey.s,(p,h)=>{const z=stage.project(p.x,p.y,h);return [z.x/L.u,z.y/L.u];},L)};
       },
       frame: () => paint(),
+      locality: () => stage.locality(),
       startFrames: (freeze=false) => frameProbe.start(performance.now(),freeze),
       endFrames: () => frameProbe.stop(performance.now()),
       // Offline test tapes contain digital presses or runs of the same stick and

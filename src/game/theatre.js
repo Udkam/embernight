@@ -822,5 +822,6 @@ export async function theatre(canvas) {
     stats,
     bearings: cast.bearings,
     facing: cast.facing,
+    locality: stage.locality,
   };
 }

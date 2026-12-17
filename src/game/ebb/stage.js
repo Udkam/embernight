@@ -520,8 +520,17 @@ export function mountDelta(scene,kit,light,stage){
   });
   for(const m of replaced)m.dispose();
   const fittings=fitCrossing(scene,stage.parts,mat),landing=mountLanding(scene,stage.parts),pier=mountPierWatch(scene,stage.parts),dawn=mountDawnMarket(scene,stage.parts);
-  const root=new T.Group(),paths=[],built=new Map(),previous=stage.draw;
+  const root=new T.Group(),built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);
+  // Descriptor-only until a surveyed, reachable bridge enters the existing
+  // view envelope. Do not bake the whole lower town during the first descent.
+  // Keep already visited meshes for an immediate turn back with no re-bake.
+  const paths=Object.values(crossings).map(way=>{
+    const a=islands[way.street],b=islands[way.end];
+    return {way,a,b,x:(a.x+b.x)/2,z:(a.y+b.y)/2,v:null,render:null};
+  });
+  let bridgeCount=0,visibleBridges=0;
+  stage.locality=()=>({bridgeCount,visibleBridges,bridgeTotal:paths.length,courtCount:built.size});
   const build=(id)=>{
     const o=islands[id];
     const obj=mountCourt(o,scheme(o),stage.parts,mat);
@@ -533,16 +542,22 @@ export function mountDelta(scene,kit,light,stage){
     fittings(s,t);
     landing(s,t,f,original);pier(s,t,f,original);dawn(s,t,f,original);
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
+    visibleBridges=0;
     if(!root.visible)return original;
     const {x,z,w,depth}=f.center;
-    if(!paths.length)for(const way of Object.values(crossings)){
-      const a=islands[way.street],b=islands[way.end],v=walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
-      const render=mountSkyBridge(way,v,stage.parts,mat);
-      root.add(v);paths.push({v,way,render,x:(a.x+b.x)/2,z:(a.y+b.y)/2});
-    }
     for(const q of paths){
-      q.v.visible=roadAllowed(s,q.way)&&Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25;
-      if(q.v.visible)q.render(s);
+      const visible=Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25&&roadAllowed(s,q.way);
+      if(!visible){if(q.v)q.v.visible=false;continue;}
+      if(!q.v){
+        const {a,b,way}=q;
+        q.v=walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
+        q.render=mountSkyBridge(way,q.v,stage.parts,mat);
+        root.add(q.v);
+        bridgeCount++;
+      }
+      visibleBridges++;
+      q.v.visible=true;
+      q.render(s);
     }
     const lamps=[];
     for(const id of names){
