@@ -360,8 +360,8 @@ export function options(o, back) {
       'blade',
     ),
     option('touch', '显示触控', '自动模式下，触碰屏幕即可显示触控。', o.touch ? '常开' : '自动', 'wing'),
-    option('filmCaptions', '演出字幕', '只控制过场对白的字幕。战斗预警、互动提示和进度不变。', o.filmCaptions ? '开' : '关', 'wave'),
     option('remap', '自定义按键', '更改键鼠和手柄操作，或恢复默认按键。', '更改', 'disc'),
+    option('filmCaptions', '演出字幕', '只控制过场对白的字幕。战斗预警、互动提示和进度不变。', o.filmCaptions ? '开' : '关', 'wave'),
   ];
   return panel('options', '设置', items, '', '', back);
 }
