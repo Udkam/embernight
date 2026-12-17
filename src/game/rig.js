@@ -4,6 +4,7 @@ import {tubeGesture} from './tide/pipe-echo.js';
 import {splitLive} from './tide/first-fork.js';
 import {wharfLook} from './tide/wharf-set.js';
 import {trimTownCanopy,townGalleries,oldThresholdRails} from './tide/town-clearance.js';
+import {retreatDykeGrove} from './tide/dyke-grove-stand.js';
 import {firstPerformance,courierWeight,openingMoth,bootSoleY,settleBoots} from './tide/first-motion.js';
 import * as T from '../vendor/three.min.js';
 import { keep, hangLantern } from './tide/shots.js';
@@ -643,6 +644,10 @@ export function mount(scene, model, light, stage) {
   for(const name of ['HavenFoundation','HavenStone']){
     nodes[name]?.traverse(o=>{if(o.isMesh)trimTownCanopy(o,townGalleries[name]);});
   }
+  // The old foreground tree sheet covered the east-dyke cuts even when the
+  // character's collision was clear. Set the grove's outer edge back; keep
+  // the inner stand, shrine lamps, and the physical tree obstacles intact.
+  nodes.GroveFresco?.traverse(o=>{if(o.isMesh)retreatDykeGrove(o);});
   const clusters = new Map(),
     v = new T.Vector3();
   for (const part of model.children) {
