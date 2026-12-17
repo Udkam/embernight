@@ -28,3 +28,22 @@ export function paintOrrery(b,o){
   b.line(a,d,.058,.021,'5a636a',0);b.line(inner,d,.041,.020,'686463',0);
  }
 }
+export function paintMooring(d,z,point,t,ready){
+ if(z.kind!=='mooringCast'||z.orreryPort==null)return false;
+ const reach=z.reach,w=z.r,shade=ready?'#fff0b8':'#e8caa1';
+ const band=[point(0,-w),point(reach,-w),point(reach,w),point(0,w)];
+ d.shape(band,ready?'#def2bb65':'#a48b503d','#251f35',5.45);
+ d.shape(band,null,shade,ready?3.2:1.8);
+ // The geometric knot and two fixed rails are legible without hue or pulse.
+ for(const side of [-1,1]){
+  d.segment(...point(.21,side*w*.68),...point(.86,side*w*.68),shade,2.4);
+  d.segment(...point(.86,side*w*.68),...point(.86,side*w*.37),shade,2.4);
+ }
+ for(let k=1;k<=4;k++){
+  const u=reach*k/5;
+  d.shape([point(u-.235,0),point(u,-w*.72),point(u+.235,0),point(u,w*.72)],
+   ready?'#fcf3c4b1':'#241b2640',shade,1.3);
+ }
+ if(!ready) d.segment(...point(reach*t,-.90*w),...point(reach*t,.90*w),'#ffe3a9',2.0);
+ return true;
+}

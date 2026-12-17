@@ -40,6 +40,7 @@ import {mountObservatory} from './observatory-set.js';
 import {mountMachineWay,mountWeightYard} from './machine-set.js';
 import {mountJury} from './jury-set.js';
 import {orreryRoom} from './orrery-harbor.js';
+import {mooringPoints} from './orrery-mooring.js';
 import {paintOrrery,orreryColor} from './orrery-harbor-set.js';
 import {mountStarRoad} from './star-road-set.js';
 import {mountApronPleats} from './working-curtain.js';
@@ -723,6 +724,8 @@ export function mountDelta(scene,kit,light,stage){
       q.group.visible=true;q.draw(s,t,f);
       lamps.push(...q.lamps);
     }
+    const star=s.id===orreryRoom&&s.fight?.strokes?.find(z=>z.orreryPort!=null&&!z.cut&&!z.hit);
+    if(star){const [x,y]=mooringPoints[star.orreryPort];lamps.unshift({x:areas[s.id].x+x,y:areas[s.id].y+y,z:.29,w:.81});}
     const furnace=s.id==='Flue'?s.fight?.furnace:null;
     if(furnace?.mouth!=null)lamps.unshift({...furnace,z:.39,w:1.12});
     if(f.flueAct)lamps.unshift({...f.flueAct.mouth,z:.52,w:1.02+.71*f.flueAct.heat});

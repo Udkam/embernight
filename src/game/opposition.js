@@ -1,3 +1,4 @@
+import {orreryKey,heldMooring} from './ebb/orrery-mooring.js';
 import {juryRoom,juryKey} from './ebb/jury-director.js';
 import {
   riverSpawn, riverPattern, riverBrain, windSound, connectLamp, hooked, snag,
@@ -255,6 +256,7 @@ export function engage(s, id, config = {}) {
   };
   if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
+  if(id==='Epicycle'&&[orreryKey,'encoreEpicycle'].includes(config.key))s.fight.orreryMooring=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(ink)startInk(s);
   if(craft){s.fight.craftCast=true;beginShadeLamp(s);}
@@ -917,6 +919,9 @@ function brain(s, e, dt) {
     warningStep(s, e, dt);
     return;
   }
+  // While the surveyed berth is burning, Orrery steadies itself at the
+  // instrument. No body pursuit or ordinary attack during that readable beat.
+  if(heldMooring(s,e)){e.ai='recover';e.a=turn(e.a,direction(e,p),dt*e.turn*.74);return;}
   if (e.model === 'Crane' && !e.next && e.age - e.relay > 5.721 && dist(e, p) < 3.487) {
     e.relay = e.age;
     e.flank *= -1;

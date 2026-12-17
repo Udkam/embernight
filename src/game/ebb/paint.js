@@ -1,3 +1,4 @@
+import {castMooring} from './orrery-mooring.js';
 import {juryShift} from './jury-shift.js';
 import {stepFit} from './fitplay.js';
 import {beginFold,foldBoss,measuring,marchFold,crossFold} from './folded-measure.js';
@@ -446,6 +447,9 @@ function compose(s,e,n){
       return every+.57;
     }
     case 'Orrery':{
+      const berth=castMooring(s,e);
+      if(berth===false)return .43;
+      if(berth)return every+.38;
       halo(s,e,'celestial',e,4.42,1.187,2.403,18,dir,.67*turn,.884);
       if(phase)halo(s,e,'celestial',e,7.763,1.416,2.11,18,dir,-.46*turn,.889);
       wheel(s,e,'meridian',e,dir-1.674*turn,turn,1.341);

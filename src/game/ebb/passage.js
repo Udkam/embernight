@@ -173,6 +173,7 @@ export function deepTask(s){
       const strike=boss?.attack;
       return !strike?.locked?'引红线穿过炉口':strike.caught?'白角亮了   ·   现在向侧面冲':'这次没对准   ·   避开蹄印和尾焰';
     }
+    if(b.strokes?.some(q=>q.kind==='mooringCast'&&!q.cut&&q.t<q.wind))return '泊绳将收，离开两线之间';
     if(b.strokes?.some(q=>q.kind==='firing'&&!q.cut))return '离开尾焰，别贴着后蹄';
     if(b.strokes?.some(q=>q.kind==='curtain'&&!q.cut))return '横冲青线，掀开一侧';
     if(b.strokes?.some(q=>q.kind==='shuttle'&&!q.cut))return '飞梭走中缝，留在两侧';
