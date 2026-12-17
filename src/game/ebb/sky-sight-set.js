@@ -1,3 +1,4 @@
+import {gradeProfile} from './graded-path.js';
 import {skyWay,skyBridge,skyEntry,skyVane,skyOpen,skyDone,glowStep,oldMirror} from './sky-survey.js';
 
 export function mountSkySight(o,put,crown){
@@ -22,7 +23,8 @@ export function mountSkyBridge(way,root,parts,mat){
  const stand=parts.StarTallyStand?.clone(true);
  if(!stand)throw Error('Missing StarTallyStand on '+skyBridge.slug);
  stand.traverse(q=>{if(q.isMesh)q.material=mat;});
- stand.position.set(skyVane.x,-.072,skyVane.y);
+ const floor=way.observatory?gradeProfile(way.observatory,skyVane.x,skyVane.y).floor:0;
+ stand.position.set(skyVane.x,floor+.026,skyVane.y);
  stand.rotation.y=skyVane.a+.32;
  root.add(stand);
  const light=stand.getObjectByName('StarTallyFlame');
