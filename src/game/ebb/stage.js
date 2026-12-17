@@ -22,6 +22,7 @@ import {mountWake} from './farewell-set.js';
 import {mountFlueFloor} from './flue-floor-set.js';
 import {mountKilnWay} from './kiln-way-set.js';
 import {mountKilnTrace} from './kiln-trace-set.js';
+import {scrollHem} from './landscape-sheet.js';
 import {mountGlazeCourt} from './glaze-court-set.js';
 import {mountDarkroomWitness} from './darkroom-set.js';
 import {mountShoreSigns} from './shore-signs-set.js';
@@ -180,6 +181,7 @@ function clip(poly,axis,low,high){
 function court(o,mat,colors){
   const [,,,floor,side,trim,gilt,lamp]=colors;
   const b=batch(),edge=o.edge,seed=rnd(379+o.book*71+o.slot*23);
+  const sheet=o.id==='Landscape';
   b.cap(edge,-.035,side);
   edge.forEach((p,i)=>{
     const q=edge[(i+1)%edge.length],n=ceil(hypot(p[0]-q[0],p[1]-q[1])/2.39);
@@ -189,7 +191,7 @@ function court(o,mat,colors){
       b.side(a,v,-.327,-.156,trim,.746);
       b.side(a,v,-.156,0,floor,.91);
       b.line(a,v,.129,.014,trim,.08);
-      if(j===0&&!kilnWorks(o)){
+      if(j===0&&!sheet&&!kilnWorks(o)){
         const u={x:o.x+p[0],y:o.y+p[1]};
         if(!creeks[o.id].some(({path})=>lineDist(u,...path.points.slice(0,2).map(([x,y])=>({x,y})))<path.width*.5+1))
           b.stone(p,.197,.34+seed()*.564,trim,true,side);
@@ -199,7 +201,11 @@ function court(o,mat,colors){
   const style=o.book,gap=style===3?.018:.034,w=style===1?1.127:style===5?3.257:2.277+.26*o.variant;
   const h=style===1?4.43:style===4?2.298:1.378+.196*(o.variant%3);
   const xmax=max(...edge.map(([x])=>Math.abs(x))), ymax=max(...edge.map(([,y])=>Math.abs(y)));
-  for(let row=-ceil(ymax/h);row<=ceil(ymax/h);row++){
+  if(sheet){
+    b.cap(edge,.0015,'aaa082');
+    scrollHem(b);
+  }
+  else for(let row=-ceil(ymax/h);row<=ceil(ymax/h);row++){
     const y=(row-.5)*h,strip=clip(edge,1,y+gap*.5,y+h-gap*.5);
     if(!strip.length)continue;
     for(let col=-ceil(xmax/w);col<=ceil(xmax/w);col++){
@@ -222,7 +228,7 @@ function court(o,mat,colors){
   }
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
-  if(o.id!==mayflyRoom&&!kilnWorks(o)){
+  if(o.id!==mayflyRoom&&!sheet&&!kilnWorks(o)){
   const radius=o.boss?7.62:o.id===heart?7.29:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:o.id===heart?6:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);

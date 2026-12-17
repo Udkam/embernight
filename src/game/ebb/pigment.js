@@ -9,9 +9,9 @@ export const grounds=`
     float angle=atan(deck.y,deck.x+.00021);
     float inkLine=grit(deck*vec2(2.07,23.13)+.341*fine);
     float paper=grit(deck*vec2(8.711,1.527)+.53*drybrush);
-    vec2 measure=vec2(deck.x,-deck.y);
+    vec2 measure=vec2(deck.x,-deck.y)*panelStretch;
     vec2 printed=measure/32.+vec2(.5);
-    float core=1.-smoothstep(14.38,15.96,max(abs(deck.x),abs(deck.y)));
+    float core=1.-smoothstep(14.38,15.96,max(abs(measure.x),abs(measure.y)));
     if(plate<1.5){
       float rise=drowned.w>.983?1.:0.;
       float edgeOfWash=deck.x+16.712-36.43*clamp(drowned.z*.91,0.,1.)+paper*1.43+.7*inkLine;
