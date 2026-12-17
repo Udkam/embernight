@@ -1,9 +1,44 @@
+import {traceKind,tracePoint,tracePulse} from './borrowed-ink-trace.js';
 import {reedVoice,reedFront} from './carillon-reeds.js';
 import {prismKind} from './silver-prism.js';
 import {graftCenter,graftKind,graftTip} from './grafted-bud.js';
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
 export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
+ if(z.kind===traceKind){
+  const [start,end]=tracePulse(z),reach=z.reach,r=z.r;
+  const projectAt=(u,v=0)=>{
+   const p=tracePoint(z,u),a=tracePoint(z,u-.048),b=tracePoint(z,u+.048),l=Math.hypot(b.x-a.x,b.y-a.y)||1;
+   return project({x:p.x-(b.y-a.y)*v/l,y:p.y+(b.x-a.x)*v/l},.045);
+  };
+  const ink='#242032',paper='#f4ddba';
+  const panel=(u,v,w)=>[projectAt(u,-w),projectAt(v,-w),projectAt(v,w),projectAt(u,w)];
+  for(let n=0;n<Math.ceil(reach/.32);n++){
+   const u=n*.32,v=Math.min(reach,u+.32);
+   const wedge=panel(u,v,r);
+   if(!ready){
+    d.shape(wedge,'#4c354b71',null);
+    if(n%2===0){
+     for(const f of [-r,r])d.segment(...projectAt(u,f),...projectAt(v-.039,f),paper,2.44);
+    }
+   }else{
+    const a=Math.max(start,u),b=Math.min(end,v);
+    if(b>a){
+     d.shape(panel(a,b,r),ink,null);
+     d.segment(...projectAt(a,-r),...projectAt(b,-r),'#e1c2ac',2.54);
+     d.segment(...projectAt(a,r),...projectAt(b,r),'#e1c2ac',2.54);
+     if(!reduced)d.segment(...projectAt(a,-.2),...projectAt(b,.20),'#8b5462',1.2);
+    }else if(u<start)d.segment(...projectAt(u),...projectAt(v),'#41334c7a',1.5);
+   }
+  }
+  const p=ready?projectAt(end):projectAt(0);
+  d.diamond(...p,ready?7.1:9.0,ink,paper,2.25);
+  if(!ready)for(const m of [.28,.59,.84]){
+   const u=reach*m;
+   d.shape([projectAt(u-.17,-r*.6),projectAt(u+.13),projectAt(u-.17,r*.6)],null,paper,1.8);
+  }
+  return true;
+ }
  if(z.kind===reedVoice){
   if(z.verbStep===2&&z.t<z.wind-.66)return true;
   const [a,b]=reedFront(z),r=z.r,pr=(u,v)=>path(u,v);

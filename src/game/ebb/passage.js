@@ -1,3 +1,4 @@
+import {traceKind} from './borrowed-ink-trace.js';
 import {seedhouseSignal} from './seedhouse.js';
 import {canvasSlip,canvasMemo} from './canvas-yard.js';
 import {washShelf,washRecord} from './wash-shelf.js';
@@ -155,6 +156,7 @@ export function deepTask(s){
     if(stage.some(q=>q.iceStep&&!q.cut&&!q.hit&&q.wind-q.t<.36&&q.t<q.life))return '暖炉余势未退；熄后再过冰网';
     return '冰绳正合，网结断处仍能过';
   }
+  if(stage.some(q=>q.kind===traceKind&&!q.cut))return '墨从旧脚印来，擦出旧路，不要原路退回';
   if(stage.some(q=>q.kind==='prismRebound'&&!q.cut))return '虚线只是入镜，实边内才会返照';
   if(stage.some(q=>q.kind==='graftBud'&&!q.cut))return '芽眼可斩，或侧走让开抽根';
   if(stage.some(q=>q.kind==='teaGutter'&&!q.cut))return '先上干岸，茶退后顺槽回身';

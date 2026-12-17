@@ -1,3 +1,4 @@
+import {traceKind,traceTouch} from './borrowed-ink-trace.js';
 import {reedVoice,reedHits} from './carillon-reeds.js';
 import {gutterTouch,heldVerb,netTouch} from './boss-verb-stages.js';
 import {graftKind,graftTouch} from './grafted-bud.js';
@@ -46,6 +47,7 @@ export function touched(z,p,pad=.092){
   if(z.shape==='sluice')return wetPoint(z,p,pad);
   if(z.shape==='gaugerun')return floatHits(z,x,y,pad);
   if(z.shape===graftKind)return graftTouch(z,x,y,pad);
+  if(z.shape===traceKind)return traceTouch(z,p,pad);
   if(z.shape===reedVoice)return reedHits(z,x,y,pad);
   if(z.shape==='teaGutter')return gutterTouch(z,x,y,pad);
   if(z.shape==='iceSweepNet')return netTouch(z,x,y,pad);
@@ -217,7 +219,7 @@ export function launch(s,e,a){
       }
       break;
     case 'Shanshui':
-      if(a.id==='flyingInk'&&phase)seal(s,e,p,1.671,1.682,16,angle+.2);
+      if(a.id==='flyingInk'&&phase&&!a.verbBeat)seal(s,e,p,1.671,1.682,16,angle+.2);
       break;
     case 'Stilt':
       if(a.id==='highStep'){
@@ -652,6 +654,7 @@ export function ruleStep(s,dt){
       if(z.kind==='refuge'||z.kind==='chord')voice(s,'bell',.495,.955,z);
       if(z.kind==='ink'||z.kind==='fold')voice(s,'glide',.473,.779,z);
       if(z.kind==='prismRebound')voice(s,'plate',.56,1.381,z);
+      if(z.kind===traceKind)voice(s,'glide',.45,.92,z);
       if(z.kind===reedVoice)voice(s,'peg',.47,z.verbStep===1?.822:1.164,z);
       if(z.kind==='iceSweepNet')voice(s,'plate',.449,.829,z);
       if(z.kind==='ledgerBead')voice(s,'peg',.43,z.verbStep===1?1.013:.792,z);
