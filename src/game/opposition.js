@@ -259,7 +259,7 @@ export function engage(s, id, config = {}) {
   if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
   if(id==='Epicycle'&&[orreryKey,'encoreEpicycle'].includes(config.key))s.fight.orreryMooring=1;
-  if(['Crystal','DebtStall'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
+  if(['Crystal','DebtStall','Simmer'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
   if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(ink)startInk(s);
@@ -377,7 +377,7 @@ function release(s, e, a, spec) {
       if(!a.postAbort)voice(s,'glide',.51,.79,e);
       return;
     }
-    if(releaseBossVerb(s,e,a)){voice(s,e.model==='SnowBride'?'glide':'peg',.467,.80,e);return;}
+    if(releaseBossVerb(s,e,a)){voice(s,e.model==='SnowBride'?'glide':e.model==='Brewer'?'keel':'peg',.467,.80,e);return;}
     if (spec.second) e.darts = spec.second;
     shotFan(s, e, a.a + (spec.second ? 0.036 : 0), spec.shots, spec.angle,
       spec.speed, spec.power + (a.charged ? 4 : 0), spec.back);

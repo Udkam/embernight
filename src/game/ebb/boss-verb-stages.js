@@ -1,9 +1,9 @@
 import {ahead,clear,direction,dist,PI,clamp} from '../land.js';
 import {drawStroke} from './strokes.js';
 
-export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall'});
-const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead'};
-const moves={SnowBride:'snowNet',DebtGuest:'tallySeal'};
+export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer'});
+const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead',Brewer:'teaGutter'};
+const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour'};
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 const point=(o,a,u,v)=>ahead(ahead(o,a,u),a+PI*.5,v);
 const clock=(s,t)=>t/(s.assist?1.17:1);
@@ -30,11 +30,36 @@ function beadPlan(s,e,p){
  }
  return null;
 }
+const gutterHold=1.113;
+export const gutterWidth=(z,u)=>.48+1.02*smooth(u/z.reach);
+export const gutterCenter=(z,u)=>z.gutterBend*Math.sin(Math.PI*Math.max(0,Math.min(1,u/z.reach)));
+export const gutterEnds=z=>{
+ const t=Math.max(0,z.t-z.wind);
+ return [z.reach*smooth((t-.547)/.566),z.reach*smooth(t/.428)];
+};
+export function gutterTouch(z,u,v,pad){
+ const [from,to]=gutterEnds(z);
+ if(to<=from||u<from-pad||u>to+pad)return false;
+ return Math.abs(v-gutterCenter(z,u))<=gutterWidth(z,u)+pad;
+}
+function gutterPlan(s,e,p){
+ const a=direction(e,p),base=ahead(e,a,e.r*.77),d=dist(base,p);
+ if(d<3.4||d>9.53)return null;
+ for(const side of [e.flank||1,-(e.flank||1)]){
+  const z={reach:Math.min(10.9,d+1.19),gutterBend:side*.74};
+  const g=(u,v)=>point(base,a,u,gutterCenter(z,u)+v);
+  const footprint=Array.from({length:12},(_,i)=>z.reach*i/11);
+  if(footprint.some(u=>[-1,0,1].some(k=>!space(s,g(u,k*gutterWidth(z,u)),.149))))continue;
+  if(![-1,1].some(k=>[.53,1.08,1.64,2.24,2.84].every(u=>space(s,point(p,a,0,u*k),.43))))continue;
+  return {...z,a,base};
+ }
+ return null;
+}
 // Owns staged replacement only on newly opened modern encounters. Normal
 // non-fan controls, existing active saves and invalid corner poses are untouched.
 export function stageBossVerb(s,e,a){
  if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||moves[e.model]!==a.id||e.phase<2)return false;
- const snow=e.model==='SnowBride',plan=snow?netPlan(s,e,s.p):beadPlan(s,e,s.p);
+ const snow=e.model==='SnowBride',tea=e.model==='Brewer',plan=snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):beadPlan(s,e,s.p);
  if(!plan)return false;
  // Put the tell and its future release on the same saved attack. If the
  // body is staggered before the throw, the unthrown tell disappears.
@@ -44,6 +69,11 @@ export function stageBossVerb(s,e,a){
    shape:'iceSweepNet',a:plan.a,reach:plan.reach,tone:'frost',netSpread:plan.spread,netNotch:plan.cut,netSlit:plan.slit,
    verbBeat:a.verbBeat,verbStep:1
   });
+ }else if(tea){
+  drawStroke(s,e,'teaGutter',plan.base,1.5,clock(s,a.wind),gutterHold,14,{
+   shape:'teaGutter',a:plan.a,reach:plan.reach,gutterBend:plan.gutterBend,tone:'umber',verbBeat:a.verbBeat,verbStep:1
+  });
+  a.locked=true;a.a=plan.a;
  }else{
   for(const [i,p] of [plan.first,plan.second].entries()){
    drawStroke(s,e,kinds.DebtGuest,p,i?1.176:1.24,clock(s,a.wind+(i?.601:0)),.191,18,{
@@ -51,8 +81,8 @@ export function stageBossVerb(s,e,a){
     sourceX:e.x,sourceY:e.y,tone:'umber',
    });
   }
-  a.recovery=Math.max(a.recovery,1.085);
  }
+ a.recovery=Math.max(a.recovery,tea?1.31:1.085);
  return true;
 }
 export const heldVerb=(a,z)=>!!a?.verbBeat&&a.verbBeat===z.verbBeat;
@@ -80,6 +110,9 @@ export function validBossVerb(s){
    (s.id==='Crystal'?
      z.kind===kinds.SnowBride&&z.shape==='iceSweepNet'&&z.verbStep===1&&z.r===.249&&z.reach>=4.46&&z.reach<=10.96&&
        z.netSpread===2.748&&z.netNotch>=1.65&&z.netNotch<=3.52&&z.netSlit===.92:
+     s.id==='Simmer'?z.kind===kinds.Brewer&&z.shape==='teaGutter'&&z.verbStep===1&&z.r===1.5&&
+       [ -.74,.74 ].includes(z.gutterBend)&&z.reach>=4.59&&z.reach<=10.9&&z.power===14&&
+       Number.isFinite(z.x)&&Number.isFinite(z.y)&&Number.isFinite(z.a):
      z.kind===kinds.DebtGuest&&z.shape==='disc'&&[1,2].includes(z.verbStep)&&z.r===(z.verbStep===1?1.24:1.176)&&
        [-1,1].includes(z.verbSide)&&Number.isFinite(z.sourceX)&&Number.isFinite(z.sourceY)));
 }

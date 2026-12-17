@@ -1,4 +1,4 @@
-import {heldVerb,netTouch} from './boss-verb-stages.js';
+import {gutterTouch,heldVerb,netTouch} from './boss-verb-stages.js';
 import {castMooring} from './orrery-mooring.js';
 import {juryShift} from './jury-shift.js';
 import {stepFit} from './fitplay.js';
@@ -43,6 +43,7 @@ export function touched(z,p,pad=.092){
   const x=dx*cos(a)+dy*sin(a),y=dy*cos(a)-dx*sin(a);
   if(z.shape==='sluice')return wetPoint(z,p,pad);
   if(z.shape==='gaugerun')return floatHits(z,x,y,pad);
+  if(z.shape==='teaGutter')return gutterTouch(z,x,y,pad);
   if(z.shape==='iceSweepNet')return netTouch(z,x,y,pad);
   if(z.shape==='lane'&&z.kind==='ink')return inkHit(z,x,y,pad);
   if(z.shape==='lane')return x>=-pad && x<=z.reach+pad && abs(y)<=r;
@@ -641,7 +642,7 @@ export function ruleStep(s,dt){
         if(activeBell(s))b.coda.inside=!touching;
       }
       if(z.kind==='fuse')voice(s,'hatch',.367,.81+(z.beat%5)*.124,z);
-      if(z.kind==='jet'||z.kind==='steam')voice(s,'keel',.446,.692,z);
+      if(z.kind==='jet'||z.kind==='steam'||z.kind==='teaGutter')voice(s,'keel',.446,.692,z);
       if(z.kind==='flower'||z.kind==='bead'||z.kind==='ripples')voice(s,'pipe',.334,1.34,z);
       if(z.kind==='seal'||z.kind==='judgment')voice(s,'hatch',.514,.787,z);
       if(z.kind==='refuge'||z.kind==='chord')voice(s,'bell',.495,.955,z);

@@ -217,6 +217,14 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
         arm.rotation.x-=.355*rig+.553*close;
         arm.rotation.y+=dir*(.61*close-.19*rig);
       }
+    }else if(k==='kettle'){
+      const pour=soft*(verb.stage==='wind'?load*.79:Math.max(0,1-time*1.93));
+      const catchup=soft*(verb.stage==='recover'?Math.max(0,1-(verb.recovery-verb.left)*2.8):0);
+      body.rotation.x+=.299*pour-.16*catchup;
+      body.rotation.z-=.208*pour;
+      if(head)head.rotation.x-=.167*pour+.103*catchup;
+      if(g('ArmR'))g('ArmR').rotation.x-=.841*pour;
+      if(g('ArmL'))g('ArmL').rotation.x-=.491*pour+.32*catchup;
     }else if(k==='creditor'){
       const a=soft*(verb.stage==='wind'?.333*load:Math.max(0,1-time*5.62));
       const b=verb.stage!=='wind'?soft*Math.max(0,1-abs(time-.601)*6.8):0;

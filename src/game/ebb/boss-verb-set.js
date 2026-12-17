@@ -1,4 +1,4 @@
-import {netRail} from './boss-verb-stages.js';
+import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
 export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
  if(z.kind==='iceSweepNet'){
@@ -24,6 +24,50 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
   }
   const [sx,sy]=path(0,0);
   d.circle(sx,sy,4.43,'#30526b','#b1eadd',1.37);
+  return true;
+ }
+ if(z.kind==='teaGutter'){
+  const side=(u,k)=>path(u,gutterCenter(z,u)+k*gutterWidth(z,u));
+  const strips=(start,end)=>{
+   const pts=Array.from({length:21},(_,i)=>start+(end-start)*i/20);
+   return [...pts.map(u=>side(u,1)),...pts.reverse().map(u=>side(u,-1))];
+  };
+  const dry=strips(0,z.reach),brass=ready?'#ceab7a':'#eed6a1';
+  d.shape(dry,ready?'#35251f29':'#38272022','#3c2c25cb',4.0);
+  d.shape(dry,null,brass,ready?1.25:2.58);
+  const [from,to]=gutterEnds(z);
+  if(to>from){
+   const wet=strips(from,to);
+   d.shape(wet,'#8e4629bb','#452a28',3.16);
+   d.shape(wet,null,'#f8e3b7',1.86);
+   for(let i=0;i<3;i++){
+    const u=to-(to-from)*.121*i;
+    d.segment(...side(u,-.78),...side(u,.78),'#fff6c1',2.15-i*.36);
+   }
+   if(from>.18)d.segment(...side(from,-.92),...side(from,.92),'#ccb39c',1.42);
+   for(const k of [-.64,.67]){
+    const samples=Array.from({length:13},(_,i)=>{
+     const u=from+(to-from)*i/12,n=i/12;
+     return side(u,k*(.77+.16*Math.sin(18*n+(reduced?0:z.t*7.2)))*Math.sin(Math.PI*n));
+    });
+    d.shape(samples,null,k>0?'#e2a46596':'#f3c58b9c',k>0?2.1:1.48,false);
+   }
+   if(from<.09&&z.t-z.wind<.453){
+    const bearing={x:Math.cos(z.a),y:Math.sin(z.a)};
+    const mouth=project({x:z.x-bearing.x*.22,y:z.y-bearing.y*.22},1.04),middle=project({x:z.x+bearing.x*.225,y:z.y+bearing.y*.225},.71),
+     lip=side(Math.min(.87,to),0);
+    d.shape([mouth,middle,lip],null,'#633b27ad',8.5,false);
+    d.shape([mouth,middle,lip],null,'#ecba78',4.33,false);
+    d.segment(...middle,...lip,'#fff3c6',1.93);
+   }
+  }else if(!ready){
+   for(const u of [z.reach*.23,z.reach*.51,z.reach*.83]){
+    const h=gutterWidth(z,u),m=gutterCenter(z,u);
+    d.shape([path(u-.24,m-h*.51),path(u+.20,m),path(u-.24,m+h*.51)],null,'#e0ba8d',2.4,false);
+   }
+  }
+  const [x,y]=side(0,0);
+  d.diamond(x,y,7.2,ready?'#8b542c':'#3e3027','#f7dca5',2.12);
   return true;
  }
  if(z.kind!=='ledgerBead')return false;

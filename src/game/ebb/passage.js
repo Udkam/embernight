@@ -153,6 +153,7 @@ export function deepTask(s){
     if(stage.some(q=>q.iceStep&&!q.cut&&!q.hit&&q.wind-q.t<.36&&q.t<q.life))return '暖炉余势未退；熄后再过冰网';
     return '冰绳正合，网结断处仍能过';
   }
+  if(stage.some(q=>q.kind==='teaGutter'&&!q.cut))return '先上干岸，茶退后顺槽回身';
   if(stage.some(q=>q.kind==='ledgerBead'&&!q.cut&&!q.hit))return '看两枚珠影，第二笔落在另一侧';
   if(s.id===counterRoom&&foilClue(s))return foilClue(s);
   if(s.id===doubleId&&duetClue(s))return duetClue(s);
