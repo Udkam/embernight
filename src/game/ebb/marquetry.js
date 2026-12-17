@@ -3,6 +3,7 @@
 import {table,tether,twin,beatAt} from './workshops.js';
 import {PI,TAU,cos,sin,dist} from '../land.js';
 import {airCell,airGoal} from './airlock-layout.js';
+import {potsRoom,onTankSide,jugTanks} from './pots-layout.js';
 import {petalRoom,petalReadySignal,petalsAt} from './petal-workbench.js';
 const ink='#10212d',gold='#f7c66f',mint='#9bf8de',light='#fdf0ce',red='#e37161';
 function kite(d,s,h){
@@ -38,8 +39,23 @@ function theatre(d,s,h){
   }
 }
 function pots(d,s,h){
-  const {at,line,m}=h;
-  const [x,y]=at(0,-5.237);
+  const {at,line,m,tankSide,project}=h;
+  if(tankSide){
+    for(const [k,q] of jugTanks.entries()){
+      // A small lettered gauge is fixed to the actual vessel, not a second
+      // indicator in the centre of the screen. Ticks stay legible muted.
+      const [x,y]=project({x:m.o.x+q.x+(k?1:-1)*q.r*.98,y:m.o.y+q.y+.17},q.h*.67);
+      const v=k?m.v%4:m.v>>2,w=18,z=34,base=y+z*.5;
+      d.rect(x-w*.5-2,y-z*.5-2,w+4,z+4,'#20302bea');
+      d.rect(x-w*.5,y-z*.5,w,z,'#332d27f0');
+      for(let j=1;j<=q.units;j++){
+        const h=z/q.units,b=base-h*j;
+        if(j<=v)d.rect(x-w*.5+3,b+1,w-5,h-2,'#88c4aa');
+        d.segment(x-w*.5,b+1,x-w*.5+4,b+1,j===4?gold:'#c2a779',1.37);
+      }
+    }
+    return;
+  }
   for(let k=0;k<2;k++){
     const v=k?m.v%4:m.v>>2,n=k?3:5;
     const [u,b]=at(k?2.04:-2.04,-4.283),w=k?32:46;
@@ -105,8 +121,10 @@ export function inlay(d,s,project){
   const m=table(s);if(!m)return;
   const at=(x,y)=>project({x:m.o.x+x,y:m.o.y+y},.082);
   const line=(a,b,col,w)=>d.segment(...at(...a),...at(...b),col,w);
-  craft[m.o.book](d,s,{m,at,line});
+  const tankSide=m.o.id===potsRoom&&onTankSide(s.p,m.o);
+  craft[m.o.book](d,s,{m,at,line,tankSide,project});
   for(const q of m.docks){
+    if(m.o.id===potsRoom&&q.k>=0&&onTankSide(q,m.o)!==tankSide)continue;
     const [x,y]=project(q),near=dist(s.p,q)<1.595,restore=q.k<0;
     if(restore&&m.v===m.b.start&&!m.n)continue;
     if(m.o.id===petalRoom&&!restore)continue;

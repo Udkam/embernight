@@ -3,6 +3,7 @@
 import {islands,finished,ribbons} from './delta.js';
 import {PI,cos,sin,dist,copy} from '../land.js';
 import {petalStart,petalGoal,petalDocks,petalsAt} from './petal-workbench.js';
+import {jugDocks,jugVolume,potsRoom,tankDocks} from './pots-layout.js';
 import {airStart,airGoal,airStops,airPull,airDock,slideFloat} from './airlock-layout.js';
 export {slideFloat};
 
@@ -30,7 +31,7 @@ export function twin(code,q){
   const theta=code*PI/2;
   return {x:cos(theta)*q.x+sin(theta)*q.y,y:sin(theta)*q.x-cos(theta)*q.y};
 }
-const jars=v=>[v>>2,v%4];
+const jars=jugVolume;
 export {petalsAt};
 export function beatAt(s){
   const q=s.now/(s.assist?.919:.679),k=Math.floor(q);
@@ -54,7 +55,7 @@ export const designs=[
   },
   {
     start:0,limit:23,
-    docks:[p(-4.91,-1.87,'装满大壶'),p(0,4.7,'大壶倒小壶'),p(4.91,-1.87,'倒空小壶')],
+    docks:jugDocks,
     objective:v=>{const [a,b]=jars(v);return '取四合水    大壶 '+a+'/5     小壶 '+b+'/3';},
     turn(v,k){
       let [a,b]=jars(v);
@@ -100,6 +101,7 @@ export function table(s){
   const b=designs[o.book],a=s.tide.arc;
   const v=a.inlays?.[o.id]??b.start,n=a.tries?.[o.id]||0;
   const docks=b.docks.map(({x,y,name},k)=>({x:x+o.x,y:y+o.y,k,name}));
+  if(o.id===potsRoom)for(const [k,p] of tankDocks.entries())docks.push({x:p.x+o.x,y:p.y+o.y,name:p.name,k});
   if(o.book!==4&&(v!==b.start||n))docks.push({x:o.x,y:o.y+(o.book===1?-6.177:o.book===3?8.426:0),name:'重置机关',k:-1});
   return {o,b,v,n,docks,route:ribbons[o.book],goal:b.objective(v)};
 }

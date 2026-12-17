@@ -1,3 +1,4 @@
+import {potsRoom,potsFloor} from './pots-layout.js';
 import {kettleFloor,kettleYard} from './kettle-yard.js';
 import {wingsFloor,wingsProps} from './canvas-yard.js';
 import {washFloor,washPosts} from './wash-shelf.js';
@@ -65,6 +66,7 @@ export function floorFor(id,rx,ry,count,start,round){
  if(id==='Wick')return wickFloor;
  if(id==='Wings')return wingsFloor;
  if(id===kettleYard)return kettleFloor;
+ if(id===potsRoom)return potsFloor;
  if(id==='Crust')return snowTerrace;
  if(id==='Winder')return winderBay;
  if(id===rookRoom)return rookYard;
