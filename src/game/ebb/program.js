@@ -82,6 +82,12 @@ suites.fordTurning={fordBank:.627,fordOars:.853,current:.481};
 nextIn.fordTurning=['fordFlood'];nextIn.fordShallows=['fordOars'];
 fadeIn.fordShallows=.836;fadeIn.fordTurning=.386;
 // Keep the street as the source of truth, not a second numerical index.
+// The loud drum and second bow drop out during the same real sweep clock.
+Object.assign(suites,{scaleWay:{scaleBank:.82},scaleRun:{scaleBank:.71,scaleOars:.65},scaleStill:{scaleBank:.35,scaleOars:.11},
+ scaleStorm:{scaleBank:.64,scaleOars:.78,scaleFlood:.59},scaleAfter:{scaleBank:.82,scaleOars:.22}});
+Object.assign(nextIn,{scaleWay:['scaleOars'],scaleRun:['scaleFlood'],scaleStill:['scaleFlood'],scaleStorm:[],scaleAfter:[]});
+Object.assign(fadeIn,{scaleWay:.63,scaleRun:.23,scaleStill:.068,scaleStorm:.18,scaleAfter:.553});
+nocturnes.push({title:'两盘之间',place:'配重塘',mixes:['scaleWay','scaleRun','scaleStorm']});
 const riverKey={reed:'wash',silk:'veil',fire:'clay',ice:'rope',cog:'cog',sky:'sky',
   airmail:'post',kaleidoscope:'pane',harvest:'tea',ribcage:'lung',lastfair:'lion',seedbed:'seed'};
 const cinema=o=>o.annex==='lobby'||o.annex==='cinema';
@@ -120,6 +126,13 @@ export function waterMusic(s){
   }
   if(s.id===heart)return a.epilogue?'vowWay':'fordWay';
   const key=s.fight?.key===reel?'cog':musicFor(o);
+  if(o.id==='Counter'&&t.chronicle?.modern){
+    const b=s.fight;
+    if(!b)return 'scaleWay';
+    if(b.waiting)return 'scaleAfter';
+    if(b.scalePair&&b.strokes?.some(z=>z.id===b.scalePair.mark&&!z.cut&&z.t<z.life))return 'scaleStill';
+    return b.index?'scaleStorm':'scaleRun';
+  }
   if(o.annex==='nightlock'){
     const b=s.fight,q=b?.lockWatch;
     if(!b)return 'lungWay';

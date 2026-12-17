@@ -4,6 +4,9 @@ export const paces = {"canal": 120, "lamplit": 120, "current": 120, "chain": 120
 // Ink ward uses three synced stems from the original 17 score. All are 16 bars at 120 BPM.
 Object.assign(cycles,{paperDrone:32,paperQuill:32,paperSurge:32});
 Object.assign(paces,{paperDrone:120,paperQuill:120,paperSurge:120});
+// Two counterweight voices: three coincident 30-second recordings, 16 cells of 7/8.
+Object.assign(cycles,{scaleBank:30,scaleOars:30,scaleFlood:30});
+Object.assign(paces,{scaleBank:112,scaleOars:112,scaleFlood:112});
 export const estuary = 24.0;
 export const ironwork = {
   "crock": [

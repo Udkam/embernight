@@ -2,7 +2,8 @@
 // act on. Rapid ornament hits are one family, even when their clip IDs differ.
 const struck=new Set(['cut0','cut1','cut2','iron','plume','clink','crush','split']);
 const important=new Set(['perfect','break','finish','fracture','alarm','uncross','ready','glint','hatch','bell']);
-export const maskFor=movement=>movement?.startsWith('wash')?{lowpass:3030,strike:.66,gap:.126}:{lowpass:5400,strike:.81,gap:.092};
+export const maskFor=movement=>movement?.startsWith('wash')?{lowpass:3030,strike:.66,gap:.126}:
+ movement?.startsWith('scale')?{lowpass:3380,strike:.638,gap:.123}:{lowpass:5400,strike:.81,gap:.092};
 export const scoreBreath=key=>key==='perfect'?.62:key==='break'?.71:key==='fracture'?.75:key==='bell'?.77:null;
 export function routeCue(clip){
  if(clip==='clink')return {clip:'plate',metal:true,tail:.235,grade:.86};
