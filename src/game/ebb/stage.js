@@ -43,6 +43,7 @@ import {mountWhaleBaffles} from './whale-baffle-set.js';
 import {mountAirlock} from './airlock-set.js';
 import {mountLungLetter} from './lung-letter-set.js';
 import {stitchRoom,stitchFoot} from './lung-letter.js';
+import {lionCourt} from './lion-watch.js';
 import {airlockRoom} from './airlock-layout.js';
 import {mountBellThreshold} from './bell-threshold-set.js';
 import {mountCounterScale} from './counter-scale-sight.js';
@@ -75,7 +76,10 @@ const margins=[
 ];
 const sluice=['BronzeLock','BronzeMill','BronzeHub','365762','24343b','cdb88a','d59055','d9ead5'];
 const eaves=['XuanGate','XuanStone','XuanCliff','536b66','323d42','a48969','b07a55','d0e3cb'];
-const scheme=o=>o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
+// The festival's old palette is retained in Firetrail and HourDrum.
+// On the one fighting mat, darken the cloth and draw the eye to the stage.
+const yearWatch=['YearWatchStage85','SilkLight','YearWatchDrum85','473a48','302735','8b6760','aa6456','dbb080'];
+const scheme=o=>o.id===lionCourt?yearWatch:o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
 const number=c=>typeof c==='string'?parseInt(c,16):c;
 const mix=(a,b,n)=>[0,1].map(i=>a[i]+(b[i]-a[i])*n);
 const local=(a,b,r)=>[a+r[0],b+r[1]];
@@ -335,7 +339,8 @@ function mountCourt(o,colors,parts,mat){
     if(o.id===stitchRoom&&x===stitchFoot[0]&&y===stitchFoot[1])lungValve=solid;
     if(floating)floating.deck.add(solid);
     if(o.id===shadeRoom){const i=shadeLampPosts.findIndex(b=>b.pole[0]===x&&b.pole[1]===y);if(i>=0)shadeKeepers[i]=solid;}
-    if(o.id!==pendulaRoom)lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
+    if(o.id!==pendulaRoom)lamps.push({x:o.x+x,y:o.y+y,z:o.id===lionCourt?1.224:1.696,
+      w:o.id===lionCourt?.563:o.book===3||o.book===5?-1.773:1.311});
   }
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
   const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put);
@@ -343,7 +348,7 @@ function mountCourt(o,colors,parts,mat){
   for(const q of shore.list){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
     put(id,q.x,q.y,q.scale,q.yaw,-.14);
-    lamps.push({x:o.x+q.x-1.713*q.nx,y:o.y+q.y-1.713*q.ny,z:2.167,w:o.book===3?-2.33:1.994});
+    lamps.push({x:o.x+q.x-1.713*q.nx,y:o.y+q.y-1.713*q.ny,z:2.167,w:o.id===lionCourt?1.56:o.book===3?-2.33:1.994});
   }
   if(!shore.list.length){
     // The crowded hub uses narrow pylons in the gaps between its six bridges.
