@@ -242,6 +242,22 @@ export function vapor(scene) {
           const q = ahead(origin, a, x * path.width * 0.484);
           return [q.x, q.y, z];
         };
+        if(s.id==='Docks'&&s.fight?.key==='pier'&&s.tide?.chronicle?.modern&&!sealed){
+          // The ropes mark the same clipped exit. Unlike the old red halo,
+          // their steady shape cannot be mistaken for an enemy attack tell.
+          const hemp=[.73,.57,.366],light=[.82,.705,.503];
+          for(const h of [.41,.79]){
+            let last=null;
+            for(let i=0;i<=16;i++){
+              const k=i/8-1,[x,y,z]=fn(k,h+.18*k*k);
+              if(last)trace.ribbon([last[0],last[1],last[2]-.043,hemp,.49*alpha],
+                [last[0],last[1],last[2]+.043,light,.81*alpha],[x,y,z-.043,hemp,.49*alpha],[x,y,z+.043,light,.81*alpha]);
+              if(i%8===0&&i)glow({x,y},z,.06,light,.25*alpha);
+              last=[x,y,z];
+            }
+          }
+          continue;
+        }
         let old;
         for (let i = 0; i <= 28; i++) {
           const x = i / 14 - 1,

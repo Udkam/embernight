@@ -5,6 +5,7 @@ import { crossings, names as lowerWards } from '../ebb/delta.js';
 import { quays } from './paths.js';
 import { inlets, ferries } from './inlets.js';
 import { wards, avenues } from './wards.js';
+import {wharfSurface,wharfObstruction} from './wharf-survey.js';
 const { abs, min, max, hypot } = Math;
 export const streets = ['Docks', 'Steps', 'Grove', 'Haven', 'Hunt', ...Object.keys(inlets), ...Object.keys(wards)];
 export const lanes = [0, 5, 8, 10];
@@ -100,7 +101,7 @@ export function district(areas, roads, inside) {
   function site(p, radius = 0.01) {
     if (lower(p)) return 'Steps';
     return rooms.find((o) => inside(o, p, radius))?.id ||
-      (station(p, radius) != null ? 'Steps' : null);
+      (wharfSurface(p,radius,p.floor||0)?'Docks':station(p,radius)!=null?'Steps':null);
   }
   function support(q, r, foot, room) {
     const h = station(q, r, foot);
@@ -110,10 +111,14 @@ export function district(areas, roads, inside) {
     }
     if (lower(foot) || room === 'Steps') return false;
     const place = rooms.find((o) => inside(o, q, r));
-    if (!place && !road(q, r) && !byway(q, r, foot.sluice,foot.openRoutes||0)) return false;
-    if (place?.explore.some((w) => hypot(q.x - w.x, q.y - w.y) < r + w.r - 0.00005)) return false;
-    q.floor = 0;
-    return true;
+    if(place){
+      if((foot.floor||0)>.49||place.explore.some((w)=>hypot(q.x-w.x,q.y-w.y)<r+w.r-.00005))return false;
+      q.floor=0;return true;
+    }
+    const walk=wharfSurface(q,r,foot.floor||0);
+    if(walk){if(wharfObstruction(q,r))return false;q.floor=walk.floor;return true;}
+    if((foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0))return false;
+    q.floor=0;return true;
   }
   return { support, site, road };
 }

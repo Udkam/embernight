@@ -11,6 +11,7 @@ import { places, stops } from '../src/game/tide/story.js';
 import { echoTime } from '../src/game/tide/errands.js';
 import { dist, move, areas } from '../src/game/land.js';
 import { voyage } from './tidal-pilot.mjs';
+import {wharfPassages} from '../src/game/tide/wharf-survey.js';
 
 const outfits=["Pharmacy","Sluices","Opera","Falls","Scribe","Bamboo","ReedHall","Ink","Keel","Beacon","Kiln","School","Ferry","Signs","Loom","Glass","Radio","Tram","Drums","Drums","warp/Pharmacy","Haven"];
 const ticks=(j,n,i={})=>{while(n--) j.step(i);};
@@ -46,7 +47,10 @@ test('twenty-four addresses and four keepsakes by controls alone, both cable-car
 test('every street and quay has a physical, walkable approach in both bridge states',()=>{
   for(const bridge of ['ns','ew'])for(const sluice of [false,true]){
     const options={bridge,sluice,r:.393,floor:0};
-    assert.equal(spans(options).length,sluice?45:44);
+    const lanes=spans(options),newPassages=Object.values(wharfPassages);
+    assert.equal(lanes.length,(sluice?45:44)+newPassages.length);
+    for(const {points} of newPassages)
+      assert.equal(lanes.filter(line=>points.every(p=>line.includes(p))).length,1);
     for(const id of places)for(const goal of [...Object.keys(wards),...Object.keys(inlets)]){
       if (id===goal)continue;
       const actor={...options,...stops[id]};

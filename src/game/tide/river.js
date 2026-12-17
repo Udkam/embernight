@@ -1,3 +1,4 @@
+import {markWharf,wharfEvidence} from './wharf-survey.js';
 import {flueArrival} from '../ebb/flue-director.js';
 import { TideJourney, quiesce } from './route.js';
 import { newCity, districtAction, stepCity } from './errands.js';
@@ -252,6 +253,13 @@ export class RiverJourney extends TideJourney {
     } else if (id === 'drain') {
       voice(s,'hatch',0.771,0.817,drain);
       toShore(s,'opened');
+    } else if(id.startsWith('dockSurvey/')){
+      const key=id.slice('dockSurvey/'.length),note=wharfEvidence[key];
+      if(!note)return;
+      if(markWharf(s,key)){t.revision++;this.save(true);}
+      this.show(panel('talk',note.name,[option('resume','收好','这一处已记入行旅志录。')],
+        note.text,'沉舟埠'));
+      return;
     } else if(id==='dockTrace'&&t.chronicle&&!t.chronicle.trace&&t.letter){
       t.chronicle.trace=true;
       this.show(panel('talk','木上的旧水位',[option('resume','记下刻痕','西轮开桥；去桥下则听铜管。')],

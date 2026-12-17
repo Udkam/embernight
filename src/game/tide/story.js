@@ -18,6 +18,7 @@ import {dawnSignal} from './market-dawn.js';
 import {backwashSignal,paperSite} from './backwash.js';
 import {splitLive,onUndecidedDeck,choosingExit,deckLine} from './first-fork.js';
 import {askedPilot} from '../ebb/skiff.js';
+import {wharfEvidence,wharfNote} from './wharf-survey.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -58,6 +59,8 @@ export function signals(s, far = false) {
     const wet=backwashSignal(s,far);
     if(wet)add(wet.id,wet.name,wet.action,wet.pos,1.41);
     if (s.id === 'Docks' && !t.letter) add('letter', '东桩', '揭下货签', cargo, 2.93);
+    if(s.id==='Docks'&&activeChronicle(s))for(const [key,note] of Object.entries(wharfEvidence))
+      add('dockSurvey/'+key,note.name,wharfNote(s,key)?'再看一眼':note.action,note,1.43);
     if (s.id === 'Docks' && t.letter&&activeChronicle(s)&&!t.chronicle.trace)
       add('dockTrace','缆棚的真水线','摸出旧槽',landingTrace,1.326);
     if (s.id === 'Grove' && !t.chime) add('chime', '哑钟', '敲钟', chime, 2.93);

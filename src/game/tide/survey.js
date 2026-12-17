@@ -4,6 +4,7 @@ import { tideLand, dist } from '../land.js';
 import { wards, avenues } from './wards.js';
 import { ferries, inlets } from './inlets.js';
 import { quays } from './paths.js';
+import {wharfPassages} from './wharf-survey.js';
 
 const A = [0, 57.8], S = [0, 38.8], N = [0, 19.6], W = [-11.32, 29], E = [11.52, 29],
   U = [-8, 39.41], V = [8, 18.51], G = [-36.85, 18], H = [1.87, 2.41], B = [-43, -8];
@@ -47,6 +48,8 @@ const travel = {
 export function spans(p) {
   const lines = [
     [A, [0, 46], S],
+    [A,[6.5,59.71],[10,59.14],...wharfPassages.gallery.points,[6.5,59.71]],
+    [A,[-5,59.419],...wharfPassages.terrace.points,quays.Reed.points[1]],
     [A, [-5, 59.419], ...quays.Reed.points.slice(0,3), ferries.Basin.points[0], ...quays.Reed.points.slice(3), W],
     [S, [-2.349, 39.41], U, [-11.32, 38.42]],
     [N, [1.178, 18.51], V, [11.52, 19], E],

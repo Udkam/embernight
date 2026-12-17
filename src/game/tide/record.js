@@ -11,6 +11,7 @@ import {validDuet} from '../ebb/pair.js';
 import {validBell} from '../ebb/seventh-score.js';
 import {validateWatch} from '../ebb/lock-watch.js';
 import {validChronicle} from './chronicle.js';
+import {wharfSurface} from './wharf-survey.js';
 import {validUnder} from '../ebb/under-ledger.js';
 import {validKilnTrace} from '../ebb/kiln-trace.js';
 import {validGlaze} from '../ebb/glaze-court.js';
@@ -83,6 +84,11 @@ function sideState(e) {
 function attack(a) {
   return !a || (['wind','live','recover'].includes(a.stage) && spot(a.aim) && spot(a.origin) &&
     finite(a.a,a.live,a.wind,a.winded,a.left,a.width,a.reach,a.recovery,a.lock,a.trail) && a.wind>0);
+}
+function raisedWharf(s,p){
+  if(s.id!=='Docks'||s.fight||s.tide.relaying)return false;
+  const spot=wharfSurface(p,.021,p.floor);
+  return spot?.id==='terrace'&&Math.abs(p.floor-spot.floor)<.02;
 }
 function validMotion(s) {
   const p=s.p, b=s.fight, g=p.swing;
@@ -204,7 +210,7 @@ export function validState(s) {
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||
      !declared(t.arc?.bankFinds,id=>t.arc?.openedBanks?.includes(id)))return false;
-  if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 ||
+  if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 && !raisedWharf(s,p) ||
       !['ns', 'ew'].includes(p.bridge) || !list(p.buffer, 16) || (p.swing &&
         (!known(moves, p.swing.key) || !list(p.swing.beats, 20) ||
           p.swing.tempo39!=null&&(p.swing.tempo39!==true||!isDelta(s.id)||!t.chronicle?.modern))) || (!p.hp && !s.death)) return false;
