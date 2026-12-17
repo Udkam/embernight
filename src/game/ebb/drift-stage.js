@@ -1,7 +1,8 @@
 import * as T from '../../vendor/three.min.js';
 import {paintOnlyLayer} from '../lacquer.js';
 import {mooringId,driftId,deckBoundary,roofs,roofSurvey,cables,axle,crankLocal} from './drift-layout.js';
-import {deckPose} from './drift.js';
+import {deckPose,driftActions} from './drift.js';
+import {clamp} from '../land.js';
 
 function ridge(r,mat){
   const verts=[],norm=[],uv=[],color=[];
@@ -48,17 +49,25 @@ export function mountDrift(o,group,put,mat){
   water.renderOrder=2;water.visible=false;water.layers.set(paintOnlyLayer);group.add(water);
   const knots=[];
   for(const {x,y} of [...cables,axle]){
-    const p=put(knots.length===3?'TurtleCounterweight':'DrownedChime',x,y,knots.length===3?.64:.589,0);
-    deck.add(p);knots.push(p);
+    const shaft=knots.length===3;
+    const p=put(shaft?'TurtleCounterweight':'DriftTideLead',x,y,shaft?.64:.93,0);
+    deck.add(p);knots.push({p,lever:p.getObjectByName('DriftTideLeadLatch'),vane:p.getObjectByName('DriftTideLeadVane')});
   }
-  return {deck,draw(s){
+  return {deck,draw(s,frame){
     const pose=deckPose(s),q=s.id===driftId?s.fight?.drift:null;
     deck.position.y=pose?.lift||0;deck.rotation.z=pose?.angle||0;
     water.visible=!!pose&&pose.water>-.813;
     water.position.y=pose?.water||-1.37;
-    for(const [i,k] of knots.entries()){
+    const ready=driftActions(s);
+    for(const [i,{p:k,lever,vane}] of knots.entries()){
       k.visible=i<3?!(q?.cords&(1<<i))&&!(!q&&s.tide?.arc?.driftResult==='lights'):!q?.axle&&!(!q&&s.tide?.arc?.driftResult==='fast');
-      k.rotation.y=i<3?-.225*i:.319;
+      k.rotation.y=i<3?-.425*i:.319;
+      if(!lever)continue;
+      const open=ready.some(x=>x.n===i&&x.on);
+      const weight=clamp(-(q?.roll||0)*cables[i].side/.101);
+      lever.rotation.x=open?-.683:-.274*weight;
+      vane.visible=open;
+      vane.rotation.x=frame?.reduced?0:.096*Math.sin((s.now||0)*5.319+i);
     }
   }};
 }

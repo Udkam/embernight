@@ -1,15 +1,42 @@
 import {driftActions,roofHeight,driftHeight} from './drift.js';
 import {roofs,driftPos} from './drift-layout.js';
-import {clamp,dist} from '../land.js';
+import {clamp,dist,sin,cos} from '../land.js';
+import {driftCueFrame} from './drift-guide.js';
+const paper='#26323bdd',cream='#f1ddae',chalk='#def0e0';
+const roofGlyph=(d,x,y,scale=1)=>{
+  d.shape([[x-6.2*scale,y+2.3*scale],[x,y-4.6*scale],[x+6.2*scale,y+2.3*scale]],null,chalk,1.72,false);
+  d.segment(x-3.8*scale,y+3.8*scale,x+3.8*scale,y+3.8*scale,chalk,1.45);
+};
+const ropeGlyph=(d,x,y,active=true,scale=1)=>{
+  const c=active?cream:'#93bebe';
+  d.diamond(x-2.8*scale,y,3.19*scale,paper,c,1.67);d.diamond(x+2.8*scale,y,3.19*scale,paper,c,1.67);
+};
+export function driftBeaconLayer(d,s,view,L){
+ if(!s.fight?.drift)return;
+ const project=(p,h)=>{const q=view.project(p.x,p.y,h);return [q.x/L.u,q.y/L.u];};
+ const cue=driftCueFrame(s,project,L);if(!cue)return;
+ const {edge:g,target:z}=cue;
+ if(!g){
+   if(cue.kind==='roof')roofGlyph(d,...z);
+   return;
+ }
+ const {x,y,a}=g;
+ const tone=cue.kind==='rope'?cream:chalk;
+ d.shape([[x-16,y-9],[x-9,y-16],[x+9,y-16],[x+16,y-9],[x+16,y+9],[x+9,y+16],[x-9,y+16],[x-16,y+9]],'#0f272eec',tone,1.91);
+ if(cue.kind==='rope')ropeGlyph(d,x,y,true,1.48);else roofGlyph(d,x,y,1.48);
+ const p=(offset,r)=>[x+cos(a+offset)*r,y+sin(a+offset)*r];
+ d.shape([p(-.365,17.65),p(0,23.46),p(.365,17.65)],tone,'#1a3035',1.6);
+}
 
-export function driftSights(d,s,project){
+export function driftSights(d,s,project,L){
   const q=s.fight?.drift;if(!q)return;
   const [x0,y0]=driftPos;
   for(const post of driftActions(s)){
-    const [x,y]=project(post.pos,.42),close=dist(post.pos,s.p)<5.22;
+    const [x,y]=project(post.pos,driftHeight(s,post.pos)+(post.id==='driftAxle'?.62:.82)),close=dist(post.pos,s.p)<4.42;
+    if(x<21||x>L.w-21||y<119||y>L.h-102)continue;
     const unsafe=post.id==='driftAxle',paint=unsafe?'#ffd4a1':post.on?'#f7e2ad':'#93bebe';
-    d.diamond(x,y,7.5,'#202f37e0',paint,post.on?2.8:1.58);
-    if(post.on)d.diamond(x,y,3.63,paint);
+    if(unsafe)d.diamond(x,y,6.11,paper,paint,1.7);
+    else ropeGlyph(d,x,y,post.on);
     if(close){
       d.shade(x,y-23,106,24,.789);
       d.text(unsafe?'蓄重击 · 转轴':post.on?'松缆':'缆未松',x,y-23,14.2,paint,'center','serif',630,98,2.64);
@@ -18,7 +45,7 @@ export function driftSights(d,s,project){
   if(q.phase!==2||q.floodMark<=0||q.cords===7)return;
   const crest=1-clamp(q.floodMark/1.319);
   for(const r of roofs){
-    const at=(x,y)=>project({x:x+x0,y:y+y0},.11);
+    const at=(x,y)=>{const v={x:x+x0,y:y+y0};return project(v,driftHeight(s,v)+.074);};
     const dry=driftHeight(s,{x:x0+r.x,y:y0+r.y})>=q.water+.163;
     const a=at(r.x-r.w,r.y-r.top),b=at(r.x+r.w,r.y-r.top),
       c=at(r.x+r.w,r.y+r.top),e=at(r.x-r.w,r.y+r.top);

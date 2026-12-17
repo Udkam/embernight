@@ -425,6 +425,7 @@ export function pen(canvas) {
     c,
     resize,
     begin,
+    view:()=>layout,
     hot,
     region,
     hit,

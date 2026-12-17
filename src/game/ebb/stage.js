@@ -428,7 +428,7 @@ function mountCourt(o,colors,parts,mat){
       }
     }
     const here=s.id===o.id,combat=here&&!!s.fight;
-    floating?.draw(s);
+    floating?.draw(s,frame);
     for(const [i,part] of lock.entries()){
       const q=combat?s.fight.lockWatch?.scene:null,shot=here?frame.lockShift:null;
       const hinge=part.getObjectByName('NightSluiceSpool');

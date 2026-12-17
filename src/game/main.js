@@ -9,6 +9,8 @@ import { Crossing } from './ebb/crossing.js';
 import { FrameProbe } from './frame-probe.js';
 import { edition, preceding } from './ebb/oath.js';
 import { foilPointer } from './ebb/foil-sight.js';
+import { driftCueFrame } from './ebb/drift-guide.js';
+import { driftBeaconLayer } from './ebb/drift-sight.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
@@ -589,7 +591,11 @@ function paint(paperOnly=false) {
   else {
     if (s.run && !s.ending) {
       if (m?.type !== 'folio') combatArt(ink, s, stage, L, v);
-      if (!m) hud(ink, s, stage, L, v);
+      if(!m){
+        hud(ink,s,stage,L,v);
+        // Navigation sits in a safe margin, not beneath the warning brush.
+        driftBeaconLayer(ink,s,stage,L);
+      }
     }
     if (m) modal(ink, s, L, v);
     else if (s.countdown) {
@@ -807,6 +813,10 @@ async function open() {
       }),
       stream: () => music.stream?.stream,
       project: (x, y, h = 0) => stage.project(x, y, h),
+      driftGuide:()=>{
+        const L=ink.view();
+        return {unit:L.u,cue:driftCueFrame(journey.s,(p,h)=>{const z=stage.project(p.x,p.y,h);return [z.x/L.u,z.y/L.u];},L)};
+      },
       frame: () => paint(),
       startFrames: (freeze=false) => frameProbe.start(performance.now(),freeze),
       endFrames: () => frameProbe.stop(performance.now()),
