@@ -1,6 +1,6 @@
 import { strokeLayer } from './ebb/brush.js';
 import { phaseNames } from './tide/bills.js';
-import { tell } from './ebb/signs.js';
+import { tell, bossNote } from './ebb/signs.js';
 import {pairMeters} from './ebb/pair-sight.js';
 import {lockMeters} from './ebb/lock-sight.js';
 import {chapterInk,landingInk} from './tide/firstbell-stage.js';
@@ -535,7 +535,7 @@ export function hud(d, s, view, L, opts) {
       }
       const toast = s.toast;
       if (opts.tips) openingLine(d, s, L, opts);
-      else if (toast && !toast.pilot && (e || !s.fight || toast.msg!==objective(s))) {
+      else if (toast && !toast.pilot && (e || !s.fight || toast.msg!==objective(s)) && toast.msg!==bossNote(s,e)) {
         const msg = toast.msg;
         const size = portrait ? 16.72 : 18.168;
         const {x,y,width} = messageBox(s,L,opts);

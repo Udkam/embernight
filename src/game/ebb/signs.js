@@ -4,6 +4,17 @@ import { primary } from '../layout.js';
 import { clamp } from '../land.js';
 
 const paper='#f1e5c9',ochre='#f3b864',water='#82e7d8',black='#091421';
+// One live explanation can be reused by the HUD without printing a
+// duplicate toast. Short, different alerts still reach the lower line.
+export function bossNote(s,boss){
+  if(!s.tide?.arc||!s.fight||s.death||s.cut||!boss?.hp||boss.chimes)return '';
+  if(boss.model==='Hound'&&boss.phase===2)return '引它撞向熄灯处';
+  if(boss.model==='Weaver'&&boss.attack?.lines?.some(l=>!l.cut))return '冲断横丝';
+  if(boss.model==='Hart'&&boss.image)return '真身有红签';
+  if(boss.model==='Ark'&&boss.attack?.id==='holdfast')return '踩上青灯渡板';
+  return boss.delta?deepTask(s):'';
+}
+
 export function tell(d,s,view,L,opts,top) {
   const {arc}=s.tide,b=s.fight;
   if(!arc||!b||s.death||s.cut)return;
@@ -43,16 +54,10 @@ export function tell(d,s,view,L,opts,top) {
     d.text(flash?'钟波将至':name+'  碎钟',x,y,17,flash?ochre:paper,'center','serif',620,130,3.5);
     d.diamond(x,y+17,4,ochre,black,1.17);
   }
-  if(boss&&!boss.chimes) {
-    let instruction=boss.delta?deepTask(s):'';
-    if(boss.model==='Hound'&&boss.phase===2) instruction='引它撞向熄灯处';
-    if(boss.model==='Weaver'&&boss.attack?.lines?.some(l=>!l.cut))instruction='冲断横丝';
-    if(boss.model==='Hart'&&boss.image)instruction='真身有红签';
-    if(boss.model==='Ark'&&boss.attack?.id==='holdfast')instruction='踩上青灯渡板';
-    if(instruction){
-      d.shade(bossX,bossY+48,boss.delta?361:211,31,.726);
-      d.text(instruction,bossX,bossY+48,16.6,water,'center','serif',610,boss.delta?337:199,3.75);
-    }
+  const instruction=bossNote(s,boss);
+  if(instruction){
+    d.shade(bossX,bossY+48,boss.delta?361:211,31,.726);
+    d.text(instruction,bossX,bossY+48,16.6,water,'center','serif',610,boss.delta?337:199,3.75);
   }
 }
 
