@@ -4,6 +4,7 @@ import {copy,dist,areas,nearestSafe,direction,ahead,sin,cos,PI,TAU,clamp,move,wr
 import {voice,ring,word,answerTone} from '../contact.js';
 import {drawStroke,lane,lineAcross,halo,echoFoot,cable,ash} from './strokes.js';
 import {keepsake} from './delta.js';
+import {beginSharkWake} from './shark-wake.js';
 const {min,max,abs,hypot}=Math;
 const aim=(s,q,r=.56)=>nearestSafe(s.id,q,r);
 function letter(s,e,p,a,r,wind,spare){
@@ -119,7 +120,7 @@ export function playOuter(s,e,a){
     case 'steepTea':drawStroke(s,e,'flux',p,3.185,w+.16,1.027,0,{pull:1});
       ash(s,e,ahead(p,d,2.186),w+.966,9);break;
     case 'clawHold':drawStroke(s,e,'crate',e,3.648,w+.546,.314,13,{shape:'wedge',a:d,reach:.692});break;
-    case 'finUp':lane(s,e,'foam',e,d,min(9.626,reach+.743),.553,w+.848,.917,13);break;
+    case 'finUp':beginSharkWake(s,e,a,w+.848);break;
     case 'knockWatch':
       for(let j=0;j<2;j++)halo(s,e,'watch',e,j?6.397:3.27,w+.361+.639*j,.358,12,d+(j?.28:-.52),0,.687);
       break;

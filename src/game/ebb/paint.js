@@ -25,6 +25,7 @@ import { isDelta, cache, books, emblems } from './delta.js';
 import {useDocket,pairDocket,usedSlit,docketTouch} from './docket.js';
 import {iceRoute,pairHearth} from './ice-relay.js';
 import {scaleStop} from './counter-scale.js';
+import {sharkWakeUnlaid} from './shark-wake.js';
 
 const {min,max,abs,hypot}=Math;
 import {drawStroke,lane,aimAt,seal,lineAcross,ash,frost,cable,warm,halo,wheel,crack,echoFoot,penAngle} from './strokes.js';
@@ -455,6 +456,7 @@ export function ruleStep(s,dt){
     const owner=s.enemies.find(e=>e.id===z.owner);
     if(!owner?.hp&&z.kind!=='brittle'){scaleStop(s,z,true);paperMarkSettled(s,z);continue;}
     active.push(z);
+    if(z.wakeCap!=null&&owner&&sharkWakeUnlaid(z,owner))continue;
     const touching=!z.paperSafe&&touched(z,p,p.r*.226);
     if(z.bridgeAt!=null)observeBridge(s,z);
     if(register(s,z,before,touching)){

@@ -6,6 +6,7 @@ import { announce, secondAct, repertory, orbit, premier, rehearsing, meet, echoe
 import { call } from './ebb/cast.js';
 import { clipCharge } from './ebb/duet.js';
 import { launch, moveActor, ruleStep, dissolve, landing } from './ebb/paint.js';
+import {sampleSharkWake} from './ebb/shark-wake.js';
 import {duetSpot,duetClock,openDuet} from './ebb/pair.js';
 import {meetFoes} from './tide/chronicle.js';
 import {bellBeforeBrain} from './ebb/seventh-score.js';
@@ -478,6 +479,7 @@ export function warningStep(s, e, dt) {
         e.y = goal.y;
         e.walk += planted;
       }
+      if(a.sharkWake!=null)sampleSharkWake(s,e,a);
       if (a.live >= a.trail) {
         effect(s, 'dust', e, 0.281, { tone: 'fire', a: e.a });
         a.trail = a.live + 0.038;
