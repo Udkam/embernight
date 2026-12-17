@@ -1,5 +1,6 @@
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 import {draftObstruction} from '../ebb/kiln-spine.js';
+import {lanternWay} from '../ebb/observatory-way.js';
 import {juryPass} from '../ebb/backstage.js';
 import {cloisterSlug} from '../ebb/winter-banks.js';
 import {gradedGround} from '../ebb/graded-path.js';
@@ -83,16 +84,17 @@ const promenades = Object.entries({ ...quays,...ferries,...avenues,...crossings 
   ...path, id, points: path.points.map(([x, y]) => ({ x, y })),
 }));
 const kilnWays=Object.values(crossings).filter(way=>way.kiln);
-const gradedWays=Object.values(crossings).filter(way=>way.ink||way.silk||way.winter||way.machine);
+const gradedWays=Object.values(crossings).filter(way=>way.ink||way.silk||way.winter||way.machine||way.observatory);
 export const kilnSupport=(p,r=.02,h=p.floor)=>kilnFloor(kilnWays,p,r,h);
 export const gradeSupport=(p,r=.02,h=p.floor)=>gradedGround(gradedWays,p,r,h);
 export function legacyGradeFloor(s){
  const chapel=s.id==='Snowdrift'||s.id==='Crystal';
  const theatre=s.id==='Judges'||s.id==='Wings';
- if(s.p.floor!==0||s.fight||s.cut||s.death||!chapel&&!theatre&&!['Registry','Proof','Landscape','Wick','Wings','Crust','Moraine'].includes(s.id))return null;
+ const stars=s.id==='Sight'||s.id==='Arcade';
+ if(s.p.floor!==0||s.fight||s.cut||s.death||!chapel&&!theatre&&!stars&&!['Registry','Proof','Landscape','Wick','Wings','Crust','Moraine'].includes(s.id))return null;
  const q=gradeSupport(s.p,.028,null);
  if(!q||abs(q.floor)<.023||q.depth>(q.way.width*.5+.014)**2)return null;
- if((chapel||s.id==='Judges')&&(q.way.slug!==(chapel?cloisterSlug:juryPass)||
+ if((chapel||stars||s.id==='Judges')&&(q.way.slug!==(chapel?cloisterSlug:stars?lanternWay:juryPass)||
   !q.way.points.slice(1).some(([x,y],i)=>{
     const [a,b]=q.way.points[i];
     return strip(s.p.x,s.p.y,{x:a,y:b},{x,y},q.way.width*.5+.014);
@@ -120,7 +122,7 @@ export function legacyKilnFloor(s){
 export function byway(p, radius = 0.393, open = p.sluice, gates=p.openRoutes||0) {
   if (p.floor < -0.32) return null;
   for (const way of promenades) {
-    if (way.kiln||way.ink||way.silk||way.winter||way.machine||way.machine||!open && way.id === 'Dyke') continue;
+    if (way.kiln||way.ink||way.silk||way.winter||way.machine||way.observatory||way.machine||!open && way.id === 'Dyke') continue;
     if(way.gate&&!(gates&way.gate))continue;
     const r = way.width / 2 - radius;
     for (let i = 1; i < way.points.length; i++) {

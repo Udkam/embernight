@@ -1,5 +1,6 @@
 import {direction,dist,nearestSafe,local} from '../land.js';
 import {roadAllowed,crossings,finished} from './delta.js';
+import {gradeProfile} from './graded-path.js';
 import {bankExit} from './bank-layout.js';
 
 // The ordinary Sight–Arcade bridge and this bent, surveyed branch share the
@@ -21,6 +22,10 @@ export const skyLesson='薄铜片背面有一格空着。照得见半座钟，�
 export function skySignal(s,far=false){
  if(!skySites.includes(s.id)||s.fight||s.cut||s.panel||s.death||s.countdown||!s.tide?.chronicle||
     !skyOpen(s)||dist(s.p,skyMarker)>(far?6.85:1.49))return null;
+ if(skyBridge.observatory){
+  const floor=gradeProfile(skyBridge.observatory,s.p.x,s.p.y);
+  if(floor.edge<.03||Math.abs((s.p.floor||0)-floor.floor)>.19)return null;
+ }
  return {id:'starSurvey',name:skyTitle,action:skyDone(s)?'重读':'翻看留白',pos:skyMarker};
 }
 export function readStars(s){

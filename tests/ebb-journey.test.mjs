@@ -45,7 +45,7 @@ test('every lower district has a walkable way in both directions; every crossing
         floor=q.floor;excursion=Math.max(excursion,Math.abs(floor));
       }
       assert.equal(floor,0,path.slug+' returns to the original landing');
-      if(path.kiln||path.ink||path.silk||path.winter||path.machine)assert.ok(excursion>(path.silk?.kind==='cloth'||path.winter?.kind==='lee'?.63:.92),path.slug+' has real grade, even reversed');
+      if(path.kiln||path.ink||path.silk||path.winter||path.machine||path.observatory)assert.ok(excursion>(path.silk?.kind==='cloth'||path.winter?.kind==='lee'?.63:.92),path.slug+' has real grade, even reversed');
       else assert.equal(excursion,0,path.slug+' remains as surveyed');
     }
   }
