@@ -3,7 +3,8 @@ import * as T from '../../vendor/three.min.js';
 // The baked GroveFresco has separately welded fronds/trunks. Pull out each
 // obstructing piece as a whole, keeping a natural irregular edge and the
 // remaining forest's original vertex colours; no runtime alpha trick.
-export function retreatDykeGrove(mesh){
+const oldDyke=([a,b,c,d,e,f])=>d>-28.65&&a< -17.0&&c<5.39&&f> -8.2&&e> -2.7&&(a+d)*.5> -30.5;
+export function retreatDykeGrove(mesh,exclude=oldDyke){
  const old=mesh.geometry,positions=old.attributes.position,index=old.getIndex();
  if(!index||!positions)return 0;
  const n=positions.count,links=Uint32Array.from({length:n},(_,i)=>i);
@@ -24,8 +25,8 @@ export function retreatDykeGrove(mesh){
   b[3]=Math.max(x,b[3]);b[4]=Math.max(h,b[4]);b[5]=Math.max(y,b[5]);ranges.set(k,b);
  }
  const off=new Set();
- for(const [k,[a,b,c,d,e,f]] of ranges){
-  if(d>-28.65&&a< -17.0&&c<5.39&&f> -8.2&&e> -2.7&&(a+d)*.5> -30.5)off.add(k);
+ for(const [k,range] of ranges){
+  if(exclude(range))off.add(k);
  }
  const kept=[];
  for(let i=0;i<index.count;i+=3){

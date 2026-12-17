@@ -1,10 +1,11 @@
 import * as T from '../../vendor/three.min.js';
+import {beastCrossing,beastEarth,beastNeckLive,buildBeastShoulder} from './beast-apron.js';
 import {groveBank,groveAllowed,groveStone,buildRootOverlook} from './grove-bank.js';
 import {contourSkin} from '../terrain-skin.js';
 import {freightRoad,marketRoad,townBounds,section,townFreight,freightGate,marketHall,marketPosts} from './town-layout.js';
 
 const {sin,cos,hypot,abs,min,max}=Math;
-const terra={FreightCut:['544f44','676655','444b45'],EaveLane:['706252','8c7f66','554c42'],GroveRootBank:['514d3e','645e4b','4c493e']};
+const terra={FreightCut:['544f44','676655','444b45'],EaveLane:['706252','8c7f66','554c42'],GroveRootBank:['514d3e','645e4b','4c493e'],BeastEarthenNeck:['44554b','526157','444d46']};
 export function buildTownSurface(to,way){
  const [bank,skin,foot]=terra[way.id],b=townBounds(way);
  contourSkin(to,{bounds:[b[0]-.17,b[1]+.18,b[2]-.17,b[3]+.18],pitch:.19,
@@ -13,6 +14,7 @@ export function buildTownSurface(to,way){
    const p=points[0];
    // Fine mottling, never area-sized checkerboard tiles or lane arrows.
    if(way===groveBank)return groveStone(p);
+   if(way===beastCrossing)return beastEarth(p);
    return {colour:p.edge>.53?skin:bank,shade:.962+.036*sin(p.x*.682+p.y*.492)+.021*cos(p.y*1.884)};
   },
  });
@@ -99,7 +101,8 @@ export function mountTown(scene,light,batch){
  root.name='UpperThroughStreets101';root.visible=false;scene.add(root);
  mat.uniforms.bakedClay.value=.154;shade.uniforms.bakedClay.value=.155;
  shade.transparent=true;shade.depthWrite=false;shade.side=T.DoubleSide;
- const freight=new T.Group(),market=new T.Group(),grove=new T.Group();root.add(freight,market,grove);
+ const freight=new T.Group(),market=new T.Group(),grove=new T.Group();const beast=new T.Group();root.add(freight,market,grove,beast);
+ let neckBuilt=false;
  let woodBuilt=false;
  let gate=null,roof=null,newGate=0,priorSignal=null;
  function build(group,way,shape){
@@ -131,6 +134,10 @@ export function mountTown(scene,light,batch){
    grove.visible=groveAllowed(s)&&abs(c.x+57.6)<c.w*.5+12&&abs(c.z-19.5)<c.depth+12;
    if(grove.visible&&!woodBuilt){
      build(grove,groveBank,(b)=>buildRootOverlook(b,(x,y)=>section(groveBank,x,y)));woodBuilt=true;
+   }
+   beast.visible=beastNeckLive(s,f)&&abs(c.x+39.3)<c.w*.5+11&&abs(c.z-3.4)<c.depth+11;
+   if(beast.visible&&!neckBuilt){
+     build(beast,beastCrossing,b=>buildBeastShoulder(b,(x,y)=>section(beastCrossing,x,y)));neckBuilt=true;
    }
    if(market.visible){
      if(!roof)roof=build(market,marketRoad,hallSet);

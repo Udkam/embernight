@@ -103,9 +103,9 @@ function raisedWharf(s,p){
   return spot?.id==='terrace'&&Math.abs(p.floor-spot.floor)<.02||!!western&&Math.abs(p.floor-western.floor)<.02;
 }
 function raisedTown(s,p){
-  if(s.fight||s.cut||s.tide.relaying||!['Steps','Haven','Grove'].includes(s.id))return false;
+  if(s.fight||s.cut||s.tide.relaying||!['Steps','Haven','Grove','Hunt'].includes(s.id))return false;
   const lay=townFoot({...p,groveRoot:groveAllowed(s)},.021);
-  return lay?.way.id===(s.id==='Grove'?'GroveRootBank':'EaveLane')&&Math.abs(lay.floor-p.floor)<.018;
+  return ((s.id==='Grove'||s.id==='Hunt')?['GroveRootBank','BeastEarthenNeck'].includes(lay?.way.id):lay?.way.id==='EaveLane')&&Math.abs(lay.floor-p.floor)<.018;
 }
 function validMotion(s) {
   const p=s.p, b=s.fight, g=p.swing;

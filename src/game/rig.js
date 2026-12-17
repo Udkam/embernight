@@ -4,6 +4,8 @@ import {tubeGesture} from './tide/pipe-echo.js';
 import {splitLive} from './tide/first-fork.js';
 import {wharfLook} from './tide/wharf-set.js';
 import {trimTownCanopy,townGalleries,oldThresholdRails} from './tide/town-clearance.js';
+import {beastCrossing,beastNeckLive,beastCrownObstructs} from './tide/beast-apron.js';
+import {section} from './tide/town-layout.js';
 import {retreatDykeGrove} from './tide/dyke-grove-stand.js';
 import {firstPerformance,courierWeight,openingMoth,bootSoleY,settleBoots} from './tide/first-motion.js';
 import * as T from '../vendor/three.min.js';
@@ -648,6 +650,15 @@ export function mount(scene, model, light, stage) {
   // character's collision was clear. Set the grove's outer edge back; keep
   // the inner stand, shrine lamps, and the physical tree obstacles intact.
   nodes.GroveFresco?.traverse(o=>{if(o.isMesh)retreatDykeGrove(o);});
+  const neckStand=[];
+  for(const n of [nodes.GroveFresco,nodes.HuntFresco])n?.traverse(o=>{
+    if(!o.isMesh)return;
+    const old=o.geometry;
+    if(retreatDykeGrove(o,range=>beastCrownObstructs(range,(x,y)=>section(beastCrossing,x,y)))){
+      neckStand.push({o,old,newer:o.geometry});o.geometry=old;
+    }
+  });
+  let neckOpen=false;
   const clusters = new Map(),
     v = new T.Vector3();
   for (const part of model.children) {
@@ -655,6 +666,7 @@ export function mount(scene, model, light, stage) {
     part.traverse((o) => {
       if (!o.isMesh || o.parent === nodes['Way' + lift.id] ||
           (o.parent?.name?.startsWith('Way') && !lanes.includes(Number(o.parent.name.slice(3))))) return;
+      const retiredNeckLamp=o===nodes.Way10||o.parent===nodes.Way10||o.parent?.parent===nodes.Way10;
       const a = o.geometry.attributes;
       for (let k = 0; k < a.position.count; k += 3) {
         const g = 1 - a.uv.getY(k);
@@ -662,8 +674,8 @@ export function mount(scene, model, light, stage) {
         v.fromBufferAttribute(a.position, k).applyMatrix4(o.matrixWorld);
         if (v.y < -0.95) continue;
         const cool = a.color.getZ(k) > a.color.getX(k) * 1.37;
-        const key = [Math.round(v.x / 1.726), Math.round(v.z / 1.79), Math.round(v.y / 2.776), +cool].join('/');
-        if (!clusters.has(key)) clusters.set(key, { x: 0, y: 0, z: 0, cool, n: 0 });
+        const key = [Math.round(v.x / 1.726), Math.round(v.z / 1.79), Math.round(v.y / 2.776),+cool,+retiredNeckLamp].join('/');
+        if (!clusters.has(key)) clusters.set(key, { x: 0, y: 0, z: 0, cool, n: 0, retiredNeckLamp });
         const q = clusters.get(key);
         q.x += v.x;
         q.y += v.z;
@@ -676,6 +688,7 @@ export function mount(scene, model, light, stage) {
     x: q.x / q.n,
     y: q.y / q.n,
     z: q.z / q.n,
+    retiredNeckLamp:q.retiredNeckLamp,
     w: (q.cool ? -1 : 1) * clamp(0.613 + Math.log2(q.n + 1) * 0.162, 0.665, 2.116),
   }));
   const wheels = [
@@ -772,9 +785,14 @@ export function mount(scene, model, light, stage) {
     if (s.id==='Opera' && !s.fight && p.y<-44.77) nodes.Hunt.visible=false;
     const raise = frame.sluice ?? (raised(s) ? 1 : 0);
     if (frame.sluice != null) nodes.Mirror.visible = true;
+    const showNeck=beastNeckLive(s,frame);
+    if(showNeck!==neckOpen){
+      neckStand.forEach(({o,old,newer})=>{o.geometry=showNeck?newer:old;});
+      neckOpen=showNeck;
+    }
     // Long bridges have separate pivots and a shared metre-space parent.
     for (const link of roads)
-      nodes['Way' + link.id].visible = !film && !title && (!s.tide || lanes.includes(link.id)) && inView(link.center.x, link.center.y, 13.6);
+      nodes['Way' + link.id].visible = !(showNeck&&link.id===10) && !film && !title && (!s.tide || lanes.includes(link.id)) && inView(link.center.x, link.center.y, 13.6);
     const span = nodes['Way' + lift.id];
     if (frame.sluice != null) span.visible = true;
     span.position.y = (raise - 1) * 7.315;
@@ -1158,7 +1176,7 @@ export function mount(scene, model, light, stage) {
     }
     const activeLamps = frame.wardrobe ? [] : lamps.filter(
       (q) =>
-        inView(q.x, q.y, 6) &&
+        inView(q.x, q.y, 6) && !(showNeck&&q.retiredNeckLamp) &&
         (!s.tide || !areas.Hunt.walls.some((w, j) => j < 2 && !embers[j] && dist(q, w) < 1.64)) &&
         (!film || (q.y < z + 4.964 && Math.abs(q.x - room.x) < 18 && Math.abs(q.y - room.y) < 16)),
     );
