@@ -7,25 +7,12 @@ import {kilnDraftGate} from '../src/game/ebb/kiln-spine.js';
 import {mountKilnWay} from '../src/game/ebb/kiln-way-set.js';
 
 const ways=[crossings.BiscuitToFlue,crossings.FlueToVitrify],rooms=['Biscuit','Flue','Vitrify'].map(id=>areas[id]);
-function height(f,x,y){
- const [[ax,az,ay],[bx,bz,by],[cx,cz,cy]]=f;
- const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(d)<.000001)return null;
- const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d,w=1-u-v;
- return Math.min(u,v,w)<-.00003?null:u*az+v*bz+w*cz;
-}
+import {clearanceMesh} from './surface-clearance.mjs';
 test('the same mesh that is drawn has ground but no intersecting scenery under the first kiln ridge and along every surveyed return',()=>{
- const table=new Map();
- function add(t){
-  const xs=t.map(q=>Math.floor(q[0])),ys=t.map(q=>Math.floor(q[2]));
-  for(let x=Math.min(...xs);x<=Math.max(...xs);x++)for(let y=Math.min(...ys);y<=Math.max(...ys);y++){
-    const k=x+'/'+y;if(!table.has(k))table.set(k,[]);table.get(k).push(t);
-  }
- }
+ const skin=clearanceMesh();
  const light={material:()=>({uniforms:{fade:{value:1},bakedClay:{value:0}}})};
  const parts=new Proxy({},{get:()=>new Group()});
- const batch=()=>({bake:()=>new Group(),facet:(p,c,up)=>{
-  if(up)for(let i=1;i<p.length-1;i++)add([p[0],p[i],p[i+1]]);
- }});
+ const batch=()=>({bake:()=>new Group(),facet:skin.facet});
  for(const w of ways)mountKilnWay(w,batch,light,parts);
  let checked=0;
  function prove(x,y,floor){
@@ -33,7 +20,7 @@ test('the same mesh that is drawn has ground but no intersecting scenery under t
   const q={x,y,floor,bridge:'ns',openRoutes:kilnDraftGate};
   if(!tideLand.support(q,.377,q))return;
   checked++;
-  const marks=(table.get(Math.floor(x)+'/'+Math.floor(y))||[]).map(f=>height(f,x,y)).filter(y=>y!=null);
+  const marks=skin.heights(x,y);
   const msg=JSON.stringify([x,y,q.floor,marks]);
   assert.ok(marks.some(z=>Math.abs(z-q.floor)<.12),'no surface where the body stands '+msg);
   assert.ok(marks.every(z=>z<=q.floor+.13||z>=q.floor+2),'land goes through the moving body '+msg);
