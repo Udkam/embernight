@@ -1,4 +1,5 @@
 import {kilnRun} from './kiln-way.js';
+import {allowDraft,kilnDraftGate} from './kiln-spine.js';
 // 六个退潮层。The playable floor, bridges, stage dressing, atlas and navigation
 // all read this survey. Dimensions in metres, +Y south, before Sculta's axis flip.
 import {bend,mergeEdges} from './survey.js';
@@ -274,7 +275,7 @@ export const crossWays=s=>{
     (finished(s,'LampCinema')&&finished(s,'Landscape')?doubleGate:0)|
     (s.tide.chronicle?.paperInvite&&finished(s,'Registry')?paperGates.reaching:0)|
     (s.tide.chronicle?.paperHome==='return'?paperGates.returning:0)|
-    (s.tide.chronicle?.paperHome==='archive'?paperGates.keeping:0);
+    (s.tide.chronicle?.paperHome==='archive'?paperGates.keeping:0)|(allowDraft(s)?kilnDraftGate:0);
 };
 export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);

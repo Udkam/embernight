@@ -1,4 +1,5 @@
 import {coldNote,coldSignal} from './kiln-way.js';
+import {draftSignal} from './kiln-spine.js';
 import {canShowFlue,flueArrival} from './flue-director.js';
 import {kilnJoin} from './kiln-director.js';
 import {fitKilnTrace,kilnTraceLine} from './kiln-trace.js';
@@ -62,6 +63,10 @@ const verdict={
   answer:['代响','六印与六件信物俱全','你把六件信物放回六只碗，借它们敲出最后一声。铜管里传来六个孩子的声音，参差不齐地说：「回来啦。」'],
 };
 export class LowJourney extends RiverJourney {
+  save(critical=false){
+    if(this.s.tide?.arc)this.s.p.openRoutes=crossWays(this.s);
+    return super.save(critical);
+  }
   step(input){
     if(this.s.tide.arc)this.s.p.openRoutes=crossWays(this.s);
     const s=this.s,prev={id:s.id,x:s.p.x,y:s.p.y};
@@ -318,6 +323,13 @@ export class LowJourney extends RiverJourney {
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
+    if(q.id==='kilnDraft'&&draftSignal(s,finished(s,'Flue'))){
+      a.kilnDraftAt=s.now;
+      s.p.openRoutes=crossWays(s);
+      voice(s,'hatch',.515,.824,q.pos);
+      hint(s,'听，下面那扇冷闸升起来了。',3.44);
+      this.save(true);return;
+    }
     if(q.id==='coldEarBowl'&&coldSignal(s)){
       const first=!a.coldEarBowl;
       if(first){a.coldEarBowl=true;s.cash+=coldNote.loot;s.stats.coins+=coldNote.loot;}

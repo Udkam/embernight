@@ -1,3 +1,5 @@
+import {kilnReturn,kilnLoadYard,draftHalf,yardHalf} from './kiln-spine.js';
+
 // Profile of the two travelled kiln approaches. Distances are in metres along
 // the pre-existing surveyed roads; zero-height lips stay on their old courts.
 export const kilnProfiles=Object.freeze({
@@ -20,7 +22,8 @@ export function kilnRun(slug,points,width){
   const l=kilnAt(ref,12),r=kilnAt(ref,21.1);
   ref.cold=[l,{x:392.73,y:45.70,h:-.94},{x:395.87,y:46.52,h:-.94},
     {x:399.44,y:44.33,h:-.90},r];
- }
+  ref.yard=kilnLoadYard;
+ }else ref.draft=kilnReturn;
  return ref;
 }
 export function kilnAt(way,d){
@@ -37,7 +40,8 @@ export const coldNote={title:'冷窑里的歪耳碗',loot:9,story:
 export function kilnFloor(ways,p,r=0,h=p.floor){
  if(p.x<378||p.x>440||p.y<35||p.y>69)return null;
  let found=null,nearest=Infinity;
- for(const {kiln:q,slug} of ways)for(const [lane,points,half] of [['through',q.deck,q.half],['cold',q.cold,1.92]]){
+ for(const {kiln:q,slug} of ways)for(const [lane,points,half] of [
+   ['through',q.deck,q.half],['cold',q.cold,1.92],['yard',q.yard,yardHalf],['draft',q.draft,draftHalf]]){
   if(!points)continue;
   for(let i=1;i<points.length;i++){
    const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;

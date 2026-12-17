@@ -388,7 +388,9 @@ function mountCourt(o,colors,parts,mat){
       lamps.push({x:o.x+x,y:o.y+y,z:2.339,w:1.27});
     }
   }
-  const barge=shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
+  // This former berth is now inside the lowered loading court. The skiff
+  // here was only decoration, not a route or collision shape.
+  const barge=o.id!=='Flue'&&shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
   const skiff=o.id==='Landscape'&&put('ScrollKeel',4.23,6.41,.89,-.49,.051);
   const inkWitness=skiff?mountInkWitness(put,skiff):null;
   if(o.id===heart){
@@ -436,7 +438,7 @@ function mountCourt(o,colors,parts,mat){
   const basin=o.id===heart?put('UnderBasin',0,0,1.097,.181,.037):null;
   const witness=mountBasinWitness(o,put);
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
-  const central=o.id===lockCourt||o.id===airlockRoom?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
+  const central=o.id===lockCourt||o.id===airlockRoom||o.id==='Flue'?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   if(floating&&central)floating.deck.add(central);
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
   const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);

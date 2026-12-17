@@ -1,4 +1,5 @@
 import {coldSignal} from './kiln-way.js';
+import {draftSignal,allowDraft,draftDoor} from './kiln-spine.js';
 import {kilnSupport} from '../tide/ground.js';
 import {mirrorHint} from './silver-pane.js';
 import {whaleBrief} from './whale-pressure.js';
@@ -53,7 +54,7 @@ export function letter(id) {
 export function deepSignal(s,far=false) {
   const {id,p,tide:{arc:a}}=s,o=islands[id];
   if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death||s.countdown)return null;
-  const cold=coldSignal(s,far);if(cold)return cold;
+  const cold=coldSignal(s,far),vent=draftSignal(s,finished(s,'Flue'),far);if(cold||vent)return cold||vent;
   if(s.id===heart&&a.chorus!=null){
     const q=bells(s).find(row=>dist(row,p)<1.724);
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
@@ -211,7 +212,21 @@ export function deepTask(s){
 function kilnGuide(s,goal,clue){
   const p=s.p,on=kilnSupport(p,.045,p.floor);
   if(!on||Math.abs(p.floor)<.035)return null;
-  const w=crossings[on.slug],q=w.kiln,side=on.lane==='cold',road=side?q.cold:q.deck;
+  const w=crossings[on.slug],q=w.kiln,side=on.lane==='cold';
+  if(on.lane==='yard'||on.lane==='draft'){
+    const yard=on.lane==='yard',road=yard?q.yard:q.draft,open=allowDraft(s);
+    const direction=yard?goal==='Biscuit'?false:true:
+      open?!['Biscuit','Spin','Silt'].includes(goal):
+      (on.index>1||on.t>.95||dist(p,draftDoor)<.61&&p.x>draftDoor.x);
+    const to=yard?direction?'Flue':'Biscuit':direction?'Vitrify':'Biscuit';
+    const line=(direction?road.slice(on.index):road.slice(0,on.index).reverse())
+      .map(x=>({x:x.x,y:x.y,floor:x.h}));
+    if(yard&&direction)line.push({x:399.44,y:44.33,floor:-.90},{x:399.51,y:40.65,floor:-.57});
+    if(!yard&&direction)line.push({x:432.59,y:59.75,floor:0},{x:436.049,y:65.533,floor:0});
+    if(!yard&&!direction)line.push({x:395.87,y:46.52,floor:-.94},{x:390.79,y:42.958,floor:-.94});
+    if(line.length)return {goal,to,label:islands[to].zh,local:false,line,pos:line[0],road:null,clue};
+  }
+  const road=side?q.cold:q.deck;
   const next=routeTo(s.id,goal,s)[0];
   const forward=goal===w.end?true:goal===w.street?false:
     next?.path.slug===on.slug?next.to===w.end:s.id===w.end;

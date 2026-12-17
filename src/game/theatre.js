@@ -1,4 +1,5 @@
 import {openingGate,finalKey} from './ebb/courts.js';
+import {kilnLookout} from './ebb/kiln-spine.js';
 import { meshBytes } from './embedded.js';
 import { mountDelta } from './ebb/stage.js';
 import {driftId,turtleLoad} from './ebb/drift-layout.js';
@@ -598,6 +599,12 @@ export async function theatre(canvas) {
           w=mix(w,portrait?max(21.186,ratio*28.331):max(span*.894,ratio*span*.565),stepBack);
           z-=stepBack*(portrait?5.42:6.154);
           x+=clamp(a.x-p.x,-5,5)*stepBack*.228;
+          if(a.book===2){
+            const {low,high}=kilnLookout(p),spread=portrait?.66:1;
+            // The two turns of the same ridge each get a glance at its stack.
+            // Inside the vaulted leg there is no look-ahead or camera pull.
+            x+=spread*(2.87*low-2.17*high);z+=spread*(1.29*low+.328*high);
+          }
         } else if (s.id === 'Haven') {
           const near = clamp((8.33-Math.hypot(p.x,p.y+1.32))/6.21);
           w *= 1 - (portrait ? .12 : .246)*near;

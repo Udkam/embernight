@@ -8,6 +8,7 @@ import {nightPassage} from './night-passage.js';
 import {plateLabels,onPlate} from './chart-markers.js';
 import { primary } from '../layout.js';
 import {coldBench} from './kiln-way.js';
+import {allowDraft} from './kiln-spine.js';
 const {PI,cos,sin}=Math;
 const ivory='#f6edd2',gold='#ffcc7c',ink='#091725',teal='#85d0c7',grey='#8ba6ae';
 export function nightChart(d,s,L,opts){
@@ -66,6 +67,10 @@ export function nightChart(d,s,L,opts){
     for(let j=1;j<ps.length;j++){
       if(lit||detail)segment(...ps[j-1],...ps[j],'#071421',detail?7:5.2);
       segment(...ps[j-1],...ps[j],lit?gold:seen?'#8eada9':'#63869399',lit?3.52:seen?2.46:1.44);
+    }
+    if(detail&&allowDraft(s)&&way.kiln?.draft){
+      const profile=way.kiln.draft.map(p=>distW(p.x,p.y));
+      for(let j=1;j<profile.length;j++)segment(...profile[j-1],...profile[j],'#d9a972',2.46);
     }
     if(detail&&a.coldEarBowl&&way.kiln?.cold){
       const mark=way.kiln.cold.map(p=>distW(p.x,p.y));

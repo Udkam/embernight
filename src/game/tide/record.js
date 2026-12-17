@@ -208,6 +208,8 @@ export function validState(s) {
   if(!validDrift(s))return false;
   if(!validFoil(s))return false;
   if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s)||!validKilnTrace(s)||!validGlaze(s)||!validPaper(s)||!validWake(s)||!validDocket(s)||!validPaperHome(s))return false;
+  if(t.arc?.kilnDraftAt!=null&&(!finite(t.arc.kilnDraftAt)||t.arc.kilnDraftAt<0||t.arc.kilnDraftAt>s.now||
+      !s.seen.Flue||!finished(s,'Flue')))return false;
   if(t.arc?.coldEarBowl!=null&&(t.arc.coldEarBowl!==true||!s.seen.Biscuit&&!s.seen.Flue))return false;
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);

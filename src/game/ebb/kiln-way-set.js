@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three.min.js';
 import {coldBench,kilnAt,kilnFloor} from './kiln-way.js';
+import {draftDoor,draftLever,draftPhase,draftHalf,yardHalf,kilnTower} from './kiln-spine.js';
 
 const {abs,atan2,ceil,cos,sin,PI,hypot,min,max}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -22,10 +23,11 @@ const silt={
  vault:['716257','827466','554b46','423a35','88715b','aa8f72'],
  cold:['7b7968','878573','576051','3b4542','8b835d','ad986b'],
  rise:['9d6d52','ac7b58','774d39','493331','b28456','c09b6c'],
+ service:['8e7158','987a5c','644f40','493934','9d7354','af9676'],
 };
 function strata(b,paths,w,kind){
  const [floor,slip,seam,bed,skirt,chalk]=silt[kind],p=edges(paths);
- const ridge=kind==='rise',cold=kind==='cold';
+ const ridge=kind==='rise'||kind==='service',cold=kind==='cold';
  for(let i=1;i<p.length;i++){
   const a=p[i-1],z=p[i],len=hypot(z.x-a.x,z.y-a.y),n=ceil(len/(cold?1.62:2.14));
   for(let j=0;j<n;j++){
@@ -84,6 +86,28 @@ function rockBank(b,way){
   }
  }
 }
+function mountainCut(b,trail,half,side,crest,bank){
+ const p=edges(trail),ridges=p.map((t,i)=>{
+  const a=crest[i],w=bank[i],near=side*half;
+  return [
+   fly(t,near+.024*side,-.14),
+   fly(t,near+.41*side,.34+min(.91,a*.37)),
+   fly(t,near+side*w*.57,.61+a*.73),
+   fly(t,near+side*w,a),
+   fly(t,near+side*(w+1.79+(i%2)*.41),a-.78),
+   fly(t,near+side*(w+3.34+.65*cos(i*1.78)),-2.29),
+  ];
+ });
+ const pigment=['654e41','8c634a','a57756','816047','60493e'];
+ for(let i=1;i<ridges.length;i++){
+  const r=ridges[i-1],s=ridges[i];
+  for(let j=1;j<r.length;j++){
+   const face=[r[j-1],s[j-1],s[j],r[j]];
+   if(side>0)face.reverse();
+   b.facet(face,pigment[j-1],j<5,0,.82+.14*cos(j+1.15*i));
+  }
+ }
+}
 function coldWall(b){
  const p=[
   [391.13,46.09,-.29],[392.76,47.73,.04],[394.85,48.38,.38],[396.70,49.02,.202],
@@ -104,15 +128,40 @@ export function mountKilnWay(way,batch,light,parts){
  const clay=light.material();clay.uniforms.bakedClay.value=q.cold?.62:.86;
  group.name=q.kind==='vault'?'冷窑拱腹':'窑脊升道';
  strata(b,q.deck,q.half,q.kind);
- if(q.cold){strata(b,q.cold,1.92,'cold');coldWall(b);}
- rockBank(b,q);
+ if(q.cold){
+  strata(b,q.cold,1.92,'cold');
+  strata(b,q.yard,yardHalf,'cold');
+  const apron=edges(q.yard);
+  // South of the actual yard the clay cuts steeply down to water.
+  mountainCut(b,apron,yardHalf,1,[.12,.19,.32,.48,.57],[.61,1.54,2.05,1.68,.88]);
+  coldWall(b);
+  rockBank(b,q);
+ }else{
+  strata(b,q.draft,draftHalf,'service');
+  // The front edge is the deep face of the same kiln, rather than two
+  // platforms. The back serves as the carved shoulder next to the old court.
+  mountainCut(b,q.draft,draftHalf,1,[.12,.81,1.55,2.02,1.97,1.52,.74],[1.48,2.82,3.24,3.97,3.48,2.93,1.92]);
+  mountainCut(b,q.draft,draftHalf,-1,[.24,1.01,2.38,2.089,1.63,1.18,.72],[.53,1.08,2.02,2.49,2.64,1.82,.78]);
+  // This steep shoulder ties the west loading terrace into the east hill.
+  // It stays below the edges of the two actual walking strips.
+  const spur=[[397.77,48.91,-.61],[401.72,48.29,.42],[405.52,50.08,.95],
+    [405.91,53.38,.48],[402.55,54.03,.19],[399.52,51.9,-.72]];
+  const rock=[402.7,1.18,51.10];
+  for(let i=0;i<spur.length;i++){
+    const a=spur[i],z=spur[(i+1)%spur.length];
+    b.facet([[a[0],a[2],a[1]],[z[0],z[2],z[1]],rock],
+      i%2?'785d49':'87674e',true,0,.88+.07*cos(i));
+  }
+  const main=q.deck.slice(1,-1);
+  mountainCut(b,main,q.half,1,[.11,.29,.73,1.34,.51],[1.03,1.25,1.62,1.55,.71]);
+ }
  group.add(b.bake(clay));
  const object=(id,x,y,h,yaw=0,scale=1,material=clay)=>{
   const n=parts[id].clone(true);n.position.set(x,h,y);n.rotation.y=PI*.5-yaw;n.scale.setScalar(scale);
   n.visible=true;n.traverse(o=>{if(o.isMesh)o.material=material;});
   group.add(n);return n;
  };
- let roof=null,veil=null;
+ let roof=null,veil=null,door=null,leaf=null,lever=null,dial=null;
  if(q.kind==='vault'){
   const mouth=kilnAt(q,12.82),end=kilnAt(q,19.08),mid=kilnAt(q,15.95);
   object('KilnPortal99',mouth.x,mouth.y,mouth.h,mouth.yaw);
@@ -120,14 +169,16 @@ export function mountKilnWay(way,batch,light,parts){
   veil=light.material();veil.uniforms.bakedClay.value=.57;veil.transparent=true;veil.depthWrite=false;
   roof=object('KilnBarrel99',mid.x,mid.y,mid.h,atan2(end.y-mouth.y,end.x-mouth.x),1,veil);
   object('KilnColdBowl99',coldBench.x,coldBench.y,coldBench.floor,-.53);
-  object('KilnWindCap99',mid.x+sin(mid.yaw)*4.14,mid.y-cos(mid.yaw)*4.14,mid.h+1.92,mid.yaw,1.172);
-  beads.push({x:mouth.x-.41,y:mouth.y+.45,z:mouth.h+2.62,w:.66},
-    {x:coldBench.x,y:coldBench.y,z:-.51,w:.79});
+  beads.push({x:mouth.x-.41,y:mouth.y+.45,z:mouth.h+2.62,w:.51},
+    {x:coldBench.x,y:coldBench.y,z:-.34,w:.49});
  }else{
-  const a=kilnAt(q,11.93),d=kilnAt(q,16.01);
-  object('KilnWindCap99',a.x+sin(a.yaw)*3.48,a.y-cos(a.yaw)*3.48,a.h+.89,a.yaw,1.16);
-  object('KilnWindCap99',d.x-sin(d.yaw)*3.21,d.y+cos(d.yaw)*3.21,d.h+.57,d.yaw,.76);
-  beads.push({x:a.x,y:a.y,z:a.h+2.73,w:.65});
+  object('KilnSpineTower100',kilnTower.x,kilnTower.y,kilnTower.h,kilnTower.yaw,1.11);
+  door=object('KilnDraftFrame100',draftDoor.x,draftDoor.y,draftDoor.h,draftDoor.yaw);
+  leaf=door.getObjectByName('KilnDraftLeaf100');
+  lever=object('KilnDraftWheel100',draftLever.x,draftLever.y,draftLever.floor,.064,.86);
+  dial=lever.getObjectByName('KilnDraftDial100');
+  beads.push({x:kilnTower.x,y:kilnTower.y,z:kilnTower.h+2.51,w:.81},
+   {x:draftDoor.x,y:draftDoor.y,z:draftDoor.h+1.73,w:.41});
  }
  group.userData.drawKiln=(s,f)=>{
   const at=kilnFloor([way],s.p,.01,s.p.floor);
@@ -138,8 +189,11 @@ export function mountKilnWay(way,batch,light,parts){
    veil.depthWrite=!inside;
    roof.renderOrder=inside?2:0;
   }
+  const draft=draftPhase(s),op=draft*draft*(3-2*draft);
+  if(leaf)leaf.position.y=op*2.83;
+  if(dial)dial.rotation.z=-op*1.763;
   group.userData.receipt={kind:q.kind,foot:at?.floor??null,lane:at?.lane??null,
-    roof:veil?.uniforms.fade.value??null};
+    roof:veil?.uniforms.fade.value??null,door:leaf?.position.y??null,draft:lever?draft:null};
   return beads;
  };
  return group;

@@ -1,4 +1,5 @@
 import {kilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
+import {draftObstruction} from '../ebb/kiln-spine.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
 // Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
 // change which of the two surfaces an actor is standing on.
@@ -126,7 +127,10 @@ export function district(areas, roads, inside) {
       q.floor=0;return true;
     }
     const kiln=kilnSupport(q,r,foot.floor||0);
-    if(kiln){if(kilnObstruction(q,r,kiln.floor))return false;q.floor=kiln.floor;return true;}
+    if(kiln){
+      if(kilnObstruction(q,r,kiln.floor)||draftObstruction(q,r,kiln.floor,foot.openRoutes))return false;
+      q.floor=kiln.floor;return true;
+    }
     const walk=wharfSurface(q,r,foot.floor||0);
     if(walk){if(wharfObstruction(q,r))return false;q.floor=walk.floor;return true;}
     if(abs(foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0))return false;
