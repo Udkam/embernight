@@ -10,6 +10,7 @@ import {section} from './tide/town-layout.js';
 import {retreatDykeGrove} from './tide/dyke-grove-stand.js';
 import {firstPerformance,courierWeight,openingMoth,bootSoleY,settleBoots} from './tide/first-motion.js';
 import {readStride,strideContact,stanceFractions} from './tide/stride-contact.js';
+import {spoonLip} from './ebb/seventh-seat.js';
 import * as T from '../vendor/three.min.js';
 import { keep, hangLantern } from './tide/shots.js';
 import { streets, lanes } from './tide/ground.js';
@@ -870,7 +871,7 @@ export function mount(scene, model, light, stage) {
     }
     hero.root.visible = !frame.hide && (!s.tide?.relaying || !!frame.wardrobe);
     hero.parts.Moonblade.visible = !(
-      frame.home ||
+      frame.home || frame.wake?.meal ||
       frame.give != null || frame.houndGate ||
       frame.river ||
       (film && ['whisper', 'garden', 'vow', 'tomb', 'forge', 'temple'].includes(s.cut?.name))
@@ -1004,6 +1005,19 @@ export function mount(scene, model, light, stage) {
     merchant.parts.Lid.position.y = 1.81+.046*sin(t*2.757)+.143*abs(step);
     merchant.parts.Spoon.rotation.set(-.226+.486*sin(t*1.532)-.654*handoff-
       (carried && p.guard ? .847 : 0),.24+.492*handoff,-.148*sin(t*2.41)-.432*step);
+    merchant.supper=null;
+    if(frame.wake?.meal&&keeper?.target){
+      const spoon=merchant.parts.Spoon,m=frame.wake.meal;
+      merchant.parts.Lid.position.y=1.81+.028*m.quiet;
+      const from=new T.Vector3().fromArray(spoonLip).normalize();
+      merchant.root.updateWorldMatrix(true,false);
+      const pivot=spoon.getWorldPosition(new T.Vector3());
+      const dest=new T.Vector3(keeper.target.x,keeper.target.h,keeper.target.y);
+      const aim=dest.clone().sub(pivot).applyQuaternion(merchant.root.quaternion.clone().invert()).normalize();
+      spoon.quaternion.setFromUnitVectors(from,aim);
+      const tip=spoon.localToWorld(new T.Vector3().fromArray(spoonLip));
+      merchant.supper={touch:m.touch,bowl:m.cup,target:keeper.target,world:tip.toArray(),miss:tip.distanceTo(dest)};
+    }
     frame.companion = keeper;
     if (merchant.root.userData.controlled !== carried) {
       merchant.root.userData.controlled = carried;
@@ -1267,9 +1281,10 @@ export function mount(scene, model, light, stage) {
     const {item,e}=a,part=item.root.userData.brushWeight;
     return part?{...part,x:item.root.position.x,y:item.root.position.z,ax:e.x,ay:e.y}:null;
   }
+  function seatJoints(){return merchant.supper||null;}
   function openingJoints(){
     return {courier:hero.opening||null,moths:active.filter(({e,item})=>e.model==='Moth'&&item.opening)
       .map(({e,item})=>({id:e.id,...item.opening}))};
   }
-  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,openingJoints,brushJoints,strideJoints:()=>hero.stride,lampCount: lamps.length };
+  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,openingJoints,brushJoints,strideJoints:()=>hero.stride,seatJoints,lampCount: lamps.length };
 }

@@ -1,4 +1,5 @@
 import {mountAnswerDesk} from './answer-set.js';
+import {ordinaryBowls,seatTable} from './seventh-seat.js';
 import {heart,last} from './delta.js';
 import {mountDawnMooring} from './dawn-mooring-set.js';
 import {mountRecordHand} from './record-hand-set.js';
@@ -9,14 +10,18 @@ import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 export function mountWake(o,put,mat,batch){
  if(o.id!==heart&&o.id!==last)return ()=>{};
  if(o.id===heart){
-  const table=put('WakeTable',wakeHome.x-o.x,wakeHome.y-o.y,.997,.321,.027);
+  const table=put('WakeTable',wakeHome.x-o.x,wakeHome.y-o.y,seatTable.scale,seatTable.yaw,seatTable.h);
   const seventh=table.getObjectByName('WakeBowl6');
-  const pos=seventh?.position.y;
+  const at=seventh?.position.clone();
+  for(const [i,[x,z]] of ordinaryBowls.entries()){
+    const bowl=table.getObjectByName('WakeBowl'+i);
+    if(bowl){bowl.position.x=x;bowl.position.z=z;}
+  }
   return (s,t,frame)=>{
     table.visible=wakeMode(s)==='home';
     if(seventh){
-      const f=frame.wake;
-      seventh.position.y=pos+(f?.kind==='home'?.08*Math.sin(Math.PI*f.depart):0);
+      const m=frame.wake?.meal;
+      if(m)seventh.position.fromArray(m.m.cup);else seventh.position.copy(at);
     }
   };
  }

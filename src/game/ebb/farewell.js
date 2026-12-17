@@ -1,4 +1,5 @@
 import {answerPose,answerBell} from './answer-score.js';
+import {seatScore} from './seventh-seat.js';
 // Choices come from the existing verdict ledger. This score never grants a seal.
 import {areas,clamp,mix,direction,local} from '../land.js';
 import {heart,last,finished} from './delta.js';
@@ -44,14 +45,20 @@ export function wakeFrame(s,frame,subject,actor,reduced,portrait){
  const dock=k==='letgo'?departure(t,c.index,reduced):null;
  const depart=dock?.depart??(reduced?(first?.12:.83):smooth((t-.702)/3.403));
  Object.assign(subject,{x:p.x,y:p.y,a:direction(p,centre),pose:'idle'});
- let f;
+ let f,meal=null;
  if(k==='letgo'){
    const q=departureFrame(room,depart,u,portrait);
    f=first?frame(room.x+4.381,room.y+19.64,.366,10.58*long,reduced?0:.174,.591,true):
      frame(q.x,q.z,q.phi,q.w,reduced?0:.17,.591,true);
  }else if(k==='home'){
-   f=first?frame(centre.x,centre.y+.741,.508,8.714*long,reduced?0:.169,.558,true):
-     frame(centre.x+.397+u*.593,centre.y+.78, .67,10.93*long,reduced?0:.063-.11*u,.694,false);
+   meal=seatScore(centre,t,reduced);
+   const host=meal.root,guest=meal.guest;
+   if(!first)Object.assign(subject,{x:guest.x,y:guest.y,a:direction(guest,centre),pose:'idle',
+     speed:reduced||t>=3.66?0:.92,walk:t*1.52,z:0,kx:0,ky:0});
+   const x=mix(centre.x,host.x,.24),z=mix(centre.y,host.y,first?.31:.095);
+   f=frame(x,z,.755,portrait?(first?6.9:7.45):(first?9.42:10.05),
+     reduced?0:.13,first?.802:.76,first);
+   f.keeper=host;
  }else if(k==='remember'){
    // The first frame includes the reader and the blank folio. The second
    // crops in to the physical nib instead of cutting before the name exists.
@@ -66,6 +73,6 @@ export function wakeFrame(s,frame,subject,actor,reduced,portrait){
    f=first?frame(centre.x-.061,centre.y+.372,.844,(7.191+u*.4)*long,reduced?0:(k==='answer'?-.268:.287),.638,true):
      frame(centre.x+.414,centre.y+u*.76,.916,(9.43+1.88*u)*long,reduced?0:.166,.693,false);
  }
- f.wake={kind:k,beat:first?0:1,t,reduced,depart,dock,answer:k==='answer'?answerPose(t,reduced):null};
+ f.wake={kind:k,beat:first?0:1,t,reduced,depart,dock,meal,answer:k==='answer'?answerPose(t,reduced):null};
  return f;
 }

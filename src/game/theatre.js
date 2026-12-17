@@ -923,6 +923,7 @@ export async function theatre(canvas) {
     mothJoints:cast.mothJoints,
     openingJoints:cast.openingJoints,
     strideJoints:cast.strideJoints,
+    seatJoints:cast.seatJoints,
     brushJoints:cast.brushJoints,
     kilnScene:()=>stage.kilnScene?.(),
     facing: cast.facing,
