@@ -52,10 +52,28 @@ def portable(chief):
 def year():
     r=Group('YearLion')
     b=Batch(r.name+'Body',r,(0,.074,.963))
-    b.ball(ZERO,(.653,.936,.491),POME)
-    for j in range(4):
-        with b.at((0,.099+j*.245,.041),(pi/2,0,0)):
-            b.sector(ZERO,.526,.651,-.534,pi+.534,-.077,.091,[WHITE,GOLD,RED,WHITE][j],14)
+    # Layered cloth with a front shoulder seam and a separate rear
+    # fold, following two operators rather than drawing stripes on a ball.
+    b.ball((0,.059,-.017),(.562,.787,.393),'622635',14,8)
+    front=Batch('YearLionFrontCloth86',b.node,(0,-.223,.127))
+    front.ball((0,-.04,.021),(.641,.501,.405),POME,20,9)
+    rear=Batch('YearLionRearCloth86',b.node,(0,.372,.076))
+    rear.ball((0,.083,.083),(.596,.557,.413),'8b3035',20,9)
+    for part,pairs in ((front,[(-.129,.607,WHITE),(.092,.608,'c98b46')]),
+                       (rear,[(-.117,.571,'ba643d'),(.137,.584,'e4bd85'),(.326,.505,'923b3d')])):
+        for y,radius,col in pairs:
+            with part.at((0,y,-.075),(pi/2,0,0),(1,.977,1)):
+                part.sector(ZERO,radius-.077,radius,-.21,pi+.255,-.038,.044,col,20)
+        for i in (-1,1):
+            # Observable scarf folds end where cloth is tied; no new
+            # costume prop is collision or a world-ready projectile.
+            for j in range(3):
+                y=-.181+.149*j
+                points=[(i*.474,y,-.113),(i*.576,y+.019,-.208-.027*j),
+                        (i*.621,y+.047,-.34+.033*j),(i*.599,y+.109,-.145-.014*j)]
+                part.plate([(x,k) for x,k,z in points],-.297+j*.039,-.269+j*.039,
+                           ['7b3d41','af6150','915048'][j])
+            part.rod((i*.391,-.274,.196),(i*.551,.201,.103),.013,'c98e58',6)
     h=Batch(r.name+'Head',b.node,(0,-.566,.474))
     h.ball(ZERO,(.841,.685,.68),RED)
     h.ball((0,-.646,-.156),(.676,.329,.31),GOLD)
