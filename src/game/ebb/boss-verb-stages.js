@@ -1,9 +1,10 @@
 import {ahead,clear,direction,dist,PI,clamp} from '../land.js';
+import {graftKind,graftLife,graftPlan,graftWidth,validGraft} from './grafted-bud.js';
 import {drawStroke} from './strokes.js';
 
-export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer'});
-const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead',Brewer:'teaGutter'};
-const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour'};
+export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora'});
+const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead',Brewer:'teaGutter',Orchardist:graftKind};
+const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow'};
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 const point=(o,a,u,v)=>ahead(ahead(o,a,u),a+PI*.5,v);
 const clock=(s,t)=>t/(s.assist?1.17:1);
@@ -59,7 +60,7 @@ function gutterPlan(s,e,p){
 // non-fan controls, existing active saves and invalid corner poses are untouched.
 export function stageBossVerb(s,e,a){
  if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||moves[e.model]!==a.id||e.phase<2)return false;
- const snow=e.model==='SnowBride',tea=e.model==='Brewer',plan=snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):beadPlan(s,e,s.p);
+ const snow=e.model==='SnowBride',tea=e.model==='Brewer',seed=e.model==='Orchardist',plan=snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):seed?graftPlan(s,e,s.p):beadPlan(s,e,s.p);
  if(!plan)return false;
  // Put the tell and its future release on the same saved attack. If the
  // body is staggered before the throw, the unthrown tell disappears.
@@ -74,6 +75,11 @@ export function stageBossVerb(s,e,a){
    shape:'teaGutter',a:plan.a,reach:plan.reach,gutterBend:plan.gutterBend,tone:'umber',verbBeat:a.verbBeat,verbStep:1
   });
   a.locked=true;a.a=plan.a;
+ }else if(seed){
+  s.fight.special=Math.max(s.fight.special,.622);
+  drawStroke(s,e,graftKind,plan,graftWidth,clock(s,a.wind+.27),graftLife,13,{
+   shape:graftKind,a:plan.a,reach:plan.reach,graftSide:plan.graftSide,tone:'mint',verbBeat:a.verbBeat,verbStep:1
+  });
  }else{
   for(const [i,p] of [plan.first,plan.second].entries()){
    drawStroke(s,e,kinds.DebtGuest,p,i?1.176:1.24,clock(s,a.wind+(i?.601:0)),.191,18,{
@@ -82,7 +88,7 @@ export function stageBossVerb(s,e,a){
    });
   }
  }
- a.recovery=Math.max(a.recovery,tea?1.31:1.085);
+ a.recovery=Math.max(a.recovery,tea?1.31:seed?1.43:1.085);
  return true;
 }
 export const heldVerb=(a,z)=>!!a?.verbBeat&&a.verbBeat===z.verbBeat;
@@ -110,6 +116,7 @@ export function validBossVerb(s){
    (s.id==='Crystal'?
      z.kind===kinds.SnowBride&&z.shape==='iceSweepNet'&&z.verbStep===1&&z.r===.249&&z.reach>=4.46&&z.reach<=10.96&&
        z.netSpread===2.748&&z.netNotch>=1.65&&z.netNotch<=3.52&&z.netSlit===.92:
+     s.id==='Aurora'?validGraft(z):
      s.id==='Simmer'?z.kind===kinds.Brewer&&z.shape==='teaGutter'&&z.verbStep===1&&z.r===1.5&&
        [ -.74,.74 ].includes(z.gutterBend)&&z.reach>=4.59&&z.reach<=10.9&&z.power===14&&
        Number.isFinite(z.x)&&Number.isFinite(z.y)&&Number.isFinite(z.a):

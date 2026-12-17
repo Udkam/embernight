@@ -1,4 +1,5 @@
 import {gutterTouch,heldVerb,netTouch} from './boss-verb-stages.js';
+import {graftKind,graftTouch} from './grafted-bud.js';
 import {castMooring} from './orrery-mooring.js';
 import {juryShift} from './jury-shift.js';
 import {stepFit} from './fitplay.js';
@@ -43,6 +44,7 @@ export function touched(z,p,pad=.092){
   const x=dx*cos(a)+dy*sin(a),y=dy*cos(a)-dx*sin(a);
   if(z.shape==='sluice')return wetPoint(z,p,pad);
   if(z.shape==='gaugerun')return floatHits(z,x,y,pad);
+  if(z.shape===graftKind)return graftTouch(z,x,y,pad);
   if(z.shape==='teaGutter')return gutterTouch(z,x,y,pad);
   if(z.shape==='iceSweepNet')return netTouch(z,x,y,pad);
   if(z.shape==='lane'&&z.kind==='ink')return inkHit(z,x,y,pad);

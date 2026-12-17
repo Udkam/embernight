@@ -1,3 +1,4 @@
+import {graftCenter,graftKind,graftTip} from './grafted-bud.js';
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
 export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
@@ -24,6 +25,34 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
   }
   const [sx,sy]=path(0,0);
   d.circle(sx,sy,4.43,'#30526b','#b1eadd',1.37);
+  return true;
+ }
+ if(z.kind===graftKind){
+  const pos=(u,k)=>path(u,graftCenter(z,u)+k*z.r);
+  const bud=(side,h)=>project({x:z.x+Math.cos(z.a+Math.PI*.5)*side,y:z.y+Math.sin(z.a+Math.PI*.5)*side},h);
+  const leaf=ready?Math.max(.06,.56-(z.t-z.wind)*.52):.34+t*.57;
+  const bark=ready?'#25392e':'#1d3131',inner=ready?'#eff7ba':'#dde6b2';
+  const germ=[bud(0,.03),bud(-.26,leaf*.53),bud(.03,leaf),bud(.31,leaf*.48)];
+  d.shape(germ,ready?'#58734b':'#466c49','#26302d',4.75);
+  d.shape(germ,null,inner,2.12);
+  d.segment(...bud(0,.03),...bud(.03,leaf),'#eed7cc',1.37);
+  const end=ready?graftTip(z):z.reach;
+  if(end>.03){
+   const stem=Array.from({length:17},(_,i)=>i*end/16);
+   const outline=[...stem.map(u=>pos(u,-1)),...stem.slice().reverse().map(u=>pos(u,1))];
+   d.shape(outline,ready?'#7b9656a5':'#6c92602e',bark,ready?5.0:4.62);
+   d.shape(outline,null,inner,ready?2.4:2.02);
+   if(ready){
+    const k=reduced?0:z.t-z.wind;
+    const vein=stem.map(u=>pos(u,.27*Math.sin(2.4*u+8*k)));
+    d.shape(vein,null,'#f0d2c3',1.89,false);
+    for(const posn of [.26,.53,.80]){
+     const u=posn*end;
+     d.shape([pos(u-.13,-.81),pos(u+.11,-.35),pos(u+.27,.18)],null,'#f1dda3',1.93,false);
+     d.shape([pos(u-.13,.81),pos(u+.11,.35),pos(u+.27,-.18)],null,'#e5d3a1',1.93,false);
+    }
+   }
+  }
   return true;
  }
  if(z.kind==='teaGutter'){
