@@ -2,8 +2,9 @@
 // parameters. x/y below are in the mark's frame, not screen pixels.
 import {wrap,PI,TAU,cos,sin,clamp,dist,direction} from '../land.js';
 import {drawWhalePressure} from './whale-pressure.js';
-const {hypot,abs,pow,min,max,atan2}=Math;
-export const petals=(z,a)=>z.r*(.152+.848*pow(abs(cos(a*z.lobes*.5)),1.58));
+const {hypot,abs,max,atan2}=Math;
+import {petals} from './aurora-bloom.js';
+export {petals};
 export const whiteGate=z=>[[-z.reach,z.door-z.gap],[z.door+z.gap,z.reach]];
 export function extraHit(z,x,y,pad) {
   const r=hypot(x,y),a=atan2(y,x);

@@ -34,6 +34,7 @@ import {drawMirrorPane} from './silver-pane.js';
 import {drawWhaleIntake,whaleCourt} from './whale-pressure.js';
 import {paintSharkWake} from './shark-wake.js';
 import {lionCourt,lionFuseBeat} from './lion-watch.js';
+import {orchardRoom,paintOrchard,paintOrchardDew} from './aurora-bloom.js';
 import { ahead,clamp,dist,cos,sin,PI,TAU } from '../land.js';
 import { primary } from '../layout.js';
 const {max,min,abs}=Math;
@@ -189,6 +190,10 @@ export function strokeLayer(d,s,view,L,opts){
     else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
     if(s.id===whaleCourt&&z.kind==='flux'&&z.pull===-1){
       drawWhaleIntake(d,z,path,opts.reduced);c.restore();continue;
+    }
+    if(s.id===orchardRoom){
+      if(paintOrchard(d,z,path,t,ready,thick)){c.restore();continue;}
+      if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}
     }
     if(paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.shape==='lane'){
