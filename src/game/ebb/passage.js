@@ -32,25 +32,11 @@ import { courseText,dockPrompt } from './ferry.js';
 import {nightPassage} from './night-passage.js';
 import {skySignal} from './sky-survey.js';
 import {kilnTraceSignal} from './kiln-trace.js';
+import {puzzle,rites} from './lantern-rite.js';
+import {pendulaRoom,reversePoint,reverseSignal,reverseLine} from './pendula-rite.js';
 import { areas, dist, nearestSafe, lineDist, pathAround, inside, local } from '../land.js';
 
-export const patterns=[
-  [1,2,0], [2,1,0], [0,2,1], [2,0,1], [1,0,2], [0,1,2]
-];
-export const titles=['青一','朱二','金三'];
-export const inks=['#82edd9','#fe8564','#ffc458'];
-export const rites=[
-  '先朱后金，余下一笔留青。','谢幕时，三盏灯要倒着灭。','凉釉先洗，金缮封口，再印朱砂。',
-  '黄昏出门，渡青水，系红绳。','响过两声，退回第一声，再敲第三声。','北斗升起，跟着星次从一走到三。',
-];
-export function puzzle(s) {
-  const b=islands[s.id];
-  if(b?.slot!==4||!finished(s,s.id)||cache(s,b.book))return null;
-  const step=s.tide.arc.pledges[b.book]||0;
-  const posts=[[0,-6.61],[-4.88,3.42],[5.43,2.34]].map((q,k)=>({
-    ...nearestSafe(s.id,local(s.id,q),.826),k,name:titles[k],colour:inks[k]}));
-  return {posts,step,order:patterns[b.book],type:b.book};
-}
+export {puzzle,patterns,titles,inks,rites} from './lantern-rite.js';
 export function letter(id) {
   const o=islands[id];
   if(!carries(id))return null;
@@ -105,6 +91,8 @@ export function deepSignal(s,far=false) {
   const done=finished(s,id);
   const kiln=kilnTraceSignal(s,far);
   if(kiln)add(kiln.id,kiln.name,kiln.action,kiln.pos,2);
+  const reverse=reverseSignal(s,far);
+  if(reverse)add(reverse.id,reverse.name,reverse.action,reverse.pos,1.794);
   const dock=inkLanding(s);
   if(dock)add('inkboat','卷边逆渡','登船回退潮台',dock,1.912);
   const shelf=bankCache(s);
@@ -119,7 +107,7 @@ export function deepSignal(s,far=false) {
     for(const q of puzzle(s)?.posts||[])add('rune',q.name,'敲响',q,1.713);
   }
   const mark=offers.sort((a,b)=>a.d-b.d)[0],again=rallyTarget(s,far);
-  if(mark&&(mark.id==='letter'||mark.id==='rune'||mark.id==='inkboat'||mark.id==='bankCache'))return mark;
+  if(mark&&(mark.id==='letter'||mark.id==='rune'||mark.id==='reverseWheel'||mark.id==='inkboat'||mark.id==='bankCache'))return mark;
   if(again&&(!mark||again.d<=mark.d+.41))return again;
   return mark||null;
 }
@@ -131,7 +119,7 @@ export function deepMarker(s,id){
   if(paper&&!paper.done)return {key:'paperReceiver',name:paper.receiver,pos:paper.pos,icon:'bell'};
   if(o.quiet&&!finished(s,id))return {key:'craft',name:o.zh,pos:workSignal(s,true)?.pos||o,icon:'bell'};
   const local=s.id===id&&puzzle(s);
-  if(local)return {key:'rune',name:'寻三盏灯',pos:o,icon:'bell'};
+  if(local)return {key:'rune',name:id===pendulaRoom?'倒转轮':'寻三盏灯',pos:id===pendulaRoom?reversePoint:o,icon:'bell'};
   return {key:'challenge',name:o.zh,pos:o,icon:'bell'};
 }
 export function deepTask(s){
@@ -195,7 +183,7 @@ export function deepTask(s){
   const again=rallyTarget(s,true);
   if(again)return (again.retry?'途中暂退过，可回灯下再战':'先回退潮台整备')+' · '+battleName(again.target);
   const q=puzzle(s);
-  if(q&&!s.pin)return rites[q.type]+'  '+q.step+'/3';
+  if(q&&!s.pin)return s.id===pendulaRoom?reverseLine(s):rites[q.type]+'  '+q.step+'/3';
   const quest=journeyGoal(s);
   if(s.id===last)return bellGoal(s);
   if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':

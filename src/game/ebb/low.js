@@ -38,6 +38,7 @@ import {nightPassage} from './night-passage.js';
 import {readStars,skySignal,skyLesson,skyTitle} from './sky-survey.js';
 import {canShowShift,lockShiftName} from './lock-director.js';
 import { canFerry,drill,stopClock } from './ferry.js';
+import {pendulaRoom,reverseBeat,turnReverse,stopReverse,pendulaRiteReply} from './pendula-rite.js';
 import { RiverJourney } from '../tide/river.js';
 import { quiesce } from '../tide/route.js';
 import { names,books,heart,last,islands,isDelta,keyhole,finished,emblems,hintTarget,cache,crossWays } from './delta.js';
@@ -60,6 +61,7 @@ export class LowJourney extends RiverJourney {
     if(this.s.tide.arc)this.s.p.openRoutes=crossWays(this.s);
     const s=this.s,prev={id:s.id,x:s.p.x,y:s.p.y};
     const value=super.step(input);
+    reverseBeat(s);
     if(crossedPaper(s,prev)){
       hint(s,'纸不挡脚。无边卷里的墨河也会留这样的断口。',3.71);
       voice(s,'plume',.394,.917,s.p);this.save(true);
@@ -478,7 +480,9 @@ export class LowJourney extends RiverJourney {
       collect(this,progress);
       ring(s,q.pos,2,'mint',.593);this.sound('pipe',.42,1.334);this.save(true);return;
     }
+    if(q.id==='reverseWheel'){turnReverse(s);return;}
     if(q.id==='rune'){
+      if(s.id===pendulaRoom)stopReverse(s,true);
       const v=puzzle(s),p=v.posts.find(o=>o.name===q.name);
       if(!p)return;
       const ok=v.order[v.step]===p.k;
@@ -487,9 +491,11 @@ export class LowJourney extends RiverJourney {
       this.sound(ok?'peg':'crock',.74,[.87,1.04,1.21][p.k]);
       if(a.pledges[v.type]===3){
         a.secrets.push(book.id);
-        menu(this,book.gift,book.reply,[option('resume','收好信物',book.blessing)],book.name+'    /    '+a.secrets.length+' 件信物');
+        menu(this,book.gift,pendulaRiteReply(s)||book.reply,[option('resume','收好信物',book.blessing)],book.name+'    /    '+a.secrets.length+' 件信物');
         this.sound('rise',.517,.931);
         this.restock();
+      }else if(s.id===pendulaRoom){
+        hint(s,ok?'渠底多留一道灯痕。':'齿轮退回去。倒转轮可重看刚才的灯序。',2.57);
       }else hint(s,(ok?'应了第 '+(v.step+1)+' 响。':'错了，听听第一声。')+rites[v.type],4.31);
       this.save(true);return;
     }

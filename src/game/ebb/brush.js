@@ -6,6 +6,7 @@ import { drawLantern,procession } from './lamplight.js';
 import { inlay } from './marquetry.js';
 import { breeze } from './breeze.js';
 import { brushTrial } from './ferry.js';
+import {pendulaRoom} from './pendula-rite.js';
 import { projectFilm } from './filmstage.js';
 import {filmRails} from './film-aperture-sight.js';
 import {shadeLampDraw} from './shade-lamp-set.js';
@@ -62,7 +63,7 @@ export function strokeLayer(d,s,view,L,opts){
     }
     if(s.id===heart)procession(d,s,project,opts.reduced);
     if(s.id===last)drawBellThreshold(d,s,project,L);
-    const phases=puzzle(s);
+    const phases=s.id===pendulaRoom?null:puzzle(s);
     if(phases)for(const q of phases.posts){
       const [x,y]=project(q),lit=phases.order.indexOf(q.k)<phases.step;
       const r=1.233*scale;

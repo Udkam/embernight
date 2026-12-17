@@ -16,7 +16,7 @@ export function routeStatus(s){
  if(a.chartRoute==='letters'&&!a.epilogue&&!finished(s,'Bells')){
    if(!a.ferries?.includes('cog')&&!finished(s,'Catch'))return walk('Catch','首桥留一刻，站圈内卡住漏刻');
    if(canFerry(s,'Pendula')&&!cache(s,4)){
-     const z=walk('Pendula',s.id==='Pendula'?'到三盏灯前应声，取信物「逆轮」':'到机渠首桥中段登折渡');
+     const z=walk('Pendula',s.id==='Pendula'?(finished(s,'Pendula')?'看渠底倒转轮，再应三盏灯':'清掉守灯人，再去看三盏灯'):'到机渠首桥中段登折渡');
      return s.id==='Pendula'?z:{...z,via:'fold'};
    }
  }
@@ -37,7 +37,7 @@ export function travelClue(s,id){
  if(id==='Sounding')return !a?.chartRoute?'问汤摊：四印短线，或找船票、信物与回信。':'已选'+routes[a.chartRoute].name+'，可在退潮台换路';
  if(id==='Catch'&&!a?.ferries?.includes('cog'))return '首桥可停漏刻。指针过缺口时按交互，折渡摆渡渠。';
  if(id==='Pendula'&&a?.ferries?.includes('cog')&&!cache(s,4))
-   return '已通折渡，到机渠首桥中段登船。三盏灯后的逆轮，能抹去掌钟人的一道齿轨。';
+   return '已通折渡，到机渠首桥中段登船。拿到三盏灯后的「逆轮」，回钟时可扫开齿轨。';
  if(id==='Washbank'&&!finished(s,id))return '截断落墨童子的连线，再打砚卫。往砚脊桥或百扇洄，任选其一。';
  if(id==='Shardgate'&&!cache(s,2)&&!finished(s,id))return '过金缮阶可寻三盏灯，带走一只退火的碗。';
  return '';

@@ -15,6 +15,8 @@ import {mountKilnTrace} from './kiln-trace-set.js';
 import {mountGlazeCourt} from './glaze-court-set.js';
 import {mountDarkroomWitness} from './darkroom-set.js';
 import {mountShoreSigns} from './shore-signs-set.js';
+import {mountPendulaRite} from './pendula-rite-set.js';
+import {pendulaRoom} from './pendula-rite.js';
 import {fittingProp,kilnPlaces,kilnTrace} from './kiln-trace.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 import {docketBench,docketChoice} from './docket.js';
@@ -288,7 +290,7 @@ function mountCourt(o,colors,parts,mat){
     });
     return item;
   };
-  const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':colors[2],side=(o.slot+o.book)%2?1:-1;
+  const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':o.id===pendulaRoom?'PendulaInvertedBell71':colors[2],side=(o.slot+o.book)%2?1:-1;
   const floating=mountDrift(o,group,put,mat);
   if(o.id===counterEntry){
     put('ReceiptCounter',counterStand.x,counterStand.y,.81,-.41);
@@ -310,6 +312,7 @@ function mountCourt(o,colors,parts,mat){
   }
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
+  const renderPendula=mountPendulaRite(o,put);
   const renderShoreSigns=mountShoreSigns(o,put),renderDarkroom=mountDarkroomWitness(o,put),renderGlazeCourt=mountGlazeCourt(o,put),renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put),renderWake=mountWake(o,put,mat),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
   let weir=null,docketPress=null,spyglass=null,paperScale=null;
   const shadeKeepers=[];
@@ -325,7 +328,7 @@ function mountCourt(o,colors,parts,mat){
       put(prop,x,y,1.137*r,.317*side);
     if(floating)floating.deck.add(solid);
     if(o.id===shadeRoom){const i=shadeLampPosts.findIndex(b=>b.pole[0]===x&&b.pole[1]===y);if(i>=0)shadeKeepers[i]=solid;}
-    lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
+    if(o.id!==pendulaRoom)lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
   }
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
   const shore=banks[o.id];
@@ -398,7 +401,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
+    renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
@@ -477,7 +480,7 @@ function mountCourt(o,colors,parts,mat){
     }
     witness(s,t,frame);
     const witnessed=o.id===heart&&underLedger(s);
-    if(central)central.visible=o.id!==paperHomeRoom&&!witnessed&&!combat&&(!o.quiet||finished(s,o.id));
+    if(central)central.visible=o.id!==paperHomeRoom&&(o.id!==pendulaRoom||!finished(s,o.id))&&!witnessed&&!combat&&(!o.quiet||finished(s,o.id));
     if(basin){
       basin.visible=!!witnessed;
       basin.rotation.x=s.cut?.name==='bowlDown'?.57*(1-clamp((s.cut.elapsed-.98)/.83)):0;
