@@ -2,6 +2,7 @@ import {openingGate,finalKey} from './ebb/courts.js';
 import {kilnLookout} from './ebb/kiln-spine.js';
 import {flueFrame} from './ebb/flue-yard.js';
 import {landscapeFrame} from './ebb/landscape-sheet.js';
+import {rookFrame,rookRoom,rookBoss} from './ebb/rook-yard.js';
 import {juryFrame} from './ebb/backstage.js';
 import {serviceGate,serviceSlug} from './ebb/machine-cut.js';
 import {winterFrame} from './ebb/winter-banks.js';
@@ -584,6 +585,7 @@ export async function theatre(canvas) {
         }
         if(s.id==='Flue'&&target.model==='KilnOx')({x,z,phi,w}=flueFrame(court,p,left,ratio));
         if(s.id==='Landscape'&&target.model==='Shanshui')({x,z,phi,w}=landscapeFrame(court,p,left,ratio));
+        if(s.id===rookRoom&&target.model===rookBoss)({x,z,phi,w}=rookFrame(court,p,left,ratio));
         if(s.id==='Judges'&&target.model==='ShadowCourt')({x,z,phi,w}=juryFrame(court,p,left,ratio));
         if(s.id==='Crystal'&&target.model==='SnowBride'){
           const refuge=b.strokes?.find(q=>q.kind==='refuge'&&!q.hit&&!q.cut&&q.t<q.wind&&q.t>=(q.iceAt||0));

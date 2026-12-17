@@ -5,6 +5,7 @@ import {lockRails} from './lock-layout.js';
 import {flueYard} from './flue-yard.js';
 import {landscapeSheet} from './landscape-sheet.js';
 import {juryFloor,wickFloor} from './backstage.js';
+import {rookRoom,rookYard} from './rook-yard.js';
 import {winderBay} from './machine-cut.js';
 import {snowTerrace,crystalCourt} from './winter-banks.js';
 import {foldRoom,foldFloor} from './folded-measure.js';
@@ -58,6 +59,7 @@ export function floorFor(id,rx,ry,count,start,round){
  if(id==='Wick')return wickFloor;
  if(id==='Crust')return snowTerrace;
  if(id==='Winder')return winderBay;
+ if(id===rookRoom)return rookYard;
  if(id==='Crystal')return crystalCourt;
  const d=courts[id];
  if(!d)return null;

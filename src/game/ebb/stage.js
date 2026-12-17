@@ -31,6 +31,7 @@ import {mountKilnTrace} from './kiln-trace-set.js';
 import {scrollHem} from './landscape-sheet.js';
 import {mountInkWaterway} from './ink-waterway-set.js';
 import {mountBackstageWay,paintWickRoster} from './backstage-set.js';
+import {layRookFloor,mountRook} from './rook-set.js';
 import {mountMachineWay,mountWeightYard} from './machine-set.js';
 import {mountJury} from './jury-set.js';
 import {mountWinterWay,mountWinterControl,chapelStone} from './winter-set.js';
@@ -240,7 +241,7 @@ function court(o,mat,colors){
       }
     }
   }
-  chapelStone(o,b);
+  chapelStone(o,b);layRookFloor(o,b);
   if(o.id==='Wick')paintWickRoster(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
@@ -371,6 +372,7 @@ function mountCourt(o,colors,parts,mat){
     put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
   }
   const renderLedger=mountLedger(o,put,batch,group,mat);
+  const renderRook=mountRook(o,put);
   const renderWeight=mountWeightYard(o,group,put,batch,mat);
   const renderJury=mountJury(o,batch,mat,group);
   const renderWinterControl=mountWinterControl(o,group,batch,mat);
@@ -551,7 +553,7 @@ function mountCourt(o,colors,parts,mat){
       q.mesh.rotation.y=PI*.5-q.a+(take&&(take.frame&1)?.065:0);
     }
     if(sheet)sheet.visible=combat;
-    renderLedger(s,frame);renderWinterControl(s);renderJury(s,frame);renderWeight(s);
+    renderLedger(s,frame);renderWinterControl(s);renderJury(s,frame);renderWeight(s);renderRook(s);
     if(threshold){
       const lock=combat&&s.fight.key===finalKey&&!openingGate(s);
       threshold.visible=lock;
