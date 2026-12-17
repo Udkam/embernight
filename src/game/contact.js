@@ -3,6 +3,7 @@ import { armFit, fitContact } from './ebb/fitplay.js';
 import {inkCover,screenInk,interruptInk,bracedInk} from './ebb/squad.js';
 import {breakCraft} from './ebb/ally-craft.js';
 import {bellClamp} from './ebb/seventh-score.js';
+import {recordReply} from './ebb/seventh-listening.js';
 import {isReversedRail,rememberRails} from './ebb/reversed-rails.js';
 import {materialFor,readImpact} from './strike-read.js';
 import * as W from './land.js';
@@ -462,6 +463,7 @@ export function impact(s, e, v) {
   if (bound && !(v.cast && v.bypass))
     amount = Math.round(amount * (v.cast ? 0.617 : bound > 1 ? 0.258 : 0.473));
   if (e.chimes && v.melee && !v.execute) amount = Math.round(amount * 0.676);
+  if(amount>0&&v.melee&&!v.cast&&!v.execute&&!v.reply)recordReply(s,e,'approach');
   const previous = e.hp;
   e.hp = max(0, e.hp - amount);
   const threshold = e.threshold || (e.model === 'Warden' ? 0.51 : e.model === 'Crane' ? 0.612 : 0.626);
@@ -635,6 +637,7 @@ export function deflect(s, e, shot = null) {
     attention: target?.hp ? 1.029 : 0,
   });
   s.stats.guards++;
+  recordReply(s,e,'parry');
   answerTone(s);
   if (precise) {s.stats.perfect++;armFit(s,'parry',target);}
   if (s.fight) s.fight.guards++;
@@ -730,6 +733,7 @@ export function strikePlayer(s, v) {
       meter(s, 16);
       energy(s, 'evade');
       s.stats.evades++;
+      recordReply(s,v.source,'dodge');
       armFit(s,'evade',v.source);
       answerTone(s);
       voice(s, 'evade', 0.674, 1.132, p);

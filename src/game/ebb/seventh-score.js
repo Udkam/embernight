@@ -4,6 +4,7 @@ import {areas,ahead,clamp,clear,copy,direction,dist,lineFree,nearestSafe,pathAro
 import { books,cache } from './delta.js';
 import { bellPlan, finalKey } from './courts.js';
 import {refugeAt} from './belltower.js';
+import {openEar,validEar} from './seventh-listening.js';
 import {placeLantern} from './lamplight.js';
 import {cable,drawStroke,halo,lineAcross,warm} from './strokes.js';
 import {effect,hint,impact,inSwing,meter,onScreenLine,ring,voice,word} from '../contact.js';
@@ -34,7 +35,9 @@ export function beginBell(s){
   const b=s.fight,order=ringOrder(s);
   if(b?.key!==finalKey||b.heirs<4||order.length!==b.heirs)return false;
   b.recalled=[];b.bellScore={order,answers:[],live:null,next:b.timer+.93,cashIn:false,
-    borrow:s.tide.arc.bellBorrow||(s.tide.arc.inkFerry?'bridge':null),echo:0,short:false,credit:0};
+    borrow:s.tide.arc.bellBorrow||(s.tide.arc.inkFerry?'bridge':null),echo:0,short:false,credit:0,
+    ...(b.heirs===4?{ear:openEar()}:{}),
+  };
   return true;
 }
 export function bellPhase(s){
@@ -299,6 +302,7 @@ export function validBell(s){
     [0,1,2].includes(u.echo)&&(!u.borrow?u.echo!==1:echoes.includes(u.borrow))&&typeof u.short==='boolean'&&
     (!u.short||where(u.via)&&!!u.borrow&&u.echo===2)&&typeof u.cashIn==='boolean'&&
     safe(u.credit)&&u.credit<=Math.ceil((s.enemies.find(q=>q.model==='Anchorite')?.maxHp||1)*.29)&&safe(u.next)&&u.next<=b.timer+13.02&&
+    (u.ear==null||b.heirs===4&&validEar(u.ear,b.timer))&&
     (!v||where(v.p)&&(!v.side||where(v.side))&&safe(v.mark)&&v.mark<=s.serial&&Number.isFinite(v.a)&&
       safe(v.expires)&&v.expires<=b.timer+13.02&&typeof v.reply==='boolean'&&
       (v.i===-1?['echo','coda'].includes(v.name):v.i===u.order[b.recalled.length]&&bellScenes[v.i]?.[3]===v.name));
