@@ -15,7 +15,7 @@ test('all cycle-locked stems, the location recording and field cues match the re
   const ledger=JSON.parse(read('ledger.json','utf8'));
   assert.deepEqual(ledger.themes,['水下第三声','熄灯以前','百舟过顶','穿针雨','影在水先',
     '小灯市','山色入纸','倒影开台','青火煮瓷','雪地里的红绳','漏掉的一拍','一灯引万舟','代响',
-    '燕过四更','两扇窗','七盏茶','鲸骨回廊','醒狮要灯','天光入瓣','一张圆桌','第七声前一拍','两盘之间','侧台两针','纸翼逆行']);
+    '燕过四更','两扇窗','七盏茶','鲸骨回廊','醒狮要灯','天光入瓣','一张圆桌','第七声前一拍','两盘之间','侧台两针','纸翼逆行','六盏低灯']);
   assert.deepEqual(Object.keys(ledger.parts),Object.keys(cycles));
   assert.equal(ledger.ambience.seconds,estuary);
   assert.deepEqual(ledger.fx.cuts,ironwork);
@@ -259,4 +259,31 @@ test('the turntable, mixer, album rows and footer fit above the fold',()=>{
     assert.ok(step*u>=30);
     assert.ok(first+5.5*step<=bottom+.01);
   }
+});
+
+test('lower quay playback keeps the clarinet on the same clock as the answer and the quiet slip',async()=>{
+ const {c}=fixture();
+ c.change('fordWay');await complete();const opening=c.origin;
+ c.ctx.currentTime+=12.715;
+ c.change('bankOpen');await complete();const origin=c.origin,reed=c.live.get('shoreBank');
+ assert.notEqual(origin,opening,'do not copy the upper street clock at the same BPM');
+ c.ctx.currentTime+=6.317;
+ c.change('bankChoose');await complete();const answer=c.live.get('shoreReply');
+ assert.ok(answer.offset>6 && answer.offset<7);
+ for(const name of ['bankListen','bankChoose','bankOpen','bankListen']){
+  c.ctx.currentTime+=1.165;
+  c.change(name);await complete();
+  assert.equal(c.origin,origin);
+  assert.equal(c.live.get('shoreBank'),reed);
+  assert.ok(parts.bankListen.shoreBank<parts.bankChoose.shoreBank*.4);
+  assert.ok(parts.bankListen.shoreReply<parts.bankChoose.shoreReply*.12);
+ }
+ c.ctx.currentTime+=3.8;
+ c.change('cogWay');await complete();
+ assert.notEqual(c.origin,origin);
+ assert.equal(c.live.get('shoreBank'),undefined);
+ c.change('bowlAtDoor');await complete();
+ assert.equal(c.live.has('bowlBank'),true);
+ assert.deepEqual(program.at(-1).takes,['见岸','择路','停船']);
+ assert.deepEqual(c.fail,[]);
 });
