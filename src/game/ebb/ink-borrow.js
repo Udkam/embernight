@@ -13,6 +13,16 @@ export const inkResidue=s=>{
   const b=s.fight,m=b?.inkArt?.mark;
   return m&&b.timer<m.ends?m:null;
 };
+// A view of real ink. No extra AI timers, rewards or serialized flags.
+export function ferryBeat(s){
+ const b=s.fight,q=b?.inkArt;
+ if(!b?.brushFerry||b.waiting||!q||q.crossed)return null;
+ const bridge=b.strokes?.find(z=>z.bridgeAt!=null&&!z.hit&&!z.cut&&z.t<z.life-.075);
+ if(bridge)return {stage:bridge.t<bridge.wind?'laying':'walk',bridge};
+ if(q.point)return {stage:'held',point:q.point};
+ const mark=inkResidue(s);
+ return mark?.kind==='bridge'?{stage:'borrow',mark}:null;
+}
 export function takeInk(s){
   const k=s.fight?.inkArt;
   if(!k||!inkResidue(s))return false;

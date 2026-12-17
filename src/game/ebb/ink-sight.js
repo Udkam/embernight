@@ -1,5 +1,5 @@
 import {fanCue} from './ink-formation.js';
-import {inkResidue,inkLanding} from './ink-borrow.js';
+import {inkResidue,inkLanding,ferryBeat} from './ink-borrow.js';
 import {ahead,direction,dist,PI} from '../land.js';
 
 const at=(q,a,x,y)=>ahead(ahead(q,a,x),a+PI/2,y);
@@ -22,6 +22,19 @@ export function drawInkWitness(d,s,project,scale,opts){
       const c=project(f.point,.133);
       diamond(...c,Math.max(5,Math.min(13,scale*.45)),'#ec7042','#34091b',1.96);
     }
+  }
+  const retained=ferryBeat(s);
+  if(retained?.stage==='held'){
+    // The slip stays where the heavy strike put it, and vanishes only when
+    // the real ink director makes the bridge. No world arrow or extra HUD.
+    const {point:q}=retained,a=q.a,alpha=opts.reduced?.62:.62+.28*Math.exp(-2.6*(s.fight.timer-q.at));
+    const fold=(x,y,h=.111)=>project(at(q,a,x,y),h);
+    const kite=[fold(-.971,-.349),fold(.726,-.303),fold(1.126,.113),fold(.294,.481),fold(-.814,.365)];
+    shape(kite,'#ece0b2'+Math.round(alpha*255).toString(16).padStart(2,'0'),'#263f42',2.396);
+    shape([fold(-.187,-.328),fold(.726,-.303),fold(1.126,.113),fold(.625,.222,.126)],'#8e8263b8','#564b3b',1.34);
+    segment(...fold(-.743,-.167,.124),...fold(.386,.114,.138),'#fff3cfcc',1.74);
+    const [x,y]=fold(-.201,-.206,.149);
+    diamond(x,y,Math.max(3.2,Math.min(6.2,scale*.15)),'#d09072','#4e3027',1.26);
   }
   const m=inkResidue(s);
   if(m){
