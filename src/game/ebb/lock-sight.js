@@ -1,25 +1,23 @@
 import {watchState,waterLine,floatHead} from './lock-watch.js';
-import {lockLocal,lockNames,lockPads,watch} from './lock-layout.js';
+import {lockBeats,lockLocal,lockNames,lockPads,watch} from './lock-layout.js';
 import {ahead,PI,TAU,clamp} from '../land.js';
 
 const brine='#baf4e4',slate='#181b2d',brass='#ffd6a5';
-const rectangle=(x,y,w,h)=>[[-w,-h],[w,-h],[w,h],[-w,h]].map(([u,v])=>lockLocal([x+u,y+v]));
 export function lockMarks(d,s,project){
  const q=watchState(s);if(!q)return;
  const m=q.scene;
  if(m?.stage<2){
-   const t=clamp((s.fight.timer-m.since)/1.39);
-   for(const [i,k] of [m.p,m.wheel].entries()){
-     if(m.counter)continue;
-     const [x,y]=project(k,.172),col=i?brine:brass;
-     const pts=Array.from({length:i?18:4},(_,j)=>project(ahead(k,(i?0:PI*.25)+TAU*j/(i?18:4),i?.553:.709),.174));
-     d.shape(pts,slate,'#0b3340',4.8);d.shape(pts,null,col,2.199);
-     d.text(i?'轮':'砣',x,y+3.69,14.1,col,'center','serif',660,25,.73);
-     d.arc(x,y,13.5,-PI*.5,-PI*.5+t*TAU,col,1.83);
-     if(!i){
-       const [u,v]=project(k,.16+2.65*(1-t*t));d.segment(x,y,u,v,'#553931',4.461);d.segment(x,y,u,v,'#ffd299',1.756);
-       d.diamond(u,v,7.8,'#b67751',brass,2.09);
+   const t=clamp((s.fight.timer-m.since)/lockBeats.drop);
+   if(!m.counter){
+     // Read the actual salt/water silhouettes. The faint footprint warns of
+     // the full drop radius before the old last-moment strike marker arrives.
+     for(let j=0;j<12;j++){
+       const a=j*TAU/12;
+       d.segment(...project(ahead(m.p,a,lockBeats.radius),.159),...project(ahead(m.p,a+.31,lockBeats.radius),.159),
+         t>.75?'#fed9a4':'#bd9a70b8',t>.75?2.121:1.442);
      }
+     const [x,y]=project(m.wheel,.82);
+     if(t>.109)d.arc(x,y,13.7,-PI*.5,-PI*.5+(1-t)*TAU,brine,1.58);
    }
    if(m.stage===1||m.counter){
      const y=.59*m.row;
@@ -45,15 +43,17 @@ export function drawLockField(d,z,path,project,ready,t,thick){
    return true;
  }
  if(z.shape!=='sluice')return false;
- const points=waterLine(z);
- d.shape(points.map(x=>project(x,.156)),ready?'#459ba388':'#548f9d58',brine,thick+.546);
- for(const x of lockPads){
-   if(z.flood*x[1]<=0)continue;
-   d.shape(rectangle(...x).map(p=>project(p,.183)), '#e4d5a4bd','#f8f0c8',2.91);
- }
- for(let i=0;i<6;i++){
-  const y=z.flood*(z.dry+(i+.648)*.97),x=-9+1.3*(i%2)+t*.79;
-  d.segment(...project(lockLocal([x,y]),.163),...project(lockLocal([x+17.5,y]),.163),'#d5fff3a6',i%3?1.31:1.9);
+ const [a,b]=waterLine(z);
+ d.segment(...project(a,.159),...project(b,.159),ready?'#cff3ec':'#97c0bb',thick+.546);
+ // Only the edge and matching square notches are outlined; the 3D water
+ // itself stays under actors and leaves physical islands unswamped.
+ for(const [x,y,w,h] of lockPads){
+   if(z.flood*y<=0)continue;
+   for(const k of [-1,1]){
+     const side=y-h*z.flood,dx=x+k*w;
+     d.shape([project(lockLocal([dx-k*.345,side]),.178),project(lockLocal([dx,side]),.178),
+       project(lockLocal([dx,side+z.flood*.332]),.178)],null,'#f2e8bf',2.073,false);
+   }
  }
  return true;
 }

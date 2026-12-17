@@ -1,6 +1,6 @@
 // The night handoff is a scheduled release, not two independent special
 // attacks. One collision language is shared with the signs, props and saves.
-import {lockAt,lockBounds,lockCourt,lockKey,lockSpawns,lockLedger,watch,lockLocal,onLockPad} from './lock-layout.js';
+import {lockAt,lockBeats,lockBounds,lockCourt,lockKey,lockSpawns,lockLedger,watch,lockLocal,onLockPad} from './lock-layout.js';
 import {ahead,copy,clear,dist,direction,clamp,nearestSafe,lineFree,lineDist} from '../land.js';
 import {ring,voice,word,inSwing,onScreenLine} from '../contact.js';
 import {drawStroke} from './strokes.js';
@@ -89,14 +89,14 @@ export function lockClock(s,view){
      q.scene=null;q.at=t+1.092;q.cancels++;return;
    }
    const age=t-m.since;
-   if(m.stage===0&&age>=1.391){
+   if(m.stage===0&&age>=lockBeats.drop){
      m.stage=1;
      if(m.counter!=='brake'){
-       mark(b,drawStroke(s,weight,'fallWeight',m.p,2.028,.24,.231,24,{shape:'disc'}));
+       mark(b,drawStroke(s,weight,'fallWeight',m.p,lockBeats.radius,lockBeats.dropWind,.231,24,{shape:'disc'}));
        voice(s,'plate',.496,.824,m.p);weight.lockAct=1;
      }else voice(s,'hatch',.388,1.162,m.p);
    }
-   if(m.stage===1&&age>=2.043)takeFlow(s,q,m,weight,gauge,m.counter==='brake');
+   if(m.stage===1&&age>=lockBeats.flow)takeFlow(s,q,m,weight,gauge,m.counter==='brake');
    if(m.stage===2&&age>3.16&&!m.stepped&&onLockPad(s.p,.32)){
      m.stepped=true;q.pads++;ring(s,s.p,1.383,'mint',.3);
    }

@@ -14,7 +14,9 @@ import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
 import {doubleId} from './pair-layout.js';
-import {lockCourt,lockPads,lockGear} from './lock-layout.js';
+import {lockCourt,lockGear} from './lock-layout.js';
+import {mountLockCraft} from './lock-craft.js';
+import {mountLockWater} from './lock-water.js';
 import {mountLockDesk} from './lock-desk.js';
 import {mountSkySight,mountSkyBridge} from './sky-sight-set.js';
 import {mountIceHearth} from './ice-hearth-set.js';
@@ -280,18 +282,9 @@ function mountCourt(o,colors,parts,mat){
     put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
   }
   const lock=o.id===lockCourt?lockGear.map(([x,y],i)=>put('NightSluiceWorks',x,y,.813,i?-.446:.395)):[];
-  const renderLockDesk=mountLockDesk(o,put,batch,mat,group);
+  const renderLockDesk=mountLockDesk(o,put,batch,mat,group),renderLockCraft=mountLockCraft(o,put),drawLockWater=mountLockWater(o,group);
   if(lock.length){
     const deck=batch();
-    for(const [x,y,w,h] of lockPads){
-      const feet=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([a,b])=>[x+a,y+b]);
-      deck.cap(feet,.129,'adac83',.25);
-      for(let i=0;i<4;i++){
-        deck.side(feet[i],feet[(i+1)%4],.014,.129,'7d9b91',.8);
-        deck.line(feet[i],feet[(i+1)%4],.075,.133,'e8d49f',.35);
-      }
-      for(let k=-2;k<=2;k++)deck.line([x-w+.19,y+k*h*.284],[x+w-.19,y+k*h*.284],.037,.134,'e5cd95',.146);
-    }
     for(const y of [-3.47,0,3.47]){
       deck.line([-10.86,y],[10.83,y],.099,.132,'bad1be',.268);
       for(let x=-10;x<=10;x+=1.66)deck.line([x,y-.227],[x,y+.227],.041,.137,'e2c698',.103);
@@ -402,7 +395,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderWake(s,t,frame);renderPaper(s,t,frame);renderLockDesk(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
+    renderWake(s,t,frame);renderPaper(s,t,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
