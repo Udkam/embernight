@@ -8,6 +8,7 @@ import {validateInk} from '../ebb/ink-borrow.js';
 import {validBank,outerCaches} from '../ebb/bank-cues.js';
 import {validCraft} from '../ebb/ally-craft.js';
 import {validCinema} from '../ebb/cinema.js';
+import {serviceEnd} from '../ebb/machine-cut.js';
 import {validJury} from '../ebb/jury-director.js';
 import {validDrift} from '../ebb/drift.js';
 import {validFoil} from '../ebb/foil.js';
@@ -227,6 +228,7 @@ export function validState(s) {
   if(t.arc?.coldEarBowl!=null&&(t.arc.coldEarBowl!==true||!s.seen.Biscuit&&!s.seen.Flue))return false;
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
   if(t.arc?.wickRoster!=null&&(t.arc.wickRoster!==true||!finished(s,'Wick')))return false;
+  if(t.arc?.weightService!=null&&(t.arc.weightService!==true||!finished(s,serviceEnd)))return false;
   if(t.arc?.winterWeir!=null&&(t.arc.winterWeir!==true||!finished(s,'Moraine')))return false;
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||

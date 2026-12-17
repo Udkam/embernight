@@ -1,0 +1,24 @@
+import {surveyWay} from './graded-path.js';
+
+export const serviceSlug='WeightService',serviceGate=65536;
+export const serviceHome='Winder',serviceEnd='Counter';
+export const serviceHandle=Object.freeze({x:245.34,y:28.34,floor:0});
+export const serviceNote=Object.freeze({
+ name:'配重槽检修闩',
+ shut:'开闩让井底卸压',
+ open:'看看对岸的齿标',
+ body:'锁舌脱开时，发条井西边的架脚一起降下来了。走外面的桥还能原样回去；贴槽走，则能从坊墙下绕回井侧。',
+});
+export const serviceOpen=s=>s.tide.arc?.weightService===true;
+export function machineWay(slug,points,width){
+ if(slug!==serviceSlug)return null;
+ return surveyWay({kind:'countercut',rise:[
+  [0,0,0],[5.44,0,.36],[8.05,-.81,.32],[10.38,-1.24,.49],[12.76,-1.24,.39],
+  [15.37,-.50,.20],[17.64,0,.36],[27,0,.30],[45,0,0],
+ ]},points,width);
+}
+// The new service bay is a wing of the working floor, not a decorative
+// block outside it. The old north-south public exits all stay on this floor.
+export const winderBay=[[-13.09,-5.69],[-11.6,-11.17],[-10.07,-12.7],[10.07,-12.7],
+ [14.66,-10.48],[17.17,-6.35],[18.67,.77],[18.53,8.98],[16.07,14.23],
+ [10.03,16.71],[-5.19,16.26],[-11.6,11.17],[-13.09,5.69]];

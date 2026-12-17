@@ -12,6 +12,7 @@ import {docketMemo,setDocket} from './docket.js';
 import {paperHomeRoom} from './paper-home-layout.js';
 import {preparePaper,paperRelay,placePaper,paperRoute,affirmPaper,paperReceiver,paperHanded} from './paper-home.js';
 import {curtainPoint,cinemaLetter} from './cinema.js';
+import {serviceEnd,serviceNote,serviceOpen} from './machine-cut.js';
 import {wickRoster} from './backstage.js';
 import {winterLedger,winterOpen} from './winter-banks.js';
 import {reelExit,setReelExit,affirmReelExit} from './reel-exit.js';
@@ -414,6 +415,12 @@ export class LowJourney extends RiverJourney {
       const first=!a.wickRoster;a.wickRoster=true;
       menu(this,wickRoster.name,wickRoster.body,[option('resume','把班牌扣回木板')],'灯芯巷 · 末排');
       if(first){voice(s,'plume',.38,.938,q.pos);this.save(true);}
+      return;
+    }
+    if(q.id==='weightService'&&s.id===serviceEnd&&finished(s,serviceEnd)){
+      const first=!serviceOpen(s);a.weightService=true;s.p.openRoutes=crossWays(s);
+      menu(this,serviceNote.name,serviceNote.body,[option('resume','放下检修闩')],'配重塘 · 检修槽');
+      if(first){voice(s,'hatch',.413,.71,q.pos);this.save(true);}
       return;
     }
     if(q.id==='winterWeir'&&s.id==='Moraine'&&finished(s,'Moraine')){

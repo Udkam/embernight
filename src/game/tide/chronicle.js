@@ -16,6 +16,7 @@ import {harborClue,validHarbor,seenHarbor} from './harbor-layout.js';
 import {goodsLedger,westFreight,validWest} from './port-quarter.js';
 import {coldNote} from '../ebb/kiln-way.js';
 import {kilnTrace,kilnTraceLine} from '../ebb/kiln-trace.js';
+import {serviceOpen,serviceNote} from '../ebb/machine-cut.js';
 import {wickRoster} from '../ebb/backstage.js';
 import {winterLedger,winterOpen} from '../ebb/winter-banks.js';
 
@@ -145,6 +146,7 @@ function entries(s,category,old){
     if(ch?.starSurvey)seen.push(['stars',skyTitle,skyLesson]);
     const reel=reelMemory(s);
     if(reel)seen.push(['reelReceipt',reel[1],reel[2]]);
+    if(serviceOpen(s))seen.push(['weightService',serviceNote.name,serviceNote.body]);
     if(t.arc?.wickRoster)seen.push(['wickRoster',wickRoster.name,wickRoster.body]);
     if(winterOpen(s))seen.push(['winterWeir',winterLedger.name,winterLedger.text]);
     const letter=letterMemo(s);

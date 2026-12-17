@@ -40,6 +40,7 @@ import { courseText,dockPrompt } from './ferry.js';
 import {nightPassage} from './night-passage.js';
 import {skySignal} from './sky-survey.js';
 import {kilnTraceSignal} from './kiln-trace.js';
+import {serviceEnd,serviceHandle,serviceNote,serviceOpen} from './machine-cut.js';
 import {audienceSeat,wickRoster} from './backstage.js';
 import {winterControl,winterLedger,winterOpen} from './winter-banks.js';
 import {puzzle,rites} from './lantern-rite.js';
@@ -113,6 +114,7 @@ export function deepSignal(s,far=false) {
   else if(done){
     if(id===last)add('verdict','不响的钟',s.tide.arc.epilogue?'暗房与回答':'作出回答',o,4.12);
     else add('recall',o.zh,o.quiet?'重读与投信':canEncore(s,'encore'+id)?'重读与追战':'重读',o,2.47);
+    if(id===serviceEnd)add('weightService',serviceNote.name,serviceOpen(s)?serviceNote.open:serviceNote.shut,serviceHandle,1.74);
     if(id==='Wick')add('wickRoster',wickRoster.name,'翻班牌背面',local(id,audienceSeat),1.87);
     if(id==='Moraine')add('winterWeir',winterLedger.name,winterOpen(s)?'看浮冰留下的缆印':'放出红缆',winterControl,1.73);
     const l=letter(id);
