@@ -2,9 +2,51 @@ import {traceKind,tracePoint,tracePulse} from './borrowed-ink-trace.js';
 import {reedVoice,reedFront} from './carillon-reeds.js';
 import {prismKind} from './silver-prism.js';
 import {graftCenter,graftKind,graftTip} from './grafted-bud.js';
+import {glazeDrawKind,glazeRadius,glazeDrawInner,glazeDrawOuter,glazeDrawTime} from './glaze-draw.js';
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
 export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
+ if(z.kind===glazeDrawKind){
+  const radius=glazeRadius(z),gap=z.gap,ink='#332431',pale='#ffe5c5';
+  const pr=(r,a,h=.022)=>project({x:z.x+r*Math.cos(z.a+a),y:z.y+r*Math.sin(z.a+a)},h);
+  const line=(p,c,w)=>d.shape(p,null,c,w,false);
+  const arc=(r,a,s,n=9,h=.022)=>Array.from({length:n+1},(_,i)=>pr(r,a+s*i/n,h));
+  const age=Math.max(0,z.t-z.wind);
+  for(const start of [gap,Math.PI+gap]){
+   const span=Math.PI-2*gap,active=ready;
+   if(!ready){
+    // Outer glaze and the inner end of its travel are both outlined.
+    // Paired tapering teeth face in, with two empty throughways.
+    line(arc(glazeDrawOuter+z.r,start,span),ink,5);
+    line(arc(glazeDrawOuter+z.r,start,span),pale,2.4);
+    line(arc(glazeDrawInner-z.r,start,span),pale,1.5);
+    for(const f of [.10,.31,.50,.69,.90]){
+     const a=start+span*f;
+     d.shape([pr(3.84,a-.067),pr(3.28,a),pr(3.84,a+.067)],'#24404785',ink,4.0);
+     line([pr(3.84,a-.067),pr(3.28,a),pr(3.84,a+.067)],pale,1.8);
+    }
+   }else if(active){
+    const rim=[...arc(radius+z.r,start,span,16),...arc(radius-z.r,start,span,16).reverse()];
+    d.shape(rim,'#d99362b9',ink,3.6);
+    line(arc(radius-z.r,start,span,16),'#fff2d0',3.2);
+    line(arc(radius+z.r,start,span,16),'#814939',2.1);
+    for(const f of [.18,.49,.79]){
+     const a=start+span*f;
+     line([pr(radius+z.r,a-.042),pr(radius+.06,a+.013),pr(radius-z.r,a)],'#643945',1.6);
+     if(!reduced){
+      const h=.09+.31*Math.sin(Math.PI*Math.min(1,age/glazeDrawTime));
+      d.shape([pr(radius-.16,a-.021,h),pr(radius+.08,a,h+.13),pr(radius+.16,a+.026,h)],'#ffe1a1bf',null);
+     }
+    }
+   }
+   // Opposed ends never join; the wide openings are not filled by brightness.
+   for(const a of [start,start+span]){
+    const r=ready?radius:glazeDrawOuter;
+    if(active||!ready)line([pr(r+.29,a),pr(r-.26,a)],pale,2.28);
+   }
+  }
+  return true;
+ }
  if(z.kind===traceKind){
   const [start,end]=tracePulse(z),reach=z.reach,r=z.r;
   const projectAt=(u,v=0)=>{

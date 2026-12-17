@@ -10,6 +10,7 @@ import {huntBoss,reeds,newHunt,huntMotion,huntAnswer} from './reed-hunt.js';
 import {resolveClockBeat} from './clock-chain.js';
 import {exchangeRoom,exchangeBoss,newExchange,markAt,previewExchange,landing as starLanding,rest as starRest} from './star-exchange.js';
 import {glazeCast,onGlaze} from './glaze-court.js';
+import {glazeDrawKind,glazeDrawTouch} from './glaze-draw.js';
 import {refugeAt,openGallery} from './belltower.js';
 import {activeBell,bellPhase,bellPayCredit,bellTick,bellWire,bellCadenceHit} from './seventh-score.js';
 import {bellPlan} from './courts.js';
@@ -49,6 +50,7 @@ export function touched(z,p,pad=.092){
   if(z.shape===graftKind)return graftTouch(z,x,y,pad);
   if(z.shape===traceKind)return traceTouch(z,p,pad);
   if(z.shape===reedVoice)return reedHits(z,x,y,pad);
+  if(z.shape===glazeDrawKind)return glazeDrawTouch(z,p,pad);
   if(z.shape==='teaGutter')return gutterTouch(z,x,y,pad);
   if(z.shape==='iceSweepNet')return netTouch(z,x,y,pad);
   if(z.shape==='lane'&&z.kind==='ink')return inkHit(z,x,y,pad);
@@ -656,6 +658,7 @@ export function ruleStep(s,dt){
       if(z.kind==='prismRebound')voice(s,'plate',.56,1.381,z);
       if(z.kind===traceKind)voice(s,'glide',.45,.92,z);
       if(z.kind===reedVoice)voice(s,'peg',.47,z.verbStep===1?.822:1.164,z);
+      if(z.kind===glazeDrawKind)voice(s,'plate',.49,.75,z);
       if(z.kind==='iceSweepNet')voice(s,'plate',.449,.829,z);
       if(z.kind==='ledgerBead')voice(s,'peg',.43,z.verbStep===1?1.013:.792,z);
       if(z.kind==='crack'||z.kind==='rail'||z.kind==='ray'||z.kind==='scaleSweep')voice(s,'plate',.338,1.11,z);

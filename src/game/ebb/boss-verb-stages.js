@@ -4,10 +4,11 @@ import {ahead,clear,direction,dist,PI,clamp} from '../land.js';
 import {prismHold,prismKind,prismPlan,prismWidth,validPrism} from './silver-prism.js';
 import {graftKind,graftLife,graftPlan,graftWidth,validGraft} from './grafted-bud.js';
 import {drawStroke} from './strokes.js';
+import {glazeDrawRoom,glazeDrawKind,glazeDrawOuter,glazeDrawTime,glazeDrawWidth,glazeDrawGap,glazeDrawPlan,validGlazeDraw} from './glaze-draw.js';
 
-export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom,Shanshui:traceRoom});
+export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom,Shanshui:traceRoom,Glazier:glazeDrawRoom});
 const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead',Brewer:'teaGutter',Orchardist:graftKind,MirrorMoth:prismKind,Carillon:reedVoice,Shanshui:traceKind};
-const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall',Shanshui:'flyingInk'};
+const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall',Shanshui:'flyingInk',Glazier:'glazeSpill'};
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 const point=(o,a,u,v)=>ahead(ahead(o,a,u),a+PI*.5,v);
 const clock=(s,t)=>t/(s.assist?1.17:1);
@@ -64,12 +65,18 @@ function gutterPlan(s,e,p){
 export const pendingWetVerse=s=>s.fight?.strokes?.some(z=>!z.cut&&z.life>z.t&&["ink","seal"].includes(z.kind));
 export function stageBossVerb(s,e,a){
  if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||moves[e.model]!==a.id||e.phase<2)return false;
- const sketch=e.model==='Shanshui',music=e.model==='Carillon',snow=e.model==='SnowBride',tea=e.model==='Brewer',seed=e.model==='Orchardist',prism=e.model==='MirrorMoth',plan=sketch?(pendingWetVerse(s)?null:tracePlan(s,e,s.p)):music?reedScore(s,e,s.p):snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):seed?graftPlan(s,e,s.p):prism?prismPlan(s,e,s.p):beadPlan(s,e,s.p);
+ const glaze=e.model==='Glazier',sketch=e.model==='Shanshui',music=e.model==='Carillon',snow=e.model==='SnowBride',tea=e.model==='Brewer',seed=e.model==='Orchardist',prism=e.model==='MirrorMoth',plan=glaze?glazeDrawPlan(s,e,s.p):sketch?(pendingWetVerse(s)?null:tracePlan(s,e,s.p)):music?reedScore(s,e,s.p):snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):seed?graftPlan(s,e,s.p):prism?prismPlan(s,e,s.p):beadPlan(s,e,s.p);
  if(!plan)return false;
  // Put the tell and its future release on the same saved attack. If the
  // body is staggered before the throw, the unthrown tell disappears.
  a.verbBeat=++s.serial;
- if(sketch){
+ if(glaze){
+  a.locked=true;a.red=true;a.a=e.a=direction(e,plan.o);
+  s.fight.special=Math.max(s.fight.special,a.wind+glazeDrawTime+1.09);
+  drawStroke(s,e,glazeDrawKind,plan.o,glazeDrawWidth,clock(s,a.wind),glazeDrawTime+.06,13,{
+   shape:glazeDrawKind,a:plan.a,reach:glazeDrawOuter,gap:glazeDrawGap,tone:'ceramic',verbBeat:a.verbBeat,verbStep:1
+  });
+ }else if(sketch){
   a.inkPose=1;a.inkFacing=direction(e,plan.start);
   s.fight.special=Math.max(s.fight.special,2.55);
   drawStroke(s,e,traceKind,plan.start,traceRadius,clock(s,a.wind),traceTravel+.11,14,{
@@ -111,7 +118,7 @@ export function stageBossVerb(s,e,a){
    });
   }
  }
- a.recovery=Math.max(a.recovery,sketch?1.64:music?2.24:tea?1.31:prism?1.47:seed?1.43:1.085);
+ a.recovery=Math.max(a.recovery,glaze?1.68:sketch?1.64:music?2.24:tea?1.31:prism?1.47:seed?1.43:1.085);
  return true;
 }
 export const heldVerb=(a,z)=>!!a?.verbBeat&&a.verbBeat===z.verbBeat;
@@ -144,6 +151,7 @@ export function validBossVerb(s){
      s.id===reedRoom?validReed(z):
      s.id==='Manyfaces'?validPrism(z):
      s.id==='Aurora'?validGraft(z):
+     s.id===glazeDrawRoom?validGlazeDraw(z):
      s.id==='Simmer'?z.kind===kinds.Brewer&&z.shape==='teaGutter'&&z.verbStep===1&&z.r===1.5&&
        [ -.74,.74 ].includes(z.gutterBend)&&z.reach>=4.59&&z.reach<=10.9&&z.power===14&&
        Number.isFinite(z.x)&&Number.isFinite(z.y)&&Number.isFinite(z.a):
