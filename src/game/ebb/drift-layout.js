@@ -20,3 +20,19 @@ export const deckName='夜航浮坞';
 const unit=x=>Math.max(0,Math.min(1,x));
 export const roofSurvey=(r,x,y)=>r.h*Math.min(unit(1-Math.max(0,Math.abs(y-r.y)-r.top)/r.ramp),
   unit(1-Math.max(0,Math.abs(x-r.x)-r.w)/r.side));
+
+export const roofLocal=(x,z)=>Math.max(...roofs.map(r=>roofSurvey(r,x,z)));
+// Exact inverse of the visible Z-axis deck turn, up to convergence on the
+// steepest authored eave. World X is not the local X of an inclined roof.
+export function roofUnder(worldX,z,roll){
+  const sec=Math.hypot(1,roll);
+  let h=roofLocal(worldX*sec,z);
+  for(let i=0;i<7;i++){
+    const step=roofLocal(worldX*sec+roll*h,z);
+    if(Math.abs(step-h)<1e-8)return step*sec;
+    h=step;
+  }
+  return h*sec;
+}
+export const turtleLoad=x=>Math.tanh((x-driftPos[0])*.184)*.057;
+export const unforcedRoll=(clock,weight=0)=>.069*Math.sin(clock*.94)+weight;

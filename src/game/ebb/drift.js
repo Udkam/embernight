@@ -1,4 +1,4 @@
-import {mooringId,driftId,turtleKey,mooringPos,driftPos,cables,axle,roofs,roofSurvey,crankLocal} from './drift-layout.js';
+import {mooringId,driftId,turtleKey,mooringPos,driftPos,cables,axle,roofLocal,roofUnder,turtleLoad,unforcedRoll,crankLocal} from './drift-layout.js';
 import {areas,inside,copy,dist,lineFree,lineDist,sin,cos,PI} from '../land.js';
 import {effect,voice,ring,word,inSwing,hint,strikePlayer,impact} from '../contact.js';
 import {drawStroke,lane} from './strokes.js';
@@ -10,13 +10,13 @@ export const trestleCrank=s=>s.id===mooringId?{x:mooringPos[0]+crankLocal.x,y:mo
 export const driftStory=s=>s.id===driftId?{x:dx+4.95,y:dy+6.12}:null;
 const enabled=s=>s.id===driftId&&[turtleKey,'encore'+driftId].includes(s.fight?.key);
 const shell=s=>s.enemies.find(e=>e.model==='BackCityTurtle'&&e.hp>0);
-const start=s=>s.fight.drift??={roll:0,lift:0,phase:1,side:-1,tilt:0,casts:0,cords:0,axle:false,water:-1.7,floodMark:0,cool:0,steps:0};
+const start=s=>s.fight.drift??={roll:0,lift:0,phase:1,side:-1,tilt:0,casts:0,cords:0,axle:false,water:-1.7,floodMark:0,cool:0,steps:0,keel:true};
 const relay=q=>q.cords===7?'lights':q.axle?'fast':null;
 export const driftOutcome=s=>slot(s)?relay(slot(s)):null;
 export function roofHeight(s,p){
   if(s?.id!==driftId)return 0;
-  const x=p.x-dx,y=p.y-dy;
-  return Math.max(0,...roofs.map(r=>roofSurvey(r,x,y)));
+  const x=p.x-dx,y=p.y-dy,q=slot(s);
+  return q?.keel?roofUnder(x,y,q.roll):roofLocal(x,y);
 }
 export function deckIncline(s,p){
   if(s?.id!==driftId)return 0;
@@ -70,9 +70,9 @@ export function driftAttack(s,dt){
   const b=s.fight,q=start(s);q.cool=Math.max(0,q.cool-dt);
   if(e.phase>1&&q.phase===1){q.phase=2;q.floodMark=Math.max(q.floodMark,.92);hint(s,'低街进水。上屋顶听清下一浪；也能等浪过再下。',4.39);}
   q.tilt=Math.max(0,q.tilt-dt);
-  const ordinary=sin(b.timer*.94);
-  if(!q.tilt&&!q.axle)q.side=ordinary>=0?1:-1;
-  const aim=q.axle?0:(q.tilt?-.104*q.side:-.082*ordinary);
+  const load=q.keel?unforcedRoll(b.timer,turtleLoad(e.x)):.082*sin(b.timer*.94);
+  if(!q.tilt&&!q.axle)q.side=load>=0?1:-1;
+  const aim=q.axle?0:(q.tilt?-.104*q.side:-load);
   q.roll+=(aim-q.roll)*Math.min(1,dt*4.7);
   const lift=q.phase===2?.19+.079*cos(b.timer*1.14):.064*sin(b.timer*.78);
   q.lift+=(lift-q.lift)*Math.min(1,dt*3.14);
@@ -124,5 +124,5 @@ export function validDrift(s){
     [1,2].includes(q.phase)&&[-1,0,1].includes(q.side)&&good(q.tilt,0,1.8)&&good(q.cool,0,1.3)&&
     good(q.floodMark,0,1.4)&&Number.isSafeInteger(q.cords)&&good(q.cords,0,7)&&
     Number.isSafeInteger(q.casts)&&good(q.casts,0,1600)&&Number.isSafeInteger(q.steps)&&good(q.steps,0,1600)&&
-    typeof q.axle==='boolean'&&!(q.axle&&q.cords===7);
+    (q.keel==null||q.keel===true)&&typeof q.axle==='boolean'&&!(q.axle&&q.cords===7);
 }

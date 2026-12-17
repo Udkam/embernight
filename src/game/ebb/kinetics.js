@@ -98,7 +98,13 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down){
   if(k==='drifter'){
     const stomp=e.attack?.id==='floatStamp', shove=e.attack?.id==='bowPush';
     body.rotation.x-=stomp?.46*load-.56*drive:shove?.271*load-.47*release:0;
-    body.rotation.z+=e.flank*(.159*load-.271*follow);
+    const mass=e.deckMass||0,face=Math.cos(e.a);
+    const lateral=mass*face;
+    body.rotation.z+=e.flank*(.159*load-.271*follow)-.13*lateral;
+    for(const [side,joint] of [[-1,'BallastL'],[1,'BallastR']]){
+      const socket=g(joint),pressure=max(0,lateral*side);
+      if(socket)socket.rotation.z=.424*pressure*side;
+    }
     if(head){head.rotation.x+=.34*load+.293*drive;head.rotation.y-=e.flank*.29*twist;}
     for(const [i,name] of [[1,'ArmR'],[-1,'ArmL']]){
       const arm=g(name);

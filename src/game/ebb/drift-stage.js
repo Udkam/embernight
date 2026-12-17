@@ -1,4 +1,5 @@
 import * as T from '../../vendor/three.min.js';
+import {paintOnlyLayer} from '../lacquer.js';
 import {mooringId,driftId,deckBoundary,roofs,roofSurvey,cables,axle,crankLocal} from './drift-layout.js';
 import {deckPose} from './drift.js';
 
@@ -44,7 +45,7 @@ export function mountDrift(o,group,put,mat){
   const water=new T.Mesh(surface,new T.MeshBasicMaterial({
     color:0x216779,transparent:true,opacity:.50,depthWrite:false,side:T.DoubleSide,
   }));
-  water.renderOrder=2;water.visible=false;group.add(water);
+  water.renderOrder=2;water.visible=false;water.layers.set(paintOnlyLayer);group.add(water);
   const knots=[];
   for(const {x,y} of [...cables,axle]){
     const p=put(knots.length===3?'TurtleCounterweight':'DrownedChime',x,y,knots.length===3?.64:.589,0);

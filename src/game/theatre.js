@@ -1,7 +1,7 @@
 import {openingGate,finalKey} from './ebb/courts.js';
 import { meshBytes } from './embedded.js';
 import { mountDelta } from './ebb/stage.js';
-import {driftId} from './ebb/drift-layout.js';
+import {driftId,turtleLoad} from './ebb/drift-layout.js';
 import {driftHeight} from './ebb/drift.js';
 import { previewCamera, rehearsal } from './tide/wardrobe.js';
 import { prologue } from './tide/shots.js';
@@ -717,7 +717,13 @@ export async function theatre(canvas) {
     deckFrame=s.id===driftId&&!gear?s:null;
     const y=f.y+surface({x,y:z});
     const lift=q=>({...q,floor:(q.floor||0)+surface(q)});
-    const artwork=deckFrame?{...s,p:lift(s.p),enemies:s.enemies.map(lift),jars:s.jars.map(lift),fx:s.fx.map(lift)}:s;
+    const deckEnemy=e=>{
+      const figure=lift(e);
+      if(s.fight?.drift?.keel&&e.model==='BackCityTurtle')
+        figure.deckMass=s.fight.drift.axle?0:turtleLoad(e.x)/.057;
+      return figure;
+    };
+    const artwork=deckFrame?{...s,p:lift(s.p),enemies:s.enemies.map(deckEnemy),jars:s.jars.map(lift),fx:s.fx.map(lift)}:s;
     const env = cast.draw(artwork, t, f);
     seaTime.value = t;
     channel.value = Number(!!f.river);

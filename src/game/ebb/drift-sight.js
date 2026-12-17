@@ -22,8 +22,10 @@ export function driftSights(d,s,project){
     const dry=driftHeight(s,{x:x0+r.x,y:y0+r.y})>=q.water+.163;
     const a=at(r.x-r.w,r.y-r.top),b=at(r.x+r.w,r.y-r.top),
       c=at(r.x+r.w,r.y+r.top),e=at(r.x-r.w,r.y+r.top);
-    d.shape([a,b,c,e],dry?'#b2daac25':'#39565c24',dry?'#d5f1c4':'#91afab7a',dry?2.33:1.19);
-    if(dry)d.segment(...a,...c,'#d5f1c471',1.45);
+    // The tile surface stays visible. A dry terrace has two open white
+    // eaves, never an overpainted rectangle which can hide its occupants.
+    const col=dry?'#e6ecd1':'#759895';
+    d.shape([e,a,b,c],null,col,dry?2.277:1.102,false);
   }
   for(const side of [-1,0,1]){
     const y=y0+(crest-.5)*18.5+side*.496;
