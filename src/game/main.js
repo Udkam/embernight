@@ -147,6 +147,7 @@ const journey = new Crossing(seed, saved.value, opt, {
   },
   report(data) { download('embernight-playtest-' + data.seed, data); },
   flush: clear,
+  releaseCountdown: () => clear('countdown-end'),
   device,
   remap: () => editor.open(pad.active,menuTouch),
   save: (data) => saves.put(data),
@@ -160,10 +161,15 @@ function download(name, data) {
   setTimeout(() => URL.revokeObjectURL(a.href),30000);
 }
 const holding = new Set(['light', 'heavy', 'guard']);
-function clear() {
-  held.clear();
+function clear(reason) {
+  const moving=reason==='countdown-end';
+  if(moving){
+    for(const code of held.keys())if(!directions[code])held.delete(code);
+  }else{
+    held.clear();
+    stick=null;
+  }
   touches.clear();
-  stick = null;
   hover = null;
   aim = null;
   nudge = null;
@@ -171,7 +177,7 @@ function clear() {
   portraitDrag.clear();
   folioSwipe = null;
   sheet.clear();
-  pad.flush();
+  pad.flush(moving);
 }
 const lockScreen=e=>stage?.targetInView(e)??true;
 function controls() {

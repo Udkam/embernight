@@ -465,7 +465,12 @@ export class TideJourney extends Journey {
     }
     if (s.panel) return super.step(input);
     if (s.countdown) {
-      if (--s.countdown === 0) this.handlers.flush?.();
+      if (--s.countdown === 0) {
+        // A live direction held deliberately during the countdown is not
+        // a queued attack. The browser can keep only that current motion.
+        if (this.handlers.releaseCountdown) this.handlers.releaseCountdown();
+        else this.handlers.flush?.();
+      }
       return;
     }
     if (s.tide.turn) this.turnTick();

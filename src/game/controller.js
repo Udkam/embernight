@@ -50,12 +50,14 @@ export class Controller {
   }
   // Modal changes consume the press that opened them. Returning from a menu
   // must never turn a held confirm into a second dash or repeat a purchase.
-  flush() {
+  flush(keepMotion=false) {
     this.swallow |= this.last;
     this.clock = 0;
     this.direction = 0;
     this.lockAxis = true;
-    this.frame = empty();
+    const {x,y}=this.frame;
+    this.frame=empty();
+    if(keepMotion&&this.active)Object.assign(this.frame,{x,y});
   }
   yield() {
     if (!this.active) return;
