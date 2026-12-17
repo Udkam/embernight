@@ -1,5 +1,6 @@
 import {coldNote,coldSignal} from './kiln-way.js';
 import {draftSignal} from './kiln-spine.js';
+import {canShowJury,juryArrival} from './jury-director.js';
 import {canShowFlue,flueArrival} from './flue-director.js';
 import {kilnJoin} from './kiln-director.js';
 import {fitKilnTrace,kilnTraceLine} from './kiln-trace.js';
@@ -680,6 +681,7 @@ export class LowJourney extends RiverJourney {
       if(key==='contest'&&canShowShift(s)){
         this.movie(lockShiftName);this.save(true);return;
       }
+      if(key==='contest'&&canShowJury(s)){this.movie(juryArrival);this.save(true);return;}
       if(key==='contest'&&canShowFlue(s)){
         this.movie(flueArrival);this.save(true);return;
       }

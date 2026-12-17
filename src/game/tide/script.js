@@ -2,6 +2,7 @@
 import { bills } from './bills.js';
 import { bills as lowerBills } from '../ebb/delta.js';
 import {bowlScene,bowlAudio} from '../ebb/bowl-director.js';
+import {juryArrival,juryRows,juryCues} from '../ebb/jury-director.js';
 import {flueArrival,flueRows,flueCues} from '../ebb/flue-director.js';
 import {kilnJoin,kilnRows,kilnCues} from '../ebb/kiln-director.js';
 import {wakeScenes,wakeCues} from '../ebb/farewell.js';
@@ -13,6 +14,7 @@ const ride = [
 export const scenes = {
   ...wakeScenes,
   bowlDown:bowlScene,
+  [juryArrival]:juryRows,
   [flueArrival]:flueRows,
   [kilnJoin]:kilnRows,
   [lockShiftName]:lockShiftRows,
@@ -46,6 +48,7 @@ export const scenes = {
 export const sceneCues = {
   ...wakeCues,
   bowlDown:bowlAudio,
+  [juryArrival]:juryCues,
   [flueArrival]:flueCues,
   [kilnJoin]:kilnCues,
   [lockShiftName]:lockShiftCues,

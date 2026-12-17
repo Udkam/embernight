@@ -31,6 +31,7 @@ import {mountKilnTrace} from './kiln-trace-set.js';
 import {scrollHem} from './landscape-sheet.js';
 import {mountInkWaterway} from './ink-waterway-set.js';
 import {mountBackstageWay,paintWickRoster} from './backstage-set.js';
+import {mountJury} from './jury-set.js';
 import {mountWinterWay,mountWinterControl,chapelStone} from './winter-set.js';
 import {mountGlazeCourt} from './glaze-court-set.js';
 import {mountDarkroomWitness} from './darkroom-set.js';
@@ -369,6 +370,7 @@ function mountCourt(o,colors,parts,mat){
     put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
   }
   const renderLedger=mountLedger(o,put,batch,group,mat);
+  const renderJury=mountJury(o,batch,mat,group);
   const renderWinterControl=mountWinterControl(o,group,batch,mat);
   const lock=o.id===lockCourt?lockGear.map(([x,y],i)=>put('NightSluiceWorks',x,y,.813,i?-.446:.395)):[];
   const renderLockDesk=mountLockDesk(o,put,batch,mat,group),renderLockCraft=mountLockCraft(o,put),drawLockWater=mountLockWater(o,group);
@@ -547,7 +549,7 @@ function mountCourt(o,colors,parts,mat){
       q.mesh.rotation.y=PI*.5-q.a+(take&&(take.frame&1)?.065:0);
     }
     if(sheet)sheet.visible=combat;
-    renderLedger(s,frame);renderWinterControl(s);
+    renderLedger(s,frame);renderWinterControl(s);renderJury(s,frame);
     if(threshold){
       const lock=combat&&s.fight.key===finalKey&&!openingGate(s);
       threshold.visible=lock;
@@ -560,7 +562,7 @@ function mountCourt(o,colors,parts,mat){
     }
     witness(s,t,frame);
     const witnessed=o.id===heart&&underLedger(s);
-    if(central)central.visible=o.id!==paperHomeRoom&&(o.id!==pendulaRoom||!finished(s,o.id))&&!witnessed&&!combat&&(!o.quiet||finished(s,o.id));
+    if(central)central.visible=o.id!==paperHomeRoom&&(o.id!==pendulaRoom||!finished(s,o.id))&&!witnessed&&!combat&&!frame.juryTheatre&&(!o.quiet||finished(s,o.id));
     if(basin){
       basin.visible=!!witnessed;
       basin.rotation.x=s.cut?.name==='bowlDown'?.57*(1-clamp((s.cut.elapsed-.98)/.83)):0;

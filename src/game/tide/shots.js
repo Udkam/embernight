@@ -5,6 +5,7 @@ import { keeperStation } from './keeper.js';
 import {activeChronicle} from './chronicle.js';
 import {bowlFrame} from '../ebb/bowl-director.js';
 import {paperFrame} from '../ebb/paper-director.js';
+import {juryArrival,juryArrivalFrame} from '../ebb/jury-director.js';
 import {flueArrival,flueArrivalFrame} from '../ebb/flue-director.js';
 import {kilnJoin,kilnJoinFrame} from '../ebb/kiln-director.js';
 import {paperScore} from '../ebb/paper-road.js';
@@ -24,6 +25,7 @@ export function prologue(s, subject, actor, ratio, reduced) {
     w: portrait ? width*.739 : Math.max(width, ratio*width*.486),
   });
   if(c.name==='bowlDown')return bowlFrame(s,frame,subject,reduced);
+  if(c.name===juryArrival)return juryArrivalFrame(s,frame,subject,actor,reduced,portrait);
   if(c.name===flueArrival)return flueArrivalFrame(s,frame,subject,actor,reduced,portrait);
   if(c.name===kilnJoin)return kilnJoinFrame(s,frame,subject,reduced);
   if(c.name===lockShiftName)return shiftFrame(s,frame,subject,actor,reduced,portrait);

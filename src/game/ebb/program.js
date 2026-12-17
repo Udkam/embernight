@@ -69,6 +69,7 @@ suites.inkPrologue=suites.washPaperWay;nextIn.inkPrologue=['paperQuill'];fadeIn.
 suites.flueArrival={clayBank:.431};nextIn.flueArrival=['clayOars'];fadeIn.flueArrival=.341;
 // Clank, peg and tide front have space above a single existing bowed layer.
 suites.lockShift={lungBank:.46};nextIn.lockShift=['lungOars'];fadeIn.lockShift=.292;
+suites.juryArrival={veilBank:.39};nextIn.juryArrival=['veilOars'];fadeIn.juryArrival=.32;
 nocturnes.push({title:'第七声前一拍',place:'墨坊 · 新演',mixes:['washPaperWay','washPaperRun','washPaperStorm']});
 // The cinema arranges the familiar shadow-play tune as a chamber reprise.
 // Keep the strings moving through a dropped frame; only the drums fall out.

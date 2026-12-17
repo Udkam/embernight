@@ -1,0 +1,66 @@
+import * as T from '../../vendor/three.min.js';
+import {juryRoom,juryLights,tribunalBeat} from './jury-director.js';
+
+export function mountJury(o,batch,mat,group){
+ if(o.id!==juryRoom)return ()=>{};
+ const rails=[],projected=batch(),actor=new T.Group();
+ group.add(actor);
+ // This is a mask silhouette dropped across the cloth; it never enters
+ // the combat state or its hit/target flags.
+ const shape=[[-.53,-.67],[-.72,-.45],[-.82,-.18],[-.88,.08],[-.76,.22],[-.62,.30],
+  [-.61,.51],[-.50,.71],[-.35,.83],[-.22,.73],[.06,.69],[.34,.72],[.50,.69],
+  [.64,.51],[.70,.33],[.84,.17],[.81,-.09],[.71,-.34],[.53,-.57],[.38,-.74],
+  [.17,-.86],[-.04,-.87],[-.26,-.80]];
+ const f=(p)=>[p[0]*1.62,2.1+p[1]*1.43,0];
+ projected.facet(shape.map(f),'322537',false,0,.89);
+ projected.facet(shape.toReversed().map(f),'322537',false,0,.89);
+ for(const side of [-1,1]){
+  const x=side*.46,eye=[[x-.244,2.15,.018],[x-.13,2.24,.018],[x+.24,2.28,.018],[x+.15,2.13,.018]];
+  projected.facet(eye,'b49681',false,0,.88);
+ }
+ const shade=projected.bake(mat);actor.add(shade);
+ actor.position.set(-1.51,.03,-5.61);
+ const cloth=batch();
+ for(let i=0;i<16;i++){
+  const x=-4.38+i*.53,u=x+.53;
+  const q=(a,h)=>[a,h,-5.68+.095*Math.cos(a*1.98)];
+  const v=[q(x,1),q(u,1),q(u,3.99),q(x,3.99)];
+  cloth.facet(v,'9b8179',false,0,.79+.088*Math.cos(i*.42));
+  cloth.facet(v.toReversed(),'9b8179',false,0,.79+.088*Math.cos(i*.42));
+ }
+ const screen=cloth.bake(mat);
+ const floorBack=batch();
+ floorBack.cap([[-4.7,-6],[-4.7,-5.55],[4.42,-5.55],[4.42,-6]],.06,'664732',0,.94);
+ const support=floorBack.bake(mat);group.add(screen,support);screen.visible=support.visible=false;actor.visible=false;
+ const beams=new T.BufferGeometry(),coords=new Float32Array(18);
+ beams.setAttribute('position',new T.BufferAttribute(coords,3));
+ const beam=new T.Mesh(beams,new T.MeshBasicMaterial({color:0xf0a876,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
+ beam.frustumCulled=false;group.add(beam);
+ for(const [x,y] of juryLights){
+  const lamp=batch();
+  // One blade above each old light, not another independent prop.
+  lamp.cap([[-.38,-.40],[.34,-.4],[.55,.28],[-.51,.28]],0,'dcab78',.43,.96);
+  const glow=lamp.bake(mat);glow.position.set(x,1.33,y);group.add(glow);rails.push(glow);
+ }
+ return (s,frame)=>{
+  const active=s.id===juryRoom,q=frame.juryTheatre||tribunalBeat(s,frame.reduced);
+  for(const [i,glow] of rails.entries()){
+   const lit=active&&q.lamp===i;
+   glow.visible=active&&(lit||s.done[juryRoom]);
+   glow.scale.setScalar(lit?.54+.71*q.light:.41);
+  }
+  const film=active&&q.projection;
+  screen.visible=support.visible=beam.visible=film;
+  actor.visible=film&&q.light>.34;
+  if(film){
+   actor.position.x=-1.68+3.47*q.pull;
+   actor.scale.set(.72+.42*q.light,1-.17*q.pull,1);
+   screen.position.y=.11*q.pull;
+   const x=actor.position.x;
+   coords.set([-6.23,1.38,-4.59,x-.93,3.24,-5.62,x-.93,.95,-5.62,
+    -6.23,1.38,-4.59,x+1.12,.95,-5.62,x+1.12,3.24,-5.62]);
+   beams.attributes.position.needsUpdate=true;
+   beam.material.opacity=q.light*.146;
+  }
+ };
+}

@@ -1,6 +1,7 @@
 import {markWharf,wharfEvidence} from './wharf-survey.js';
 import {harborClue,seenHarbor} from './harbor-layout.js';
 import {goodsLedger,westFreight} from './port-quarter.js';
+import {juryArrival,juryKey} from '../ebb/jury-director.js';
 import {flueArrival} from '../ebb/flue-director.js';
 import { TideJourney, quiesce } from './route.js';
 import { newCity, districtAction, stepCity } from './errands.js';
@@ -82,6 +83,7 @@ export class RiverJourney extends TideJourney {
       this.save(true);
       return;
     }
+    if(c.name===juryArrival){this.encounter(juryKey);return;}
     if(c.name===flueArrival){
       this.encounter('undertowFlue');
       return;

@@ -93,7 +93,7 @@ export function title(d,s,L,opts) {
     text(opts.pad?'十字键选择　 A 确认':'方向键选择　 Enter 确认',w-38,footer,16.28,muted,'right','body',498,w*.439,2.39);
 }
 const titles={
-  bowlDown:['第二章','碗底有城'],flueArrival:['瓷窑','半只碗'],kilnJoin:['金缮阶','不要补掉缺口'],inkPrologue:['第三章','未画完的河'],lockShift:['夜闸','值更人的签名'],
+  bowlDown:['第二章','碗底有城'],flueArrival:['瓷窑','半只碗'],kilnJoin:['金缮阶','不要补掉缺口'],inkPrologue:['第三章','未画完的河'],lockShift:['夜闸','值更人的签名'],juryArrival:['判影关','灯背后'],
   kindle:['序幕','水下第三声'],teeth:['兽穴','熄灯以前'],upline:['雨线','上行'],downline:['雨线','下行'],
   silk:['折子','借一盏灯'],counterweight:['西闸','倒水'],
 };
