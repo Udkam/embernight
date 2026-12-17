@@ -109,7 +109,7 @@ function needle(d,s,L,opts) {
           c.setLineDash([]);
         }
       }
-      for(const e of s.enemies)if(e.hp){
+      for(const e of s.enemies)if(e.hp&&e.targetable!==false){
         const [a,b]=co(e);
         circle(a,b,e.boss?5.6:4,'#fa6249',shadow,1.343);
         if(e.boss)circle(a,b,1.9,bone);

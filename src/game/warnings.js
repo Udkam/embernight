@@ -140,7 +140,7 @@ export function combatArt(d, s, view, L, runtime) {
     reserve(71, h - 77, 84, 76);
   }
   for (const e of s.enemies) {
-    if (!e.hp) continue;
+    if (!e.hp || e.targetable===false) continue;
     const hgt =
       e.model === 'Beetle'
         ? 1.681
