@@ -10,7 +10,7 @@ import {mountWake} from './farewell-set.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 import {docketBench,docketChoice} from './docket.js';
 import {paperHomeRoom,paperRack} from './paper-home-layout.js';
-import {mountPaperHome} from './paper-home-set.js';
+import {mountPaperHome,paperEavesGlow} from './paper-home-set.js';
 import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint} from './foil-layout.js';
@@ -52,7 +52,8 @@ const margins=[
  ['GiltArc','FrostPine','DawnPot','674561','262839','d68a87','d1876e','ffe9c4'],
 ];
 const sluice=['BronzeLock','BronzeMill','BronzeHub','365762','24343b','cdb88a','d59055','d9ead5'];
-const scheme=o=>o.id===lockCourt?sluice:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
+const eaves=['XuanGate','XuanStone','XuanCliff','536b66','323d42','a48969','b07a55','d0e3cb'];
+const scheme=o=>o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
 const number=c=>typeof c==='string'?parseInt(c,16):c;
 const mix=(a,b,n)=>[0,1].map(i=>a[i]+(b[i]-a[i])*n);
 const local=(a,b,r)=>[a+r[0],b+r[1]];
@@ -544,6 +545,7 @@ export function mountDelta(scene,kit,light,stage){
     if(!s.fight){
       const o=islands[s.id];
       lamps.push({x:o.x,y:o.y,z:1.76,w:1.14+.167*sin(t*2)});
+      const paperLight=paperEavesGlow(s);if(paperLight)lamps.unshift(paperLight);
       if(s.id===heart&&underLedger(s))lamps.push({x:basinNote.x,y:basinNote.y,z:.553,w:.64});
       if(thresholdLive(s))lamps.push({x:stoneAt.x+.316,y:stoneAt.y+.18,z:.75,w:1.09});
       if(s.id===paperHomeRoom){

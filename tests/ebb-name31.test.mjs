@@ -7,7 +7,7 @@ import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {creeks,roadAllowed,crossWays,finished,islands,names,keyhole} from '../src/game/ebb/delta.js';
 import {paperHomeRoom,paperGates,paperRoutes} from '../src/game/ebb/paper-home-layout.js';
-import {paperAt,paperInvite,paperLand,paperRoute} from '../src/game/ebb/paper-home.js';
+import {paperAt,paperInvite,paperLand,paperRoute,paperReceiver,paperHanded} from '../src/game/ebb/paper-home.js';
 import {docketBench} from '../src/game/ebb/docket.js';
 import {deepSignal,deepGuide} from '../src/game/ebb/passage.js';
 import {indexRows} from '../src/game/tide/chronicle.js';
@@ -47,6 +47,20 @@ for(const mode of ['return','archive'])test('true input crosses the covered lane
   assert.ok(indexRows(s,'story').some(x=>x[0]==='nameEaves'));
   const chosen=save(s,'rack-placed-'+mode);
   roam(q.to,[link(paperHomeRoom,q.to)]);assert.equal(s.id,q.to);save(s,'exit-'+mode);
+  const box=paperReceiver(s);
+  assert.ok(box&&!box.done&&box.key===mode);assert.equal(paperReceiver(s,other.to),null);
+  walk(box.pos,.56);
+  assert.equal(deepSignal(s)?.id,'paperReceiver');
+  assert.ok(!indexRows(s,'story').some(x=>x[0]==='eavesReceipt'));
+  const beforeHand=[s.cash,s.stats.coins,s.p.hp,s.tide.arc.readings.length,Object.keys(s.done).join(',')];
+  command('interact');assert.equal(s.panel?.title,q.receiver);assert.equal(paperHanded(s),mode);
+  menu('resume');wait(37);
+  command('interact');menu('resume');wait(22);
+  assert.deepEqual([s.cash,s.stats.coins,s.p.hp,s.tide.arc.readings.length,Object.keys(s.done).join(',')],beforeHand);
+  assert.equal(indexRows(s,'story').filter(x=>x[0]==='eavesReceipt').length,1);
+  const answered=save(s,'receiver-'+mode),tampered=structuredClone(answered.state);
+  tampered.tide.chronicle.paperHanded=other.to==='Aurora'?'archive':'return';
+  assert.equal(validCheckpoint(checkpoint(tampered)),false);
   roam(paperHomeRoom,[link(q.to,paperHomeRoom)]);assert.equal(s.id,paperHomeRoom);
   roam('Registry',[link(paperHomeRoom,'Registry')]);assert.equal(s.id,'Registry');save(s,'rejoined-'+mode);
   const unit=new Crossing(s.seed,chosen,{},{});unit.resume();assert.equal(paperLand(unit.s),mode);
@@ -75,6 +89,6 @@ test('authored gameplay room has unique name, editable compound roots and three 
  assert.equal(creeks[paperHomeRoom].length,3);
  assert.equal(new Set(creeks[paperHomeRoom].map(x=>x.path.slug)).size,3);
  const raw=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url)),nodes=JSON.parse(raw.subarray(20,20+raw.readUInt32LE(12))).nodes;
- for(const name of ['NameEavesArch','NameEavesRack','NameEavesMarker','PaperRackFlap','HangingName'])
+ for(const name of ['NameEavesArch','NameEavesRack','NameEavesMarker','PaperRackFlap','HangingName','EavesLowCradle','EavesTallWindow','EavesCarriedSlip'])
    assert.equal(nodes.filter(x=>x.name===name).length,1,name);
 });
