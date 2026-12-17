@@ -826,6 +826,7 @@ async function open() {
         saveReady: validCheckpoint(saves.current().value),
       }),
       stream: () => music.stream?.stream,
+      lionJoints:()=>stage.lionJoints(),
       project: (x, y, h = 0) => stage.project(x, y, h),
       reverseRite:()=>journey.s.id===pendulaRoom?reverseFrame(journey.s):null,
       bookHand:()=>{

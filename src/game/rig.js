@@ -227,7 +227,7 @@ function rival(e, item, t) {
   item.mat.uniforms.flash.value = 0.758 * clamp(e.flash * 9);
   if (e.stagger > 0) item.parts.Mantle.rotation.x += 0.588;
 }
-function act(e, item, t, pose) {
+function act(e, item, t, pose,reduced=false) {
   if (e.model === 'Glass') {
     rival(e, item, t);
     return;
@@ -259,7 +259,7 @@ function act(e, item, t, pose) {
     'YXZ',
   );
   mat.uniforms.flash.value = max(.648 * clamp(e.flash / 0.107), e.phaseTime ? 0.184 + 0.131 * shiver : 0);
-  if (poseLow(e,item,t,pose,step,moving,down))return;
+  if (poseLow(e,item,t,pose,step,moving,down,reduced))return;
   if (streetPose(e,item,t,pose,step,moving,down))return;
   if (riverPose(e, item, t, pose, step, moving, down)) return;
   if (model === 'Moth' || model === 'Crane') {
@@ -799,7 +799,7 @@ export function mount(scene, model, light, stage) {
         pose={...pose,load:loaded*(1-drive*.75),drive:drive*(coiling?.18:.91),
           twist:loaded*(coiling?-.54:.92),release:drive,follow:drive*.6};
       }
-      act(e, item, t, pose);
+      act(e, item, t, pose,frame.reduced);
       if(e.model==='KilnOx')halfBowlPose(e,item);
       if (frame.strike && e.model === 'Hound') {
         const beat = frame.strike, m = item.parts;
@@ -1082,5 +1082,17 @@ export function mount(scene, model, light, stage) {
     const v = new T.Vector3(0, 0, -1).applyQuaternion(nodes.VigilMinute.quaternion);
     return Math.atan2(v.z, v.x);
   }
-  return { draw, facing, bearings, minuteHand, lampCount: lamps.length };
+  function lionJoints(){
+    const pair=active.find(q=>q.e.model==='YearLion'&&q.e.hp>0);
+    if(!pair)return null;
+    const {item,e}=pair,m=item.parts;
+    item.root.updateMatrixWorld(true);
+    const joint=(k,x=0,y=0,z=0)=>m['YearLion'+k]?place(m['YearLion'+k],x,y,z):null;
+    const turn=k=>m['YearLion'+k]?.rotation.toArray().slice(0,3);
+    return {heading:e.a,body:[item.root.position.x,item.root.position.y,item.root.position.z],
+      head:joint('Head',0,0,.69),jaw:joint('Jaw',0,0,.627),coat:joint('RearCloth86',0,.242,-.418),
+      paw:joint('ArmL',0,-.65,.062),foot:joint('LegR',0,-.65,.06),
+      headAngles:turn('Head'),shoulder:turn('FrontCloth86'),rear:turn('RearCloth86'),jawAngle:turn('Jaw')?.[0]};
+  }
+  return { draw, facing, bearings, minuteHand,lionJoints,lampCount: lamps.length };
 }

@@ -6,7 +6,7 @@ import {articulate} from './pantomime.js';
 const {sin,cos,abs,min,max,PI}=Math;
 const four=new Set(['backplate','ox','otter','musk','fox','wolf','drifter']);
 const drape=new Set(['brush','shade','fan','judge','marionette','potter','bride','chimes','relic','paperwright','stitch','clipper']);
-export function poseLow(e,{root,parts},t,pose,walk,move,down){
+export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
   if(!e.delta)return false;
   const name=e.model,k=e.posture,g=id=>parts[name+id];
   const {drive,load,twist,release,cast,follow}=pose;
@@ -190,13 +190,17 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down){
   if(g('Pendulum'))g('Pendulum').rotation.z=.99*sin(t*2.58)+.417*load-.792*drive;
   if(g('Orbit'))g('Orbit').rotation.y=t*(.632+focus*.73)+1.71*release;
   if(g('Weight'))g('Weight').rotation.x=.171*air+.763*drive;
-  articulate(e,root,g,t,pose,walk,move);
+  articulate(e,root,g,t,pose,walk,move,reduced);
   projectPose(e,root,g,t,pose,walk,move);
   pivotPose(e,body,root,head,g);
   return true;
 }
 export function lowerSocket(e,m,place){
   if(!e.delta)return null;
+  if(e.posture==='lion'&&['tiltLion','bowLion'].includes(e.attack?.id)){
+    const h=m.YearLionHead;
+    return {heel:place(h,0,-.121,.48),tip:place(m.YearLionJaw,0,.007,.62),accents:[]};
+  }
   const joint=m[e.model+'Arm'+(e.posture==='brush'?'L':e.flank>0?'R':'L')]||m[e.model+'Head']||m[e.model+'Body'];
   const brush=e.posture==='brush';
   return {heel:place(joint,0,0,0),tip:brush?place(joint,-.589,-1.434,1.318):place(joint,e.flank*.232,.116,e.boss?.923:.642),accents:[]};

@@ -1,12 +1,14 @@
 // Secondary motion for the six outlying roads. Only anatomical joints are
 // addressed. Pose is sampled, never integrated, so pausing will not drift.
+import {performLion} from './lion-actors.js';
 const {sin,cos,max,min,PI}=Math;
-export function articulate(e,root,part,time,pose,walk,move){
+export function articulate(e,root,part,time,pose,walk,move,reduced=false){
   const b=part('Body'),h=part('Head'),a=e.attack;
   const {drive,load,twist,release,cast,follow}=pose;
   const t= time+e.id*.572,breath=sin(2.184*t),spring=sin(walk)*move;
   const active=a?.stage==='live'&&a.duration?sin(PI*min(1,a.live/a.duration)):0;
   const {posture:k}=e;
+  if(k==='lion')return performLion(e,root,part,time,pose,walk,move,reduced);
   switch(k){
     case 'scissorwing':
       b.rotation.x+=.467*load-.637*drive;root.position.y+=.277*sin(5.86*t)+.46*load-.342*active;break;
@@ -46,10 +48,6 @@ export function articulate(e,root,part,time,pose,walk,move){
       part('Wheel').rotation.set(0,0,2.169*t+1.377*release);break;
     case 'fuse':h.rotation.x+=.431*load-.113*drive;h.rotation.z+=.212*spring;break;
     case 'drum':b.rotation.y+=.146*breath+e.flank*.42*load;h.rotation.x-=.14*drive;break;
-    case 'lion':
-      part('Jaw').rotation.x=.103+.089*sin(t*7.46)+.647*load+.187*release;
-      h.rotation.set(-.196*load+.47*drive+.086*sin(t*7.14),.503*twist+.123*spring,.164*sin(t*4.667)+.348*drive*e.flank);
-      b.rotation.x+=.13*spring;root.position.y+=.17*max(0,spring)+.627*active;break;
     case 'mantis':h.rotation.z+=.176*breath-.24*twist;b.rotation.x+=.294*load;break;
     case 'dandelion':part('Orbit').rotation.set(.273*breath,t*1.279+1.413*load,.27*drive);break;
     case 'orchard':h.rotation.y+=.191*breath+.332*twist;h.rotation.z+=.164*follow;break;
@@ -89,7 +87,6 @@ export function articulate(e,root,part,time,pose,walk,move){
       case 'drum':
         arm.rotation.x=-.917*load+.887*drive+.612*i*sin(t*8.63)*(drive+.074);
         break;
-      case 'lion':arm.rotation.set(-.551*step-.449*load+.478*active,-i*.102*twist,.041*i);break;
       case 'mantis':{
         const strong=(a?.id==='mantisOut'?-1:1)===i;
         arm.rotation.set(-.191*load+.524*drive, i*(.436*load-.812*drive)*(strong?1:.4),-i*.274*twist);break;

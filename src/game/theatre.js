@@ -821,6 +821,7 @@ export async function theatre(canvas) {
     viewport,
     stats,
     bearings: cast.bearings,
+    lionJoints:cast.lionJoints,
     facing: cast.facing,
     locality: stage.locality,
   };
