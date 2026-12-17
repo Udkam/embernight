@@ -824,5 +824,6 @@ export async function theatre(canvas) {
     lionJoints:cast.lionJoints,
     facing: cast.facing,
     locality: stage.locality,
+    petalScene:stage.petalScene,
   };
 }

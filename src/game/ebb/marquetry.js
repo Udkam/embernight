@@ -3,6 +3,7 @@
 import {table,tether,twin,beatAt} from './workshops.js';
 import {PI,TAU,cos,sin,dist} from '../land.js';
 import {airCell,airGoal} from './airlock-layout.js';
+import {petalRoom,petalReadySignal,petalsAt} from './petal-workbench.js';
 const ink='#10212d',gold='#f7c66f',mint='#9bf8de',light='#fdf0ce',red='#e37161';
 function kite(d,s,h){
   const {line,at,m:v}=h,wire=tether(v.v);
@@ -81,18 +82,24 @@ function drum(d,s,h){
   }
 }
 function garden(d,s,h){
-  const {at,m}=h;
-  for(const [j,p] of m.b.docks.entries()){
-    const a=j*TAU/7-PI/2,pt=(x,y)=>at(x*cos(a)-y*sin(a),x*sin(a)+y*cos(a));
-    const lit=!!(m.v&(1<<j));
-    const blade=Array.from({length:32},(_,i)=>pt(3.67+2.686*cos(i*TAU/32),1.339*sin(i*TAU/32)));
-    d.shape(blade,lit?'#feab9eae':'#2a4251c7',lit?'#ffe1b0':'#9aadb6',2.046);
-    d.segment(...pt(1.148,0),...pt(5.574,0),lit?light:'#799eab',1.656);
-    for(const side of [-1,1])for(const x of [2.3,3.3])d.segment(...pt(x,0),...pt(x+.612,side*.832),lit?light:'#738fa1',1.4);
-    if(lit)d.glow(...pt(3.827,0),35,'#ffdeab75');
-    else d.diamond(...at(p.x,p.y),4.97,ink,light,1.29);
+  const {at,line,m}=h,k=petalReadySignal(s,m.o);
+  if(k==null)return;
+  const mousedown=petalsAt(k),main=m.b.docks[k];
+  // Only the lever being approached and its linked neighbours are outlined.
+  // This teaches what one press will do, not which petals solve the puzzle.
+  for(const [i,q] of m.b.docks.entries()){
+    if(!(mousedown&(1<<i)))continue;
+    const [x,y]=at(q.x,q.y);
+    if(i!==k){
+      const u=[(q.x+main.x)*.47,(q.y+main.y)*.47];
+      line([main.x,main.y],u,'#2d333c',4.22);
+      line(u,[q.x,q.y],'#c6aa916e',1.72);
+      d.shape([[x-6,y-7],[x-6,y+1],[x-1,y+5]],null,'#e2cbab',1.54,false);
+      d.shape([[x+6,y-7],[x+6,y+1],[x+1,y+5]],null,'#e2cbab',1.54,false);
+    }else d.diamond(x,y,6.1,ink,gold,2.04);
   }
 }
+
 const craft=[kite,theatre,pots,freight,drum,garden];
 export function inlay(d,s,project){
   const m=table(s);if(!m)return;
@@ -102,6 +109,7 @@ export function inlay(d,s,project){
   for(const q of m.docks){
     const [x,y]=project(q),near=dist(s.p,q)<1.595,restore=q.k<0;
     if(restore&&m.v===m.b.start&&!m.n)continue;
+    if(m.o.id===petalRoom&&!restore)continue;
     const tone=restore?'#b3c1c4':near?gold:mint;
     d.circle(x,y,near?13.36:9.89,null,tone,near?3.217:1.938);
     if(!near&&!restore)d.text(q.name,x,y+20,15.146,light,'center','serif',656,88,3.341);

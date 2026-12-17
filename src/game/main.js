@@ -829,6 +829,7 @@ async function open() {
       }),
       stream: () => music.stream?.stream,
       lionJoints:()=>stage.lionJoints(),
+      petalScene:()=>journey.s.id==='Petals'?stage.petalScene():null,
       project: (x, y, h = 0) => stage.project(x, y, h),
       reverseRite:()=>journey.s.id===pendulaRoom?reverseFrame(journey.s):null,
       bookHand:()=>{
