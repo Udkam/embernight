@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {passage} from './ebb-pilot.mjs';
 import {Crossing} from '../src/game/ebb/crossing.js';
@@ -11,6 +11,8 @@ import {crossWays,crossings,creeks,finished,roadAllowed} from '../src/game/ebb/d
 import {clear,local,lineFree,ahead,PI,dist,direction,pathAround,wrap,cos,sin} from '../src/game/land.js';
 import {touchSlots,activeMoves} from '../src/game/tide/ribbon.js';
 import {lureBoth} from './turtle-inertia-replay.mjs';
+import {driftBeacon,driftEdgeLayout} from '../src/game/ebb/drift-guide.js';
+import {dryRun} from './drift-beacon-replay.mjs';
 
 const shape={seed:214,order:[3],slots:[0,1,2,3,4,5],rim:true,wharf:true,collect:false,finish:false,prepareReturn:true,counterplay:true};
 const plot=(p)=>local(driftId,[p.x,p.y]);
@@ -29,11 +31,11 @@ function controls(){
 }
 
 test('true campaign input can stage the boat, fight both phases, reclaim the signed order once, and walk back',()=>{
- let sawRoof=false;
+ let sawRoof=false,lateCrest;
  const v=passage({...shape,snap:['wharf-crank','DriftDeck-start','DriftDeck-change','wharf-post'],
    inspect(s){
     if(s.id===driftId&&s.fight.drift?.phase===2&&s.fight.drift.floodMark>.858&&!sawRoof){
-      sawRoof=true;record(s,'Roof-Flood-Native');
+      sawRoof=true;lateCrest=record(s,'Roof-Flood-Native');
     }
    }});
  const {s}=v.j;
@@ -41,6 +43,10 @@ test('true campaign input can stage the boat, fight both phases, reclaim the sig
  assert.equal(s.tide.arc.driftResult,'still');assert.equal(s.tide.arc.driftMail,true);
  assert.ok(s.done.DriftDeck&&s.done.WharfTrestle&&finished(s,mooringId));
  assert.ok(sawRoof&&v.bouts.find(q=>q.id===driftId)?.won);
+ const pulse=dryRun(lateCrest);
+ assert.equal(pulse.look.kind,'roof');
+ assert.equal(pulse.stay.end[3],pulse.stay.start[3]-23);
+ assert.equal(pulse.moved.end[3],pulse.moved.start[3]);
  assert.equal(roadAllowed(s,crossings.RoofLanding),false);
  assert.equal(roadAllowed(s,crossings.AxleLanding),false);
  const j=new Crossing(s.seed,record(s,'Wharf-Return'),{},{});j.resume();
@@ -187,6 +193,29 @@ function winWith(choice){
   stage=0;return {};
  };
 }
+
+test('a short-window cue has the real roof and rope conditions; the edge never becomes a second hitbox',()=>{
+ const j=controls(),s=j.s,q=s.fight.drift;
+ Object.assign(q,{phase:1,side:-1,roll:.069,cool:0});
+ Object.assign(s.p,plot({x:4.9,y:3.2}));
+ const a=driftBeacon(s);assert.equal(a?.kind,'rope');
+ assert.ok(driftActions(s).some(w=>w.on&&w.n===a.n));
+ q.cool=.3;assert.equal(driftBeacon(s),null);
+ q.cool=0;s.panel={type:'pause'};assert.equal(driftBeacon(s),null);s.panel=null;
+ for(const [w,h,portrait] of [[482,1030,true],[1419,655,false],[1480,830,false]]){
+   const L={w,h,portrait},p=[w*.45,h*.61];
+   assert.equal(driftEdgeLayout(L,p,[w*.4,h*.43]),null);
+   for(const v of [[-91,h*.34],[w+114,h*.68],[w*.389,-63],[w*.616,h+93]]){
+     const edge=driftEdgeLayout(L,p,v);
+     assert.ok(edge&&edge.x>=31-.00001&&edge.x<=w-31+.00001&&edge.y>=edge.box.y-.00001&&edge.y<=edge.box.y2+.00001);
+     const z=[v[0]-p[0],v[1]-p[1]],u=[edge.x-p[0],edge.y-p[1]];
+     assert.ok(Math.abs(u[0]*z[1]-u[1]*z[0])<1e-7);
+   }
+ }
+ const bytes=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url));
+ const glb=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
+ for(const k of ['DriftTideLead','DriftTideLeadLatch','DriftTideLeadVane'])assert.equal(glb.nodes.filter(x=>x.name===k).length,1);
+});
 
 test('ordinary controls earn both alternate outcomes, followed by real two-way travel and no opposite shortcut',()=>{
  for(const [choice,slug,bit] of [['lights','RoofLanding',driftGates.lights],['fast','AxleLanding',driftGates.fast]]){
