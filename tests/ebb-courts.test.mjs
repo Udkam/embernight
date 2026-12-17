@@ -6,11 +6,11 @@ import {courts,bellPlan,finalKey,darkKey,stations} from '../src/game/ebb/courts.
 import {refugeAt} from '../src/game/ebb/belltower.js';
 import {routeStatus,travelClue} from '../src/game/ebb/spurs.js';
 
-test('twenty-five distinct boss courts, no dead doorway or fake obstruction',()=>{
+test('twenty-six distinct boss courts, no dead doorway or fake obstruction',()=>{
  const wards=Object.values(islands).filter(o=>o.boss);
  const profiles=new Set(wards.map(o=>JSON.stringify(o.props)));
- assert.equal(wards.length,25);
- assert.equal(profiles.size,25);
+ assert.equal(wards.length,26);
+ assert.equal(profiles.size,26);
  for(const o of wards){
   assert.ok(courts[o.id]);
   for(const w of areas[o.id].walls)assert.ok(dist(w,o)>2&&o.props.some(([x,y,r])=>w.r===r&&Math.abs(w.x-x-o.x)<.002&&Math.abs(w.y-y-o.y)<.002));

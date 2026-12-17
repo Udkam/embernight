@@ -298,6 +298,13 @@ function act(e, item, t, pose,reduced=false, first=false) {
     root.rotation.x+=.22*load-.26*thrust+.34*down;
     return;
   }
+  if(model==='SiltWarden'){
+    m.ReedPole.rotation.set(load*.73-thrust*.89,.7+torque*.68,.42-.84*load+1.42*thrust);
+    m.ReedCoat.rotation.z=sin(step)*moving*.09+.41*down;
+    for(let i=0;i<2;i++)m['ReedFoot'+i].rotation.x=sin(step+i*PI)*moving*.56;
+    root.rotation.x+=.28*load-.31*thrust;
+    return;
+  }
   if (poseLow(e,item,t,pose,step,moving,down,reduced))return;
   if (streetPose(e,item,t,pose,step,moving,down))return;
   if (riverPose(e, item, t, pose, step, moving, down)) return;
@@ -745,7 +752,7 @@ export function mount(scene, model, light, stage) {
     const title = mode === 'title',
       film = mode === 'film' || mode === 'ending';
     const p = subject || s.p;
-    const cover = [p, ...s.enemies];
+    const cover = [p, ...s.enemies.filter(e=>e.targetable!==false)];
     for (const o of places)
       nodes[o.id].visible =
         film || title ? !frame.wardrobe && !frame.home && !frame.river && o.id === room.id :
@@ -857,6 +864,7 @@ export function mount(scene, model, light, stage) {
     const scale=frame.actors?null:balanceWitness(s);
     for (const e of poses) {
       if(e.model==='Rulekeeper'&&e.phaseTime>0)continue;
+      if(e.model==='SiltWarden'&&e.targetable===false)continue;
       const item = getActor(e);
       let pose = gesture(e);
       if(scale&&(e.id===scale.owner.id||e.id===scale.peer.id)){

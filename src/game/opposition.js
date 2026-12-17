@@ -5,8 +5,9 @@ import {
 import { announce, secondAct, repertory, orbit, premier, rehearsing, meet, echoes } from './tide/encore.js';
 import { call } from './ebb/cast.js';
 import { clipCharge } from './ebb/duet.js';
-import { launch, moveActor, ruleStep, dissolve, landing, measureStep } from './ebb/paint.js';
+import { launch, moveActor, ruleStep, dissolve, landing, measureStep, reedHuntStep } from './ebb/paint.js';
 import {measuring,foldBoss} from './ebb/folded-measure.js';
+import {huntBoss} from './ebb/reed-hunt.js';
 import {sampleSharkWake} from './ebb/shark-wake.js';
 import {duetSpot,duetClock,openDuet} from './ebb/pair.js';
 import {meetFoes} from './tide/chronicle.js';
@@ -949,7 +950,7 @@ function brain(s, e, dt) {
 function separate(s) {
   const p = s.p,
     id = room(s),
-    all = s.enemies.filter((e) => e.hp > 0 && !e.gather);
+    all = s.enemies.filter((e) => e.hp > 0 && !e.gather && e.targetable!==false);
   for (let j = 0; j < all.length; j++) {
     const e = all[j];
     if (e.attack?.stage === 'live' && patterns[e.attack.id].type === 'line') continue;
@@ -1012,6 +1013,7 @@ export function foesStep(s, dt, view) {
   bellBeforeBrain(s);
   litShadow(s);
   for(const e of s.enemies){
+    if(e.model===huntBoss&&reedHuntStep(s,e,dt))continue;
     if(e.id!==caller&&!(Array.isArray(caller)&&caller.includes(e.id))&&!fan?.includes(e.id))brain(s,e,dt);
     else {e.flash=max(0,e.flash-dt);e.recoil=max(0,e.recoil-dt);e.speedNow=(e.paperRole===0&&s.fight.squad?.run||loaded?.includes(e.id)||dragged===e.id)?e.speedNow:0;}
   }

@@ -4,6 +4,7 @@ import {inkCover,screenInk,interruptInk,bracedInk} from './ebb/squad.js';
 import {breakCraft} from './ebb/ally-craft.js';
 import {bellClamp} from './ebb/seventh-score.js';
 import {recordReply} from './ebb/seventh-listening.js';
+import {huntBoss} from './ebb/reed-hunt.js';
 import {isReversedRail,rememberRails} from './ebb/reversed-rails.js';
 import {materialFor,readImpact} from './strike-read.js';
 import * as W from './land.js';
@@ -238,7 +239,7 @@ export function closestFoe(s, origin = s.p, limit = 100, choose = () => true) {
   let best = limit,
     target = null;
   for (const e of s.enemies) {
-    if (!e.hp || !choose(e) || (s.tide && !across(s, origin, e))) continue;
+    if (!e.hp || e.targetable===false || !choose(e) || (s.tide && !across(s, origin, e))) continue;
     const d = dist(e, origin) - e.r;
     if (d < best) {
       best = d;
@@ -401,6 +402,7 @@ export function tollAnswer(s,at) {
 // All offensive sources go through the same armor, poise, stagger, hit and death rules.
 export function impact(s, e, v) {
   if (s.tide && !across(s, v.origin || s.p, e)) return 0;
+  if(e.model===huntBoss&&e.targetable===false)return 0;
   if (!e.hp || e.phaseTime > 0 || e.transform || e.gather > 0.18) return 0;
   const p = s.p,
     dir = v.dir ?? direction(p, e);

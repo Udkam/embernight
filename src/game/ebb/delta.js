@@ -14,6 +14,7 @@ import {doubleId,doubleAt,doubleGate,doubles} from './pair-layout.js';
 import {lockAt,lockCourt,lockHarbor,watch as lockWatch} from './lock-layout.js';
 import {paperHomeRoom,paperHomeAt,paperGates,paperCourtyard} from './paper-home-layout.js';
 import {foldRoom,foldBoss} from './folded-measure.js';
+import {huntRoom,huntBoss,huntEntry,huntAt} from './reed-hunt.js';
 export {ribbons};
 export const heart = 'Sounding', last = 'DryHeart';
 export const books = [
@@ -108,7 +109,7 @@ const centre=[321,0];
 export const islands={},crossings={}, names=[], creeks={}, keys={}, deltaWaves={}, bills={};
 function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story='',annex=null){
   const outer=slot>=6&&id!==last,quiet=outer&&slot===7||['lobby','mooring','till','paperhome'].includes(annex);
-  const boss=slot===3||slot===5||outer&&slot===8||id===last||id===foldRoom||['cinema','drift','debt','pair','nightlock'].includes(annex);
+  const boss=slot===3||slot===5||outer&&slot===8||id===last||[foldRoom,huntRoom].includes(id)||['cinema','drift','debt','pair','nightlock'].includes(annex);
   const variant=book>=0?(book*5+slot*3)%7:0;
   const rx=id===last?bellPlan.rx:id===heart?15:outer?(boss?14.1:quiet?10.58:11.52):boss?15.2:[12.6,11.75,13.8,12.65,12.1,13.31,12.7][variant];
   const ry=id===last?bellPlan.ry:id===heart?14:outer?(boss?12.37:quiet?10.48:11.64):boss?13:[10.7,13.03,10.8,11.84,12.6,10.83,11.2][variant];
@@ -224,6 +225,9 @@ road(paperHomeRoom,'Aurora',3.667,1.603,'PaperInDawn',paperGates.keeping);
 ground(foldRoom,181,129,'量夜回廊','Hall of the Night Rule',4,19,[[foldBoss]],
   '同一道划痕不能朝两个方向。认两扇门槛，再折回。','有人接班时改短了尺。老人把旧尺上的双划留在西门，把缺口留在东门，给赶夜路的人。','measure');
 road('Bells',foldRoom,4.45,[[196.2,94.2],[194.7,107.2],[185.1,113.8]],'Rulewalk');
+ground(huntRoom,...huntAt,'伏芦堰','The Reed Weir',3,19,[[huntBoss]],
+  '贴近新水痕逼他回身，或借留影引他去听；入芦后只看水。','他不守药，只守夜潮下的归渡。没握船桨的人要听脚步；熟悉的脚步他也会认错。','reedHunt');
+road(huntEntry,huntRoom,4.83,[[287.4,178.2],[277.2,181.1]],'ReedTowpath');
 ground(last,bellPlan.x,bellPlan.y,'无名钟室','A Bell Without A Name',-1,7,[['Anchorite']],
   '每换一层，先辨墨、霜、星的缺口','掌钟人摘下脸上的碗。没有脸，也没有人在里面。只有你小时候的声音，问了一句：「还走不走？」');
 // These are additional roads, not renamed regions. Their old-bank endpoints

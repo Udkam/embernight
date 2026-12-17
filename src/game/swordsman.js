@@ -1,4 +1,5 @@
 import {materialFor,keepTell} from './strike-read.js';
+import {leaveLure} from './ebb/reed-hunt.js';
 import {armFit} from './ebb/fitplay.js';
 import {cutInkSwing} from './ebb/squad.js';
 import {brushMove,canLoadInk} from './ebb/ink-borrow.js';
@@ -647,6 +648,7 @@ function cast(s, i) {
     p.charge = 0;
     p.guard = guardWindow(s);
     p.clone = shadowSpan;
+    leaveLure(s.fight?.reedHunt,s.fight?.timer,p);
     p.twin = variant ? shadowSpan : 0;
     p.z = 0;
     p.blink = 0.284;

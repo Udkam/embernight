@@ -1,11 +1,12 @@
 import {stepFit} from './fitplay.js';
 import {beginFold,foldBoss,measuring,marchFold,crossFold} from './folded-measure.js';
+import {huntBoss,reeds,newHunt,huntMotion,huntAnswer} from './reed-hunt.js';
 import {glazeCast,onGlaze} from './glaze-court.js';
 import {refugeAt,openGallery} from './belltower.js';
 import {activeBell,bellPhase,bellPayCredit,bellTick,bellWire,bellCadenceHit} from './seventh-score.js';
 import {bellPlan} from './courts.js';
 import { areas, clamp, direction, ahead, dist, lineDist, nearestSafe, copy, wrap, local, move, sin,cos,PI,TAU } from '../land.js';
-import { strikePlayer, hint, effect, ring, voice, answerTone, word, shards, meter, stagger, impact } from '../contact.js';
+import { strikePlayer, hint, effect, ring, voice, answerTone, word, shards, meter, stagger, impact,onScreenLine } from '../contact.js';
 import { court,playOuter,settleOuter,slipOuter } from './rimscore.js';
 import { extraHit,readyBonus } from './contours.js';
 import { placeLantern,checkLantern } from './lamplight.js';
@@ -95,6 +96,38 @@ export function measureStep(s,e,dt){
    }
  }
  b.foldFrom=copy(p);
+ return true;
+}
+export function reedHuntStep(s,e,dt){
+ if(!e?.hp||e.phase<2||e.gather||e.phaseTime||e.transform)return false;
+ const b=s.fight,p=s.p,clock=b.timer,mid=areas[b.id];
+ const q=b.reedHunt??=newHunt(clock-2.25);
+ if(!q.hidden){
+   if(clock<q.until||e.attack||e.stagger||e.stun||e.air)return false;
+   q.hidden=true;q.n++;q.open=null;q.trail=[];q.cast=null;q.until=clock+3.46;q.at=clock;
+   q.to=(q.to+1)%reeds.length;
+   e.attack=null;e.next=null;e.targetable=false;e.kx=e.ky=0;
+   if(s.locked===e.id){s.locked=0;s.p.who=0;s.p.attention=0;}
+ }
+ const [x,y]=reeds[q.to],destination=q.cast||{x:mid.x+x,y:mid.y+y};
+ const next=dist(e,destination),angle=direction(e,destination);
+ if(next<.62&&!q.cast)q.to=(q.to+1)%reeds.length;
+ if(next>.32)move(e,cos(angle)*min(4.68*dt,next),sin(angle)*min(4.68*dt,next),b.id,true);
+ huntMotion(q,clock,e);
+ const action=huntAnswer(q,clock,e,p,(a,b0)=>onScreenLine(s,a,b0,.19));
+ if(!action)return true;
+ q.hidden=false;q.open=action;q.cast=null;q.until=clock+(action==='strike'?3.16:2.62);
+ e.targetable=true;e.a=direction(e,p);
+ if(action==='strike'){
+   // The body surfaces first. The aiming line stays fixed for the whole tell.
+   const toward=direction(e,p);
+   lane(s,e,'reedLunge',e,toward,min(8.9,dist(e,p)+2.1),.87,.833,.146,23);
+   e.stun=1.3;e.windCD=1.49;
+ }else{
+   e.stun=action==='lure'?1.52:1.04;e.windCD=e.stun+.12;
+   ring(s,e,1.58,'mint',.48);
+ }
+ voice(s,'glide',.59,action==='strike'?.71:1.09,e);
  return true;
 }
 export function launch(s,e,a){
@@ -463,7 +496,7 @@ export function ruleStep(s,dt){
       drawStroke(s,living[0],'brittle',e,2.163,.944,.25,12);
     }
   }
-  if(boss&&!boss.phaseTime&&!boss.gather&&!boss.transform){
+  if(boss&&boss.model!==huntBoss&&!boss.phaseTime&&!boss.gather&&!boss.transform){
     if(b.furnace&&boss.attack?.id!=='oxrun')b.furnace=null;
     const v=b.verse;
     if(v){

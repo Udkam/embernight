@@ -6,7 +6,7 @@ import { visualRedirect } from './readable-motion.js';
 import { moves } from './catalog.js';
 import {carriedMove} from './lock-memory.js';
 
-const alive = (e) => e.hp > 0 && !(e.gather > 0.18 || e.phaseTime > 0);
+const alive = (e) => e.hp > 0 && e.targetable!==false && !(e.gather > 0.18 || e.phaseTime > 0);
 const available = (s) => [...s.enemies, ...bells(s)];
 const turnCap = (level) => (level === 2 ? 0.72 : 0.46);
 const smooth = (t) => t * t * (3 - 2 * t);

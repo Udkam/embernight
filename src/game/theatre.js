@@ -500,7 +500,7 @@ export async function theatre(canvas) {
     else {
       const p = s.p,
         b = s.fight,
-        live = s.enemies.filter((e) => e.hp > 0 && !(e.model===foldBoss&&e.phaseTime>0));
+        live = s.enemies.filter((e) => e.hp > 0 && e.targetable!==false && !(e.model===foldBoss&&e.phaseTime>0));
       const wide = b?.duel;
       let phi = portrait ? 0.941 : 0.766;
       const touch = view.touch;

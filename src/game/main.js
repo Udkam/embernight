@@ -796,6 +796,7 @@ function state() {
     ...(journey.s.fight?.bellScore?{bell:journey.s.fight.bellScore,lastPulse:journey.s.fight.coda}:{}),
     ...(journey.s.fight?.lockWatch?{watch:journey.s.fight.lockWatch}:{}),
     ...(qa&&journey.s.fight?.fold?{fold:journey.s.fight.fold}:{}),
+    ...(qa&&journey.s.fight?.reedHunt?{reed:journey.s.fight.reedHunt}:{}),
     ...(qa&&journey.s.fight?.shadeRig?{clothLight:{...journey.s.fight.shadeRig,stitch:journey.s.fight.craftWork||null}}:{}),
     ...(qa&&['Docks','Steps'].includes(journey.s.id)?{firstFork:{
       note:tideTask(journey.s),guide:tideGuide(journey.s),press:tideSignals(journey.s)?.id??null,
