@@ -7,6 +7,7 @@ import {paperPractice} from '../ebb/paper-road.js';
 import {docketMemo} from '../ebb/docket.js';
 import {paperLand,paperRelay,paperHanded} from '../ebb/paper-home.js';
 import {validSky,skyTitle,skyLesson} from '../ebb/sky-survey.js';
+import {basinWitnesses} from '../ebb/basin-witness-layout.js';
 
 export const chapterOrder=Object.freeze([
  {id:'ferry',name:'第一章 · 沉舟送药',need:s=>!!s.heard.kindle,
@@ -124,6 +125,8 @@ function entries(s,category,old){
  switch(category){
   case 'story':{
     const seen=chapterOrder.filter(x=>x.need(s)).map(({id,name,line})=>[id,name,line]);
+    const receipt=basinWitnesses[ch?.under?.witness];
+    if(receipt)seen.push(['basinWitness',receipt.name,receipt.line]);
     if(ch?.under?.rubbed)seen.push(['bowl','碗沿缺口拓纸','缺口旁的潮籍把阿釜划掉半个字。退潮台的路可以自由选，拓纸不会替你锁门。']);
     if(paperLand(s))seen.push(['nameEaves','藏名檐的回路',paperHanded(s)?paperRelay(s).line:paperRelay(s).relayLine]);
     if(paperHanded(s))seen.push(['eavesReceipt',paperRelay(s).receiver,paperRelay(s).hand]);

@@ -14,7 +14,7 @@ import {counterEntry,counterRoom} from './foil-layout.js';
 import {duetClue,duetBill} from './pair.js';
 import {lockHint,shiftCard} from './lock-watch.js';
 import {lockCourt} from './lock-layout.js';
-import {basinSignal} from './under-ledger.js';
+import {basinSignal,basinWitnessSignal} from './under-ledger.js';
 import {paperSignal} from './paper-road.js';
 import {docketHint,docketSignal} from './docket.js';
 import {iceHint} from './ice-relay.js';
@@ -61,7 +61,8 @@ export function deepSignal(s,far=false) {
     const q=bells(s).find(row=>dist(row,p)<1.724);
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
   }
-  const dry=basinSignal(s,far)||paperSignal(s)||docketSignal(s)||paperHomeSignal(s,far)||paperInviteSignal(s,far)||paperReceiverSignal(s,far)||skySignal(s,far)||thresholdSignal(s,far);if(dry)return dry;
+  const basin=s.id===heart?[basinSignal(s,far),basinWitnessSignal(s,far)].filter(Boolean).sort((q,r)=>dist(p,q.pos)-dist(p,r.pos))[0]:null;
+  const dry=basin||paperSignal(s)||docketSignal(s)||paperHomeSignal(s,far)||paperInviteSignal(s,far)||paperReceiverSignal(s,far)||skySignal(s,far)||thresholdSignal(s,far);if(dry)return dry;
   const card=shiftCard(s);
   if(card&&a.lockFirst&&!a.lockSigned&&dist(s.p,card)<(far?10:1.91))
     return {id:'lockCard',name:'交班牌',action:'签下一更',pos:card};

@@ -15,7 +15,7 @@ import {duetBill} from './pair.js';
 import {lockInteract,shiftCard} from './lock-watch.js';
 import {tripScale} from './counter-scale.js';
 import {lockCourt} from './lock-layout.js';
-import {underLedger,underStory,enterUnder,underArrive} from './under-ledger.js';
+import {underLedger,underStory,enterUnder,underArrive,basinWitness,readBasinWitness} from './under-ledger.js';
 import {bellInteract,bellVerdict} from './seventh-score.js';
 import {thresholdLine,sixChimes,thresholdSlot} from './bell-threshold.js';
 import {doubleId} from './pair-layout.js';
@@ -300,6 +300,13 @@ export class LowJourney extends RiverJourney {
         option('hub','回退潮台',line.miss.length?'还能去'+line.miss.join('、')+'。':'还可以送信或找信物，不会改掉这六印。'),
       ],line.docket);
       for(const e of rows.filter(q=>q.order))voice(s,'pipe',.271,.81+e.k*.087,thresholdSlot(e.k),.134*(e.order-1));
+      return;
+    }
+    if(q.id==='basinWitness'){
+      const x=basinWitness(s);if(!x)return;
+      const seen=readBasinWitness(s);
+      menu(this,x.name,x.line,[option('resume','把它放回原处')],'退潮台 · 来路留下的物证');
+      if(seen){voice(s,'note',.384,.91,q.pos);this.save(true);}
       return;
     }
     if(q.id==='basinNote'||q.id==='basinEcho'){

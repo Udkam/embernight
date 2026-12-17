@@ -4,6 +4,7 @@ import {heart,islands,routeTo} from './delta.js';
 import {routeStatus} from './spurs.js';
 import {activeChronicle} from '../tide/chronicle.js';
 import {dist,direction} from '../land.js';
+import {basinWitnesses,basinWitnessSpot} from './basin-witness-layout.js';
 
 const choices={
  turn:{help:'循印短线',route:'seals',line:'你让船转了过去，两张票找得到主人。碗下却另有六个名字，没有一张能过水。',
@@ -17,6 +18,20 @@ const from=s=>choices[s.tide?.chronicle?.under?.route||s.tide?.route]||choices.r
 export const basinNote=Object.freeze({x:324.873,y:4.248});
 export const underLedger=s=>s.tide?.chronicle?.under;
 export const underStory=s=>from(s);
+export const basinWitness=s=>{
+ const q=underLedger(s),v=q&&basinWitnesses[q.route];
+ return v?{...v,key:q.route,read:q.witness===q.route,pos:basinWitnessSpot}:null;
+};
+export function basinWitnessSignal(s,far=false){
+ const z=basinWitness(s);
+ if(!z||s.id!==heart||s.fight||s.cut||s.panel||s.death||s.countdown||dist(s.p,z.pos)>(far?5.35:1.412))return null;
+ return {id:'basinWitness',name:z.name,action:z.read?'重读':'细看物证',pos:z.pos};
+}
+export function readBasinWitness(s){
+ const z=basinWitnessSignal(s),q=underLedger(s);
+ if(!z||q.witness)return false;
+ q.witness=q.route;return true;
+}
 export function enterUnder(s){
  if(s.id!==heart||!activeChronicle(s)||!s.tide.arc?.chapter)return false;
  const c=s.tide.chronicle;
@@ -55,6 +70,7 @@ export function validUnder(s){
  const q=underLedger(s),a=s.tide?.arc;
  return !q||s.seen[heart]&&a?.chapter&&Object.hasOwn(choices,q.route)&&
    (q.route!=='turn'||s.tide.turns>0)&&(q.route!=='reply'||s.tide.signal)&&
+   (q.witness==null||q.witness===q.route)&&
    Number.isFinite(q.at)&&q.at>=0&&q.at<=s.now+.001&&typeof q.rubbed==='boolean'&&
    (!q.first||islands[q.first]?.slot===0&&s.seen[q.first]&&!islands[q.first].outer)&&
    (!q.echo||q.rubbed&&a.readings.includes(q.echo)&&!!islands[q.echo]);
