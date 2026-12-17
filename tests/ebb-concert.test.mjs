@@ -49,7 +49,7 @@ test('named river variations follow height, lever, pressure, fight and second wa
   s.fight.index=1;assert.equal(movement(s),'fordStorm');
   assert.deepEqual(new Set(['fordWay','fordRun','fordStorm','fordShallows','fordTurning'].map(tempo)),new Set([120]));
   assert.equal(loopOffset(11.33,1.33,32),10);
-  assert.equal(nocturnes.length,20);
+  assert.equal(nocturnes.length,21);
   assert.deepEqual(nocturnes.find(x=>x.title==='六盏低灯').mixes,['bankOpen','bankChoose','bankListen']);
   assert.deepEqual(nocturnes.find(x=>x.title==='第七声前一拍').mixes,['washPaperWay','washPaperRun','washPaperStorm']);
   assert.deepEqual(nocturnes.find(x=>x.title==='两盘之间').mixes,['scaleWay','scaleRun','scaleStorm']);
@@ -59,7 +59,7 @@ test('each lower ward uses its own synchronized acoustic overture, struggle, rev
   const ledger=JSON.parse(asset('ledger.json'));
   // The original eighteen-shore commissioning ledgers, excluding newer
   // encounter-specific suites which have the same individual checksum tests.
-  const stems=Object.entries(ledger.parts).filter(([k])=>!/^(scale|hem|runnel|shore)/.test(k)&&/Bank$|Oars$|Flood$/.test(k));
+  const stems=Object.entries(ledger.parts).filter(([k])=>!/^(scale|hem|runnel|shore|book)/.test(k)&&/Bank$|Oars$|Flood$/.test(k));
   assert.equal(stems.length,45);
   const early=stems.slice(0,24),letters=stems.slice(24);
   assert.equal(early.reduce((n,[,v])=>n+v.notes,0),6354);

@@ -15,7 +15,7 @@ test('all cycle-locked stems, the location recording and field cues match the re
   const ledger=JSON.parse(read('ledger.json','utf8'));
   assert.deepEqual(ledger.themes,['水下第三声','熄灯以前','百舟过顶','穿针雨','影在水先',
     '小灯市','山色入纸','倒影开台','青火煮瓷','雪地里的红绳','漏掉的一拍','一灯引万舟','代响',
-    '燕过四更','两扇窗','七盏茶','鲸骨回廊','醒狮要灯','天光入瓣','一张圆桌','第七声前一拍','两盘之间','侧台两针','纸翼逆行','六盏低灯']);
+    '燕过四更','两扇窗','七盏茶','鲸骨回廊','醒狮要灯','天光入瓣','一张圆桌','第七声前一拍','两盘之间','侧台两针','纸翼逆行','六盏低灯','一行迟到']);
   assert.deepEqual(Object.keys(ledger.parts),Object.keys(cycles));
   assert.equal(ledger.ambience.seconds,estuary);
   assert.deepEqual(ledger.fx.cuts,ironwork);
@@ -28,7 +28,11 @@ test('all cycle-locked stems, the location recording and field cues match the re
       assert.equal(r.seconds,cycles[name]);
       assert.equal(r.bpm,paces[name]);
       assert.equal(r.frames,ledger.sampleRate*60*4*r.bars/r.bpm);
-      assert.ok(r.notes>45 && r.tracks>=3);
+      if(name==='bookBank'||name==='bookInk'){
+        assert.equal(r.tracks,3,name);
+        assert.equal(r.notes,name==='bookBank'?45:33,name);
+        assert.equal(r.frames,1280000,name);
+      }else assert.ok(r.notes>45 && r.tracks>=3);
     }
   }
   for(const [k,[off,len]] of Object.entries(ironwork))assert.ok(off>0 && len>0 && off+len<ledger.fx.seconds,k);
@@ -223,6 +227,7 @@ test('the player previews all library mixes, returns from credits and never star
   j.press('pause');
   assert.equal(j.s.panel,m);
   j.press('disc/next');assert.equal(m.song,0);
+  j.press('disc/prev');assert.equal(m.song,25); // sole sixth-sleeve title
   j.press('disc/prev');assert.equal(m.song,20);
   j.press('disc/prev');assert.equal(m.song,15);
   j.press('disc/prev');assert.equal(m.song,10);
@@ -284,6 +289,6 @@ test('lower quay playback keeps the clarinet on the same clock as the answer and
  assert.equal(c.live.get('shoreBank'),undefined);
  c.change('bowlAtDoor');await complete();
  assert.equal(c.live.has('bowlBank'),true);
- assert.deepEqual(program.at(-1).takes,['见岸','择路','停船']);
+ assert.deepEqual(program.find(item=>item.title==='六盏低灯').takes,['见岸','择路','停船']);
  assert.deepEqual(c.fail,[]);
 });

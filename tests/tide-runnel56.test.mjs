@@ -36,7 +36,8 @@ test('the west-ward input controls dynamic acoustic faders without putting any e
 
 test('the later record-sleeve page uses named pressings and never fails when program order moves',()=>{
  const known=program.map(song=>albumPalette(song.mixes[0]));
- a.equal(new Set(known).size,25,'all currently released local songs have a coloured pressing');
- a.deepEqual(known.slice(-5).map(row=>row[2]),['light','lock','veil','runnel','sixQuay']);
+ a.equal(new Set(known).size,26,'all currently released local songs have a distinct pressing');
+ a.deepEqual(known.slice(20,25).map(row=>row[2]),['light','lock','veil','runnel','sixQuay']);
+ a.equal(known[25][2],'namelessFolio');
  a.deepEqual(albumPalette('future-piece'),albumPalette('shore'));
 });
