@@ -46,6 +46,10 @@ def door():
         b.loft([[(x-.2,-.501,z),(x+.281,-.385,z),(x+.207,.435,z),(x-.278,.463,z)]
             for z in [-.21,.25,2.91]],DRY)
         b.tube([(side*2.137,-.261,.058),(side*2.137,-.26,2.92)],.061,RUST,10)
+        f=[(side*2.15,-.43),(side*2.85,-.59),(side*3.031,.41),(side*2.13,.47)]
+        b.plate(f,-.276,.302,ASH)
+        b.loft([[(x*.985,y*.941,z) for x,y in f] for z in [.289,.647]],DRY)
+        b.tube([(side*2.23,-.341,.315),(side*2.48,-.41,.339),(side*2.752,-.49,.334)],.025,RUST,7)
     b.plate([(-2.56,-.399),(2.58,-.378),(2.49,.461),(-2.54,.471)],2.91,3.254,ASH)
     b.tube([(-2.03,-.41,3.047),(-.815,-.49,3.07),(.82,-.417,3.104),(2.15,-.369,3.071)],.061,PUTTY,8)
     g2=Group('KilnDraftLeaf100',g)
@@ -73,4 +77,15 @@ def latch():
             a.rod((0,0,0),(.343*cos(t),.343*sin(t),0),.028,RUST,7)
         a.disk((0,0,0),.084,.109,HOT,23,.019)
     return g
-def models():return [chimney(),door(),latch()]
+def ashes():
+    g=Group('KilnAshTrough100')
+    b=Batch('KilnRoundedAshTrough100',g)
+    pts=[(-.79,-.366),(.68,-.421),(.766,-.12),(.692,.31),(.41,.451),(-.63,.39),(-.806,.15)]
+    b.loft([[(x*.83,y*.91,-.075) for x,y in pts],[(*p,.14) for p in pts],[(*p,.48) for p in pts]],DRY)
+    b.plate([(.87*x,.81*y) for x,y in pts],.47,.514,ASH)
+    for j,(a,z) in enumerate(zip(pts,pts[1:]+pts[:1])):
+        b.rod((*a,.509),(*z,.505),.043,RUST,7)
+    b.turn((-.18,-.037,.53),[(0,.052),(.048,.059),(.076,.171),(.121,.18),
+                            (.133,.154),(.114,.144),(.067,.124),(.048,.03)],WASH,24)
+    return g
+def models():return [chimney(),door(),latch(),ashes()]
