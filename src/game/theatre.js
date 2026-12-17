@@ -699,6 +699,7 @@ export async function theatre(canvas) {
       }
       const workshop=seedhouseLook(s,portrait);
       if(workshop){
+        x+=workshop.lead;
         z=mix(z,workshop.look,workshop.mix*(portrait?.56:.83));
         phi=mix(phi,portrait?.947:.707,workshop.mix*.63);
         w=mix(w,Math.max(w,workshop.w),workshop.mix);

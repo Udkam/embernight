@@ -22,8 +22,15 @@ export function seedhouseLook(state,portrait){
  if(state.fight||!['Petals','Aurora'].includes(state.id)||p.floor<.38)return null;
  const mix=Math.max(0,Math.min(1,(13.1-Math.hypot(seedBoard.x-p.x,seedBoard.y-p.y))/8.7))*
   Math.max(0,Math.min(1,(p.floor-.38)/.78));
+ const smooth=n=>{const u=Math.max(0,Math.min(1,n));return u*u*(3-2*u);};
+ const towardGarden=smooth((Math.cos(p.a||0)+.20)/.95);
+ // The reading bench keeps its framing. On the surveyed main line,
+ // reveal the actual far shore before the player steps onto it.
+ const besideBook=smooth((Math.hypot(seedBoard.x-p.x,seedBoard.y-p.y)-1.85)/2.28);
+ const rise=smooth((p.x-239.32)/5.16),release=smooth((252.73-p.x)/4.42);
+ const lead=(portrait?4.02:1.73)*towardGarden*besideBook*rise*release;
  if(!mix)return null;
- return {mix,look:Math.min(p.y,anchor.y+(portrait?7.05:5.35)),w:portrait?15.31:24.9};
+ return {mix,lead,look:Math.min(p.y,anchor.y+(portrait?7.05:5.35)),w:portrait?15.31:24.9};
 }
 // When both rooms frame the same elongate terrace, prefer the surveyed
 // progress to the area name: the latter switches in one simulation tick.

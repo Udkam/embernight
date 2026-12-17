@@ -62,3 +62,13 @@ test('the existing solved old workshop can read the real outside seedbook withou
  }
  assert.equal(seedbedFrame({id:'Petals',p:{x:221.2,y:-126,floor:0}}),null);
 });
+
+test('the narrow main terrace anticipates the real far shore without dragging the note or old return route',()=>{
+ const road=crossings[seedTerrace],at=(x,y,a,id='Petals')=>seedhouseLook({id,p:{x,y,a,floor:gradeProfile(road.nursery,x,y).floor}},true);
+ const q=at(246.68,-132.42,0);
+ assert.ok(q.lead>2.5&&q.lead<4.1);
+ assert.equal(at(246.68,-132.42,Math.PI).lead,0);
+ assert.equal(at(seedBoard.x,seedBoard.y,0).lead,0);
+ assert.deepEqual(q,at(246.68,-132.42,0,'Aurora'));
+ assert.equal(at(253.8,-135.2,0),null);
+});
