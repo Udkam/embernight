@@ -1,10 +1,11 @@
 import {areas,dist,direction,local} from '../land.js';
 import {creeks,finished} from './delta.js';
 import {docketChoice,docketBench} from './docket.js';
-import {paperHomeRoom,paperRack,paperRoutes} from './paper-home-layout.js';
+import {paperHomeRoom,paperRack,paperRoutes,paperStations} from './paper-home-layout.js';
 
 export const paperLand=s=>s.tide?.chronicle?.paperHome;
 export const paperInvite=s=>s.tide?.chronicle?.paperInvite;
+export const paperHanded=s=>s.tide?.chronicle?.paperHanded;
 export function paperInviteSignal(s,far=false){
  if(s.id!=='Registry'||!docketChoice(s)||paperInvite(s)||s.fight||s.cut||s.death||s.panel||
     dist(s.p,docketBench)>(far?6.81:1.433))return null;
@@ -40,8 +41,25 @@ export function paperRoute(s){
  const pos={x:a[0],y:a[1]},far={x:b[0],y:b[1]};
  return {...q,angle:direction(pos,far),pos,way:r.path.slug};
 }
+export function paperReceiver(s,id=s.id){
+ const key=paperLand(s),q=paperRoutes[key];
+ if(!q||q.to!==id)return null;
+ return {...q,key,pos:local(id,paperStations[key].recipient),done:paperHanded(s)===key};
+}
+export function paperReceiverSignal(s,far=false){
+ const q=paperReceiver(s);
+ if(!q||s.fight||s.cut||s.panel||s.death||s.countdown||dist(s.p,q.pos)>(far?6.35:1.574))return null;
+ return {id:'paperReceiver',name:q.receiver,action:q.done?'重读':'走近细看',pos:q.pos};
+}
+export function affirmPaper(s){
+ const q=paperReceiver(s);
+ if(!q||q.done||!paperReceiverSignal(s)||!s.seen[q.to])return false;
+ s.tide.chronicle.paperHanded=q.key;
+ return true;
+}
 export function validPaperHome(s){
- const q=paperLand(s),invited=paperInvite(s);
+ const q=paperLand(s),invited=paperInvite(s),handed=paperHanded(s);
+ if(handed!=null&&(!Object.hasOwn(paperRoutes,handed)||q!==handed||s.seen[paperRoutes[handed].to]!==true))return false;
  if(invited!=null&&(!Object.hasOwn(paperRoutes,invited)||docketChoice(s)!==invited||!s.tide.chronicle?.modern||!finished(s,'Registry')))return false;
  return !q||Object.hasOwn(paperRoutes,q)&&s.seen[paperHomeRoom]===true&&invited===q;
 }

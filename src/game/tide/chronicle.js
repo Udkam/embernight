@@ -5,7 +5,7 @@ import { areas,dist,lineFree } from '../land.js';
 import { enemyAt,roomAt } from './script.js';
 import {paperPractice} from '../ebb/paper-road.js';
 import {docketMemo} from '../ebb/docket.js';
-import {paperLand,paperRelay} from '../ebb/paper-home.js';
+import {paperLand,paperRelay,paperHanded} from '../ebb/paper-home.js';
 import {validSky,skyTitle,skyLesson} from '../ebb/sky-survey.js';
 
 export const chapterOrder=Object.freeze([
@@ -125,7 +125,8 @@ function entries(s,category,old){
   case 'story':{
     const seen=chapterOrder.filter(x=>x.need(s)).map(({id,name,line})=>[id,name,line]);
     if(ch?.under?.rubbed)seen.push(['bowl','碗沿缺口拓纸','缺口旁的潮籍把阿釜划掉半个字。退潮台的路可以自由选，拓纸不会替你锁门。']);
-    if(paperLand(s))seen.push(['nameEaves','藏名檐的回路',paperRelay(s).line]);
+    if(paperLand(s))seen.push(['nameEaves','藏名檐的回路',paperHanded(s)?paperRelay(s).line:paperRelay(s).relayLine]);
+    if(paperHanded(s))seen.push(['eavesReceipt',paperRelay(s).receiver,paperRelay(s).hand]);
     if(docketMemo(s))seen.push(['docket','木柄与没有名字的一行',docketMemo(s)]);
     if(ch?.starSurvey)seen.push(['stars',skyTitle,skyLesson]);
     if(paperPractice(s)?.crossed)seen.push(['paper','白页渡没有画满','你从两头墨迹间亲自走过。那条没画满的河，让无边卷还有地方可以落脚。']);

@@ -4,7 +4,7 @@ import {canWake,wakeChoice,wakeChoices} from './farewell.js';
 import {crossedPaper,unfoldPaper} from './paper-road.js';
 import {docketMemo,setDocket} from './docket.js';
 import {paperHomeRoom} from './paper-home-layout.js';
-import {preparePaper,paperRelay,placePaper,paperRoute} from './paper-home.js';
+import {preparePaper,paperRelay,placePaper,paperRoute,affirmPaper,paperReceiver,paperHanded} from './paper-home.js';
 import {curtainPoint,cinemaLetter} from './cinema.js';
 import {bankCache,outerCaches} from './bank-cues.js';
 import {driftAct,driftOutcome,trestleCrank,driftStory} from './drift.js';
@@ -329,8 +329,15 @@ export class LowJourney extends RiverJourney {
       const a=paperRelay(s);if(!a)return;
       const placed=placePaper(s);
       if(placed){s.done[s.id]=true;s.p.openRoutes=crossWays(s);s.pin=paperRoute(s).to;voice(s,'plume',.43,.997,q.pos);}
-      menu(this,a.verb,a.line,[option('resume','走到新亮的桥头'),option('map','从夜图看新开的木桥')],'藏名檐 · 原路仍可返回');
+      menu(this,a.verb,paperHanded(s)?a.line:a.relayLine,[option('resume','走到新亮的桥头'),option('map','从夜图看新开的木桥')],'藏名檐 · 原路仍可返回');
       if(placed)this.save(true);return;
+    }
+    if(q.id==='paperReceiver'){
+      const line=paperReceiver(s);if(!line)return;
+      const fresh=affirmPaper(s);
+      menu(this,line.receiver,line.hand,[option('resume','把纸留在这里')],islands[s.id].zh+' · 收件人手记');
+      if(fresh){voice(s,'homecall',.434,.903,q.pos);this.save(true);}
+      return;
     }
     if(q.id==='docketProof'){
       menu(this,'木柄上的两道牙印','朱批使把名字按在木柄凹处，印台不留字，他就认不出自己是谁。纸还在。',[option('docket/archive','把名字留在城簿','留下见证。'),option('docket/return','把原纸还给家里','留住那一夜之前的名字。'),leave()],'断印台 · 收据背面');
