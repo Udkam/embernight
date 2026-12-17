@@ -47,6 +47,8 @@ node scripts/studio/stage-model.mjs $studio $target
 if ($LASTEXITCODE) { throw 'Model staging failed' }
 ```
 
+当工作目标只改少量实体时，用 `assemble.mjs <旧缓存> ebb --overlay <独立小目录> <既有的全套名称>`。只将重做的每项 GLB 和其 inspect JSON 编译到小目录，装配优先读取覆盖目录，旧缓存只读；新合入的模型也须出现在名称表中。不需要复制整个缓存。
+
 输出包括每组可单独编辑的 `.sculta`、四视图、GLB、检查结果和全城 `parts.json`。省略 `--cli` 时只输出编辑源。修改关节后，配对采用暂存目录中的 `embernight.glb` 与 `pivots.js`，并对照 [rig.js](../../src/game/rig.js)。若只改运行时灯光或操作，无需重建模型。
 
 正常构建直接使用签入的 [Three.js 模块](../../src/vendor/three.min.js)。需要重新打包时，向 `node scripts/studio/bundle-three.mjs` 依次传入 three 0.183.2 包目录、esbuild 可执行文件和全新输出目录的绝对路径。核对版本和 MIT 声明后再替换模块。

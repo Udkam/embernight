@@ -2,12 +2,18 @@
 // Source GLBs retain every named solid. This pass only bakes transforms of direct
 // mesh children, never those of joint groups. Colour and glaze travel per vertex.
 import { readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { isAbsolute, resolve } from 'node:path';
 import { plan } from '../../src/game/plan.js';
 import { Matrix4, Quaternion, Vector3 } from '../../src/vendor/three.min.js';
 
-const [folder, target, ...extras] = process.argv.slice(2);
+const [folder, target, ...args] = process.argv.slice(2);
+const option=args.indexOf('--overlay');
+const overlay=option<0?null:args[option+1];
+const extras=option<0?args:args.filter((_,j)=>j!==option&&j!==option+1);
+if(option>=0&&(!overlay||!isAbsolute(overlay)))throw Error('Pass absolute replacement/output directory for --overlay');
+const destination=overlay||folder;
 const ebb = target === 'ebb';
 const tide = target === 'tide' || ebb;
 if (target && !tide) throw Error('Unexpected target ' + target);
@@ -95,8 +101,11 @@ function data(array, dim = 1, extra = {}) {
 }
 
 async function compile(name) {
-  const bytes = await readFile(resolve(folder, name + '.glb'));
-  const checks = JSON.parse(await readFile(resolve(folder, name + '-inspect.json'), 'utf8'));
+  // Changed solids use one small overlay; immutable assets and their original
+  // receipts remain in the common cache instead of duplicating the city tree.
+  const src=overlay&&existsSync(resolve(overlay,name+'.glb'))?overlay:folder;
+  const bytes = await readFile(resolve(src, name + '.glb'));
+  const checks = JSON.parse(await readFile(resolve(src, name + '-inspect.json'), 'utf8'));
   const len = bytes.readUInt32LE(12);
   const raw = JSON.parse(bytes.toString('utf8', 20, 20 + len)),
     start = 28 + len;
@@ -249,9 +258,9 @@ header.write('JSON', 16);
 bin.writeUInt32LE(size);
 bin.write('BIN\0', 4);
 const result = Buffer.concat([header, json, Buffer.alloc(pad(json.length), 32), bin, ...blobs]);
-await writeFile(resolve(folder, ebb ? 'city.glb' : tide ? 'tide.glb' : 'embernight.glb'), result);
+await writeFile(resolve(destination, ebb ? 'city.glb' : tide ? 'tide.glb' : 'embernight.glb'), result);
 await writeFile(
-  resolve(folder, ebb ? 'ebb-parts.json' : tide ? 'tide-parts.json' : 'parts.json'),
+  resolve(destination, ebb ? 'ebb-parts.json' : tide ? 'tide-parts.json' : 'parts.json'),
   JSON.stringify({ manifest, combined: digest(result) }, null, 2) + '\n',
   'utf8',
 );
