@@ -46,6 +46,8 @@ import {stitchRoom,stitchFoot} from './lung-letter.js';
 import {lionCourt} from './lion-watch.js';
 import {mountAuroraBloom} from './aurora-bloom-set.js';
 import {mountPetalWorkshop} from './petal-workbench-set.js';
+import {dewCopyRoom} from './dew-copy.js';
+import {mountDewCopy} from './dew-copy-set.js';
 import {airlockRoom} from './airlock-layout.js';
 import {mountBellThreshold} from './bell-threshold-set.js';
 import {mountCounterScale} from './counter-scale-sight.js';
@@ -410,8 +412,8 @@ function mountCourt(o,colors,parts,mat){
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
   const central=o.id===lockCourt||o.id===airlockRoom?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   if(floating&&central)floating.deck.add(central);
-  const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve);
-  if(c&&o.id!==stitchRoom){
+  const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
+  if(c&&o.id!==stitchRoom&&o.id!==dewCopyRoom){
     const note=put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
   }
@@ -442,7 +444,7 @@ function mountCourt(o,colors,parts,mat){
         if(sheet)sheet.rotation.x=f ? .39*f.pleat*(i-1) : .072*sin(t*.913+i*.61);
       }
     }
-    renderBloom(s,frame);renderPetals(s,frame);
+    renderBloom(s,frame);renderPetals(s,frame);drawDewCopy(s,frame);
     const here=s.id===o.id,combat=here&&!!s.fight;
     floating?.draw(s,frame);
     for(const [i,part] of lock.entries()){
@@ -553,6 +555,13 @@ export function mountDelta(scene,kit,light,stage){
     const angles=group.children.filter(q=>q.name==='PetalFrame88')
       .map(q=>q.getObjectByName('PetalTurnLeaf88')?.rotation.z);
     return {angles,seed:!!group.getObjectByName('PetalCollectorSeed88')?.visible};
+  };
+  stage.dewCopyScene=()=>{
+    const g=built.get(dewCopyRoom)?.group;
+    if(!g)return null;
+    const leaf=g.getObjectByName('DewReturningLeaf89'),word=g.getObjectByName('DewReturnInk89'),guide=g.getObjectByName('DewCopyGuide89');
+    return {desk:!!g.getObjectByName('DewCopyDesk89')?.visible,angle:leaf?.rotation.x,word:!!word?.visible,
+      guide:guide?.position.toArray()};
   };
   const build=(id)=>{
     const o=islands[id];

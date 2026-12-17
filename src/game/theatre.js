@@ -825,5 +825,6 @@ export async function theatre(canvas) {
     facing: cast.facing,
     locality: stage.locality,
     petalScene:stage.petalScene,
+    dewCopyScene:stage.dewCopyScene,
   };
 }
