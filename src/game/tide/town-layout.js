@@ -55,3 +55,35 @@ export const townIndicator=s=>s.tide?.signal && s.id==='Steps'&&s.p.floor< -3.11
 export function centerlineLength(way){
  return way.points.reduce((d,p,i,a)=>i?d+hypot(p[0]-a[i-1][0],p[1]-a[i-1][1],p[2]-a[i-1][2]):d,0);
 }
+// Continuous shoulders at the two old gates. Both expand actual standing
+// ground on the approach rather than attach another crossing of its own.
+export const townThresholds=[
+ {id:'DockForecourt',bounds:[-9.1,7.7,40.1,49.5],site:'Docks',
+  shape:[[-1.50,40.54],[2.40,40.72],[4.55,42.13],[6.05,43.66],[6.73,45.42],
+   [5.88,47.81],[-2.36,49.19],[-6.96,48.78],[-8.47,46.77],[-8.12,44.52],[-5.33,43.14],[-2.57,41.62]]},
+ {id:'SoupForecourt',bounds:[-8.65,2.7,6.24,20.31],site:'Haven',
+  // Bend past the old -7.26,14.4 mill-house instead of drawing a platform
+  // through its roof. The two ends open out behind the masonry turn.
+  shape:[[1.59,19.81],[-2.36,19.47],[-4.63,18.02],[-4.12,16.49],[-4.03,14.08],[-4.31,12.01],
+   [-6.48,10.36],[-7.49,8.27],[-4.83,6.77],[-.85,6.79],[.99,9.09],[1.73,12.62],[2.14,16.02]]},
+];
+function terracePoly(poly,x,y){
+ let inside=false,d=Infinity;
+ for(let i=0;i<poly.length;i++){
+   const a=poly[i],b=poly[(i+1)%poly.length],dx=b[0]-a[0],dy=b[1]-a[1];
+   if((a[1]>y)!==(b[1]>y)&&x<(y-a[1])*dx/dy+a[0])inside=!inside;
+   const t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy));
+   d=min(d,hypot(x-a[0]-t*dx,y-a[1]-t*dy));
+ }
+ return inside?d:-d;
+}
+export const thresholdEdge=(id,x,y)=>terracePoly(id.shape,x,y);
+export function thresholdFoot(p,r,h=p.floor||0){
+ if(abs(h)>.34)return null;
+ for(const o of townThresholds){
+   const [x,u,y,v]=o.bounds;
+   if(p.x<x||p.x>u||p.y<y||p.y>v)continue;
+   if(thresholdEdge(o,p.x,p.y)>=r)return o;
+ }
+ return null;
+}

@@ -9,7 +9,8 @@ import { inlets, ferries } from './inlets.js';
 import { wards, avenues } from './wards.js';
 import {wharfSurface,wharfObstruction} from './wharf-survey.js';
 import {harborSurface,harborBlocked} from './harbor-layout.js';
-import {townFoot,townSite,townBarrier} from './town-layout.js';
+import {townFoot,townSite,townBarrier,thresholdFoot} from './town-layout.js';
+import {goodsFoot,goodsBlocked} from './port-quarter.js';
 const { abs, min, max, hypot } = Math;
 export const streets = ['Docks', 'Steps', 'Grove', 'Haven', 'Hunt', ...Object.keys(inlets), ...Object.keys(wards)];
 export const lanes = [0, 5, 8, 10];
@@ -124,7 +125,7 @@ export function district(areas, roads, inside) {
     }
     if (lower(p)) return 'Steps';
     return rooms.find((o) => inside(o, p, radius))?.id ||
-      (wharfSurface(p,radius,p.floor||0)||harborSurface(p,radius,p.floor||0)?'Docks':station(p,radius)!=null?'Steps':null);
+      (wharfSurface(p,radius,p.floor||0)||harborSurface(p,radius,p.floor||0)||goodsFoot(p,radius,p.floor||0)?'Docks':station(p,radius)!=null?'Steps':null);
   }
   function support(q, r, foot, room) {
     const h = station(q, r, foot);
@@ -152,7 +153,9 @@ export function district(areas, roads, inside) {
     if(walk){if(wharfObstruction(q,r))return false;q.floor=walk.floor;return true;}
     const harbor=harborSurface(q,r,foot.floor||0);
     if(harbor){if(harborBlocked(q,r,harbor.floor))return false;q.floor=harbor.floor;return true;}
-    if(abs(foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0))return false;
+    const west=goodsFoot(q,r,foot.floor||0);
+    if(west){if(goodsBlocked(q,r,west.floor,foot.westWing))return false;q.floor=west.floor;return true;}
+    if(!thresholdFoot(q,r,foot.floor||0)&&(abs(foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0)))return false;
     q.floor=0;return true;
   }
   return { support, site, road };

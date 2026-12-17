@@ -21,6 +21,7 @@ import {askedPilot} from '../ebb/skiff.js';
 import {wharfEvidence,wharfNote} from './wharf-survey.js';
 import {harborClue,seenHarbor} from './harbor-layout.js';
 import {townIndicator} from './town-layout.js';
+import {goodsLatch,goodsLedger,goodsGrade,westFreight} from './port-quarter.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -60,6 +61,8 @@ export function signals(s, far = false) {
     if (item) add(item.key,item.name,item.action,item.pos,t.city?.trial ? 6.3 : 3.15);
     const wet=backwashSignal(s,far);
     if(wet)add(wet.id,wet.name,wet.action,wet.pos,1.41);
+    if(s.id==='Docks'&&activeChronicle(s)&&!westFreight(s))
+      add('westWing',goodsLedger.name,goodsLedger.action,{...goodsLatch,floor:goodsGrade(goodsLatch).floor},1.36);
     if (s.id === 'Docks' && !t.letter) add('letter', '东桩', '揭下货签', cargo, 2.93);
     if(s.id==='Docks'&&activeChronicle(s)){
       for(const [key,note] of Object.entries(wharfEvidence))

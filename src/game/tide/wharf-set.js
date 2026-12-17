@@ -1,20 +1,37 @@
 import {wharfSurface} from './wharf-survey.js';
 import {mountHarbor} from './harbor-stage.js';
+import {formerWestBerth,oldRopeworkTrim,trimTownCanopy} from './town-clearance.js';
 export const wharfLook=(s,f)=>!!s.tide&&s.run&&!f.wardrobe&&f.mode!=='title'&&!s.cut;
 export function mountWharf(scene,parts,light,batch){
  const floor=parts.WharfDeck97.clone(true),hall=parts.WharfHall97.clone(true);
  const roof=parts.WharfHallRoof97.clone(true),terrace=parts.WharfTerrace97.clone(true);
+ const ropeworks=terrace.clone(true);ropeworks.name='HarborIntactRopeRack';
+ ropeworks.updateMatrixWorld(true);ropeworks.traverse(o=>{if(o.isMesh)trimTownCanopy(o,oldRopeworkTrim);});
  const objects=[floor,hall,roof,terrace],matte=floor.getObjectByName('WharfQuietRefuge97');
  const finishHarbor=mountHarbor(scene,parts,light,batch);
  const raw=floor.getObjectByName('WharfStoneFoundation97');
- const old=['DocksFoundation','DocksFresco'].map(n=>parts[n]).filter(Boolean);
+ let berth=null,last=false;
  const material=light.material();material.transparent=true;material.depthWrite=false;
  roof.traverse(m=>{if(m.isMesh)m.material=material;});
- for(const x of objects){x.visible=false;scene.add(x);}
+ for(const x of [...objects,ropeworks]){x.visible=false;scene.add(x);}
  return (s,t,f,pool)=>{
   const c=f.center,p=s.p,show=wharfLook(s,f)&&Math.abs(c.x)<37+c.w*.5&&Math.abs(c.z-57)<27+c.depth;
   for(const x of objects)x.visible=show;
   const rebuild=show&&s.tide.voyage;
+  terrace.visible=show&&!rebuild;ropeworks.visible=rebuild;
+  if(!!rebuild!==last){
+   last=!!rebuild;
+   if(last&&!berth){
+    berth=[];
+    parts.Houseboats?.updateWorldMatrix(true,true);
+    parts.Houseboats?.traverse(o=>{
+      if(!o.isMesh)return;
+      const old=o.geometry;
+      if(trimTownCanopy(o,formerWestBerth))berth.push({o,old,cleared:o.geometry});
+    });
+   }
+   for(const q of berth??[])q.o.geometry=last?q.cleared:q.old;
+  }
   if(raw)raw.visible=!rebuild;
   finishHarbor(s,t,f,rebuild,pool);
   const isPractice=!!s.tide?.pressure;

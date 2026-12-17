@@ -43,7 +43,7 @@ const noise = `
 const paint = `
   uniform vec4 drowned;
   uniform sampler2D panelArt;
-  uniform float time, palette, haunt, flash, kind, flame, shadeStep, fade, pier, peel, bakedClay;
+  uniform float time, palette, haunt, flash, kind, flame, shadeStep, fade, pier, peel, bakedClay, quay;
   uniform vec4 wick, tang, printLight;
   uniform vec4 walkers[4];
   uniform sampler2D shadow, lookingGlass;
@@ -239,6 +239,21 @@ const paint = `
     // This pigment is assigned to the fired-clay sections only, never to the
     // fighter bodies or to the adjacent established lower-city courts.
     c=mix(c,c*vec3(1.39,.87,.614)+vec3(.027,.012,.005),bakedClay);
+    if(quay>.02){
+      // Small waterline/wood differences in the west dock only. Do not
+      // recolour the shared actor material, porcelain, river, or old bridges.
+      float tread=smoothstep(.55,.94,n.y),stain=grit(world.xz*vec2(.21,.72));
+      float low=1.-smoothstep(-.52,.85,world.y);
+      float grain=grit(vec2(dry.x*1.8,dry.y*12.3));
+      vec3 dock=mix(vec3(1.12,.896,.767),vec3(.75,.88,.91),low*(.44+.25*stain));
+      if(quay>1.5){
+        vec3 pitch=vec3(.31,.121,.067)*(.72+.37*k+.24*grain)*(.75+.25*h);
+        c=mix(c,pitch,.51);
+      }else{
+        c*=dock;
+        c-=vec3(.031,.026,.02)*tread*low*smoothstep(.577,.662,stain);
+      }
+    }
     vec3 hot=max(c-.711,vec3(0.));
     c=min(c,vec3(.711))+hot/(1.+hot*3.82);
     c=mix(c,base*vec3(1.09,1.168,1.235)+vec3(.091,.031,.011)+.052*flame,glow);
@@ -441,6 +456,7 @@ export function lighting(renderer) {
         pier: field(1),
         peel: field(0),
         bakedClay: field(0),
+        quay: field(0),
       },
     });
     if (kind > 1.5 && kind < 3.5) {

@@ -26,6 +26,28 @@ function volume(a,b){
 export const townGalleries=Object.fromEntries(Object.entries(stations).map(([name,ways])=>[
  name,ways.flatMap(({points})=>points.slice(1).map((p,i)=>volume(points[i],p))),
 ]));
+function thresholdOpening(a,b,c,d,low=.13,high=2.18){
+ return {bounds:[a,low,b,c,high,d],planes:[
+  [1,0,0,-a],[-1,0,0,c],[0,0,1,-b],[0,0,-1,d],[0,1,0,-low],[0,-1,0,high],
+ ]};
+}
+export const oldThresholdRails={
+ Way0:[thresholdOpening(-4.57,42.12,4.58,45.92)],
+ Way5:[thresholdOpening(-4.87,10.88,-1.81,16.46)],
+};
+// Two former houseboats were authored at (-26.775,56.831) and
+// (-25.624,62.131). The latter's roof entered the new work shed. Clear only
+// that displaced berth in the voyage; the original model remains intact.
+export const formerWestBerth=[thresholdOpening(-34.1,52.31,-21.47,67.11,-10,8)];
+// Keep the old physical ropework and its sign (not the undulating ribbon
+// under it). The surrounding bank now comes from the movement survey.
+export const oldRopeworkTrim=[
+ thresholdOpening(-60,40,30,90,-10,1.712),
+ thresholdOpening(-60,40,-21.2,90,1.712,12),
+ thresholdOpening(-16.7,40,30,90,1.712,12),
+ thresholdOpening(-21.2,40,-16.7,69.31,1.712,12),
+ thresholdOpening(-21.2,72.93,-16.7,90,1.712,12),
+];
 function overlap(a,b){return a[0]<=b[3]&&a[1]<=b[4]&&a[2]<=b[5]&&b[0]<=a[3]&&b[1]<=a[4]&&b[2]<=a[5];}
 const dot=(plane,v)=>plane[0]*v[0]+plane[1]*v[1]+plane[2]*v[2]+plane[3];
 function mix(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t);}

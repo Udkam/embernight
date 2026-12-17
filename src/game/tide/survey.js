@@ -8,6 +8,7 @@ import {wharfPassages} from './wharf-survey.js';
 import {harborGrade,harborLower} from './harbor-layout.js';
 
 import {freightRoad,marketRoad} from './town-layout.js';
+import {westernJoin,westernReturn,goodsGrade} from './port-quarter.js';
 
 const A = [0, 57.8], S = [0, 38.8], N = [0, 19.6], W = [-11.32, 29], E = [11.52, 29],
   U = [-8, 39.41], V = [8, 18.51], G = [-36.85, 18], H = [1.87, 2.41], B = [-43, -8];
@@ -77,6 +78,8 @@ export function spans(p) {
   }
   lines.push([V,...xyz(marketRoad).slice(1),[3.02,4.92],H]);
   if(p.freight)lines.push([[ -8,29,-3.6],...xyz(freightRoad),[-8.67,51.16],[-7.42,54.86],[-5,59.419],A]);
+  const heights=points=>points.map(([x,y])=>[x,y,goodsGrade({x,y}).floor]);
+  if(p.westWing)lines.push([A,[-5,59.419],...heights([...westernJoin,...westernReturn.slice(2)]),[-39.41,58.63],[-40.58,54.67],annex.Keel]);
   if (p.sluice) lines.push([B, [-31, -14.16], ...quays.Dyke.points, [-7, 0.6], H]);
   return lines;
 }
@@ -125,7 +128,7 @@ function height(p, v) {
   let floor = p.floor;
   for (let k = 1; k <= n; k++) {
     const q = { x: p.x + (v.x - p.x) * k / n, y: p.y + (v.y - p.y) * k / n };
-    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice, freight:p.freight })) return null;
+    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice, freight:p.freight,westWing:p.westWing })) return null;
     floor = q.floor;
   }
   return floor;
@@ -180,7 +183,7 @@ function approach(p,nodes) {
       }
       for (let x=-1;x<=1;x++) for(let y=-1;y<=1;y++) {
         if (!x&&!y) continue;
-        const v = { x:q.x+pitch*x, y:q.y+pitch*y, floor:q.floor, r:p.r, bridge:p.bridge, sluice:p.sluice, freight:p.freight };
+        const v = { x:q.x+pitch*x, y:q.y+pitch*y, floor:q.floor, r:p.r, bridge:p.bridge, sluice:p.sluice, freight:p.freight,westWing:p.westWing };
         const key = Math.round(v.x/pitch)+'/'+Math.round(v.y/pitch)+'/'+Math.round(q.floor);
         if (seen.has(key)) continue;
         // Ramps change height more than a single step. Connect in short
@@ -200,7 +203,7 @@ function approach(p,nodes) {
 const cache = new WeakMap();
 export function trace(p, goal) {
   if (!Object.hasOwn(seats,goal)) return [];
-  const key = p.bridge + (p.sluice ? '+' : '-') + (p.freight ? 'f' : '-') + goal;
+  const key = p.bridge + (p.sluice ? '+' : '-') + (p.freight ? 'f' : '-') + (p.westWing ? 'w' : '-') + goal;
   const last = cache.get(p);
   if (last?.key === key && dist(last, p) < 0.52 && Math.abs(last.floor - p.floor) < 0.35 &&
       last.line.length && (dist(last,p) < 0.00001 || (dist(p,last.line[0])>0.832 && sight(p,last.line[0])))) return last.line;

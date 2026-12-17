@@ -5,7 +5,7 @@ import { Journey, initial, validate, options } from '../journey.js';
 import { ring, shards, hint, heal, clearAction, maxSteps, voice } from '../contact.js';
 import { engage } from '../opposition.js';
 import { panel, option, spoils, cabinet } from '../libretto.js';
-import { areas, dist, tideLand, direction, shuffle, makeRoom } from '../land.js';
+import { areas, dist, inside, tideLand, direction, shuffle, makeRoom } from '../land.js';
 import { relics } from '../catalog.js';
 import { checkpoint, validCheckpoint } from './record.js';
 import { newTide, titleOf, signals, task, places, stops, landmark } from './story.js';
@@ -17,6 +17,7 @@ import {strikeTube,echoTiming} from './pipe-echo.js';
 import {splitLive} from './first-fork.js';
 
 import {townFreight} from './town-layout.js';
+import {westFreight} from './port-quarter.js';
 
 const span = 432;
 export function quiesce(s) {
@@ -105,6 +106,7 @@ export class TideJourney extends Journey {
     s.p.floor=legacyKilnFloor(s)??s.p.floor;
     // Old replies can retain breadcrumbs, but a reloaded actor stays at its story post.
     if(s.tide.trail)s.tide.trail=[];
+    if(westFreight(s))s.p.westWing=true;
     s.p.freight=townFreight(s);
     s.locked=0;
     s.assist = !!this.settings.assist;
@@ -310,7 +312,7 @@ export class TideJourney extends Journey {
     if (t.pressure) return;
     const id = tideLand.site(p, 0.393);
     if (id && id !== s.id) { this.arrive(id); return; }
-    if (s.id === 'Docks' && id === 'Docks' && !t.ledger.pier && p.y < pierTrigger &&
+    if (s.id === 'Docks' && id === 'Docks' && !t.ledger.pier && p.y < pierTrigger && inside(areas.Docks,p,.48) &&
       this.encounter('pier', [['Moth']])) {
       if(!pierMeet(s)){
         hint(s, '闪金弹反，赤焰闪避', 4.7);

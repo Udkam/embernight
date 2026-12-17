@@ -34,6 +34,7 @@ import { tideLand, inside, areas } from '../land.js';
 import { limit } from './keeper.js';
 
 import {townFreight,townFoot} from './town-layout.js';
+import {goodsFoot,westFreight} from './port-quarter.js';
 
 export const trialKey = 'embernight.tide.r1';
 export const encounters = Object.keys(enemyAt);
@@ -90,7 +91,8 @@ function attack(a) {
 function raisedWharf(s,p){
   if(s.id!=='Docks'||s.fight||s.tide.relaying)return false;
   const spot=wharfSurface(p,.021,p.floor);
-  return spot?.id==='terrace'&&Math.abs(p.floor-spot.floor)<.02;
+  const western=goodsFoot(p,.021,p.floor);
+  return spot?.id==='terrace'&&Math.abs(p.floor-spot.floor)<.02||!!western&&Math.abs(p.floor-western.floor)<.02;
 }
 function raisedTown(s,p){
   if(s.fight||s.cut||s.tide.relaying||!['Steps','Haven'].includes(s.id))return false;
@@ -99,7 +101,7 @@ function raisedTown(s,p){
 }
 function validMotion(s) {
   const p=s.p, b=s.fight, g=p.swing;
-  if(p.freight!=null&&p.freight!==townFreight(s))return false;
+  if(p.freight!=null&&p.freight!==townFreight(s)||p.westWing!=null&&p.westWing!==westFreight(s))return false;
   if (!finite(s.cash,s.next,s.serial,s.locked,s.kick.t,s.kick.power,s.kick.a,s.freeze,s.slow,s.chill,
       s.transition,s.formShift,p.maxFlasks,p.reload,p.dashCD,p.walk,p.speed,p.stun,p.hurt,p.guardCD,
       p.kx,p.ky,p.seq,p.combo,p.streak,p.chain,p.parryGlow,p.counter,p.lag,p.charge,p.artCD,p.echoCD,
@@ -124,7 +126,7 @@ function validMotion(s) {
         !rosterOK(s,enemyAt[b.key])) return false;
   } else {
     // Probe a copy. The support check resolves stair height in place.
-    const q={...p,freight:townFreight(s)};
+    const q={...p,freight:townFreight(s),westWing:westFreight(s)};
     const older=legacyKilnFloor(s);
     if(older!=null)q.floor=older;
     if (!tideLand.support(q,.02,q) || Math.abs((older??p.floor)-q.floor)>.02) return false;

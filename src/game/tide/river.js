@@ -1,5 +1,6 @@
 import {markWharf,wharfEvidence} from './wharf-survey.js';
 import {harborClue,seenHarbor} from './harbor-layout.js';
+import {goodsLedger,westFreight} from './port-quarter.js';
 import {flueArrival} from '../ebb/flue-director.js';
 import { TideJourney, quiesce } from './route.js';
 import { newCity, districtAction, stepCity } from './errands.js';
@@ -253,6 +254,11 @@ export class RiverJourney extends TideJourney {
     } else if (id === 'drain') {
       voice(s,'hatch',0.771,0.817,drain);
       toShore(s,'opened');
+    } else if(id==='westWing'&&t.chronicle&&!westFreight(s)){
+      t.chronicle.westWing=true;s.p.westWing=true;t.revision++;
+      voice(s,'hatch',.681,.836,signal.pos);
+      this.save(true);
+      this.show(panel('talk',goodsLedger.name,[option('resume','走仓外运药坡')],goodsLedger.text,'沉舟埠 · 西药仓'));
     } else if(id==='harborManifest'&&t.chronicle){
       const fresh=!seenHarbor(s);
       if(fresh){t.chronicle.harborManifest=true;t.revision++;this.save(true);}
