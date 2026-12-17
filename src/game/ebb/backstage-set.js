@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
-import {audienceSeat} from './backstage.js';
+import {audienceSeat,paperSilkStone} from './backstage.js';
 
 const {abs,cos,sin,hypot,min,max}=Math;
 function beam(b,a,z,width,lo,hi,tone){
@@ -50,21 +50,49 @@ function rails(b,o){
   }
  }
 }
+function paperSilkWall(b,o){
+ const q=o.points,at=(i,s=1,plus=0)=>{
+  const a=q[max(0,i-1)],z=q[min(q.length-1,i+1)],p=q[i],dx=z[0]-a[0],dy=z[1]-a[1],l=hypot(dx,dy);
+  return [p[0]+dy/l*s*(p[3]+.253+plus),p[1]-dx/l*s*(p[3]+.253+plus)];
+ };
+ const pt=(p,h)=>[p[0],h,p[1]];
+ for(let i=1;i<q.length;i++){
+  const a=q[i-1],z=q[i];
+  if(min(a[2],z[2])>-.25||hypot(a[0]-z[0],a[1]-z[1])<.38)continue;
+  for(const s of [-1,1]){
+   const k=at(i-1,s),l=at(i,s),A=at(i-1,s,.28),Z=at(i,s,.28);
+   if([.14,.37,.61,.84].some(t=>gradeProfile(o,k[0]+(l[0]-k[0])*t,k[1]+(l[1]-k[1])*t).edge>-.08))continue;
+   const tall=s>0&&a[2]<-.53&&z[2]<-.53;
+   const h0=a[2]+(tall?1.55:.30),h1=z[2]+(tall?1.55:.30);
+   const clay=i<q.length*.49?'584f49':'69544b';
+   const lintel=tall?'916858':'716155';
+   b.facet([pt(k,a[2]-.34),pt(l,z[2]-.34),pt(l,h1),pt(k,h0)],clay,false,0,.92);
+   b.facet([pt(k,h0),pt(l,h1),pt(Z,h1+.1),pt(A,h0+.1)],lintel,true,0,.89);
+   if(!tall)continue;
+   // Old papermakers' slats on the retained far face fade into dyed cloth;
+   // nothing overhead hides the actual bend or intersects the walking lane.
+   const m=(f,g)=>[k[0]+(l[0]-k[0])*f,h0+(h1-h0)*f-g,k[1]+(l[1]-k[1])*f];
+   b.facet([m(.12,.38),m(.89,.34),m(.86,1.1),m(.15,1.03)],i<q.length*.53?'c4b397':'98675c',false,0,.93);
+   b.facet([m(.12,.38),m(.15,1.03),m(.86,1.1),m(.89,.34)],i<q.length*.53?'c4b397':'98675c',false,0,.93);
+  }
+ }
+}
+
 export function buildBackstage(b,way){
- const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium';
+ const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk';
  contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:cloth?'513a35':'563e28',drop:cloth?1.27:2.16,
   sample(x,y){const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.032};},
   paint(q){
    const p=q[0],outer=min(1,max(0,1-p.edge/1.21));
    const row=abs(sin((.52*p.x+.41*p.y)*4.348));
-   return {colour:cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
+   return {colour:seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
   },
  });
- rails(b,o);
+ if(seam)paperSilkWall(b,o);else rails(b,o);
 }
 export function mountBackstageWay(way,batch,light){
  const root=new T.Group(),b=batch(),mat=light.material();
- mat.uniforms.bakedClay.value=.53;mat.uniforms.quay.value=1.14;
+ mat.uniforms.bakedClay.value=way.silk.kind==='paperSilk'?0:.53;mat.uniforms.quay.value=way.silk.kind==='paperSilk'?1:1.14;
  buildBackstage(b,way);root.add(b.bake(mat));
  root.name='Backstage_'+way.slug;root.userData.drawBackstage=()=>[];
  return root;

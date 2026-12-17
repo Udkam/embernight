@@ -33,6 +33,7 @@ import {mountKilnTrace} from './kiln-trace-set.js';
 import {scrollHem} from './landscape-sheet.js';
 import {mountInkWaterway} from './ink-waterway-set.js';
 import {mountBackstageWay,paintWickRoster} from './backstage-set.js';
+import {paperSilkStone} from './backstage.js';
 import {layRookFloor,mountRook} from './rook-set.js';
 import {mountObservatory} from './observatory-set.js';
 import {mountMachineWay,mountWeightYard} from './machine-set.js';
@@ -235,7 +236,9 @@ function court(o,mat,colors){
       // floor. A broad charcoal sweep and cold rim, not individual blocks
       // or lit arrows, distinguish the working lane from the side returns.
       const coal=o.id==='Flue'&&Math.abs(x+w*.53+.91*cos(y*.168))>12.86;
-      const worn=o.id==='Washbank'?washStone(x+w*.5,y+h*.5):coal?(x<0?'62594c':'705b4a'):floor;
+      const sp={x:x+w*.5,y:y+h*.5};
+      const sill=(o.id==='Album'&&sp.x>4.5||o.id==='Wings'&&sp.x< -5.2)&&Math.abs(sp.y-sp.x*.56)<2.58;
+      const worn=sill?paperSilkStone(o.x+sp.x):o.id==='Washbank'?washStone(x+w*.5,y+h*.5):coal?(x<0?'62594c':'705b4a'):floor;
       b.cap(tile,.003*seed(),worn,0,t);
       if(style===1&&tile.length===4&&seed()>.51)b.line(mix(tile[0],tile[1],.12),mix(tile[0],tile[1],.69),.024,.009,trim);
       if(style===2&&seed()>.645){
@@ -419,7 +422,7 @@ function mountCourt(o,colors,parts,mat){
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
   const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put);
   const shore=banks[o.id];
-  const shoreArt=o.id==='Washbank'?shore.list.filter(q=>q.type==='PaperQuay'):o.id==='Crystal'?shore.list.filter(q=>q.nx<.45):shore.list;
+  const shoreArt=o.id==='Washbank'?shore.list.filter(q=>q.type==='PaperQuay'):o.id==='Wings'?shore.list.filter(q=>q.x>=-10||typeof q.type==='string'):o.id==='Crystal'?shore.list.filter(q=>q.nx<.45):shore.list;
   for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shoreArt){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
     put(id,q.x,q.y,q.scale,q.yaw,-.14);
