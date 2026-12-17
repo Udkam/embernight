@@ -17,6 +17,7 @@ import {mountDrift} from './drift-stage.js';
 import {mountFilmSlit} from './film-aperture-set.js';
 import {mountShadeLamps} from './shade-lamp-set.js';
 import {mountReelExit} from './reel-exit-set.js';
+import {mountBackwash} from '../tide/backwash-set.js';
 import {shadeRoom,shadeLampPosts} from './shade-lamp.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint} from './foil-layout.js';
@@ -520,6 +521,7 @@ export function mountDelta(scene,kit,light,stage){
   });
   for(const m of replaced)m.dispose();
   const fittings=fitCrossing(scene,stage.parts,mat),landing=mountLanding(scene,stage.parts),pier=mountPierWatch(scene,stage.parts),dawn=mountDawnMarket(scene,stage.parts);
+  const mail=mountBackwash(scene,stage.parts);
   const root=new T.Group(),built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);
   // Descriptor-only until a surveyed, reachable bridge enters the existing
@@ -540,7 +542,7 @@ export function mountDelta(scene,kit,light,stage){
   stage.draw=(s,t,f)=>{
     const original=previous(s,t,f);
     fittings(s,t);
-    landing(s,t,f,original);pier(s,t,f,original);dawn(s,t,f,original);
+    landing(s,t,f,original);pier(s,t,f,original);dawn(s,t,f,original);mail(s,t,f,original);
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     visibleBridges=0;
     if(!root.visible)return original;

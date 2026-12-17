@@ -3,6 +3,7 @@
 import { wards, avenues } from './wards.js';
 import { inlets, ferries } from './inlets.js';
 import { PI, clamp, sin, cos, dist, mix } from '../land.js';
+import {backwash} from './backwash.js';
 
 const all={ ...inlets,...wards };
 const buildings=Object.entries(all);
@@ -69,8 +70,9 @@ export function skyline(parts,s,t,f,lights,active,near) {
         lights.push({x:o.x+side*4.7,y:o.y-7.9,z:3.71,w:(side>0?-1:1)*(1.838+amplitude)});
       }
     } else if(id==='ReedHall') {
+      const hand=backwash(s),ownFlight=hand?.sent!=null&&ebb?.at===hand.sent;
       const sent=['ReedHall','Falls','Scribe'].every(q=>s.tide.city?.visited.includes(q));
-      const flying=open && age<6.82;
+      const flying=open&&!ownFlight&&age<6.82;
       for(let i=0;i<7;i++) {
         const bird=parts['LetterBird'+i], j=i-3;
         const launch=smooth((age-.2*i)/2.412), dive=smooth((age-1.617)/3.763);
@@ -78,7 +80,7 @@ export function skyline(parts,s,t,f,lights,active,near) {
         const wing=sin(t*(arc>0?9.61:3.73)+i*1.462)*(.183+.654*sin(PI*arc))+.111;
         parts['FolioWing'+i+'0'].rotation.z=wing;
         parts['FolioWing'+i+'2'].rotation.z=-wing;
-        bird.visible=!open || flying || (i===6&&!sent);
+        bird.visible=!(i===6&&hand?.read!=null)&&(!open || flying || (i===6&&!sent));
         const low=sent&&i===6;
         const advance=flying && (i!==6 || low) ? arc : 0;
         bird.position.set(j*2.308+advance*4.367*sin(j*1.71+advance*5.72),5.617-.148*Math.abs(j)+
