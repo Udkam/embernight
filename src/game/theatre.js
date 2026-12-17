@@ -582,7 +582,8 @@ export async function theatre(canvas) {
         if(s.id==='Judges'&&target.model==='ShadowCourt')({x,z,phi,w}=juryFrame(court,p,left,ratio));
         if(s.id==='Crystal'&&target.model==='SnowBride'){
           const refuge=b.strokes?.find(q=>q.kind==='refuge'&&!q.hit&&!q.cut&&q.t<q.wind&&q.t>=(q.iceAt||0));
-          ({x,z,phi,w}=winterFrame(court,p,left,ratio,refuge));
+          const preview=b.strokes?.find(q=>q.iceStep===2&&!q.cut&&q.t<q.iceAt);
+          ({x,z,phi,w}=winterFrame(court,p,left,ratio,refuge,preview));
         }
         if(b.key===finalKey&&openingGate(s)){
           // Frame player, offender and refuge (when called), not all the

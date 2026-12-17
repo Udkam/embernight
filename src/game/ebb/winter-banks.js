@@ -11,7 +11,12 @@ export const crystalCourt=[[-19.46,-5.9],[-17.28,-9.35],[-13.81,-12.27],[-8.6,-1
  [6.27,-14.16],[12.67,-13.21],[17.42,-10.72],[19.45,-7.74],[20.26,-2.3],
  [19.2,5.88],[17.07,9.73],[12.38,12.95],[5.92,14.1],[-6.67,14.01],
  [-12.15,12.31],[-17.49,8.51],[-19.5,4.94]];
+export const cloisterSlug='SnowdriftToCrystal';
+// Keep the old centreline (including saves on the original bridge). Its
+// midsection becomes a recessed gallery, not a new gap in either landing.
 const bands={
+ [cloisterSlug]:{kind:'cloister',rise:[[0,0,0],[4.9,0,.16],[6.95,-.18,.45],[9.73,-.91,.65],
+  [12.35,-1.04,.92],[13.80,-1.04,1.08],[16.88,-.02,.82],[17.03,0,.71],[22.03,0,.51],[26.72,0,.22],[31,0,0]]},
  CrustToMoraine:{kind:'ridge',rise:[[0,0,0],[6.11,0,.05],[8.95,.903,2.53],[11.28,1.47,3.61],[12.87,1.47,2.94],[16.09,0,0],[37,0,0]]},
  BehindIceWeir:{kind:'lee',rise:[[0,0,0],[7.34,0,0],[10.05,-.614,.9],[13.29,-.744,2.19],[22.71,-.744,2.13],[27.14,-.389,.79],[30.3,0,0],[65,0,0]]},
 };
@@ -21,9 +26,13 @@ export function winterWay(slug,points,width){
 
 const {min,max,abs}=Math;
 const clamp=(q,a,b)=>min(max(a,q),b);
-export function winterFrame(o,p,boss,aspect,refuge){
+export function winterFrame(o,p,boss,aspect,refuge,preview=null){
  const points=[p,boss];
  if(refuge&&Math.hypot(refuge.x-p.x,refuge.y-p.y)<13.82)points.push(refuge);
+ // Keep the already signalled destination in the shot when both real
+ // outer grates are in the same aisle. Do not yank the camera cross-court.
+ if(preview&&refuge&&Math.abs(refuge.x-o.x)>14&&Math.abs(preview.x-refuge.x)<2&&
+    Math.hypot(preview.x-p.x,preview.y-p.y)<11.7)points.push(preview);
  const x0=min(...points.map(q=>q.x)),x1=max(...points.map(q=>q.x));
  const y0=min(...points.map(q=>q.y)),y1=max(...points.map(q=>q.y));
  const x=(x0+x1)*.5,z=(y0+y1)*.5;

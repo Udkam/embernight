@@ -31,7 +31,7 @@ import {mountKilnTrace} from './kiln-trace-set.js';
 import {scrollHem} from './landscape-sheet.js';
 import {mountInkWaterway} from './ink-waterway-set.js';
 import {mountBackstageWay,paintWickRoster} from './backstage-set.js';
-import {mountWinterWay,mountWinterControl} from './winter-set.js';
+import {mountWinterWay,mountWinterControl,chapelStone} from './winter-set.js';
 import {mountGlazeCourt} from './glaze-court-set.js';
 import {mountDarkroomWitness} from './darkroom-set.js';
 import {mountShoreSigns} from './shore-signs-set.js';
@@ -238,6 +238,7 @@ function court(o,mat,colors){
       }
     }
   }
+  chapelStone(o,b);
   if(o.id==='Wick')paintWickRoster(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
@@ -406,7 +407,8 @@ function mountCourt(o,colors,parts,mat){
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
   const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put);
   const shore=banks[o.id];
-  for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shore.list){
+  const shoreArt=o.id==='Crystal'?shore.list.filter(q=>q.nx<.45):shore.list;
+  for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shoreArt){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
     put(id,q.x,q.y,q.scale,q.yaw,-.14);
     lamps.push({x:o.x+q.x-1.713*q.nx,y:o.y+q.y-1.713*q.ny,z:2.167,w:o.id===lionCourt?1.56:o.book===3?-2.33:1.994});
@@ -421,7 +423,7 @@ function mountCourt(o,colors,parts,mat){
   }
   // This former berth is now inside the lowered loading court. The skiff
   // here was only decoration, not a route or collision shape.
-  const barge=!kilnWorks(o)&&o.id!==huntRoom&&shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
+  const barge=!kilnWorks(o)&&o.id!==huntRoom&&o.id!=='Crystal'&&shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
   const skiff=o.id==='Landscape'&&put('ScrollKeel',4.23,6.41,.89,-.49,.051);
   const inkWitness=skiff?mountInkWitness(put,skiff):null;
   if(o.id===heart){
