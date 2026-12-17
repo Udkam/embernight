@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {crossings} from '../src/game/ebb/delta.js';
 import {seedhouseKit} from '../src/game/ebb/seedhouse-geometry.js';
-import {houseMesh,seedBoard,seedhouseSignal,seedhouseLook} from '../src/game/ebb/seedhouse.js';
+import {houseMesh,seedBoard,seedhouseSignal,seedhouseLook,seedbedFrame} from '../src/game/ebb/seedhouse.js';
 import {gradeProfile} from '../src/game/ebb/graded-path.js';
 import {seedTerrace} from '../src/game/ebb/nursery-way.js';
 import {Crossing} from '../src/game/ebb/crossing.js';
@@ -52,4 +52,13 @@ test('the existing solved old workshop can read the real outside seedbook withou
  j.press('resume');assert.deepEqual([j.s.cash,j.s.stats.coins,j.s.tide.arc.workshops.length],old);
  const here=checkpoint(j.s);assert.ok(validCheckpoint(here));
  writeFileSync(root+'/146-after-board.json',JSON.stringify(here));
+});test('the exploration camera weight only follows the surveyed terrace, never the arrival flag or battle',()=>{
+ const road=crossings[seedTerrace],points=[[252.33,-134.70],[252.60,-134.98],[232.98,-129.95],[232.69,-129.87]];
+ for(const [x,y] of points){
+  const p={x,y,floor:gradeProfile(road.nursery,x,y).floor};
+  const fa=seedbedFrame({id:'Petals',p}),fb=seedbedFrame({id:'Aurora',p});
+  assert.ok(fa);assert.deepEqual(fa,fb);
+  assert.equal(seedbedFrame({id:'Aurora',p,fight:{}}),null);
+ }
+ assert.equal(seedbedFrame({id:'Petals',p:{x:221.2,y:-126,floor:0}}),null);
 });

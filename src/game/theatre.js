@@ -1,5 +1,5 @@
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
-import {seedhouseLook} from './ebb/seedhouse.js';
+import {seedbedFrame,seedhouseLook} from './ebb/seedhouse.js';
 import {openingGate,finalKey} from './ebb/courts.js';
 import {kilnLookout} from './ebb/kiln-spine.js';
 import {flueFrame} from './ebb/flue-yard.js';
@@ -659,16 +659,24 @@ export async function theatre(canvas) {
           phi += .074;
           w *= .927;
         } else if (areas[s.id].delta || areas[s.id].ward || ['Keel','Ink','Loom'].includes(s.id)) {
-          const a=areas[s.id];
-          const near=clamp((21.82-dist(p,a))/12.47);
-          const stepBack=near*near*(3-2*near);
-          // Keep the feet in view at a crossing. At a square open up the
-          // view to the roofs and let the player look into the distance.
+          const a=areas[s.id],seedbed=seedbedFrame(s);
+          const angle=q=>{
+            const near=clamp((21.82-dist(p,q))/12.47);
+            return near*near*(3-2*near);
+          };
+          let stepBack=angle(a),bias=clamp(a.x-p.x,-5,5)*stepBack;
+          if(seedbed){
+            const from=areas[seedbed.from],to=areas[seedbed.to],old=angle(from),next=angle(to);
+            stepBack=mix(old,next,seedbed.t);
+            bias=mix(clamp(from.x-p.x,-5,5)*old,clamp(to.x-p.x,-5,5)*next,seedbed.t);
+          }
+          // Keep feet in view at a crossing without a shot change on the
+          // surveyed terrace's stable region line.
           phi=mix(phi,portrait?.724:.584,stepBack);
           const span=({Opera:40,Beacon:41,Keel:42,Ink:39,Loom:39,Signs:38,Glass:39})[s.id]||35.351;
           w=mix(w,portrait?max(21.186,ratio*28.331):max(span*.894,ratio*span*.565),stepBack);
           z-=stepBack*(portrait?5.42:6.154);
-          x+=clamp(a.x-p.x,-5,5)*stepBack*.228;
+          x+=bias*.228;
           if(a.book===2){
             const {low,high}=kilnLookout(p),spread=portrait?.66:1;
             // The two turns of the same ridge each get a glance at its stack.

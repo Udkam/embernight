@@ -2,6 +2,7 @@ import * as T from '../../vendor/three.min.js';
 import {gradeProfile} from './graded-path.js';
 import {seedhouseKit} from './seedhouse-geometry.js';
 import {seedTerrace} from './nursery-way.js';
+import {crossings} from './delta.js';
 
 const a=-.26,c=Math.cos(a),s=Math.sin(a);
 // The shed roofs the settling ledge outside of every player support cell.
@@ -23,6 +24,17 @@ export function seedhouseLook(state,portrait){
   Math.max(0,Math.min(1,(p.floor-.38)/.78));
  if(!mix)return null;
  return {mix,look:Math.min(p.y,anchor.y+(portrait?7.05:5.35)),w:portrait?15.31:24.9};
+}
+// When both rooms frame the same elongate terrace, prefer the surveyed
+// progress to the area name: the latter switches in one simulation tick.
+export function seedbedFrame(s){
+ if(!['Petals','Aurora'].includes(s.id)||s.fight)return null;
+ const road=crossings[seedTerrace],p=s.p;
+ if(!road||gradeProfile(road.nursery,p.x,p.y).edge<-.61)return null;
+ const [x,y]=road.points[0],[u,v]=road.points.at(-1),dx=u-x,dy=v-y;
+ const at=((p.x-x)*dx+(p.y-y)*dy)/(dx*dx+dy*dy);
+ const weight=Math.min(1,Math.max(0,(at-.43)/.49));
+ return {from:road.street,to:road.end,t:weight*weight*(3-2*weight)};
 }
 const color={foundation:'6a6655',skirt:'6d694e',oak:'886549',bronze:'978d62'};
 
