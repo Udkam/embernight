@@ -4,7 +4,8 @@ import {draftObstruction} from '../ebb/kiln-spine.js';
 import {lanternWay} from '../ebb/observatory-way.js';
 import {juryPass,paperSilkPass,flyPass} from '../ebb/backstage.js';
 import {cloisterSlug} from '../ebb/winter-banks.js';
-import {gradedGround} from '../ebb/graded-path.js';
+import {gradedGround,gradePlan} from '../ebb/graded-path.js';
+import {teaKilnRooms} from '../ebb/tea-kiln-way.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
 // Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
 // change which of the two surfaces an actor is standing on.
@@ -86,19 +87,19 @@ const promenades = Object.entries({ ...quays,...ferries,...avenues,...crossings 
   ...path, id, points: path.points.map(([x, y]) => ({ x, y })),
 }));
 const kilnWays=Object.values(crossings).filter(way=>way.kiln);
-const gradedWays=Object.values(crossings).filter(way=>way.ink||way.silk||way.winter||way.machine||way.observatory||way.nursery||way.silver||way.lantern||way.measure||way.reed);
+const gradedWays=Object.values(crossings).filter(gradePlan);
 export const kilnSupport=(p,r=.02,h=p.floor)=>kilnFloor(kilnWays,p,r,h);
 export const gradeSupport=(p,r=.02,h=p.floor)=>gradedGround(gradedWays,p,r,h);
 export function legacyGradeFloor(s){
- const nursery=['NameEaves','Aurora','Dewfall','Petals'].includes(s.id);
+ const nursery=['NameEaves','Aurora','Dewfall','Petals'].includes(s.id),supply=teaKilnRooms.includes(s.id);
  const lantern=['Firetrail','HourDrum','Clappers','LongWatch'].includes(s.id);
  const chapel=s.id==='Snowdrift'||s.id==='Crystal';
  const theatre=s.id==='Judges'||s.id==='Wings',tea=s.id==='Wither';
  const stars=s.id==='Sight'||s.id==='Arcade';
- if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
+ if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
  const q=gradeSupport(s.p,.028,null);
  if(!q||abs(q.floor)<.023||q.depth>(q.way.width*.5+.014)**2)return null;
- if((nursery||lantern)&&(!(nursery?q.way.nursery:q.way.lantern)||q.way.street!==s.id&&q.way.end!==s.id||
+ if((nursery||lantern||supply)&&(!(nursery?q.way.nursery:lantern?q.way.lantern:q.way.supply)||q.way.street!==s.id&&q.way.end!==s.id||
    !q.way.points.slice(1).some(([x,y],i)=>{
      const [u,v]=q.way.points[i];
      return strip(s.p.x,s.p.y,{x:u,y:v},{x,y},q.way.width*.5+.015);
@@ -135,7 +136,7 @@ export function legacyKilnFloor(s){
 export function byway(p, radius = 0.393, open = p.sluice, gates=p.openRoutes||0) {
   if (p.floor < -0.32) return null;
   for (const way of promenades) {
-    if (way.kiln||way.ink||way.silk||way.winter||way.machine||way.observatory||way.nursery||way.silver||way.lantern||way.measure||way.reed||way.machine||!open && way.id === 'Dyke') continue;
+    if (way.kiln||gradePlan(way)||!open && way.id === 'Dyke') continue;
     if(way.gate&&!(gates&way.gate))continue;
     const r = way.width / 2 - radius;
     for (let i = 1; i < way.points.length; i++) {
