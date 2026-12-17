@@ -1,7 +1,8 @@
 // Two courts turn the player's positioning into a decision. The curtain
 // is just a pair of physical strokes; the ox hits the kiln on its real
 // charge segment. No timer-based "puzzle solved" or extra invulnerability.
-import {ahead,clear,copy,cos,direction,dist,lineFree,nearestSafe,PI,sin,areas} from '../land.js';
+import {ahead,clear,copy,cos,direction,dist,lineFree,nearestSafe,PI,sin,areas,wrap} from '../land.js';
+import {flueMouths,mouthPoint} from './flue-floor.js';
 import {drawStroke,lineAcross,cable,ash} from './strokes.js';
 import {answerTone,word,voice,ring,shards,hint} from '../contact.js';
 
@@ -46,30 +47,28 @@ export function pullCurtain(s,z){
   for(const k of [.23,.5,.77])shards(s,ahead(panel,panel.a,k*panel.reach),'mint',6,1.21);
 }
 
-// A narrow, immovable mouth beside the line where the ox first lowers
-// its head. One full second to pull its aim, then a locked warning.
+// The actual floor inlets are known before the lunge. One may open on a
+// feasible line; neither the inlet nor its collision follows a locked ox.
+export function chooseFlueMouth(e,p,room,angle){
+ let best=null,value=-Infinity;
+ for(const i of flueMouths.keys()){
+   const q=mouthPoint(room,i),l=dist(e,q),h=dist(p,q);
+   const turn=abs(wrap(direction(e,q)-angle));
+   if(l<2.78||l>11.58||h>8.08||turn>1.542||
+      !clear(q,1.49,'Flue')||!lineFree('Flue',e,q,e.r+.086))continue;
+   const score=-turn*2.42-h*.823-l*.109;
+   if(score>value){best=q;value=score;}
+ }
+ return best;
+}
 export function setHearth(s,e,angle){
-  const b=s.fight,p=s.p,side=(b.rule||0)%2?-1:1;
-  const span=min(7.739,max(4.51,dist(e,p)+1.639));
-  const turns=[.487,-.487,.913,-.913,1.483,-1.483];
-  let best,value=-Infinity;
-  for(const k of turns){
-    const a=angle+side*k;
-    for(const r of [span,.773*span,3.774]){
-      const q=ahead(e,a,r);
-      if(!clear(q,1.49,s.id)||!lineFree(s.id,e,q,e.r+.086))continue;
-      const cost=abs(k)*2+dist(q,p)*.841+dist(q,areas[s.id])*.147;
-      if(-cost>value){best=q;value=-cost;}
-    }
-  }
-  if(!best){
-    const q=nearestSafe(s.id,ahead(e,direction(e,areas[s.id]),4.712),1.49);
-    if(dist(q,e)>2.52&&lineFree(s.id,e,q,e.r))best=q;
-  }
-  b.furnace=best?{...best,r:1.279,t:b.timer+3.21}:null;
-  if(b.furnace&&!b.kilnSeen){
-    hint(s,'引红线穿过炉口。亮起白角后，向侧边冲。',3.688);b.kilnSeen=true;
-  }
+ const b=s.fight;
+ const q=chooseFlueMouth(e,s.p,areas[s.id],angle);
+ b.furnace=q?{...q,t:b.timer+3.21}:null;
+ if(!b.kilnSeen&&q){
+   hint(s,'引红线穿过亮开的地炉。白角亮起后，向侧边冲。',3.688);
+   b.kilnSeen=true;
+ }
 }
 
 // Return the first point of impact or null. Both the HUD and charge

@@ -74,14 +74,14 @@ export function kilnMouth(d,s,project,scale){
   const covered=Math.hypot(px-x,py-y)<1.191*scale;
   const xx=covered?x+((x<px?-1:1)*scale*1.781):x;
   if(covered)d.segment(x,y,xx,y,ink,2.116);
-  d.shape(ring(1),'#271719cc','#100f17',6.631);
-  d.shape(ring(1),null,ink,2.266);
-  for(let i=0;i<12;i++){
+  if(q.mouth==null)d.shape(ring(1),'#271719cc','#100f17',6.631);
+  d.shape(ring(1),null,ink,q.mouth==null?2.266:1.58);
+  for(let i=0;q.mouth==null&&i<12;i++){
     const t=i*TAU/12;
     d.shape([edgeAt(t,.932),edgeAt(t+.466,.932),edgeAt(t+.424,.584),edgeAt(t,.588)],
       i%2?'#c68754':'#c16238',ink,.611);
   }
-  d.glow(x,y,29*size,locked?'#fef79b9f':'#ef6a364f');
+  d.glow(x,y,(q.mouth==null?29:18)*size,locked?'#fef79b9f':'#ef6a364f');
   d.group(()=>{
     for(const side of [-1,1]){
       d.shape([[side*2,1],[side*11,-4],[side*13,-15],[side*7,-8],[side*1,-6]],

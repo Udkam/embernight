@@ -1,3 +1,4 @@
+import {flueMouths,mouthPoint} from './flue-floor.js';
 // The first crossing keeps the old voyage intact for imported saves. New
 // runs use a separate slot and a deliberately authored sequence of matches.
 import {stockOK} from './photometry.js';
@@ -84,6 +85,11 @@ export function validOath(s, keys, rooms) {
   if(door&&(s.id!=='Flue'||![door.x,door.y,door.t].every(Number.isFinite)||
       Math.hypot(door.x-islands[s.id].x,door.y-islands[s.id].y)>19||
       door.r!=null&&door.r!==1.279))return false;
+  if(door?.mouth!=null){
+    if(!Number.isInteger(door.mouth)||door.mouth<0||door.mouth>=flueMouths.length)return false;
+    const q=mouthPoint(islands.Flue,door.mouth);
+    if(Math.hypot(door.x-q.x,door.y-q.y)>.001)return false;
+  }
   const lamps=s.fight?.lit,wing=s.fight?.verse?.crane;
   if(lamps!=null&&(typeof lamps!=='object'||Array.isArray(lamps)||!Object.entries(lamps).every(
     ([n,k])=>/^[0-5]$/.test(n)&&nat(k)&&k<=delivered(a,+n))))return false;
