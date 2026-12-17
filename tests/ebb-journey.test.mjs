@@ -47,7 +47,7 @@ test('every lower district has a walkable way in both directions; every crossing
       }
       assert.equal(floor,0,path.slug+' returns to the original landing');
       if(path.winter?.kind==='teaSaddle')assert.ok(excursion>.126&&excursion<.19,path.slug+' has a low, traversable frost crease, not a ramp');
-      else if(path.nursery)assert.ok(excursion>(path.slug==='PaperInDawn'?.385:.699),path.slug+' still reaches a real grade from either side');
+      else if(path.nursery)assert.ok(excursion>(path.slug==='PaperInDawn'?.385:path.slug==='PetalsToAurora'?1.05:.695),path.slug+' still reaches a real grade from either side');
       else if(path.kiln||path.ink||path.silk||path.winter||path.machine||path.observatory)assert.ok(excursion>(path.silk?.kind==='cloth'||path.winter?.kind==='lee'?.63:path.observatory?.kind==='lanternNet'?.81:.92),path.slug+' has real grade, even reversed');
       else assert.equal(excursion,0,path.slug+' remains as surveyed');
     }

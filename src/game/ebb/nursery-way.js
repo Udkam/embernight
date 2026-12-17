@@ -1,6 +1,6 @@
 import {surveyWay} from './graded-path.js';
 
-export const seedReturn='PaperGoesHome',sunCopy='PaperInDawn';
+export const seedReturn='PaperGoesHome',sunCopy='PaperInDawn',seedTerrace='PetalsToAurora',rainTerrace='DewfallToAurora';
 // Record options do not change. The original centre and endpoint coordinates
 // stay, so a pre-height footmark remains on the lane that earned it. Broad
 // turn-ins make room to pause beside either built sill off the main line.
@@ -11,6 +11,12 @@ export function nurseryWay(slug,points,width){
  ]:slug===sunCopy?[
   [0,0,0],[4.0,0,0],[4.91,.23,.49],[5.72,.455,.65],
   [6.28,.218,.64],[6.89,0,.44],[8.73,0,0],[13,0,0]
+ ]:slug===seedTerrace?[
+  [0,0,0],[3.65,0,.27],[5.8,.32,.59],[9.25,.89,1.04],[12.28,1.17,2.16],
+  [15.40,1.20,3.31],[17.58,1.11,3.29],[20.92,.365,1.56],[23.18,0,.48],[29,0,0]
+ ]:slug===rainTerrace?[
+  [0,0,0],[4.57,0,.22],[7.96,-.482,.73],[11.79,-.69,1.82],[14.47,-.735,2.78],
+  [16.49,-.719,2.63],[19.73,-.288,1.53],[22.52,0,.48],[27,0,0]
  ]:null;
- return rise?surveyWay({kind:slug===seedReturn?'reed sill':'sun terrace',rise},points,width):null;
+ return rise?surveyWay({kind:slug===seedReturn?'reed sill':slug===seedTerrace?'seed terrace':slug===rainTerrace?'rain terrace':'sun terrace',rise},points,width):null;
 }

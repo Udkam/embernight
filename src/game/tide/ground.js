@@ -90,7 +90,7 @@ const gradedWays=Object.values(crossings).filter(way=>way.ink||way.silk||way.win
 export const kilnSupport=(p,r=.02,h=p.floor)=>kilnFloor(kilnWays,p,r,h);
 export const gradeSupport=(p,r=.02,h=p.floor)=>gradedGround(gradedWays,p,r,h);
 export function legacyGradeFloor(s){
- const nursery=['NameEaves','Aurora','Dewfall'].includes(s.id);
+ const nursery=['NameEaves','Aurora','Dewfall','Petals'].includes(s.id);
  const chapel=s.id==='Snowdrift'||s.id==='Crystal';
  const theatre=s.id==='Judges'||s.id==='Wings',tea=s.id==='Wither';
  const stars=s.id==='Sight'||s.id==='Arcade';

@@ -1,17 +1,21 @@
 import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
-import {seedReturn} from './nursery-way.js';
+import {seedReturn,seedTerrace,rainTerrace} from './nursery-way.js';
 const {sin,cos,abs,hypot}=Math;
 
 export function nurserySurface(b,way){
- const o=way.nursery,low=way.slug===seedReturn;
+ const o=way.nursery,seed=way.slug===seedTerrace,rain=way.slug===rainTerrace,low=way.slug===seedReturn||rain;
  const [a,c,d,e]=o.bounds;
  contourSkin(b,{bounds:[a-.23,c+.23,d-.23,e+.23],pitch:.149,drop:low?1.17:2.71,
   footer:low?'4c5544':'66574e',sample:(x,y)=>{const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.032};},
   paint(tri){
    const q=tri[0],m=(q.x+q.y)*.28,v=q.edge;
    const edge=v<.64,seam=abs(sin((q.x*.79-q.y*.62)*3.83));
+   if(seed||rain){
+    const waterline=rain&&v<1.45,bed=seed&&v>2.38;
+    return {colour:edge?'56685e':waterline?'607f71':bed?q.edge>3.81?'c7ab85':'756e54':rain?'8b8980':'ad9171',shade:.907+.115*sin(q.x*.49+q.y*.931)+.042*cos(q.y*3.26)-.057*(seam<.087)};
+   }
    return {colour:low?(edge?'616851':'6c7055'):(edge?'76614e':'938077'),
     shade:.914+.051*sin(m+q.x*.761)-.053*(seam<.089)+.065*cos(q.y*.284)};
   }
@@ -41,6 +45,7 @@ export function nurserySurface(b,way){
    trace(p,q,-.44,'ae9877',.92);trace(p,q,.51,'705b54',.88);
   }
  }
+ if(seed||rain){slopeNursery(b,o,seed);return;}
  const ab=o.points;
  // Bark/stone cap on the far side of the real platform, never on its
  // playable part. Gap at each end leaves both original approaches visible.
@@ -50,7 +55,8 @@ export function nurserySurface(b,way){
   const x=(q[0]-p[0])/n,y=(q[1]-p[1])/n,k=low?1:-1;
   const at=(j,r,h)=>{
    const v=p[3]+(q[3]-p[3])*j;
-   const z={x:p[0]+(q[0]-p[0])*j+y*k*(v+r),y:p[1]+(q[1]-p[1])*j-x*k*(v+r)};
+   const point=u=>({x:p[0]+(q[0]-p[0])*j+y*k*(v+u),y:p[1]+(q[1]-p[1])*j-x*k*(v+u)});
+   const z=point(r);
    return [z.x,p[2]+(q[2]-p[2])*j+h,z.y];
   };
   const near=.26,far=low?.82:1.02,high=low?.28:.41;
@@ -66,10 +72,91 @@ export function nurserySurface(b,way){
   }
  }
 }
+function slopeNursery(b,o,seed){
+ const q=o.points,rows=[],start=seed?6.8:7.2,end=seed?21.1:20.2;
+ let at=0;
+ for(let j=1;j<q.length;j++){
+  const p=q[j-1],z=q[j],d=hypot(z[0]-p[0],z[1]-p[1]);
+  if(d<.035)continue;
+  const dx=(z[0]-p[0])/d,dy=(z[1]-p[1])/d;
+  const steps=Math.max(1,Math.ceil(d/.562));
+  for(let k=1;k<=steps;k++){
+   const t=k/steps,s=at+d*t;if(s<start||s>end)continue;
+   const crown=Math.max(0,Math.min(1,(s-start)*.37,(end-s)*.39));
+   const x=p[0]+dx*d*t,y=p[1]+dy*d*t,h=p[2]+(z[2]-p[2])*t,w=p[3]+(z[3]-p[3])*t;
+   const sign=seed?1:-1;
+   const xy=u=>[x+dy*sign*(w+u),y-dx*sign*(w+u)];
+   let rim=.019;
+   for(let n=0;n<22;n++){
+    const v=xy(rim);
+    if(gradeProfile(o,...v).edge<-.052)break;
+    rim+=.072;
+   }
+   const lerpHeight=(delta,height)=>{
+    const [u,v]=xy(rim+delta*crown);
+    return [u,h+height*crown-.033,v];
+   };
+   rows.push({s,crown,a:lerpHeight(-.15,-.08),b:lerpHeight(.39,-.34),
+    c:lerpHeight(.97,-.37),d:lerpHeight(1.42,-.58),e:lerpHeight(2.165,-.63),
+    foot:lerpHeight(2.51,-1.41)});
+  }
+  at+=d;
+ }
+ const layer=seed?['687558','867d55','5b6846','7d7853','4c5d4a']:['576f61','77806a','4e6b62','6d7d70','43594e'];
+ for(let j=1;j<rows.length;j++){
+  const a=rows[j-1],z=rows[j],segments=['a','b','c','d','e','foot'];
+  for(let k=1;k<segments.length;k++){
+   const p=segments[k-1],q=segments[k];
+   b.facet([a[p],z[p],z[q],a[q]],layer[k-1],true,0,.935+.05*cos(z.s*.74+k));
+  }
+  if(z.crown<.58||j%3===0)continue;
+  // Flora joins the dark wet face and stays below or beyond actual walking.
+  // A small repeated sedge bed, not a row of independent decorative props.
+  const [x,h,y]=z.d;
+  for(let k=0;k<5;k++){
+   const u=k*.117-.24,v=k*.098-.19,a=.24+.266*Math.sin(j*.64+k*1.18)**2;
+   const p=[x+u,h+.008,y+v],stem=[x+u+.025,h+.013,y+v+.061],tip=[x+u+.184,h+a,y+v+.142];
+   const c=seed?(k%2?'77894d':'687f55'):(k%2?'6d8f68':'5e7a59');
+   b.facet([p,stem,tip],c,false,0,.91);b.facet([tip,stem,p],c,false,0,.89);
+  }
+ }
+}
+const terracePlan=way=>{
+ const q=way.nursery.points;
+ const j=q.findIndex(v=>Math.abs(v[2])>=.7&&v[3]>3.8);
+ if(j<0)return null;
+ const f=q[j],s=q[j+1],d=hypot(s[0]-f[0],s[1]-f[1]),dx=(s[0]-f[0])/d,dy=(s[1]-f[1])/d;
+ const u=way.slug===seedTerrace?-2.43:2.34;
+ return {x:f[0]+dy*u,y:f[1]-dx*u,grade:way.nursery};
+};
+export function seedRelief(b,way,warm){
+ const p=terracePlan(way);
+ if(!p)return;
+ const at=(r,a,h=.014)=>{
+   const x=p.x+r*cos(a),y=p.y+r*sin(a),q=gradeProfile(p.grade,x,y);
+   return q.edge>.12?[x,q.floor+h,y]:null;
+ };
+ for(let i=0;i<7;i++){
+  const a=2*Math.PI*i/7;
+  const row=[at(.28,a-.18),at(.62,a-.29),at(1.14,a-.12),at(1.28,a),at(1.14,a+.12),at(.62,a+.29),at(.28,a+.18)];
+  if(row.every(Boolean))b.facet(row,warm?'b6ac7c':'746b55',true,0,warm?1.04:.90);
+ }
+ // Slender, repeated irrigation marks lie on the recess, not on the
+ // only walkable line. One old circular well remains readable beyond.
+ for(let i=0;i<35;i++){
+  const a=2*Math.PI*i/35,g=2*Math.PI*(i+1)/35,p=[at(1.56,a),at(1.56,g),at(1.501,g),at(1.501,a)];
+  if(p.every(Boolean))b.facet(p,warm?'a4a178':'4a5447',true,0,.94);
+ }
+}
 export function mountNursery(way,batch,light){
  const root=new T.Group(),b=batch();
  root.name=way.slug;
  nurserySurface(b,way);
  root.add(b.bake(light.material()));
+ if([seedTerrace,rainTerrace].includes(way.slug)){
+  const grave=batch(),visible=batch();seedRelief(grave,way,false);seedRelief(visible,way,true);
+  const dull=grave.bake(light.material()),awake=visible.bake(light.material());root.add(dull,awake);
+  root.userData.drawNursery=s=>{const done=s.tide.arc?.workshops?.includes('Petals');dull.visible=!done;awake.visible=!!done;return [];};
+ }
  return root;
 }
