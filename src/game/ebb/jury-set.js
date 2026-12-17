@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three.min.js';
 import {juryRoom,juryLights,tribunalBeat} from './jury-director.js';
+import {ahead,PI} from '../land.js';
 
 export function mountJury(o,batch,mat,group){
  if(o.id!==juryRoom)return ()=>{};
@@ -47,10 +48,10 @@ export function mountJury(o,batch,mat,group){
   for(const [i,glow] of rails.entries()){
    const lit=active&&q.lamp===i;
    glow.visible=active&&(lit||s.done[juryRoom]);
-   glow.scale.setScalar(lit?.54+.71*q.light:.41);
+   glow.scale.setScalar(lit?(q.stageLight?.72:.54)+.71*q.light:.41);
   }
   const film=active&&q.projection;
-  screen.visible=support.visible=beam.visible=film;
+  screen.visible=support.visible=film;beam.visible=film||active&&!!q.activeLine;
   actor.visible=film&&q.light>.34;
   if(film){
    actor.position.x=-1.68+3.47*q.pull;
@@ -61,6 +62,13 @@ export function mountJury(o,batch,mat,group){
     -6.23,1.38,-4.59,x+1.12,.95,-5.62,x+1.12,3.24,-5.62]);
    beams.attributes.position.needsUpdate=true;
    beam.material.opacity=q.light*.146;
+  }else if(beam.visible){
+   const z=q.activeLine,[lx,ly]=juryLights[q.lamp],tip=ahead(z,z.a,z.reach);
+   const left=ahead(tip,z.a+PI*.5,-z.r),right=ahead(tip,z.a+PI*.5,z.r);
+   const origin=[lx,1.47,ly],a=[left.x-o.x,.073,left.y-o.y],b=[right.x-o.x,.073,right.y-o.y];
+   coords.set([...origin,...a,...b,...origin,...b,...a]);
+   beams.attributes.position.needsUpdate=true;
+   beam.material.opacity=frame.reduced?.053:(z.t<z.wind?.086:.094);
   }
  };
 }

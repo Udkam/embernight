@@ -212,6 +212,21 @@ export function strokeLayer(d,s,view,L,opts){
       if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}
     }
     if(paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
+    if(z.juryLamp!=null&&z.shape==='lane'){
+      const edge=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
+      const lamp=ready?'#fff1be':'#d8c69a';
+      shape(edge,ready?'#d2a25671':'#9f784332','#302019b9',thick+2);
+      shape(edge,null,lamp,ready?2.9:2);
+      // Two short shutters lock the actual width, not a distant HUD arrow.
+      for(const dir of [-1,1]){
+        polyline([path(.09,dir*width),path(.73,dir*width),path(.73,dir*width*.57)],lamp,2.4);
+      }
+      if(!ready){
+        const x=z.reach*t;
+        segment(...path(x,-width*.9),...path(x,width*.9),'#fff3c5b8',1.7);
+      }
+      c.restore();continue;
+    }
     if(z.shape==='lane'){
       const poly=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
       if(brush){

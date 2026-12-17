@@ -19,7 +19,7 @@ export function tribunalBeat(s,reduced=false){
  if(staged)return {lamp:0,light:reduced?.87:settle((t-.31)/.69),pull:reduced?(s.cut.index?.94:0):settle((t-1.4)/.87),
   witness:reduced?.99:settle((t-2.21)/.56),projection:true};
  const z=s.id===juryRoom&&s.fight?.strokes?.find(q=>q.kind==='judgment'&&!q.cut&&!q.hit&&q.t<q.wind+.14);
- if(z)return {lamp:Math.cos(z.a)>0?1:0,light:.68+.32*clamp(z.t/z.wind),pull:0,witness:0,projection:false};
+ if(z)return {lamp:z.juryLamp??(Math.cos(z.a)>0?1:0),light:.68+.32*clamp(z.t/z.wind),pull:0,witness:0,projection:false,stageLight:z.juryLamp!=null,activeLine:z.juryLamp!=null?z:null};
  return {lamp:0,light:s.done[juryRoom]?.33:.14,pull:0,witness:0,projection:false};
 }
 export function juryArrivalFrame(s,frame,subject,actor,reduced,portrait){
