@@ -5,8 +5,9 @@ import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {juryRoom,juryArrival,juryKey,tribunalBeat} from '../src/game/ebb/jury-director.js';
 import {juryPass} from '../src/game/ebb/backstage.js';
+import {jurySwitchoff} from '../src/game/ebb/jury-coda.js';
 import {creeks,crossings,roadAllowed} from '../src/game/ebb/delta.js';
-import {areas,dist,direction,move} from '../src/game/land.js';
+import {areas,dist,direction,move,clear} from '../src/game/land.js';
 import {legacyGradeFloor} from '../src/game/tide/ground.js';
 import {buildBackstage} from '../src/game/ebb/backstage-set.js';
 import {parts} from '../src/game/tide/music.js';
@@ -63,4 +64,27 @@ test('the proscenium path is a continuous widened original way, uses the rendere
  assert.ok(legacyGradeFloor(flat)>.92);
  const restore=fork(checkpoint(flat));
  assert.ok(restore.s.p.floor>.92&&dist(restore.s.p,j.s.p)<.001);
+});
+
+test('after the real verdict the work lamp points to the original west departure without granting a side gate',()=>{
+ const q=sample(),win=q.images.find(([k])=>k==='Judges-won')[1],older=fork(win);
+ const s=older.s,to=jurySwitchoff(s),before=checkpoint(s).state;
+ assert.ok(to&&to.index===0);
+ assert.ok(to.near.x<areas.Judges.x-10);
+ assert.ok(clear(to.near,.377,juryRoom));
+ assert.ok(!roadAllowed(s,crossings.WingWashLane));
+ const active=fork(q.images.find(([k])=>k==='Judges-start')[1]);assert.equal(jurySwitchoff(active.s),null);
+ assert.deepEqual(checkpoint(s).state,before);
+ const way=creeks[juryRoom].find(q=>q.to==='Wings'),path=way.path.silk.points.slice().reverse();
+ const route=[[s.p.x,-52.74],[406.084,-52.962],...path,[372.622,-50.588]];
+ assert.equal(way.path.slug,juryPass);
+ for(const [x,y] of route){
+   const p=s.p;let n=0;
+   for(;n<1450&&dist(p,{x,y})>.14;n++){
+    const a=direction(p,{x,y});older.step({x:Math.cos(a),y:Math.sin(a)});
+   }
+   assert.ok(n<1450,JSON.stringify([x,y,p.x,p.y,p.floor,s.id]));
+ }
+ assert.equal(s.id,'Wings');assert.equal(jurySwitchoff(s),null);
+ assert.ok(!roadAllowed(s,crossings.WingWashLane));assert.ok(validCheckpoint(checkpoint(s)));
 });
