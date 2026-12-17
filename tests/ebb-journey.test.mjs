@@ -22,9 +22,9 @@ test('every lower district has a walkable way in both directions; every crossing
   assert.deepEqual(routeTo(heart,'DebtStall'),[]);
   assert.deepEqual(routeTo(heart,'FoldStage'),[]);
   const open={tide:{chronicle:{paperInvite:'return',paperHome:'return'},arc:{fanImprint:true,inkFerry:true,reelCurtain:true,reelStory:'restore',openedBanks:['Sight'],winterWeir:true,weightService:true,workshops:['TwinPots','Lightwell','Airlock'],readings:['Mayfly'],
-    driftRig:true,driftResult:'lights',marketOpen:true,marketReceipt:true},
+    driftRig:true,driftResult:'lights',marketOpen:true,marketReceipt:true,secrets:['cog']},
     ledger:Object.fromEntries(names.map(id=>[islands[id].key,true]))}};
-  for(const id of ['Wither','Arcade','Mayfly','Manyfaces','DebtStall','MeasureHall','ReedWeir'])open.tide.ledger[islands[id].key]='won';
+  for(const id of ['Wither','Arcade','Mayfly','Manyfaces','DebtStall','MeasureHall','ReedWeir','Pendula','Clappers'])open.tide.ledger[islands[id].key]='won';
   const archive=structuredClone(open);archive.tide.chronicle={paperInvite:'archive',paperHome:'archive'};
   const fast=structuredClone(open);fast.tide.arc.driftResult='fast';
   for (const id of names){
@@ -54,6 +54,7 @@ test('every lower district has a walkable way in both directions; every crossing
       else if(path.nursery)assert.ok(excursion>(path.slug==='PaperInDawn'?.385:path.slug==='PetalsToAurora'?1.05:.695),path.slug+' still reaches a real grade from either side');
       else if(path.kiln||path.ink||path.silk||path.winter||path.machine||path.observatory)assert.ok(excursion>(path.silk?.kind==='cloth'||path.winter?.kind==='lee'?.63:path.observatory?.kind==='lanternNet'?.81:.92),path.slug+' has real grade, even reversed');
       else if(path.supply)assert.ok(excursion>(path.slug==='ShardgateToTeaBarges'?1.30:.93),path.slug+' retains its actual surveyed level');
+      else if(path.clock)assert.ok(excursion>.75&&excursion<.88,path.slug+' stays at the surveyed recessed height');
       else assert.equal(excursion,0,path.slug+' remains as surveyed');
     }
   }

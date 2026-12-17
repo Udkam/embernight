@@ -42,6 +42,7 @@ import {layRookFloor,mountRook} from './rook-set.js';
 import {mountSilverReturn} from './silver-return-set.js';
 import {mountNursery} from './nursery-set.js';
 import {mountTeaKiln} from './tea-kiln-way.js';
+import {mountClockBank,mountClockBackchannel} from './clock-backchannel-set.js';
 import {mountLanternArcade} from './lantern-arcade-set.js';
 import {mountObservatory} from './observatory-set.js';
 import {mountMachineWay,mountWeightYard} from './machine-set.js';
@@ -393,7 +394,7 @@ function mountCourt(o,colors,parts,mat){
     return item;
   };
   const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':o.id===pendulaRoom?'PendulaInvertedBell71':kilnWorks(o)?'KilnAshTrough100':colors[2],side=(o.slot+o.book)%2?1:-1;
-  const floating=mountDrift(o,group,put,mat);
+  const floating=mountDrift(o,group,put,mat),clockGate=mountClockBank(o,group,batch,mat);
   if(o.id===counterEntry){
     put('ReceiptCounter',counterStand.x,counterStand.y,.81,-.41);
     put('NightTillParcels',counterStand.x-1.43,counterStand.y+1.73,.68,.107);
@@ -553,7 +554,7 @@ function mountCourt(o,colors,parts,mat){
     }
     renderBloom(s,frame);renderPetals(s,frame);drawDewCopy(s,frame);renderMayfly(s,t,frame);
     const here=s.id===o.id,combat=here&&!!s.fight;
-    floating?.draw(s,frame);
+    floating?.draw(s,frame);clockGate(s);
     for(const [i,part] of lock.entries()){
       const q=combat?s.fight.lockWatch?.scene:null,shot=here?frame.lockShift:null;
       const hinge=part.getObjectByName('NightSluiceSpool');
@@ -717,9 +718,9 @@ export function mountDelta(scene,kit,light,stage){
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
-        q.v=way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
+        q.v=way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
           walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
-        q.render=way.supply?(q.v.userData.drawTea||(()=>[])):way.reed?q.v.userData.drawReedBank:way.measure?q.v.userData.drawMeasure:way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
+        q.render=way.clock?(()=>[]):way.supply?(q.v.userData.drawTea||(()=>[])):way.reed?q.v.userData.drawReedBank:way.measure?q.v.userData.drawMeasure:way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
         root.add(q.v);
         bridgeCount++;
       }

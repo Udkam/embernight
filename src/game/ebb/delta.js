@@ -4,6 +4,7 @@ import {arcadeWay} from './lantern-arcade-way.js';
 import {silverGate,silverRoad,silverReady,silverWay} from './silver-return.js';
 import {kilnRun} from './kiln-way.js';
 import {teaKilnWay} from './tea-kiln-way.js';
+import {clockBackchannel,clockBackGate,clockBackReady,clockBackWay} from './clock-backchannel.js';
 import {inkWay} from './ink-waterways.js';
 import {backstageWay} from './backstage.js';
 import {nurseryWay} from './nursery-way.js';
@@ -161,12 +162,12 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const bends=Array.isArray(offset)?offset:[pt(l/2,offset)];
   const points=[pt(7.6,landings[0]),...bends,pt(l-7.6,landings[1])];
   const slug=alias||A+'To'+B;
-  const kiln=kilnRun(slug,points,width),supply=teaKilnWay(slug,points,width);
+  const kiln=kilnRun(slug,points,width),supply=teaKilnWay(slug,points,width),clock=clockBackWay(slug,points,width);
   const ink=inkWay(slug,points,width);
   const silk=backstageWay(slug,points,width);
   const winter=winterWay(slug,points,width),machine=machineWay(slug,points,width),observatory=observatoryWay(slug,points,width)||netRise(slug,points,width);
   const nursery=nurseryWay(slug,points,width),silver=silverWay(slug,points,width),lantern=arcadeWay(slug,points,width),measure=measurePass(slug,points,width),reed=reedReturnWay(slug,points,width);
-  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{}),...(nursery?{nursery}:{}),...(silver?{silver}:{}),...(lantern?{lantern}:{}),...(measure?{measure}:{}),...(reed?{reed}:{}),...(supply?{supply}:{})};
+  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{}),...(nursery?{nursery}:{}),...(silver?{silver}:{}),...(lantern?{lantern}:{}),...(measure?{measure}:{}),...(reed?{reed}:{}),...(supply?{supply}:{}),...(clock?{clock}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);
@@ -239,6 +240,7 @@ ground(foldRoom,181,129,'量夜回廊','Hall of the Night Rule',4,19,[[foldBoss]
   '同一道划痕不能朝两个方向。认两扇门槛，再折回。','有人接班时改短了尺。老人把旧尺上的双划留在西门，把缺口留在东门，给赶夜路的人。','measure');
 road('DebtStall',foldRoom,4.13,[[166.2,97.8],[164.62,102.2],[167.72,108.77],[174.5,114.47]],measureReturn,measureGate);
 road('Bells',foldRoom,4.45,[[196.2,94.2],[194.7,107.2],[185.1,113.8]],'Rulewalk');
+road('Pendula','Clappers',4.39,[[219.10,27.365],[220.72,24.15],[222.30,20.11]],clockBackchannel,clockBackGate,[-.73,1.5]);
 ground(huntRoom,...huntAt,'伏芦堰','The Reed Weir',3,19,[[huntBoss]],
   '贴近新水痕逼他回身，或借留影引他去听；入芦后只看水。','他不守药，只守夜潮下的归渡。没握船桨的人要听脚步；熟悉的脚步他也会认错。','reedHunt');
 road('Airlock',huntRoom,4.86,[[270.1,149.5],[265.9,154.14],[257.82,161.91],[254.19,168.64],[253.77,174.55]],reedReturn,reedHeadGate);
@@ -315,7 +317,7 @@ export const crossWays=s=>{
     (s.tide.chronicle?.paperHome==='return'?paperGates.returning:0)|
     (s.tide.chronicle?.paperHome==='archive'?paperGates.keeping:0)|(allowDraft(s)?kilnDraftGate:0)|
     (finished(s,'Moraine')&&winterOpen(s)?winterGate:0)|
-    (finished(s,serviceEnd)&&serviceOpen(s)?serviceGate:0)|(spillReady(s)?spillGate:0)|(netOpen(s)?netGate:0)|(silverReady(s)?silverGate:0)|(measureReady(s)?measureGate:0)|(reedGateReady(s)?reedHeadGate:0);
+    (finished(s,serviceEnd)&&serviceOpen(s)?serviceGate:0)|(spillReady(s)?spillGate:0)|(netOpen(s)?netGate:0)|(silverReady(s)?silverGate:0)|(measureReady(s)?measureGate:0)|(reedGateReady(s)?reedHeadGate:0)|(clockBackReady(s)?clockBackGate:0);
 };
 export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);

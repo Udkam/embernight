@@ -1,3 +1,4 @@
+import {clockBackchannel} from './clock-backchannel.js';
 import {reedReturn} from './reed-return.js';
 import {measureReturn} from './measure-return.js';
 import {silverRoad} from './silver-return.js';
@@ -9,6 +10,7 @@ import {spillSlug} from './warm-tail.js';
 import {netWalk} from './mayfly-net.js';
 
 export const bridgeClues=Object.freeze({
+  [clockBackchannel]:'取摆渡渠的轮芯并过梆子桥后可走回更短闸；未开仍可绕逐火巷。',
   [reedReturn]:'水密舱接合气封、过伏芦堰守汊人后见到高堤；挂灯栈桥仍能走',
   [measureReturn]:'赊账摊与量夜回廊都要先走通；回廊照旧可从十二簧进出',
   [silverRoad]:'先过千面窖、在双影井打开暗面；原碎镜坊和双影井的路都通',
@@ -59,6 +61,13 @@ export function nightPassage(s,focus){
   const near=reverse?{...reverse,from}:null;
   const starFork=direct.some(q=>q.path.slug==='UnlitConstellation');
   const paperSilk=direct.some(q=>q.path.slug==='AlbumToWings');
+  const clock=direct.find(q=>q.path.slug===clockBackchannel);
+  if(clock&&path.length){
+    const open=roadAllowed(s,clock.path);
+    return {...common,kind:'walk',path,closed:near,mayPin:true,
+      tag:open?'走回更短闸':'短闸未通 · 可绕逐火巷',
+      line:open?'从低渠直达'+islands[focus].zh+'，旧逐火巷路照旧':bridgeClue(s,clock)};
+  }
   const levee=direct.find(q=>q.path.slug===reedReturn);
   if(levee&&path.length){
     const open=roadAllowed(s,levee.path);

@@ -32,7 +32,7 @@ test('a genuine pre-low-channel bowl save derives only the repair proved by its 
  const j=new Crossing(cp.state.seed,cp,{},{});j.resume();
  assert.equal(j.s.p.openRoutes&spillGate,spillGate);
  assert.equal(j.s.cut.name,'finalSeat');assert.equal(j.s.tide.arc.epilogue,'home');
- const extra=structuredClone(j.s);extra.p.openRoutes|=4194304;
+ const extra=structuredClone(j.s);extra.p.openRoutes|=8388608;
  assert.ok(!validCheckpoint(checkpoint(extra)),'forged unknown routed bit still rejected');
  const unearned=structuredClone(j.s);unearned.tide.arc.workshops=unearned.tide.arc.workshops.filter(x=>x!=='TwinPots');
  assert.ok(!validCheckpoint(checkpoint(unearned)),'mark without source award still rejected');
