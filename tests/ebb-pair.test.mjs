@@ -36,7 +36,7 @@ function control(){
 }
 
 test('two ordinary campaign tapes earn both defeat orders, with mutually distinct active survivors and one payment',()=>{
- for(const [seed,first,soloField] of [[214,'ink','curtainDuet'],[616,'lamp','inkDuet']]){
+ for(const [seed,first,soloField] of [[214,'ink','curtainDuet'],[841,'lamp','inkDuet']]){
    const poses=new Set();let scene=false,release=false,last=false,twoWind=0;
    const v=passage({...tour,seed,snap:['FoldStage-start','duet-bill'],
     skirmish({s}){

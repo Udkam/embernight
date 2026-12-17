@@ -182,6 +182,8 @@ test('walk to the unrolled cinema, physically cut the second-phase wire, beat th
    if(s.id!=='LampCinema'||!s.fight.cutReel)return;
    mix.add(waterMusic(s));
    if(!shot.length)capture(s,'Cinema-frame');
+   // Observe the projected frames even when this beat is not a safe place to obtain the wire fixture.
+   shot.push([s.fight.cutReel.frame,s.fight.strokes?.length||0]);
    if(!shot.shadow&&s.fight.strokes?.some(q=>q.shadowPrint&&!q.cut&&q.t<q.wind)){
      shot.shadow=true;capture(s,'Cinema-shadow');genuine=checkpoint(s);
    }
@@ -198,7 +200,7 @@ test('walk to the unrolled cinema, physically cut the second-phase wire, beat th
      cutProof={snap,turn:wire.filmWire};
      capture(c,'Cinema-wire');
    }
-   shot.push([s.fight.cutReel.frame,s.fight.strokes?.length||0]);
+
  }});
  assert.ok(v.bouts.find(b=>b.id==='LampCinema')?.won);
  assert.equal(v.j.s.tide.arc.reelStory,'restore');
