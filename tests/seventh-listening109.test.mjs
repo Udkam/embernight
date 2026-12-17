@@ -73,3 +73,17 @@ test('the same ordinary four-seal route can win by returning guards or borrowing
    assert.equal(chooseReply({history,used:false},4),form);
  }
 });
+
+test('standing still in the four-seal finale dies; near retry replays the round, not the long entry or an ending',()=>{
+ const v=passage({seed:216,order:[3,5,1,2],slots:[0,2,3,5],collect:false,ending:'remember',
+  lose:'DryHeart',snap:['DryHeart-retry','answer']});
+ const runs=v.bouts.filter(b=>b.id==='DryHeart');
+ assert.deepEqual(runs.map(x=>x.won),[false,true]);
+ const {state:s}=v.images.find(([k])=>k==='DryHeart-retry')[1];
+ assert.equal(s.id,'DryHeart');
+ assert.equal(s.fight,null);
+ assert.equal(s.cut,null);
+ assert.equal(s.tide.arc.fallen.key,'undertowDryHeart');
+ assert.equal(s.tide.arc.epilogue,null);
+ assert.equal(v.j.s.tide.arc.epilogue,'remember');
+});
