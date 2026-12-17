@@ -2,6 +2,7 @@ import {mooringId,driftId,turtleKey,mooringPos,driftPos,cables,axle,roofLocal,ro
 import {areas,inside,copy,dist,lineFree,lineDist,sin,cos,PI} from '../land.js';
 import {effect,voice,ring,word,inSwing,hint,strikePlayer,impact} from '../contact.js';
 import {drawStroke,lane} from './strokes.js';
+import {crestContact,crestWalk} from './drift-refuge.js';
 
 const [dx,dy]=driftPos;
 const pole=q=>({x:dx+q.x,y:dy+q.y});
@@ -25,6 +26,7 @@ export function deckIncline(s,p){
   return q.lift+q.roll*x;
 }
 export const driftHeight=(s,p)=>deckIncline(s,p)+roofHeight(s,p);
+export const driftRefuge=s=>crestWalk(s,p=>driftHeight(s,p));
 export function deckPose(s){
   const q=slot(s);
   return s?.id===driftId&&q?{lift:q.lift,angle:Math.atan(q.roll),water:q.water,phase:q.phase}:null;
@@ -81,7 +83,7 @@ export function driftAttack(s,dt){
   q.water+=(water-q.water)*Math.min(1,dt*.99);
   // A crest injures no more than once. Feet on a lifted roof share the same
   // transform as its mesh; rolling or jumping still obeys ordinary defence.
-  if(old>.018&&q.floodMark<=.018){
+  if(old>crestContact&&q.floodMark<=crestContact){
     q.steps++;
     if(q.phase===2&&q.cords!==7&&driftHeight(s,s.p)<q.water+.163)
       strikePlayer(s,{source:e,power:23,red:true,field:true,dir:e.a});
@@ -108,7 +110,14 @@ export function turtleCast(s,e,n){
 export function driftClue(s){
   const q=slot(s);if(!q)return '';
   const a=driftReach(s);
-  if(q.floodMark&&q.phase===2&&q.cords!==7)return '下一浪：去屋顶，或掐准浪头冲过去';
+  const refuge=driftRefuge(s);
+  if(refuge){
+    if(refuge.alreadyDry)return '水墙将到 · 保持在干屋脊';
+    if(refuge.goal)return '白檐还有落脚处 · 现在走';
+    const p=s.p;
+    const canStep=p.steps&&!p.dashCD&&!p.stun&&!p.dodge&&(!p.swing?.stiff||p.swing.t>=p.swing.link);
+    return canStep?'水墙将到 · 留意白沫，掐准再冲':'水墙将到 · 低街有冲击';
+  }
   if(a)return a.on?'按交互松开这根缆':'等绳桩压低，再松缆';
   if(q.axle)return '转轴已断，靠岸前先避开飞溅的铁水';
   if(q.cords===7)return '三盏灯已救下，守住最后一程';
