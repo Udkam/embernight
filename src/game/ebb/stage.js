@@ -48,6 +48,8 @@ import {mountAuroraBloom} from './aurora-bloom-set.js';
 import {mountPetalWorkshop} from './petal-workbench-set.js';
 import {dewCopyRoom} from './dew-copy.js';
 import {mountDewCopy} from './dew-copy-set.js';
+import {mayflyRoom,lampFoot} from './mayfly-plan.js';
+import {mountMayfly} from './mayfly-set.js';
 import {airlockRoom} from './airlock-layout.js';
 import {mountBellThreshold} from './bell-threshold-set.js';
 import {mountCounterScale} from './counter-scale-sight.js';
@@ -83,7 +85,8 @@ const eaves=['XuanGate','XuanStone','XuanCliff','536b66','323d42','a48969','b07a
 // The festival's old palette is retained in Firetrail and HourDrum.
 // On the one fighting mat, darken the cloth and draw the eye to the stage.
 const yearWatch=['YearWatchStage85','SilkLight','YearWatchDrum85','473a48','302735','8b6760','aa6456','dbb080'];
-const scheme=o=>o.id===lionCourt?yearWatch:o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
+const mayfly=['GiltArc','FrostPine','DawnPot','53686b','253c41','809382','877850','ccc69d'];
+const scheme=o=>o.id===mayflyRoom?mayfly:o.id===lionCourt?yearWatch:o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
 const number=c=>typeof c==='string'?parseInt(c,16):c;
 const mix=(a,b,n)=>[0,1].map(i=>a[i]+(b[i]-a[i])*n);
 const local=(a,b,r)=>[a+r[0],b+r[1]];
@@ -189,6 +192,9 @@ function court(o,mat,colors){
       }
     }
   }
+  // In the ferry court the open wet center and pale turn tiles, not a
+  // borrowed astronomical diagram, establish the path divided by bank.
+  if(o.id!==mayflyRoom){
   const radius=o.boss?7.62:o.id===heart?7.29:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:o.id===heart?6:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);
@@ -218,6 +224,7 @@ function court(o,mat,colors){
       b.ring(origin,radius-.472,.048,.017,'334c4e',11,.071,a+.029,a+.419);
     }
     b.cap([at(radius-.276,a),at(radius,a+.033),at(radius+.272,a),at(radius,a-.033)],.022,gilt,.28);
+  }
   }
   for(const [x,y,r] of o.props){
     b.ring([x,y],r+.257,.083,.03,trim,24,.154);
@@ -328,7 +335,7 @@ function mountCourt(o,colors,parts,mat){
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
   const renderPendula=mountPendulaRite(o,put);
   const renderShoreSigns=mountShoreSigns(o,put),renderDarkroom=mountDarkroomWitness(o,put),renderGlazeCourt=mountGlazeCourt(o,put),renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put),renderWake=mountWake(o,put,mat),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
-  let weir=null,docketPress=null,spyglass=null,paperScale=null,lungValve=null;
+  let weir=null,docketPress=null,spyglass=null,paperScale=null,lungValve=null,mayflyLamps=null;
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
@@ -339,11 +346,13 @@ function mountCourt(o,colors,parts,mat){
       o.id==='Registry'&&Math.abs(x)<.02&&y<-7?(docketPress=put('DocketPrintingPress',x,y,1.16,-.159)):
       o.id==='Sight'&&x>0?(spyglass=put('SpyglassCrown',x,y,1.04,-.387)):
       o.id===scaleRoom&&dist({x:o.x+x,y:o.y+y},scaleFoot)<.015?(paperScale=put('CounterPaperScale',x,y,.492,.134,.015)):
+      o.id===mayflyRoom&&x===lampFoot[0]&&y===lampFoot[1]?(mayflyLamps=put('MayflySixLamps91',x,y,1,-.55)):
       put(prop,x,y,1.137*r,.317*side);
     if(o.id===stitchRoom&&x===stitchFoot[0]&&y===stitchFoot[1])lungValve=solid;
     if(floating)floating.deck.add(solid);
     if(o.id===shadeRoom){const i=shadeLampPosts.findIndex(b=>b.pole[0]===x&&b.pole[1]===y);if(i>=0)shadeKeepers[i]=solid;}
-    if(o.id!==pendulaRoom)lamps.push({x:o.x+x,y:o.y+y,z:o.id===lionCourt?1.224:1.696,
+    if(solid===mayflyLamps)lamps.push({x:o.x+x,y:o.y+y,z:1.02,w:.721});
+    else if(o.id!==pendulaRoom)lamps.push({x:o.x+x,y:o.y+y,z:o.id===lionCourt?1.224:1.696,
       w:o.id===lionCourt?.563:o.book===3||o.book===5?-1.773:1.311});
   }
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
@@ -356,7 +365,7 @@ function mountCourt(o,colors,parts,mat){
   }
   if(!shore.list.length){
     // The crowded hub uses narrow pylons in the gaps between its six bridges.
-    for(const q of shore.shelf.filter(u=>u.ny<=.142)){
+    for(const q of shore.shelf.filter(u=>u.ny<=.142&&(o.id!==mayflyRoom||u.nx>=-.84))){
       const x=q.cx+2.426*q.nx,y=q.cy+2.426*q.ny;
       put(o.id===heart?'DrownedChime':colors[1],x,y,.624,q.yaw,-.128);
       lamps.push({x:o.x+x,y:o.y+y,z:2.339,w:1.27});
@@ -413,7 +422,8 @@ function mountCourt(o,colors,parts,mat){
   const central=o.id===lockCourt||o.id===airlockRoom?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   if(floating&&central)floating.deck.add(central);
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
-  if(c&&o.id!==stitchRoom&&o.id!==dewCopyRoom){
+  const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);
+  if(c&&o.id!==stitchRoom&&o.id!==dewCopyRoom&&o.id!==mayflyRoom){
     const note=put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
   }
@@ -444,7 +454,7 @@ function mountCourt(o,colors,parts,mat){
         if(sheet)sheet.rotation.x=f ? .39*f.pleat*(i-1) : .072*sin(t*.913+i*.61);
       }
     }
-    renderBloom(s,frame);renderPetals(s,frame);drawDewCopy(s,frame);
+    renderBloom(s,frame);renderPetals(s,frame);drawDewCopy(s,frame);renderMayfly(s,t,frame);
     const here=s.id===o.id,combat=here&&!!s.fight;
     floating?.draw(s,frame);
     for(const [i,part] of lock.entries()){
@@ -562,6 +572,13 @@ export function mountDelta(scene,kit,light,stage){
     const leaf=g.getObjectByName('DewReturningLeaf89'),word=g.getObjectByName('DewReturnInk89'),guide=g.getObjectByName('DewCopyGuide89');
     return {desk:!!g.getObjectByName('DewCopyDesk89')?.visible,angle:leaf?.rotation.x,word:!!word?.visible,
       guide:guide?.position.toArray()};
+  };
+  stage.mayflyScene=()=>{
+    const g=built.get(mayflyRoom)?.group;if(!g)return null;
+    const lamps=Array.from({length:6},(_,i)=>g.getObjectByName('MayflyWick91_'+i));
+    const points=['MayflyNetRack91','MayflyPetalSill91','MayflyPaperSill91','MayflyLampSlip91'];
+    return {parts:Object.fromEntries(points.map(k=>[k,g.getObjectByName(k)?.position.toArray()])),
+      lamps:lamps.map(x=>x?.rotation.z)};
   };
   const build=(id)=>{
     const o=islands[id];
