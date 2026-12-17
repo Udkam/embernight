@@ -15,6 +15,7 @@ import { driftCueFrame } from './ebb/drift-guide.js';
 import { driftBeaconLayer } from './ebb/drift-sight.js';
 import { filmAperture } from './ebb/film-aperture.js';
 import {iceClaspPose} from './ebb/ice-relay.js';
+import {recordHand} from './ebb/record-hand.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
@@ -826,6 +827,11 @@ async function open() {
       stream: () => music.stream?.stream,
       project: (x, y, h = 0) => stage.project(x, y, h),
       reverseRite:()=>journey.s.id===pendulaRoom?reverseFrame(journey.s):null,
+      bookHand:()=>{
+        const s=journey.s,c=s.cut;
+        return s.tide.arc?.epilogue==='remember'?recordHand(c?.name==='finalBook'?
+          {t:c.elapsed,beat:c.index,reduced:reduced.matches}:null):null;
+      },
       reversedTrace:()=>reversedTrace(journey.s),
       iceClasp:()=>{
         const s=journey.s,k=iceClaspPose(s),g=s.p.swing;

@@ -11,7 +11,7 @@ export const wakeScenes={
 };
 export const wakeCues={
  finalGo:[[.352,'keel',.532,.817],[1.19,'hatch',.537,.929],[2.31,'pipe',.457,.883]],
- finalBook:[[.369,'plume',.462,.832],[.98,'crock',.373,.919],[2.17,'plume',.524,.707]],
+ finalBook:[[.485,'plume',.259,.882],[1.192,'crock',.291,.961],[1.946,'plume',.479,.753],[2.862,'plume',.307,.842]],
  finalEcho:[[.638,'plate',.499,.722],[1.337,'pipe',.528,1.14],[2.862,'bell',.674,.871]],
  finalSeat:[[.432,'crock',.491,.894],[1.221,'crock',.361,1.189],[2.289,'pipe',.496,1.017]],
 };
@@ -51,6 +51,12 @@ export function wakeFrame(s,frame,subject,actor,reduced,portrait){
  }else if(k==='home'){
    f=first?frame(centre.x,centre.y+.741,.508,8.714*long,reduced?0:.169,.558,true):
      frame(centre.x+.397+u*.593,centre.y+.78, .67,10.93*long,reduced?0:.063-.11*u,.694,false);
+ }else if(k==='remember'){
+   // The first frame includes the reader and the blank folio. The second
+   // crops in to the physical nib instead of cutting before the name exists.
+   const scale=portrait?.787:1;
+   f=first?frame(centre.x+.361,centre.y+.39,.932,(6.02-u*.38)*scale,reduced?0:.195,.693,true):
+     frame(centre.x+.473,centre.y+.122-u*.04,1.019,(5.18+u*.46)*scale,reduced?0:.143,.823,true);
  }else{
    f=first?frame(centre.x-.061,centre.y+.372,.844,(7.191+u*.4)*long,reduced?0:(k==='answer'?-.268:.287),.638,true):
      frame(centre.x+.414,centre.y+u*.76,.916,(9.43+1.88*u)*long,reduced?0:.166,.693,false);

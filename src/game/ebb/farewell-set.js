@@ -1,5 +1,6 @@
 import {heart,last} from './delta.js';
 import {mountDawnMooring} from './dawn-mooring-set.js';
+import {mountRecordHand} from './record-hand-set.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 
 // The live follow-up is just the evidence of the last deliberate choice.
@@ -22,7 +23,7 @@ export function mountWake(o,put,mat){
  const skiff=put('WakeSkiff',5.18,20.652,.933,-1.341,-1.044);
  const moor=mountDawnMooring(put,skiff,mat);
  const pages=records.getObjectByName('WakeLedger'),rack=records.getObjectByName('WakeClapperRack');
- const name=pages?.getObjectByName('WakeWrittenName');
+ const name=pages?.getObjectByName('WakeWrittenName'),record=mountRecordHand(records,put);
  const echoes=[['XuanStone',-.847,-.416,.219],['SilkLight',-.44,-.62,.238],['CobaltJar',.038,-.761,.282],
    ['FrostLamp',.482,-.622,.25],['BronzeHub',.799,-.451,.239],['GiltLens',.806,.13,.224]].map(([id,x,z,scale])=>
    put(id,wakeDesk.x-o.x+x,wakeDesk.y-o.y+z,scale,.201*x,.981));
@@ -31,7 +32,8 @@ export function mountWake(o,put,mat){
    const m=wakeMode(s),f=frame.wake;
    records.visible=(m==='remember'||m==='answer')&&!s.fight;
    if(pages)pages.visible=m==='remember';
-   if(name)name.visible=m==='remember'&&(!f||f.t>1.492);
+   if(name)name.visible=false;
+   record(m==='remember'&&!s.fight,f?.kind==='remember'?f:null);
    for(const [i,object] of echoes.entries()){
      object.visible=m==='answer'&&!s.fight;
      object.position.y=.981+(f?.kind==='answer'&&!f.reduced?.008*Math.sin(4.4*f.t+i):0);
