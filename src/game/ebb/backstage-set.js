@@ -78,21 +78,53 @@ function paperSilkWall(b,o){
  }
 }
 
+// Rolling scenery is stored against the high wall, outside the flight lane.
+// No foreground gantry or floating beam crosses the route.
+function loftStone(x){
+ const f=max(0,min(1,(x-457.4)/13.67)),g=f*f*(3-2*f);
+ const a=[.338,.236,.288],c=[.184,.294,.359];
+ return a.map((u,i)=>Math.round(255*(u+(c[i]-u)*g)).toString(16).padStart(2,'0')).join('');
+}
+function flyLoft(b,o){
+ const q=o.points,n=q.findIndex(p=>p[2]>1.08);if(n<1)return;
+ const [k,l]=[q[n],q[n+1]],span=hypot(l[0]-k[0],l[1]-k[1]),dx=(l[0]-k[0])/span,dy=(l[1]-k[1])/span;
+ const at=(d,w,h)=>[k[0]+d*dx+w*dy,k[2]+h,k[1]+d*dy-w*dx];
+ const edge=max(k[3],l[3])+.51;
+ const side=-1,anchors=[-.41,span+1.2];
+ for(const s of anchors){
+  const a=at(s,side*edge,0),v=at(s+.28,side*edge,0);
+  beam(b,[a[0],a[2]],[v[0],v[2]],.105,k[2]-.82,k[2]+2.47,'543948');
+ }
+ const a=at(anchors[0],side*edge,0),v=at(anchors[1]+.2,side*edge,0);
+ beam(b,[a[0],a[2]],[v[0],v[2]],.073,k[2]+2.28,k[2]+2.45,'7c6152');
+ beam(b,[a[0],a[2]],[v[0],v[2]],.106,k[2]-.42,k[2]+.082,'594650');
+ // A folded indigo scene with a worn lower hem; scenery points to the winding
+ // landing without adding a lure icon or a second visible route that is blocked.
+ for(let j=0;j<13;j++){
+  const d=(j+.47)*span/13,g=(j+1.47)*span/13;
+  const w=side*(edge+.044)+.071*sin(j*1.76),e=side*(edge+.044)+.071*sin((j+1)*1.76);
+  const lo=.15+.31*cos(j*.11+.39),hi=.37+.66*cos(j*.144+.18);
+  const v=[at(d,w,2.292),at(g,e,2.292),at(g,e,lo),at(d,w,hi)];
+  const tone=j%3===1?'505b78':'494e68';
+  b.facet(v,tone,false,0,.93);b.facet(v.toReversed(),tone,false,0,.93);
+ }
+}
+
 export function buildBackstage(b,way){
- const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk';
+ const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft';
  contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:cloth?'513a35':'563e28',drop:cloth?1.27:2.16,
   sample(x,y){const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.032};},
   paint(q){
    const p=q[0],outer=min(1,max(0,1-p.edge/1.21));
    const row=abs(sin((.52*p.x+.41*p.y)*4.348));
-   return {colour:seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
+   return {colour:loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
   },
  });
- if(seam)paperSilkWall(b,o);else rails(b,o);
+ if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
 }
 export function mountBackstageWay(way,batch,light){
  const root=new T.Group(),b=batch(),mat=light.material();
- mat.uniforms.bakedClay.value=way.silk.kind==='paperSilk'?0:.53;mat.uniforms.quay.value=way.silk.kind==='paperSilk'?1:1.14;
+ mat.uniforms.bakedClay.value=['paperSilk','flyloft'].includes(way.silk.kind)?0:.53;mat.uniforms.quay.value=way.silk.kind==='paperSilk'?1:1.14;
  buildBackstage(b,way);root.add(b.bake(mat));
  root.name='Backstage_'+way.slug;root.userData.drawBackstage=()=>[];
  return root;

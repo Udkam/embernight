@@ -366,7 +366,7 @@ function mountCourt(o,colors,parts,mat){
   group.position.set(o.x,0,o.y);
   if(o.id!==driftId)group.add(court(o,mat,colors));
   let sheet;
-  if(o.boss&&o.id!==driftId){
+  if(o.boss&&o.id!==driftId&&o.id!=='Apron'){
     const fine=batch();fine.cap(o.edge,.027,colors[3],0,.9);
     sheet=fine.bake(mat);sheet.visible=false;group.add(sheet);
   }

@@ -2,7 +2,7 @@ import {teaPass} from '../ebb/tea-saddle.js';
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 import {draftObstruction} from '../ebb/kiln-spine.js';
 import {lanternWay} from '../ebb/observatory-way.js';
-import {juryPass,paperSilkPass} from '../ebb/backstage.js';
+import {juryPass,paperSilkPass,flyPass} from '../ebb/backstage.js';
 import {cloisterSlug} from '../ebb/winter-banks.js';
 import {gradedGround} from '../ebb/graded-path.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
@@ -93,10 +93,11 @@ export function legacyGradeFloor(s){
  const chapel=s.id==='Snowdrift'||s.id==='Crystal';
  const theatre=s.id==='Judges'||s.id==='Wings',tea=s.id==='Wither';
  const stars=s.id==='Sight'||s.id==='Arcade';
- if(s.p.floor!==0||s.fight||s.cut||s.death||!chapel&&!theatre&&!stars&&!tea&&!['Registry','Proof','Landscape','Wick','Wings','Album','Crust','Moraine'].includes(s.id))return null;
+ if(s.p.floor!==0||s.fight||s.cut||s.death||!chapel&&!theatre&&!stars&&!tea&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
  const q=gradeSupport(s.p,.028,null);
  if(!q||abs(q.floor)<.023||q.depth>(q.way.width*.5+.014)**2)return null;
- const junction=q.way.slug===paperSilkPass,saddle=q.way.slug===teaPass;
+ const junction=q.way.slug===paperSilkPass,saddle=q.way.slug===teaPass,fly=q.way.slug===flyPass;
+ if(['Apron','ReelFoyer'].includes(s.id)!==fly)return null;
  if(tea&&!saddle||saddle&&!tea&&s.id!=='Snowdrift')return null;
  if(s.id==='Album'&&!junction)return null;
  if((chapel||stars||s.id==='Judges'||junction||saddle)&&(q.way.slug!==(saddle?teaPass:chapel?cloisterSlug:stars?lanternWay:junction?paperSilkPass:juryPass)||

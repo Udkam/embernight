@@ -4,7 +4,10 @@ import {surveyWay} from './graded-path.js';
 // zig-zag off the back of the same company. No salt quay or paper bank here.
 export const juryPass='WingsToJudges';
 export const paperSilkPass='AlbumToWings';
+export const flyPass='ApronToReelFoyer';
 const walks={
+ [flyPass]:{kind:'flyloft',rise:[[0,0,0],[5.36,0,.49],[8.95,0,1.19],[10.34,.12,1.42],
+  [11.38,.43,1.63],[13.15,1.12,1.72],[15.07,1.12,1.47],[18.01,.36,.60],[20.23,0,.16],[30,0,0]]},
  [paperSilkPass]:{kind:'paperSilk',rise:[[0,0,0],[5.98,0,0],[7.31,-.29,.17],[9.33,-.93,.53],
   [10.49,-1.10,.89],[11.15,-1.1,1.09],[12.43,-.82,.87],[14.27,-.18,.47],[14.78,0,0],[27,0,0]]},
  [juryPass]:{kind:'proscenium',rise:[[0,0,0],[4.65,0,0],[6.61,.49,.54],[8.74,.96,1.03],
