@@ -1,3 +1,4 @@
+import {canvasApron,canvasBench,mountWashCord} from './canvas-yard.js';
 import {washStone,paintWashRunnels,washVat} from './wash-shelf.js';
 import * as T from '../../vendor/three.min.js';
 import {foldRoom,foldBoss,measuring} from './folded-measure.js';
@@ -250,6 +251,7 @@ function court(o,mat,colors){
   chapelStone(o,b);layRookFloor(o,b);
   if(o.id==='Wick')paintWickRoster(b);
   if(o.id==='Washbank')paintWashRunnels(b);
+  if(o.id==='Wings')canvasApron(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
   if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!sheet&&!kilnWorks(o)){
@@ -285,7 +287,7 @@ function court(o,mat,colors){
   }
   }
   for(const [x,y,r] of o.props){
-    if(o.id==='Washbank'&&x<-14)continue;
+    if(o.id==='Washbank'&&x<-14||o.id==='Wings'&&x===canvasBench[0]&&y===canvasBench[1])continue;
     b.ring([x,y],r+.257,.083,.03,trim,24,.154);
     if(o.design){
       // The four notches show the real extent under the sculpture, even
@@ -383,6 +385,7 @@ function mountCourt(o,colors,parts,mat){
   const renderRook=mountRook(o,put);
   const renderWeight=mountWeightYard(o,group,put,batch,mat);
   const renderJury=mountJury(o,batch,mat,group);
+  const renderWashCord=mountWashCord(o,batch,group,mat,s=>roadAllowed(s,crossings.WingWashLane));
   const renderWinterControl=mountWinterControl(o,group,batch,mat);
   const lock=o.id===lockCourt?lockGear.map(([x,y],i)=>put('NightSluiceWorks',x,y,.813,i?-.446:.395)):[];
   const renderLockDesk=mountLockDesk(o,put,batch,mat,group),renderLockCraft=mountLockCraft(o,put),drawLockWater=mountLockWater(o,group);
@@ -404,6 +407,7 @@ function mountCourt(o,colors,parts,mat){
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of o.id===paperHomeRoom?[]:o.props){
     if(o.id==='Shardgate'&&x===fittingProp[0]&&y===fittingProp[1])continue;
+    if(o.id==='Wings'&&x===canvasBench[0]&&y===canvasBench[1])continue;
     if(o.id==='Washbank'&&x<-14){const vat=batch();washVat(vat,x,y);group.add(vat.bake(mat));continue;}
     const special=o.id==='Landscape'&&x<-9&&y<0;
     const solid=special?(weir=put('RiverPaperWeir',x,y,.619,-.53)):
@@ -562,7 +566,7 @@ function mountCourt(o,colors,parts,mat){
       q.mesh.rotation.y=PI*.5-q.a+(take&&(take.frame&1)?.065:0);
     }
     if(sheet)sheet.visible=combat;
-    renderLedger(s,frame);renderWinterControl(s);renderJury(s,frame);renderWeight(s);renderRook(s);
+    renderLedger(s,frame);renderWinterControl(s);renderJury(s,frame);renderWashCord(s);renderWeight(s);renderRook(s);
     if(threshold){
       const lock=combat&&s.fight.key===finalKey&&!openingGate(s);
       threshold.visible=lock;

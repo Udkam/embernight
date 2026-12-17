@@ -1,3 +1,4 @@
+import {wingsFloor,wingsProps} from './canvas-yard.js';
 import {washFloor,washPosts} from './wash-shelf.js';
 // The block plan for lower boss courts. Coordinates are metres relative to
 // the local landing. This is shared geometry, not a second collision map.
@@ -16,6 +17,7 @@ export const bellPlan=Object.freeze({x:548,y:0,rx:22.4,ry:19.38,inner:11.42,stat
 const design=(style,shape,props)=>({style,shape,props});
 export const courts={
  Washbank:design('wash-shelf','scroll',washPosts),
+ Wings:design('canvas-yard','stage',wingsProps),
  [foldRoom]:design('countermarked-gallery','nave',[]),
  [huntRoom]:design('silt-weir','nave',[[-12.7,3.9,1.32],[11.3,-5.7,1.18]]),
  [exchangeRoom]:design('star-instrument','nave',[[-12.72,5.1,1.24],[11.96,3.61,1.03]]),
@@ -60,6 +62,7 @@ export function floorFor(id,rx,ry,count,start,round){
  if(id==='Landscape')return landscapeSheet;
  if(id==='Judges')return juryFloor;
  if(id==='Wick')return wickFloor;
+ if(id==='Wings')return wingsFloor;
  if(id==='Crust')return snowTerrace;
  if(id==='Winder')return winderBay;
  if(id===rookRoom)return rookYard;
