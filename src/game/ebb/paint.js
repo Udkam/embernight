@@ -26,6 +26,7 @@ import {useDocket,pairDocket,usedSlit,docketTouch} from './docket.js';
 import {iceRoute,pairHearth} from './ice-relay.js';
 import {scaleStop} from './counter-scale.js';
 import {sharkWakeUnlaid} from './shark-wake.js';
+import {soundLionWick} from './lion-watch.js';
 
 const {min,max,abs,hypot}=Math;
 import {drawStroke,lane,aimAt,seal,lineAcross,ash,frost,cable,warm,halo,wheel,crack,echoFoot,penAngle} from './strokes.js';
@@ -502,7 +503,10 @@ export function ruleStep(s,dt){
         if(z.iceStep!==1){reply(s,owner,z);meter(s,12);answerTone(s);finishStep(s);}
       }
     }
-    if(z.t<z.wind)continue;
+    if(z.t<z.wind){
+      if(z.kind==='fuse'&&owner)soundLionWick(s,z,owner);
+      continue;
+    }
     if(before<z.wind){
       z.fired=true;
       if(z.coda&&b.coda){

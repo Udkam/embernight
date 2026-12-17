@@ -23,9 +23,9 @@ const under = (p, n, t) => {
   else p.cancelScheduledValues(t);
   p.setTargetAtTime(n, t, 0.033);
 };
-const priority = new Set(['split', 'loss', 'perfect', 'break', 'finish', 'fracture', 'ready', 'boom', 'bell', 'gong', 'alarm', 'pad', 'pipe', 'keel', 'glint', 'uncross', 'peg', 'homecall', 'pact']);
+const priority = new Set(['split', 'loss', 'perfect', 'break', 'finish', 'fracture', 'ready', 'boom', 'bell', 'gong', 'alarm', 'pad', 'pipe', 'keel', 'glint', 'uncross', 'peg', 'homecall', 'pact', 'lionWick']);
 const hold = {
-  glint:.132, uncross:.243, peg:.267, homecall:.517, pact:.213,
+  glint:.132, uncross:.243, peg:.267, homecall:.517, pact:.213, lionWick:.189,
   split: 0.109,
   finish:.144, fracture:.169,
   perfect: 0.213,
