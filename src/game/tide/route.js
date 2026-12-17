@@ -103,6 +103,8 @@ export class TideJourney extends Journey {
     if (!validCheckpoint(this.data)) return;
     const s=this.s=structuredClone(this.data.state);
     s.p.floor=legacyKilnFloor(s)??s.p.floor;
+    // Old replies can retain breadcrumbs, but a reloaded actor stays at its story post.
+    if(s.tide.trail)s.tide.trail=[];
     s.p.freight=townFreight(s);
     s.locked=0;
     s.assist = !!this.settings.assist;

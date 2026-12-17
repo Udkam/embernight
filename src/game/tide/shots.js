@@ -1,7 +1,7 @@
 import { areas,sin,clamp,mix,direction,PI } from '../land.js';
 import { carriage } from './skyline.js';
 import { wards } from './wards.js';
-import { trailPose } from './keeper.js';
+import { keeperStation } from './keeper.js';
 import {activeChronicle} from './chronicle.js';
 import {bowlFrame} from '../ebb/bowl-director.js';
 import {paperFrame} from '../ebb/paper-director.js';
@@ -140,12 +140,7 @@ export function keep(s, frame, p) {
     q.a = direction(q,p);
     return q;
   }
-  if (s.tide.route === 'reply' && s.id === 'Haven' && !s.tide.relaying) {
-    const q = { x:2.077, y:-2.659, floor:0, speed:0 };
-    q.a = direction(q,p);
-    return q;
-  }
-  return trailPose(s);
+  return keeperStation(s,p);
 }
 export function hangLantern(parts, p, pose, t, s, frame, lights) {
   if (!s.tide?.voyage || frame.hide || frame.wardrobe || s.tide.relaying || !s.run) return;

@@ -788,6 +788,7 @@ export async function theatre(canvas) {
       centerY: z,
       elevation: env.p.floor || 0,
       deck: stage.parts.Bridge.rotation.y,
+      keeper: f.companion ? {x:f.companion.x,y:f.companion.y,floor:f.companion.floor||0,speed:f.companion.speed||0}:null,
       hand: f.room === 'Crown' ? cast.minuteHand() : null,
       sluice: f.sluice,
     });

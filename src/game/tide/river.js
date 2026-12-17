@@ -7,7 +7,7 @@ import {backwashAction} from './backwash.js';
 import { signals } from './story.js';
 import { cargo, chime, drain, crank, routes, scenes, sceneCues, guardTips,
   manifest, account, lastLine, feedback, enemyAt, roomAt } from './script.js';
-import { takeOver, carry, toShore, follow } from './keeper.js';
+import { takeOver, carry, toShore } from './keeper.js';
 import { pipe } from './ground.js';
 import { direction, dist, tideLand, shuffle, areas } from '../land.js';
 import { hint, heal, ring, shards, voice } from '../contact.js';
@@ -148,7 +148,6 @@ export class RiverJourney extends TideJourney {
     super.explore();
     if (last && !t.pressure) this.save(true);
     if (s.panel || s.fight || t.turn || t.pressure || t.stopped) return;
-    follow(s);
     if (s.id !== before || t.breath > 0 || tideLand.site(p,0.393) !== s.id) return;
     const done = t.ledger;
     if (s.id === 'Grove') {
@@ -289,7 +288,6 @@ export class RiverJourney extends TideJourney {
       if (id !== 'answer') return;
       const paired = this.pair();
       if (paired) hint(s,paired,4.29);
-      if (t.route === 'reply') t.trail = [{ x:-1.724,y:29.31,floor:-3.6,a:0 }];
     }
     t.revision++;
     this.save(true);
