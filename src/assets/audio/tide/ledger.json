@@ -26,7 +26,8 @@
     "侧台两针",
     "纸翼逆行",
     "六盏低灯",
-    "一行迟到"
+    "一行迟到",
+    "锣止一息"
   ],
   "sources": {
     "clink1_0.wav": "0d439cd2b1f36f501b94c39661e39f91d160affe25c79f77dff7a2cd0ed7eadd",
@@ -1204,6 +1205,47 @@
       "notes": 33,
       "samplesLicense": "VSCO-2-CE 1.1.0 / CC0; original score with own D-A-Eb motive",
       "bpm": 72,
+      "tracks": 3
+    },
+    "lionTread": {
+      "seconds": 32.0,
+      "frames": 1536000,
+      "channels": 2,
+      "rmsDB": -26.19,
+      "peakDB": -4.54,
+      "bytes": 305112,
+      "sha256": "95a97060162f27e6d680bda21175b57b0a3fc7dfd2a8fe494cfe644542b39bcf",
+      "bars": 24,
+      "notes": 70,
+      "meter": "4/4 (composed in paired 2/4)",
+      "instruments": [
+        "Timpani.sfz",
+        "CelloEnsPizz.sfz"
+      ],
+      "samplesLicense": "VSCO-2-CE 1.1.0 / CC0",
+      "theme": "锣止一息",
+      "bpm": 180,
+      "tracks": 2
+    },
+    "lionAnswer": {
+      "seconds": 32.0,
+      "frames": 1536000,
+      "channels": 2,
+      "rmsDB": -28.34,
+      "peakDB": -7.05,
+      "bytes": 401376,
+      "sha256": "12271926627a7036ba9270ef17f534b776939c6239ccd9484bf9b8ab66fe4ecb",
+      "bars": 24,
+      "notes": 57,
+      "meter": "4/4 (composed in paired 2/4)",
+      "instruments": [
+        "ViolaEnsSusVib-Quiet.sfz",
+        "FluteSusNV.sfz",
+        "Harp.sfz"
+      ],
+      "samplesLicense": "VSCO-2-CE 1.1.0 / CC0",
+      "theme": "锣止一息",
+      "bpm": 180,
       "tracks": 3
     }
   },

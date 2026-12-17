@@ -19,6 +19,9 @@ Object.assign(paces,{shoreBank:120,shoreReply:120});
 // Scribe's chamber miniature: eight common-time bars at 72 BPM.
 Object.assign(cycles,{bookBank:80/3,bookInk:80/3});
 Object.assign(paces,{bookBank:72,bookInk:72});
+// Year Watch acoustic battle arrangement: studio loops share the original note grid.
+Object.assign(cycles,{lionTread:32,lionAnswer:32});
+Object.assign(paces,{lionTread:180,lionAnswer:180});
 export const estuary = 24.0;
 export const ironwork = {
   "crock": [

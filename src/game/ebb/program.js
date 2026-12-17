@@ -2,6 +2,7 @@ import {islands,books,ribbons,heart,last,reel} from './delta.js';
 import {handed} from './postmark.js';
 import {dockPrompt} from './ferry.js';
 import {crossingKind,bankWind} from './bank-layout.js';
+import {lionCourt,lionMusic} from './lion-watch.js';
 
 // Companion to scripts/studio/river_scores.py. The three recordings stay on
 // one musical clock. The held breath is a mix, never a fourth copy on disk.
@@ -139,6 +140,21 @@ for(const [key,bed,ink,fade] of [
 }
 nocturnes.push({title:'一行迟到',place:'无名钟室 · 刻名',mixes:['bookBefore','bookPen','bookNamed'],
  takes:['空行','落笔','写完']});
+// The year market keeps its original reed theme. The real attack can
+// remove the percussion from this response without moving the transport.
+for(const [phase,bank,tread,answer,time,next] of [
+  ['Way',.806,0,0,.586,['lionTread','lionAnswer']],
+  ['Step',.677,.927,.249,.282,[]],
+  ['Breath',.263,.052,.109,.074,[]],
+  ['Storm',.706,1.061,.772,.286,[]],
+  ['After',.637,0,.417,.528,['lionTread']],
+]){
+  const name='lionWatch'+phase;
+  suites[name]={lionBank:bank,...(tread?{lionTread:tread}:{}),...(answer?{lionAnswer:answer}:{})};
+  nextIn[name]=next;fadeIn[name]=time;
+}
+nocturnes.push({title:'锣止一息',place:'守岁市 · 十二时集',mixes:['lionWatchWay','lionWatchStep','lionWatchStorm'],
+ takes:['街前','狮步','合鼓']});
 const riverKey={reed:'wash',silk:'veil',fire:'clay',ice:'rope',cog:'cog',sky:'sky',
   airmail:'post',kaleidoscope:'pane',harvest:'tea',ribcage:'lung',lastfair:'lion',seedbed:'seed'};
 const cinema=o=>o.annex==='lobby'||o.annex==='cinema';
@@ -193,6 +209,7 @@ export function waterMusic(s){
       return b.craftWork||q.open.some(n=>n>b.timer)?'hemListen':'hemRun';
     }
   }
+  if(o.id===lionCourt)return lionMusic(s);
   if(o.id==='Counter'&&t.chronicle?.modern){
     const b=s.fight;
     if(!b)return 'scaleWay';
