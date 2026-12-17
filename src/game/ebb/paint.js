@@ -23,6 +23,7 @@ import {watchState,wetPoint,floatHits} from './lock-watch.js';
 import { isDelta, cache, books, emblems } from './delta.js';
 import {useDocket,pairDocket,usedSlit,docketTouch} from './docket.js';
 import {iceRoute,pairHearth} from './ice-relay.js';
+import {scaleStop} from './counter-scale.js';
 
 const {min,max,abs,hypot}=Math;
 import {drawStroke,lane,aimAt,seal,lineAcross,ash,frost,cable,warm,halo,wheel,crack,echoFoot} from './strokes.js';
@@ -448,9 +449,9 @@ export function ruleStep(s,dt){
   for(const z of b.strokes){
     if(z.cut)continue;
     const before=z.t;z.t+=dt;
-    if(z.t>=z.life){paperMarkSettled(s,z);continue;}
+    if(z.t>=z.life){scaleStop(s,z);paperMarkSettled(s,z);continue;}
     const owner=s.enemies.find(e=>e.id===z.owner);
-    if(!owner?.hp&&z.kind!=='brittle'){paperMarkSettled(s,z);continue;}
+    if(!owner?.hp&&z.kind!=='brittle'){scaleStop(s,z,true);paperMarkSettled(s,z);continue;}
     active.push(z);
     const touching=!z.paperSafe&&touched(z,p,p.r*.226);
     if(z.bridgeAt!=null)observeBridge(s,z);
@@ -510,7 +511,7 @@ export function ruleStep(s,dt){
       if(z.kind==='seal'||z.kind==='judgment')voice(s,'hatch',.514,.787,z);
       if(z.kind==='refuge'||z.kind==='chord')voice(s,'bell',.495,.955,z);
       if(z.kind==='ink'||z.kind==='fold')voice(s,'glide',.473,.779,z);
-      if(z.kind==='crack'||z.kind==='rail'||z.kind==='ray')voice(s,'plate',.338,1.11,z);
+      if(z.kind==='crack'||z.kind==='rail'||z.kind==='ray'||z.kind==='scaleSweep')voice(s,'plate',.338,1.11,z);
     }
     if(z.kind==='flux'){
       if(touching&&!p.dodge&&dist(p,z)>.621){

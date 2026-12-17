@@ -15,6 +15,7 @@ import {initWatch,lockClock,lockSpawn} from './ebb/lock-watch.js';
 import * as W from './land.js';
 import { bestiary, patterns, squad, replayMove } from './catalog.js';
 import {alignInk,squadStep} from './ebb/squad.js';
+import {scaleStep} from './ebb/counter-scale.js';
 import {inkPlan,freshInkWaves,startInk,inkSlot,putInkRole,inkPending,inkAdmission,stepFan} from './ebb/ink-formation.js';
 import {stepBank,clearBank} from './ebb/bank-cues.js';
 import {craftWatch,craftArmy,litShadow} from './ebb/ally-craft.js';
@@ -999,14 +1000,15 @@ export function foesStep(s, dt, view) {
       b.heat = b.id === 'Spire' ? 3.141 : 2.303;
     }
   }
-  const caller=squadStep(s)||craftWatch(s),fan=stepFan(s)||stepBank(s,dt,view);
+  const support=squadStep(s)||craftWatch(s),loaded=support?null:scaleStep(s,dt);
+  const caller=support||loaded,fan=stepFan(s)||stepBank(s,dt,view);
   duetClock(s,view);
   lockClock(s,view);
   bellBeforeBrain(s);
   litShadow(s);
   for(const e of s.enemies){
     if(e.id!==caller&&!(Array.isArray(caller)&&caller.includes(e.id))&&!fan?.includes(e.id))brain(s,e,dt);
-    else {e.flash=max(0,e.flash-dt);e.recoil=max(0,e.recoil-dt);e.speedNow=e.paperRole===0&&s.fight.squad?.run?e.speedNow:0;}
+    else {e.flash=max(0,e.flash-dt);e.recoil=max(0,e.recoil-dt);e.speedNow=(e.paperRole===0&&s.fight.squad?.run||loaded?.includes(e.id))?e.speedNow:0;}
   }
   if(W.areas[b.id]?.delta)ruleStep(s,dt);
   separate(s);

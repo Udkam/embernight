@@ -23,6 +23,7 @@ import { hairline } from './quill.js';
 import {docketNotice} from './docket-sight.js';
 import {drawIce} from './ice-sight.js';
 import {drawBellThreshold} from './bell-threshold-set.js';
+import {scaleSight,scaleLane} from './counter-scale-sight.js';
 import { penAngle } from './paint.js';
 import { ahead,clamp,dist,cos,sin,PI,TAU } from '../land.js';
 import { primary } from '../layout.js';
@@ -91,6 +92,7 @@ export function strokeLayer(d,s,view,L,opts){
     return;
   }
   drawInkWitness(d,s,project,scale,opts);
+  scaleSight(d,s,project);
   bankSights(d,s,project,scale);
   driftSights(d,s,project);
   foilSights(d,s,project);
@@ -173,7 +175,7 @@ export function strokeLayer(d,s,view,L,opts){
     if(z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||brush)
       faces(c,s,project,scale,w,h,true);
     else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
-    if(drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
+    if(scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.shape==='lane'){
       const poly=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
       if(brush){

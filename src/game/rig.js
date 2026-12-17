@@ -10,6 +10,7 @@ import { areas, roads, places, local, dist, direction, clamp, mix, raised, lift 
 import { moves, patterns, bestiary } from './catalog.js';
 import { turnToThree } from './swordsman.js';
 import { attackFacing } from './readable-motion.js';
+import {balanceWitness} from './ebb/counter-scale.js';
 import { poseLow, lowerSocket } from './ebb/kinetics.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
@@ -778,9 +779,16 @@ export function mount(scene, model, light, stage) {
     const windups = [],
       beams = [], falls=[];
     if(phantom)phantom.root.visible=false;
+    const scale=frame.actors?null:balanceWitness(s);
     for (const e of poses) {
       const item = getActor(e);
-      const pose = gesture(e);
+      let pose = gesture(e);
+      if(scale&&(e.id===scale.owner.id||e.id===scale.peer.id)){
+        const z=scale.mark,loaded=clamp(z.t/z.wind),drive=clamp((z.t-z.wind)*10.36);
+        const coiling=e.id===scale.owner.id;
+        pose={...pose,load:loaded*(1-drive*.75),drive:drive*(coiling?.18:.91),
+          twist:loaded*(coiling?-.54:.92),release:drive,follow:drive*.6};
+      }
       act(e, item, t, pose);
       if (frame.strike && e.model === 'Hound') {
         const beat = frame.strike, m = item.parts;
