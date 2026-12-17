@@ -14,6 +14,7 @@ import { journeyGoal } from '../ebb/pursuit.js';
 import {activeChronicle,landingTrace} from './chronicle.js';
 import {pierBell,pierMeet} from './pier-watch-layout.js';
 import {dawnSignal} from './market-dawn.js';
+import {backwashSignal,paperSite} from './backwash.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -51,6 +52,8 @@ export function signals(s, far = false) {
   if (t.voyage) {
     const item=districtNote(s,s.id);
     if (item) add(item.key,item.name,item.action,item.pos,t.city?.trial ? 6.3 : 3.15);
+    const wet=backwashSignal(s,far);
+    if(wet)add(wet.id,wet.name,wet.action,wet.pos,1.41);
     if (s.id === 'Docks' && !t.letter) add('letter', '东桩', '揭下货签', cargo, 2.93);
     if (s.id === 'Docks' && t.letter&&activeChronicle(s)&&!t.chronicle.trace)
       add('dockTrace','缆棚的真水线','摸出旧槽',landingTrace,1.326);
@@ -83,6 +86,8 @@ export function landmark(s,id) {
   const t=s.tide;
   if (!t.voyage || t.stopped) return null;
   if (s.seen[id]) {
+    const target=paperSite(s,id);
+    if(target)return target;
     const local=districtNote(s,id);
     if (local) return local;
   }
@@ -125,6 +130,8 @@ export function task(s) {
   if (s.fight) return s.fight.duel ? '破势后接重击' : '闪金弹反   ·   赤焰冲刺';
   const local=t.voyage && cityTask(s);
   if (t.city?.trial) return local;
+  const wet=paperSite(s,s.id);
+  if(wet)return wet.step==='lift'?'跟上逆水里的湿纸':wet.name+' · '+wet.action;
   if (t.ledger.hunt && !s.p.sluice) return '去兽穴东侧松闸';
   if (s.pin) {
     const target=landmark(s,s.pin);
