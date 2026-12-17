@@ -20,11 +20,16 @@ export function watchWake(s,call=false) {
   if(!same||call||hypot(p.x-last.x,p.y-last.y)>.29)
     pilots.set(s,{id:s.id,pin:s.pin,route:s.tide.route,x:p.x,y:p.y,floor:Math.round(p.floor),arm:armed,still:now});
 }
+const samePilot=(s,p)=>p&&canAsk(s)&&p.id===s.id&&p.pin===s.pin&&p.route===s.tide.route;
+export function askedPilot(s){
+  const p=pilots.get(s);
+  return !!(samePilot(s,p)&&p.arm!=null&&s.played-p.arm<7.3);
+}
 export function awake(s) {
   const z=pilots.get(s);
-  if(!z||!canAsk(s)||z.id!==s.id||s.pin!==z.pin||z.route!==s.tide.route)return false;
+  if(!samePilot(s,z))return false;
   const idle=s.played-z.still;
-  return (z.arm!=null&&s.played-z.arm<7.3)||(!s.toast&&idle>6.37&&idle<11.86);
+  return askedPilot(s)||(!s.toast&&idle>6.37&&idle<11.86);
 }
 // One channel for directions. Interact beats cruise, cruise beats static
 // signposts. Do not move the thumb targets or interrupt a timed lesson.
@@ -33,8 +38,9 @@ export function pilotLine(s,active,portrait){
   if(active&&!s.tide.turn&&!s.tide.pressure)return '';
   if(s.toast?.pilot&&awake(s))return s.toast.msg;
   if(s.id==='Steps'&&!s.tide.route&&!s.pin&&s.p.floor>-.25&&!s.tide.turn&&!s.tide.pressure){
-    if(awake(s))return '跟着纸船   ·   沿西阶下桥';
-    if(portrait)return '向北直过赶市   ·   左边另有两条路';
+    const modern=s.tide.chronicle?.modern;
+    if(modern?askedPilot(s):awake(s))return '跟着纸船   ·   沿西阶下桥';
+    if(portrait&&!modern)return '向北直过赶市   ·   左边另有两条路';
   }
   return null;
 }
@@ -95,7 +101,7 @@ export function pilot(d,s,g,at,L,opts,active) {
 // three choices have separate silhouettes, positions, and consequences.
 export function fork(d,s,stair,at,L,opts,near) {
   const t=s.tide;
-  if(!t?.arc||s.id!=='Steps'||s.pin||t.route||s.p.floor<-.25||s.fight||s.cut||near||awake(s)||
+  if(!t?.arc||s.id!=='Steps'||s.pin||t.route||s.p.floor<-.25||s.fight||s.cut||near||(t.chronicle?.modern?askedPilot(s):awake(s))||
       s.death||t.turn||t.pressure||t.relaying||s.banner||s.p.y<33)return;
   const {w,h,portrait}=L,clock=opts.reduced?0:s.played;
   const v=at(stair,.26);

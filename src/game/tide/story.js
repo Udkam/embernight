@@ -17,6 +17,7 @@ import {mothVolley} from '../moth-volley.js';
 import {dawnSignal} from './market-dawn.js';
 import {backwashSignal,paperSite} from './backwash.js';
 import {splitLive,onUndecidedDeck,choosingExit,deckLine} from './first-fork.js';
+import {askedPilot} from '../ebb/skiff.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -183,7 +184,7 @@ export function guide(s) {
   if(quest?.done&&!s.pin)return null;
   const gate=t.ledger.hunt&&!p.sluice;
   const fork=s.id==='Steps'&&!t.route&&!s.pin;
-  if(onUndecidedDeck(s)&&(!s.pin||s.pin==='Steps'))return null;
+  if(onUndecidedDeck(s)&&(!s.pin||s.pin==='Steps')&&!askedPilot(s))return null;
   if(choosingExit(s)){
     const line=trace(p,'eastRiser');
     return line.length?{goal:'Steps',to:'Steps',pos:line[0],line,label:'东侧楼梯',local:true,signal:'eastRiser'}:null;

@@ -54,6 +54,13 @@ test('the upper landing does not favor the lower route; pinning the landing ends
  assert.equal(s.id,'Steps');assert.equal(s.tide.route,null);
  assert.equal(guide(s),null);assert.equal(landmark(s,'Steps'),null);
  assert.match(task(s),/直行过桥.*西轮放船.*青灯下桥/);
+ for(let k=0;k<925;k++)j.step({});
+ assert.equal(guide(s),null,'waiting is not a request to take the west stair');
+ j.press('interact');
+ assert.equal(guide(s)?.signal,'answer','asking for the paper pilot still shows the actual route');
+ assert.equal(s.tide.route,null);
+ for(let k=0;k<925;k++)j.step({});
+ assert.equal(guide(s),null,'the requested route is not a permanent pin');
  move(j,{x:-3.665,y:39.40},.198);
  assert.equal(s.tide.route,null);assert.equal(guide(s),null);
  assert.deepEqual([signals(s)?.id,signals(s)?.name],['turn','百灯阶西轮']);
