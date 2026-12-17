@@ -29,7 +29,8 @@ test('visible counterplay changes the stage, lowers actual injury and survives r
   assert.ok(rec(rebuttal,'Apron').duration<rec(baseline,'Apron').duration);
   assert.ok(rec(rebuttal,'Flue').hurt<rec(baseline,'Flue').hurt);
   assert.ok(rec(rebuttal,'Apron').raised>=2);assert.ok(rec(rebuttal,'Flue').bankShots>0);
-  assert.ok(!rec(baseline,'Flue').bankShots);
+  // A longer collision run can touch a flue incidentally; deliberate baiting must still do better.
+  assert.ok(rec(rebuttal,'Flue').bankShots>(rec(baseline,'Flue').bankShots||0));
   assert.equal(baseline.images.length,3);assert.equal(rebuttal.images.length,3);
   for(const [at,q] of [...baseline.images,...rebuttal.images]){
     assert.ok(validCheckpoint(q),at);

@@ -205,7 +205,12 @@ function court(o,mat,colors){
       const tile=clip(strip,0,x+gap*.5,x+w-gap*.5);
       if(tile.length<3)continue;
       const t=.856+.125*seed()+.039*cos(row*.791+col*.516);
-      b.cap(tile,.003*seed(),floor,0,t);
+      // The widened kiln bays are paved continuations of the same working
+      // floor. A broad charcoal sweep and cold rim, not individual blocks
+      // or lit arrows, distinguish the working lane from the side returns.
+      const coal=o.id==='Flue'&&Math.abs(x+w*.53+.91*cos(y*.168))>12.86;
+      const worn=coal?(x<0?'62594c':'705b4a'):floor;
+      b.cap(tile,.003*seed(),worn,0,t);
       if(style===1&&tile.length===4&&seed()>.51)b.line(mix(tile[0],tile[1],.12),mix(tile[0],tile[1],.69),.024,.009,trim);
       if(style===2&&seed()>.645){
         const mid=mix(tile[0],tile[2],.453);

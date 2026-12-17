@@ -29,7 +29,7 @@ export const above=['Pharmacy','Sluices','Opera','Falls','Scribe','Bamboo','Reed
 
 export function passage(opts={}){
   const old=opts.fromCheckpoint;
-  const v=old?{j:new Crossing(old.state.seed,old,{},{}),tape:[],marks:{},saveds:[]}:
+  const v=old?{j:new Crossing(old.state.seed,old,opts.gameOptions||{},{}),tape:[],marks:{},saveds:[]}:
     voyage({journey:Crossing,route:'turn',letter:true,chime:true,bell:true,...opts,
       ...(opts.above?{rivals:true,outings:above}:{}),style:opts.surfaceStyle||'arc',stop:'stall'});
   const {j,tape,marks}=v;

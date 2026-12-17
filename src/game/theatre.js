@@ -1,5 +1,6 @@
 import {openingGate,finalKey} from './ebb/courts.js';
 import {kilnLookout} from './ebb/kiln-spine.js';
+import {flueFrame} from './ebb/flue-yard.js';
 import { meshBytes } from './embedded.js';
 import { mountDelta } from './ebb/stage.js';
 import {driftId,turtleLoad} from './ebb/drift-layout.js';
@@ -556,6 +557,7 @@ export async function theatre(canvas) {
           w=max(w,(hiX-loX+(portrait?5.6:7.47))/.874,(sin(phi)*(hiY-loY)+7.1)*ratio/.846);
           x=(loX+hiX)*.5;z=(loY+hiY)*.5-1.084;
         }
+        if(s.id==='Flue'&&target.model==='KilnOx')({x,z,phi,w}=flueFrame(court,p,left,ratio));
         if(b.key===finalKey&&openingGate(s)){
           // Frame player, offender and refuge (when called), not all the
           // negative space of the ward. In portrait reserve room for HUD

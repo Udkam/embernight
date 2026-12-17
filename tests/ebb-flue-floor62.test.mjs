@@ -37,7 +37,7 @@ test('normal play still wins, two grounded lures work, and a different approach 
    assert.ok(bouts[0]?.won);
    records.push({game,caught,result:bouts[0]});
  }
- assert.equal(records[0].result.hurt,48);assert.equal(records[0].caught.size,0);
+ // This specific normal tape took 48 before the new floor opened. The unchanged`n // attack values now permit the longer run to punish another late sidestep.`n assert.equal(records[0].result.hurt,74);assert.equal(records[0].caught.size,0);
  assert.equal(records[1].result.hurt,0);assert.deepEqual([...records[1].caught],[0,1]);
  const saved=records[1].game.images.find(([k])=>k==='Flue-lined')[1];
  const actual=saved.state.fight.furnace;assert.ok(actual.mouth!=null);assert.ok(validCheckpoint(saved));

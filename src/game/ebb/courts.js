@@ -2,6 +2,7 @@
 // the local landing. This is shared geometry, not a second collision map.
 // Directional styles describe the safe route around an actual obstruction.
 import {lockRails} from './lock-layout.js';
+import {flueYard} from './flue-yard.js';
 export const bellPlan=Object.freeze({x:548,y:0,rx:22.4,ry:19.38,inner:11.42,stations:8});
 const design=(style,shape,props)=>({style,shape,props});
 export const courts={
@@ -38,6 +39,7 @@ export const stations=Array.from({length:bellPlan.stations},(_,k)=>{
  return Object.freeze({a,x:bellPlan.x+15.72*Math.cos(a),y:bellPlan.y+15.72*Math.sin(a)});
 });
 export function floorFor(id,rx,ry,count,start,round){
+ if(id==='Flue')return flueYard;
  const d=courts[id];
  if(!d)return null;
  const n=id==='DryHeart'?24:Math.max(count,12),t=2/exponents[d.shape];
