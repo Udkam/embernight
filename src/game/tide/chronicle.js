@@ -150,6 +150,7 @@ function entries(s,category,old){
      seen.splice(1,0,['branch','这一章选了哪条路',text]);
     }
     if(ch?.trace)seen.push(['awning','东桩棚下的刮痕','真水线不在刻牌上。旧槽边的小绳结朝向北桥，西轮开桥，桥腹的铜管另有回声。']);
+    if(t.ledger.hunt==='won'&&s.p.sluice)seen.push(['eastDyke','东堤的放行牌','旧簿命闸工关门。第三声过后，东闸沉下砣，挂出了放行牌；东堤真能走回无眠集。']);
     if(t.letter)seen.push(['tag','东桩药票','看过货签才知道收件人。带它去无眠集核对，手里握的是纸，不是一声“任务完成”。']);
     for(const [id,name,line] of forms)
      if(memory.includes(id)||prior?.endings.includes(id))seen.push([id,'结局 · '+name,line]);

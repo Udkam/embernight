@@ -5,6 +5,7 @@ import {fitCrossing} from './parcel.js';
 import {mountLanding} from '../tide/firstbell-stage.js';
 import {mountPierWatch} from '../tide/pier-watch-stage.js';
 import {mountDawnMarket} from '../tide/market-dawn-set.js';
+import {mountEastDyke} from '../tide/east-dyke-set.js';
 import {basinNote,underLedger,basinWitness} from './under-ledger.js';
 import {mountBasinWitness} from './basin-witness-set.js';
 import {pageMark,paperPractice,paperScore} from './paper-road.js';
@@ -519,7 +520,7 @@ export function mountDelta(scene,kit,light,stage){
   const {FallsFront,FallsBuildings,FallsRavine58}=stage.parts;
   FallsBuildings.visible=false;
   FallsFront.add(FallsRavine58.clone(true));
-  const mail=mountBackwash(scene,stage.parts);
+  const mail=mountBackwash(scene,stage.parts),east=mountEastDyke(scene,stage.parts);
   const root=new T.Group(),built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);
   // Descriptor-only until a surveyed, reachable bridge enters the existing
@@ -540,7 +541,7 @@ export function mountDelta(scene,kit,light,stage){
   stage.draw=(s,t,f)=>{
     const original=previous(s,t,f);
     fittings(s,t);
-    landing(s,t,f,original);pier(s,t,f,original);dawn(s,t,f,original);mail(s,t,f,original);
+    landing(s,t,f,original);pier(s,t,f,original);dawn(s,t,f,original);mail(s,t,f,original);east(s,t,f,original);
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     visibleBridges=0;
     if(!root.visible)return original;

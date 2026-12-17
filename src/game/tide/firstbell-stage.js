@@ -1,6 +1,7 @@
 import {activeChronicle,landingTrace,sceneHint} from './chronicle.js';
 import {clamp,dist,sin} from '../land.js';
 import {cargo} from './script.js';
+import {eastDikeCoda} from './east-dyke.js';
 const tallySpot={x:cargo.x+.99,y:cargo.y+1.024};
 
 // A two-post canopy eases the eye from the row of dim moorings to the outboard
@@ -50,7 +51,7 @@ export function landingInk(d,s,v,L){
 }
 export function chapterInk(d,s,L,opts){
  const cue=sceneHint(s);
- if(!cue)return false;
+ if(!cue||cue.kind==='end'&&eastDikeCoda(s))return false;
  const finish=cue.kind==='end';
  const age=cue.at, wide=L.portrait?L.w-52:Math.min(L.w*.47,518),cx=L.mx;
  const cy=finish?Math.min(L.h*.513,L.h/2):Math.max(174,Math.min(L.h*.263,247));
