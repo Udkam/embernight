@@ -112,6 +112,22 @@ def ox():
         h.rod((i*.076,-.818,.282),(i*.549,-.597,.407),.096,OASIS,6,.057)
         gem(h,(i*.266,-.817,.132),.104,EMBER)
         h.ball((i*.192,-1.024,-.192),.071,LAVA,8,5,glow=.536)
+    # Small salt-stained half of a real pinched bowl, only visible in the entry.
+    fragment=limb(r,h,'HalfBowl63',(.022,-.613,.386))
+    angles=[-.232+i*.141 for i in range(25)]
+    def broken(z,outer,inner):
+        border=[xy(a,outer*(1+.029*sin(i*1.914)),z) for i,a in enumerate(angles)]
+        return border+[xy(a,inner,z) for a in reversed(angles)]
+    fragment.loft([broken(.011,.233,.104),broken(.067,.381,.254),broken(.148,.441,.328),
+                   broken(.212,.472,.391),broken(.253,.491,.434)],'cead7d')
+    rim=[xy(a,.475+sin(i*2.113)*.014,.254+.021*sin(i*.9)) for i,a in enumerate(angles)]
+    fragment.tube(rim,.029,'72a88d',10)
+    fragment.tube([xy(a,.433,.223+.011*cos(i*.89)) for i,a in enumerate(angles)],.016,'729680',9)
+    for i in range(5):
+        a=.383+i*.283
+        u=xy(a,.456,.162+.042*cos(i*.9))
+        fragment.ball(u,(.027,.029,.018),'ae8159',8,6)
+    fragment.tube([(.371,-.044,.071),(.414,-.094,.133),(.442,-.079,.215)],.015,'654d39',9)
     with h.at((0,-1.055,-.406),(pi/2,0,0)):h.hoop(ZERO,.178,.039,GOLD,12)
     return r
 def glazier():
