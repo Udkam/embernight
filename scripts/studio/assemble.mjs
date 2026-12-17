@@ -237,7 +237,7 @@ async function compile(name) {
     solids,
     triangles,
     sha256: digest(bytes),
-    source: digest(await readFile(resolve(folder, name + '.sculta'))),
+    source: digest(await readFile(resolve(src, name + '.sculta'))),
     dimensions: checks.invariants.size,
     boundaries: checks.invariants.boundary_edges,
     nonManifold: checks.invariants.non_manifold_edges,
