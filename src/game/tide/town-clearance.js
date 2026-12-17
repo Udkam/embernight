@@ -26,7 +26,7 @@ function volume(a,b){
 export const townGalleries=Object.fromEntries(Object.entries(stations).map(([name,ways])=>[
  name,ways.flatMap(({points})=>points.slice(1).map((p,i)=>volume(points[i],p))),
 ]));
-function thresholdOpening(a,b,c,d,low=.13,high=2.18){
+export function thresholdOpening(a,b,c,d,low=.13,high=2.18){
  return {bounds:[a,low,b,c,high,d],planes:[
   [1,0,0,-a],[-1,0,0,c],[0,0,1,-b],[0,0,-1,d],[0,1,0,-low],[0,-1,0,high],
  ]};
