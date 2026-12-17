@@ -1,6 +1,7 @@
 import {kilnRun} from './kiln-way.js';
 import {inkWay} from './ink-waterways.js';
 import {backstageWay} from './backstage.js';
+import {winterGate,winterOpen,winterWay} from './winter-banks.js';
 import {allowDraft,kilnDraftGate} from './kiln-spine.js';
 // 六个退潮层。The playable floor, bridges, stage dressing, atlas and navigation
 // all read this survey. Dimensions in metres, +Y south, before Sculta's axis flip.
@@ -149,7 +150,8 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const kiln=kilnRun(slug,points,width);
   const ink=inkWay(slug,points,width);
   const silk=backstageWay(slug,points,width);
-  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{})};
+  const winter=winterWay(slug,points,width);
+  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);
@@ -224,6 +226,7 @@ ground(last,bellPlan.x,bellPlan.y,'无名钟室','A Bell Without A Name',-1,7,[[
 // use the same floor support and can be walked in both directions.
 road('Album','Eaves',3.4,9.16,'PaperBackWalk',1,[0,2.45]);
 road('Landscape','Proof',3.66,-9.32,'DrownedReturn',2);
+road('Float','Snowdrift',4.65,[[318.91,77.16],[325.56,80.64],[328.72,86.62],[332.70,91.98]],'BehindIceWeir',winterGate);
 road('Sight','Arcade',3.31,-8.22,'UnlitConstellation',16);
 // The same physical bell room after an ending: no duplicate atlas node, no
 // extra seal. Its rematch replaces an encore of the original final boss.
@@ -280,7 +283,8 @@ export const crossWays=s=>{
     (finished(s,'LampCinema')&&finished(s,'Landscape')?doubleGate:0)|
     (s.tide.chronicle?.paperInvite&&finished(s,'Registry')?paperGates.reaching:0)|
     (s.tide.chronicle?.paperHome==='return'?paperGates.returning:0)|
-    (s.tide.chronicle?.paperHome==='archive'?paperGates.keeping:0)|(allowDraft(s)?kilnDraftGate:0);
+    (s.tide.chronicle?.paperHome==='archive'?paperGates.keeping:0)|(allowDraft(s)?kilnDraftGate:0)|
+    (finished(s,'Moraine')&&winterOpen(s)?winterGate:0);
 };
 export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);

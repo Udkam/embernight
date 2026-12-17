@@ -8,6 +8,7 @@ export const bridgeClues=Object.freeze({
   DrownedReturn:'在无边卷借纸过墨河，并过白页渡',
   UnrolledCinema:'去回片廊拧开封幕绞柄',
   WingWashLane:'回片廊的封幕绞柄连着侧台洗布巷',
+  BehindIceWeir:'过逐雪峰，把系浮冰的红缆放过卵石',
   LetterReturn:'在戏院让家书随人离场',
   UnlitConstellation:'在窥管室照出暗灯，并过缺月池',
   DriftMooring:'从挂灯栈桥绞起泊绳',

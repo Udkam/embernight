@@ -3,6 +3,7 @@ import {kilnLookout} from './ebb/kiln-spine.js';
 import {flueFrame} from './ebb/flue-yard.js';
 import {landscapeFrame} from './ebb/landscape-sheet.js';
 import {juryFrame} from './ebb/backstage.js';
+import {winterFrame} from './ebb/winter-banks.js';
 import {crossings} from './ebb/delta.js';
 import { meshBytes } from './embedded.js';
 import { mountDelta } from './ebb/stage.js';
@@ -578,6 +579,10 @@ export async function theatre(canvas) {
         if(s.id==='Flue'&&target.model==='KilnOx')({x,z,phi,w}=flueFrame(court,p,left,ratio));
         if(s.id==='Landscape'&&target.model==='Shanshui')({x,z,phi,w}=landscapeFrame(court,p,left,ratio));
         if(s.id==='Judges'&&target.model==='ShadowCourt')({x,z,phi,w}=juryFrame(court,p,left,ratio));
+        if(s.id==='Crystal'&&target.model==='SnowBride'){
+          const refuge=b.strokes?.find(q=>q.kind==='refuge'&&!q.hit&&!q.cut&&q.t<q.wind&&q.t>=(q.iceAt||0));
+          ({x,z,phi,w}=winterFrame(court,p,left,ratio,refuge));
+        }
         if(b.key===finalKey&&openingGate(s)){
           // Frame player, offender and refuge (when called), not all the
           // negative space of the ward. In portrait reserve room for HUD

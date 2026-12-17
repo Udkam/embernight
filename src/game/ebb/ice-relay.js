@@ -8,23 +8,28 @@ export const iceKey='undertowCrystal';
 export const iceRoom='Crystal';
 const radius=2.39,power=24,life=.326,firstWait=2.03,secondWait=4.51;
 export const icePosts=[[-4.8,-1.1],[1.75,-1.1],[4.9,2.9],[-1.7,3.65],[-1.8,-6.35],[2.8,7]].map(p=>Object.freeze(local(iceRoom,p)));
+export const iceFarPosts=[[-15.11,-3.39],[-15.24,3.26],[15.52,-3.39],[15.73,3.23]].map(p=>Object.freeze(local(iceRoom,p)));
 const posts=Object.freeze(icePosts);
 export const iceRoute=s=>s.id===iceRoom&&s.fight?.key===iceKey&&s.fight.iceWeave===true;
 const same=(p,q)=>q&&Number.isFinite(p?.x)&&Number.isFinite(p?.y)&&dist(p,q)<.005;
-const post=p=>posts.some(q=>same(p,q));
+const post=p=>posts.some(q=>same(p,q))||iceFarPosts.some(q=>same(p,q));
 const link=(a,b)=>dist(a,b)>5.31&&dist(a,b)<7.46&&lineFree(iceRoom,a,b,.6);
 const segmentOK=(a,b)=>clear(b,.55,iceRoom)&&lineFree(iceRoom,a,b,.42);
 export function hearthPair(p,n=0){
- const fit=posts.filter(q=>clear(q,radius+.11,iceRoom));
+ const base=local(iceRoom),far=Math.abs(p.x-base.x)>15.83||Math.abs(p.y-base.y)>13.64;
+ const full=[...posts,...iceFarPosts];
+ let fit=(far?full:posts).filter(q=>clear(q,radius+.11,iceRoom));
  // Prefer an unobstructed and nearby first hearth. Stable authored stones
  // make it possible to learn the room instead of memorising RNG.
- const closest=fit.map((a,i)=>({a,i,d:dist(p,a)}))
+ const choose=()=>fit.map((a,i)=>({a,i,d:dist(p,a)}))
    .sort((q,w)=>q.d-w.d||q.i-w.i).find(({a,d})=>d<10.6&&lineFree(iceRoom,p,a,.42)&&fit.some(b=>link(a,b)));
+ let closest=choose();
+ if(!closest&&!far){fit=full.filter(q=>clear(q,radius+.11,iceRoom));closest=choose();}
  if(!closest)return null;
  const {a}=closest,candidates=fit.filter(b=>link(a,b));
  const b=candidates[n%candidates.length],axis=direction(a,b);
  const knot=[axis+PI/2,axis-PI/2,axis+PI*.29,axis-PI*.29,axis,axis+PI].map(d=>ahead(a,d,2.42))
-   .find(q=>segmentOK(a,q)&&!posts.some(x=>dist(q,x)<.88));
+   .find(q=>segmentOK(a,q)&&!full.some(x=>dist(q,x)<.88));
  return {a,b,knot:knot||null};
 }
 export function pairHearth(s,e,n){

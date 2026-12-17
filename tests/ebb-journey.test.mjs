@@ -17,7 +17,7 @@ test('every lower district has a walkable way in both directions; every crossing
   assert.deepEqual(routeTo(heart,'DriftDeck'),[]);
   assert.deepEqual(routeTo(heart,'DebtStall'),[]);
   assert.deepEqual(routeTo(heart,'FoldStage'),[]);
-  const open={tide:{chronicle:{paperInvite:'return',paperHome:'return'},arc:{fanImprint:true,inkFerry:true,reelCurtain:true,reelStory:'restore',openedBanks:['Sight'],
+  const open={tide:{chronicle:{paperInvite:'return',paperHome:'return'},arc:{fanImprint:true,inkFerry:true,reelCurtain:true,reelStory:'restore',openedBanks:['Sight'],winterWeir:true,
     driftRig:true,driftResult:'lights',marketOpen:true,marketReceipt:true},
     ledger:Object.fromEntries(names.map(id=>[islands[id].key,true]))}};
   const archive=structuredClone(open);archive.tide.chronicle={paperInvite:'archive',paperHome:'archive'};
@@ -41,7 +41,7 @@ test('every lower district has a walkable way in both directions; every crossing
         floor=q.floor;excursion=Math.max(excursion,Math.abs(floor));
       }
       assert.equal(floor,0,path.slug+' returns to the original landing');
-      if(path.kiln||path.ink||path.silk)assert.ok(excursion>(path.silk?.kind==='cloth'?.63:.92),path.slug+' has real grade, even reversed');
+      if(path.kiln||path.ink||path.silk||path.winter)assert.ok(excursion>(path.silk?.kind==='cloth'||path.winter?.kind==='lee'?.63:.92),path.slug+' has real grade, even reversed');
       else assert.equal(excursion,0,path.slug+' remains as surveyed');
     }
   }
