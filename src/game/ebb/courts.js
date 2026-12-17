@@ -1,3 +1,4 @@
+import {orreryRoom,orreryDeck} from './orrery-harbor.js';
 import {potsRoom,potsFloor} from './pots-layout.js';
 import {kettleFloor,kettleYard} from './kettle-yard.js';
 import {wingsFloor,wingsProps} from './canvas-yard.js';
@@ -70,6 +71,7 @@ export function floorFor(id,rx,ry,count,start,round){
  if(id==='Crust')return snowTerrace;
  if(id==='Winder')return winderBay;
  if(id===rookRoom)return rookYard;
+ if(id===orreryRoom)return orreryDeck;
  if(id==='Crystal')return crystalCourt;
  const d=courts[id];
  if(!d)return null;

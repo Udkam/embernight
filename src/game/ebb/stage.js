@@ -39,6 +39,8 @@ import {layRookFloor,mountRook} from './rook-set.js';
 import {mountObservatory} from './observatory-set.js';
 import {mountMachineWay,mountWeightYard} from './machine-set.js';
 import {mountJury} from './jury-set.js';
+import {orreryRoom} from './orrery-harbor.js';
+import {paintOrrery,orreryColor} from './orrery-harbor-set.js';
 import {mountStarRoad} from './star-road-set.js';
 import {mountApronPleats} from './working-curtain.js';
 import {mountWinterWay,mountWinterControl,chapelStone} from './winter-set.js';
@@ -208,7 +210,7 @@ function clip(poly,axis,low,high){
 function court(o,mat,colors){
   const [,,,floor,side,trim,gilt,lamp]=colors;
   const b=batch(),edge=o.edge,seed=rnd(379+o.book*71+o.slot*23);
-  const sheet=o.id==='Landscape',puppet=o.id==='Apron';
+  const sheet=o.id==='Landscape',puppet=o.id==='Apron',orrery=o.id===orreryRoom;
   b.cap(edge,-.035,side);
   edge.forEach((p,i)=>{
     const q=edge[(i+1)%edge.length],n=ceil(hypot(p[0]-q[0],p[1]-q[1])/2.39);
@@ -248,7 +250,7 @@ function court(o,mat,colors){
       const sp={x:x+w*.5,y:y+h*.5};
       const sill=(o.id==='Album'&&sp.x>4.5||o.id==='Wings'&&sp.x< -5.2)&&Math.abs(sp.y-sp.x*.56)<2.58;
       const coldFringe=saddleBanks(o.id)&&(o.id==='Wither'?sp.x< -6.1:sp.x>6.5)&&Math.abs(sp.y-(o.id==='Wither'?-1.7:2.4))<4.15;
-      const worn=puppet?(sp.y>6.1?'51404b':Math.abs(sp.x)>9.8?'44323e':'51454c'):kettleRim(o.id)?kettleStone(sp.x,sp.y):coldFringe?teaPassStone(o.x+sp.x,o.y+sp.y):sill?paperSilkStone(o.x+sp.x):o.id==='Washbank'?washStone(x+w*.5,y+h*.5):coal?(x<0?'62594c':'705b4a'):floor;
+      const worn=orrery?orreryColor(sp.x,sp.y):puppet?(sp.y>6.1?'51404b':Math.abs(sp.x)>9.8?'44323e':'51454c'):kettleRim(o.id)?kettleStone(sp.x,sp.y):coldFringe?teaPassStone(o.x+sp.x,o.y+sp.y):sill?paperSilkStone(o.x+sp.x):o.id==='Washbank'?washStone(x+w*.5,y+h*.5):coal?(x<0?'62594c':'705b4a'):floor;
       b.cap(tile,.003*seed(),worn,0,t);
       if(style===1&&!puppet&&tile.length===4&&seed()>.51)b.line(mix(tile[0],tile[1],.12),mix(tile[0],tile[1],.69),.024,.009,trim);
       if(style===2&&seed()>.645){
@@ -257,14 +259,14 @@ function court(o,mat,colors){
       }
     }
   }
-  chapelStone(o,b);layRookFloor(o,b);
+  chapelStone(o,b);layRookFloor(o,b);paintOrrery(b,o);
   if(o.id==='Wick')paintWickRoster(b);
   if(o.id==='Washbank')paintWashRunnels(b);
   if(o.id==='Wings')canvasApron(b);
   if(kettleRim(o.id))kettleSettlingBed(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
-  if(!puppet&&o.id!=='Arcade'&&o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!saddleBanks(o.id)&&!kettleRim(o.id)&&!sheet&&!kilnWorks(o)){
+  if(!puppet&&!orrery&&o.id!=='Arcade'&&o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!saddleBanks(o.id)&&!kettleRim(o.id)&&!sheet&&!kilnWorks(o)){
   const radius=o.boss?7.62:o.id===heart?7.29:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:o.id===heart?6:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);
@@ -367,7 +369,7 @@ function mountCourt(o,colors,parts,mat){
   group.position.set(o.x,0,o.y);
   if(o.id!==driftId)group.add(court(o,mat,colors));
   let sheet;
-  if(o.boss&&o.id!==driftId&&!['Apron','Arcade'].includes(o.id)){
+  if(o.boss&&o.id!==driftId&&!['Apron','Arcade',orreryRoom].includes(o.id)){
     const fine=batch();fine.cap(o.edge,.027,colors[3],0,.9);
     sheet=fine.bake(mat);sheet.visible=false;group.add(sheet);
   }

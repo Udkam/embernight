@@ -4,6 +4,7 @@ import {flueFrame} from './ebb/flue-yard.js';
 import {landscapeFrame} from './ebb/landscape-sheet.js';
 import {kettleFrame,kettleYard,kettleActor} from './ebb/kettle-yard.js';
 import {rookFrame,rookRoom,rookBoss} from './ebb/rook-yard.js';
+import {orreryRoom,orreryBoss,orreryView} from './ebb/orrery-harbor.js';
 import {juryFrame} from './ebb/backstage.js';
 import {spillGate,spillSlug} from './ebb/warm-tail.js';
 import {serviceGate,serviceSlug} from './ebb/machine-cut.js';
@@ -590,6 +591,7 @@ export async function theatre(canvas) {
         if(s.id==='Flue'&&target.model==='KilnOx')({x,z,phi,w}=flueFrame(court,p,left,ratio));
         if(s.id==='Landscape'&&target.model==='Shanshui')({x,z,phi,w}=landscapeFrame(court,p,left,ratio));
         if(s.id===rookRoom&&target.model===rookBoss)({x,z,phi,w}=rookFrame(court,p,left,ratio));
+        if(s.id===orreryRoom&&target.model===orreryBoss)({x,z,phi,w}=orreryView(court,p,left,ratio));
         if(s.id===kettleYard&&target.model===kettleActor){
           const looming=b.strokes?.find(q=>q.shape==='saucer'&&!q.hit&&!q.cut&&q.t<q.wind&&q.t>=(q.veiled||0));
           const leaf=looming?.leaves?.map(q=>({x:court.x+q.u,y:court.y+q.v})).sort((a,b)=>dist(p,a)-dist(p,b))[0];
