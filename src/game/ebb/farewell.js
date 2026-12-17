@@ -1,3 +1,4 @@
+import {answerPose,answerBell} from './answer-score.js';
 // Choices come from the existing verdict ledger. This score never grants a seal.
 import {areas,clamp,mix,direction,local} from '../land.js';
 import {heart,last,finished} from './delta.js';
@@ -12,7 +13,7 @@ export const wakeScenes={
 export const wakeCues={
  finalGo:[[.352,'keel',.532,.817],[1.19,'hatch',.537,.929],[2.31,'pipe',.457,.883]],
  finalBook:[[.485,'plume',.259,.882],[1.192,'crock',.291,.961],[1.946,'plume',.479,.753],[2.862,'plume',.307,.842]],
- finalEcho:[[.638,'plate',.499,.722],[1.337,'pipe',.528,1.14],[2.862,'bell',.674,.871]],
+ finalEcho:[[.638,'plate',.499,.722],[1.337,'pipe',.528,1.14],[answerBell,'bell',.674,.871]],
  finalSeat:[[.432,'crock',.491,.894],[1.221,'crock',.361,1.189],[2.289,'pipe',.496,1.017]],
 };
 export const wakeChoices={letgo:'finalGo',remember:'finalBook',answer:'finalEcho',home:'finalSeat'};
@@ -57,10 +58,14 @@ export function wakeFrame(s,frame,subject,actor,reduced,portrait){
    const scale=portrait?.787:1;
    f=first?frame(centre.x+.361,centre.y+.39,.932,(6.02-u*.38)*scale,reduced?0:.195,.693,true):
      frame(centre.x+.473,centre.y+.122-u*.04,1.019,(5.18+u*.46)*scale,reduced?0:.143,.823,true);
+ }else if(k==='answer'){
+   const scale=portrait?.89:1;
+   f=first?frame(centre.x-.018,centre.y+.461,.983,(5.34-u*.26)*scale,reduced?0:-.159,.708,true):
+     frame(centre.x+.169,centre.y-.164-u*.09,.931,(4.86+.70*u)*scale,reduced?0:.113,.818,true);
  }else{
    f=first?frame(centre.x-.061,centre.y+.372,.844,(7.191+u*.4)*long,reduced?0:(k==='answer'?-.268:.287),.638,true):
      frame(centre.x+.414,centre.y+u*.76,.916,(9.43+1.88*u)*long,reduced?0:.166,.693,false);
  }
- f.wake={kind:k,beat:first?0:1,t,reduced,depart,dock};
+ f.wake={kind:k,beat:first?0:1,t,reduced,depart,dock,answer:k==='answer'?answerPose(t,reduced):null};
  return f;
 }

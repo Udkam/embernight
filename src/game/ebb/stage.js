@@ -420,7 +420,7 @@ function mountCourt(o,colors,parts,mat){
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
   const renderPendula=mountPendulaRite(o,put);
-  const renderShoreSigns=mountShoreSigns(o,put),renderDarkroom=mountDarkroomWitness(o,put),renderGlazeCourt=mountGlazeCourt(o,put),renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put),renderWake=mountWake(o,put,mat),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
+  const renderShoreSigns=mountShoreSigns(o,put),renderDarkroom=mountDarkroomWitness(o,put),renderGlazeCourt=mountGlazeCourt(o,put),renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put),renderWake=mountWake(o,put,mat,batch),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
   let weir=null,docketPress=null,spyglass=null,paperScale=null,lungValve=null,mayflyLamps=null;
   const debt=o.id===debtReceipt.id?mountReceipt(batch,mat,debtReceipt.x-o.x,debtReceipt.y-o.y,debtReceipt.angle):null;
   if(debt)group.add(debt.group);
@@ -663,6 +663,7 @@ export function mountDelta(scene,kit,light,stage){
   });
   let bridgeCount=0,visibleBridges=0;
   stage.locality=()=>({bridgeCount,visibleBridges,bridgeTotal:paths.length,courtCount:built.size});
+  stage.answerScene=()=>built.get(last)?.group.getObjectByName("AnswerAssembly157")?.userData.answer||null;
   stage.kilnScene=()=>paths.filter(q=>q.way.kiln&&q.v?.visible)
     .map(q=>({id:q.way.slug,...q.v.userData.receipt}));
   stage.petalScene=()=>{
