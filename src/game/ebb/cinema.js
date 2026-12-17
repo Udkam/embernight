@@ -3,6 +3,7 @@
 import {areas,ahead,copy,direction,dist,local,nearestSafe,lineFree,PI} from '../land.js';
 import {effect,voice} from '../contact.js';
 import {drawStroke,lane} from './strokes.js';
+import {filmFrameSize,framePlan,filmAperture} from './film-aperture.js';
 
 export const curtainPoint=s=>s.id==='ReelFoyer'?
   nearestSafe(s.id,local(s.id,[2.79,-4.72]),.74):null;
@@ -10,7 +11,7 @@ export const cinemaLetter=s=>s.id==='LampCinema'?
   nearestSafe(s.id,local(s.id,[-3.18,5.47]),.69):null;
 
 function frameSlit(s,e,centre,a,time,turn){
-  const width=1.01,m=.71*e.flank,half=11.63,hole=2.13;
+  const {width,half,hole}=filmFrameSize,m=.71*e.flank;
   const left=ahead(centre,a,-half),right=ahead(centre,a,m+hole);
   const first=lane(s,e,'frame',left,a,half+m-hole,width,time,.482,22,{filmFrame:turn});
   const second=lane(s,e,'frame',right,a,half-m-hole,width,time,.482,22,{filmFrame:turn});
@@ -18,26 +19,24 @@ function frameSlit(s,e,centre,a,time,turn){
 }
 export function filmCutter(s,e,n){
   const b=s.fight,p=s.p,phase=e.phase>1,old=b.footmarks?.at(-6)||p;
-  const t=b.cutReel??={frame:0,clipped:0,shots:0};
-  const turn=++t.shots;t.frame=(n*3+1)%8;t.at=b.timer;
+  const t=b.cutReel??={frame:0,clipped:0,shots:0,at:b.timer};
   const basis=[0,PI*.5,.442,-.651][n%4];
   const aim=direction(e,p),offset=n%2?1.68:-1.54;
-  const centre=nearestSafe(s.id,ahead(phase?old:p,basis+PI/2,offset),1.162);
-  const shelter=nearestSafe(s.id,ahead(centre,basis,.71*e.flank),.94);
-  if(!lineFree(s.id,p,shelter,.42)){
-    // Near a pillar, put the opening on the accessible side of the frame.
-    Object.assign(centre,nearestSafe(s.id,ahead(p,aim+PI/2,1.12),.84));
-  }
-  const wind=phase?1.48:1.391;
-  frameSlit(s,e,centre,basis,wind,turn);
+  const desired=nearestSafe(s.id,ahead(phase?old:p,basis+PI/2,offset),1.162);
+  const plane=framePlan(s,desired,basis,e.flank);
+  if(!plane){t.shadow=null;return .821;}
+  const turn=++t.shots;t.frame=(n*3+1)%8;t.at=b.timer;
+  const {c:centre,a:angle}=plane,wind=phase?1.48:1.391;
+  frameSlit(s,e,centre,angle,wind,turn);
   if(phase){
     const shadow=nearestSafe(s.id,old,.49),echo=nearestSafe(s.id,ahead(shadow,aim+.317,4.859),.69);
     const end=nearestSafe(s.id,ahead(echo,aim,dist(echo,centre)<5?4.565:6.99),.65);
-    if(lineFree(s.id,echo,end,.31))
+    if(dist(echo,end)>1.21&&lineFree(s.id,echo,end,.31)){
       lane(s,e,'frame',echo,direction(echo,end),dist(echo,end),.65,wind+.39,.262,26,{filmFrame:turn,shadowPrint:true});
-    const cut=nearestSafe(s.id,ahead(p,aim+PI/2,1.29),.63);
-    lane(s,e,'wire',cut,aim+PI*.5,4.696,.271,wind+.156,.271,17,{tone:'mint',cuttable:true,filmWire:turn});
-    t.shadow={...copy(shadow),at:b.timer,until:b.timer+wind+.682,turn};
+      const cut=nearestSafe(s.id,ahead(p,aim+PI/2,1.29),.63);
+      lane(s,e,'wire',cut,aim+PI*.5,4.696,.271,wind+.156,.271,17,{tone:'mint',cuttable:true,filmWire:turn});
+      t.shadow={...copy(shadow),at:b.timer,until:b.timer+wind+.682,turn};
+    }else t.shadow=null;
   }
   voice(s,'plate',.437,phase?1.124:.832,centre);
   return phase?3.72:4.427;
@@ -55,8 +54,9 @@ export function filmCut(s,z){
 export function filmLine(s){
   const t=s.fight?.cutReel;
   if(!t)return null;
-  if(s.fight.strokes?.some(q=>q.filmWire&&!q.cut&&q.t<q.wind))return '横冲剪掉胶片，最后一刀落空';
-  if(s.fight.strokes?.some(q=>q.filmFrame&&!q.cut&&q.t<q.wind))return '穿两片布景之间的门';
+  const frame=filmAperture(s);
+  if(frame?.wire&&!frame.wire.cut&&frame.wire.t<frame.wire.wind)return '冲过虚线可剪掉追影；实线幕还在';
+  if(frame&&frame.t<frame.wind)return '两枚白夹之间能走';
   return '人一直在动，只看地上的布景边';
 }
 export function validCinema(s){
