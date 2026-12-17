@@ -7,6 +7,7 @@ import { inlay } from './marquetry.js';
 import { breeze } from './breeze.js';
 import { brushTrial } from './ferry.js';
 import { projectFilm } from './filmstage.js';
+import {filmRails} from './film-aperture-sight.js';
 import {squadWitness,inkCover,bracedInk} from './squad.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
@@ -95,6 +96,7 @@ export function strokeLayer(d,s,view,L,opts){
   scaleSight(d,s,project);
   bankSights(d,s,project,scale);
   driftSights(d,s,project,L);
+  filmRails(d,s,project,L,opts.reduced);
   foilSights(d,s,project,opts);
   pairSights(d,s,project);
   const reel=b.cutReel?.shadow;

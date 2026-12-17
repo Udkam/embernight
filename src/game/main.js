@@ -11,6 +11,7 @@ import { edition, preceding } from './ebb/oath.js';
 import { foilPointer } from './ebb/foil-sight.js';
 import { driftCueFrame } from './ebb/drift-guide.js';
 import { driftBeaconLayer } from './ebb/drift-sight.js';
+import { filmAperture } from './ebb/film-aperture.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
@@ -813,6 +814,12 @@ async function open() {
       }),
       stream: () => music.stream?.stream,
       project: (x, y, h = 0) => stage.project(x, y, h),
+      filmGate:()=>{
+        const f=filmAperture(journey.s);
+        if(!f)return null;
+        const point=q=>stage.project(q.x,q.y,.132);
+        return {gap:point(f.p),first:point(f.left),last:point(f.right),wind:f.wind,t:f.t,wire:!!f.wire,shadow:!!f.shadow};
+      },
       driftGuide:()=>{
         const L=ink.view();
         return {unit:L.u,cue:driftCueFrame(journey.s,(p,h)=>{const z=stage.project(p.x,p.y,h);return [z.x/L.u,z.y/L.u];},L)};
