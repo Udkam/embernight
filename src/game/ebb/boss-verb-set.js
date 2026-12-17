@@ -1,11 +1,55 @@
 import {traceKind,tracePoint,tracePulse} from './borrowed-ink-trace.js';
 import {reedVoice,reedFront} from './carillon-reeds.js';
+import {rookRackKind,rookRackIndices,rookRackHold,toothX,toothHalf} from './rook-ratchet.js';
 import {prismKind} from './silver-prism.js';
 import {graftCenter,graftKind,graftTip} from './grafted-bud.js';
 import {glazeDrawKind,glazeRadius,glazeDrawInner,glazeDrawOuter,glazeDrawTime} from './glaze-draw.js';
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
 export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
+ if(z.kind===rookRackKind){
+  const ink='#2d2528',metal=z.verbStep===1?'#f6d7a7':'#aeb7a5',v=z.r;
+  const c=Math.cos(z.a),s=Math.sin(z.a),at=(u,w,h=.024)=>project({x:z.x+u*c-w*s,y:z.y+u*s+w*c},h);
+  const line=(p,k,w)=>d.shape(p,null,k,w,false);
+  const bar=(u,w=0)=>at(u,w);
+  const lift=ready?(reduced?.49:.46+.28*Math.sin(Math.PI*Math.min(1,(z.t-z.wind)/rookRackHold))):0;
+  for(const i of rookRackIndices(z.verbStep)){
+   const x=toothX(i),a=x-toothHalf,b=x+toothHalf;
+   const floor=[bar(a,-v),bar(b,-v),bar(b,v),bar(a,v)];
+   if(!ready){
+    d.shape(floor,z.verbStep===1?'#9c72513c':'#637a6b30',null);
+    for(const w of [-v,v]){
+     const side=[bar(a,w*.79),bar(a,w),bar(b,w),bar(b,w*.79)];
+     line(side,ink,4.05);line(side,metal,z.verbStep===1?2.0:1.50);
+    }
+    const stamps=z.verbStep===1?[0]:[-.34,.34];
+    for(const w of stamps){
+     const tooth=[bar(x-.12,w-.16),bar(x+.10,w-.105),bar(x+.10,w+.105),bar(x-.12,w+.16)];
+     d.shape(tooth,metal,ink,1.7);
+    }
+   }else{
+    const top=[at(a,-v,lift),at(b,-v,lift),at(b,v,lift),at(a,v,lift)];
+    d.shape(floor,'#784e4462',ink,2.8);
+    d.shape([floor[2],floor[3],top[3],top[2]],'#785036d9',ink,2.3);
+    d.shape([floor[1],floor[2],top[2],top[1]],'#9b714ccf',ink,2.1);
+    d.shape(top,'#bc895cf1',ink,3.05);
+    line([top[3],top[2]],'#ffe5bc',2.44);
+    for(const w of [-.57,0,.57]){
+     const cap=[at(a+.12,w-.12,lift+.013),at(b-.10,w-.093,lift+.013),
+      at(b-.10,w+.093,lift+.013),at(a+.12,w+.12,lift+.013)];
+     d.shape(cap,'#e6bc82', '#785340',1.62);
+     const rivet=at(b-.15,w,lift+.027);
+     d.circle(...rivet,1.78,'#61463c','#fde4b8',.6);
+    }
+   }
+  }
+  if(!ready){
+   const x=z.verbStep===1?.044:z.reach-.112;
+   const p=bar(x,-v),q=bar(x,v);
+   line([p,q],ink,5.6);line([p,q],metal,2.36);
+  }
+  return true;
+ }
  if(z.kind===glazeDrawKind){
   const radius=glazeRadius(z),gap=z.gap,ink='#332431',pale='#ffe5c5';
   const pr=(r,a,h=.022)=>project({x:z.x+r*Math.cos(z.a+a),y:z.y+r*Math.sin(z.a+a)},h);
