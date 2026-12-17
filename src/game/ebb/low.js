@@ -34,6 +34,7 @@ import {invite,envelopes} from './postmark.js';
 import {closing} from './testimony.js';
 import {practice} from './workshops.js';
 import {airlockRoom} from './airlock-layout.js';
+import {stitchRoom,stitchReply} from './lung-letter.js';
 import {ribbons} from './tributaries.js';
 import {nightPassage} from './night-passage.js';
 import {readStars,skySignal,skyLesson,skyTitle} from './sky-survey.js';
@@ -63,11 +64,13 @@ export class LowJourney extends RiverJourney {
     const s=this.s,prev={id:s.id,x:s.p.x,y:s.p.y};
     const value=super.step(input);
     reverseBeat(s);
-    const pending=this.airlockReply;
-    if(pending&&(pending.state!==s||s.id!==airlockRoom))this.airlockReply=null;
+    const pending=this.roomReply;
+    if(pending&&(pending.state!==s||s.id!==pending.room||
+       pending.point&&dist(s.p,pending.point)>3.5))this.roomReply=null;
     else if(pending&&s.now>=pending.after&&!s.panel&&!s.fight&&!s.cut){
-      this.airlockReply=null;
-      this.workshopReply(pending.result);
+      this.roomReply=null;
+      if(pending.room===airlockRoom)this.workshopReply(pending.result);
+      else collect(this,pending.result);
     }
     if(crossedPaper(s,prev)){
       hint(s,'纸不挡脚。无边卷里的墨河也会留这样的断口。',3.71);
@@ -478,7 +481,7 @@ export class LowJourney extends RiverJourney {
         ring(s,q.pos,3.161,'gold',.59);
         // The award has already been committed. Show the last slide and
         // close before opening the optional workshop reading panel.
-        if(s.id===airlockRoom)this.airlockReply={state:s,after:s.now+.47,result};
+        if(s.id===airlockRoom)this.roomReply={state:s,room:s.id,after:s.now+.47,result};
         else this.workshopReply(result);
       }else{
         this.sound(result.changed?'peg':'crock',.437,.816+.109*(q.k+1));
@@ -491,7 +494,10 @@ export class LowJourney extends RiverJourney {
       a.readings.push(s.id);
       const progress=charmProgress(s);
       if(progress.raised){s.p.maxHp+=progress.bonus;heal(s,progress.bonus);}
-      collect(this,progress);
+      if(s.id===stitchRoom){
+        this.roomReply={state:s,room:s.id,after:s.now+stitchReply,result:progress,point:q.pos};
+        this.sound('latch',.384,.972);
+      }else collect(this,progress);
       ring(s,q.pos,2,'mint',.593);this.sound('pipe',.42,1.334);this.save(true);return;
     }
     if(q.id==='reverseWheel'){turnReverse(s);return;}

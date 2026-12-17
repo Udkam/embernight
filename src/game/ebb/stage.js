@@ -41,6 +41,8 @@ import {mountSkySight,mountSkyBridge} from './sky-sight-set.js';
 import {mountIceHearth} from './ice-hearth-set.js';
 import {mountWhaleBaffles} from './whale-baffle-set.js';
 import {mountAirlock} from './airlock-set.js';
+import {mountLungLetter} from './lung-letter-set.js';
+import {stitchRoom,stitchFoot} from './lung-letter.js';
 import {airlockRoom} from './airlock-layout.js';
 import {mountBellThreshold} from './bell-threshold-set.js';
 import {mountCounterScale} from './counter-scale-sight.js';
@@ -318,7 +320,7 @@ function mountCourt(o,colors,parts,mat){
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
   const renderPendula=mountPendulaRite(o,put);
   const renderShoreSigns=mountShoreSigns(o,put),renderDarkroom=mountDarkroomWitness(o,put),renderGlazeCourt=mountGlazeCourt(o,put),renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put),renderWake=mountWake(o,put,mat),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
-  let weir=null,docketPress=null,spyglass=null,paperScale=null;
+  let weir=null,docketPress=null,spyglass=null,paperScale=null,lungValve=null;
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
@@ -330,6 +332,7 @@ function mountCourt(o,colors,parts,mat){
       o.id==='Sight'&&x>0?(spyglass=put('SpyglassCrown',x,y,1.04,-.387)):
       o.id===scaleRoom&&dist({x:o.x+x,y:o.y+y},scaleFoot)<.015?(paperScale=put('CounterPaperScale',x,y,.492,.134,.015)):
       put(prop,x,y,1.137*r,.317*side);
+    if(o.id===stitchRoom&&x===stitchFoot[0]&&y===stitchFoot[1])lungValve=solid;
     if(floating)floating.deck.add(solid);
     if(o.id===shadeRoom){const i=shadeLampPosts.findIndex(b=>b.pole[0]===x&&b.pole[1]===y);if(i>=0)shadeKeepers[i]=solid;}
     if(o.id!==pendulaRoom)lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
@@ -400,13 +403,13 @@ function mountCourt(o,colors,parts,mat){
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
   const central=o.id===lockCourt||o.id===airlockRoom?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   if(floating&&central)floating.deck.add(central);
-  const c=letter(o.id);
-  if(c){
+  const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve);
+  if(c&&o.id!==stitchRoom){
     const note=put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderThreshold(s,frame);renderScale(s);
+    renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
