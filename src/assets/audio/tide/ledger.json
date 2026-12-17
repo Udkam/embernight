@@ -21,7 +21,8 @@
     "醒狮要灯",
     "天光入瓣",
     "一张圆桌",
-    "第七声前一拍"
+    "第七声前一拍",
+    "两盘之间"
   ],
   "sources": {
     "clink1_0.wav": "0d439cd2b1f36f501b94c39661e39f91d160affe25c79f77dff7a2cd0ed7eadd",
@@ -939,6 +940,54 @@
       "bars": 16,
       "notes": 96,
       "tracks": 4
+    },
+    "scaleBank": {
+      "seconds": 30,
+      "frames": 1440000,
+      "channels": 2,
+      "rmsDB": -25.74,
+      "peakDB": -11.26,
+      "bytes": 399408,
+      "sha256": "c093e4f4c618cb1c4b93a0d9f5473c5561ca7bb64b14a33369ef218078edf20c",
+      "theme": "两盘之间",
+      "bpm": 112,
+      "bars": 14,
+      "notes": 124,
+      "tracks": 4,
+      "written_cells": 16,
+      "phase_signature": "7/8 (2+2+3)"
+    },
+    "scaleOars": {
+      "seconds": 30,
+      "frames": 1440000,
+      "channels": 2,
+      "rmsDB": -27.49,
+      "peakDB": -7.76,
+      "bytes": 406368,
+      "sha256": "b3980a768723ccf69467f515c7f457645c36c11f44a1de2452c78bd7b5f8ca6d",
+      "theme": "两盘之间",
+      "bpm": 112,
+      "bars": 14,
+      "notes": 148,
+      "tracks": 3,
+      "written_cells": 16,
+      "phase_signature": "7/8 (2+2+3)"
+    },
+    "scaleFlood": {
+      "seconds": 30,
+      "frames": 1440000,
+      "channels": 2,
+      "rmsDB": -25.56,
+      "peakDB": -8.08,
+      "bytes": 411168,
+      "sha256": "c98942a2baa9e7b5aadd44b1aea8b980e9b1de30225de6979f9ac86bb6165778",
+      "theme": "两盘之间",
+      "bpm": 112,
+      "bars": 14,
+      "notes": 98,
+      "tracks": 4,
+      "written_cells": 16,
+      "phase_signature": "7/8 (2+2+3)"
     }
   },
   "ambience": {
