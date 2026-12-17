@@ -19,6 +19,7 @@ import {recordHand} from './ebb/record-hand.js';
 import {bankPreview} from './ebb/bank-cues.js';
 import {mothVolley} from './moth-volley.js';
 import {task as tideTask,guide as tideGuide,signals as tideSignals} from './tide/story.js';
+import {tubePose,tubeGesture} from './tide/pipe-echo.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
@@ -781,6 +782,9 @@ function state() {
     ...(qa&&['Docks','Steps'].includes(journey.s.id)?{firstFork:{
       note:tideTask(journey.s),guide:tideGuide(journey.s),press:tideSignals(journey.s)?.id??null,
     }}:{}),
+    ...(qa&&journey.s.id==='Steps'&&stage?.pipeScene?{pipeEcho:{pose:tubePose(journey.s,frameOptions().reduced),
+      gesture:tubeGesture(journey.s,frameOptions().reduced),stage:stage.pipeScene(),captions:frameOptions().filmCaptions,
+      caption:journey.s.toast?.msg?.includes('我听见了')===true}}:{}),
     ...(qa&&journey.s.fight?.key==='pier'?{pierDarts:{
       read:journey.s.enemies.map(e=>({id:e.id,cue:mothVolley(e),timer:e.darts})),
       sparks:journey.s.shots.map(({id,owner,a,speed,x,y,t,ally})=>({id,owner,a,speed,x,y,t,ally})),

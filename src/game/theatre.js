@@ -828,5 +828,6 @@ export async function theatre(canvas) {
     petalScene:stage.petalScene,
     dewCopyScene:stage.dewCopyScene,
     mayflyScene:stage.mayflyScene,
+    pipeScene:stage.pipeScene,
   };
 }
