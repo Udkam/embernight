@@ -11,6 +11,7 @@ import {basinWitnesses} from '../ebb/basin-witness-layout.js';
 import {dawnMemory,validDawn} from './market-dawn.js';
 import {reelMemory,validReelExit} from '../ebb/reel-exit.js';
 import {letterMemo,validBackwash} from './backwash.js';
+import {kilnTrace,kilnTraceLine} from '../ebb/kiln-trace.js';
 
 export const chapterOrder=Object.freeze([
  {id:'ferry',name:'第一章 · 沉舟送药',need:s=>!!s.heard.kindle,
@@ -37,6 +38,7 @@ const people={
 };
 export const landingTrace=Object.freeze({x:9.73,y:58.62});
 const lesson={
+ KilnOx:'先找开着的真炉口。白角不再转，才向侧面闪；场地其余两口炉仍能踩过。',
  Moth:'腹灯先收，再亮金；用弹反隔断那一下，冲步只避命中，不会自动追敌。',
  Hauler:'钩索拖的是落点；走向索工逼它放线，再从侧面落刀。',
  Snail:'它沿光线给同伴续灯，等光先接上，再横穿打断。',
@@ -139,6 +141,7 @@ function entries(s,category,old){
     if(reel)seen.push(['reelReceipt',reel[1],reel[2]]);
     const letter=letterMemo(s);
     if(letter)seen.push(['backwashLetter',...letter]);
+    if(kilnTrace(s))seen.push(['kilnBowl','留着缺口的碗',kilnTraceLine(s)]);
     if(paperPractice(s)?.crossed)seen.push(['paper','白页渡没有画满','你从两头墨迹间亲自走过。那条没画满的河，让无边卷还有地方可以落脚。']);
     if(ch?.under?.echo)seen.push(['echo','退潮台的第一封回声','拿'+areas[ch.under.echo].zh+'亲手拾来的纸笺看过。愿意回一句，才知道要往灯下面找谁。']);
     if(t.route){

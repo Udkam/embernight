@@ -1,4 +1,6 @@
 import {canShowFlue,flueArrival} from './flue-director.js';
+import {kilnJoin} from './kiln-director.js';
+import {fitKilnTrace,kilnTraceLine} from './kiln-trace.js';
 import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
 import {inkLanding} from './ink-borrow.js';
 import {canWake,wakeChoice,wakeChoices} from './farewell.js';
@@ -296,6 +298,18 @@ export class LowJourney extends RiverJourney {
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
+    if(q.id==='kilnShard'||q.id==='kilnSeam'){
+      const step=fitKilnTrace(s,q.id);
+      if(!step)return;
+      if(step==='read'){
+        menu(this,'补好也要留个缺口',kilnTraceLine(s),[leave()],'金缮阶 · 碗沿旧手印');
+        return;
+      }
+      if(step==='fitted'){this.movie(kilnJoin);this.save(true);return;}
+      hint(s,'青釉缺片 · 金缮阶留着另半边。',4.18);
+      voice(s,'crock',.389,.968,q.pos);
+      this.save(true);return;
+    }
     if(q.id==='thresholdStone'){
       const rows=sixChimes(s),line=thresholdLine(s,rows);
       menu(this,'六响照名',line.text,[
@@ -512,6 +526,11 @@ export class LowJourney extends RiverJourney {
     if(k){
       s.cut=null;s.transition=.261;this.handlers.flush?.();
       if(k==='home')showHomeVerdict(this);else this.presentVerdict(k);
+      this.save(true);return;
+    }
+    if(c.name===kilnJoin){
+      s.cut=null;s.transition=.195;this.handlers.flush?.();
+      hint(s,'青釉水盘 → 金缮 → 朱印。那三声仍要你自己敲。',4.16);
       this.save(true);return;
     }
     if(c.name!=='bowlDown')return super.closeCut(single);

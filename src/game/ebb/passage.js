@@ -31,6 +31,7 @@ import {table,workSignal} from './workshops.js';
 import { courseText,dockPrompt } from './ferry.js';
 import {nightPassage} from './night-passage.js';
 import {skySignal} from './sky-survey.js';
+import {kilnTraceSignal} from './kiln-trace.js';
 import { areas, dist, nearestSafe, lineDist, pathAround, inside, local } from '../land.js';
 
 export const patterns=[
@@ -102,6 +103,8 @@ export function deepSignal(s,far=false) {
     if(d<=(far?11:r))offers.push({id:key,name,action,pos:{x:z.x,y:z.y},d});
   }
   const done=finished(s,id);
+  const kiln=kilnTraceSignal(s,far);
+  if(kiln)add(kiln.id,kiln.name,kiln.action,kiln.pos,2);
   const dock=inkLanding(s);
   if(dock)add('inkboat','卷边逆渡','登船回退潮台',dock,1.912);
   const shelf=bankCache(s);

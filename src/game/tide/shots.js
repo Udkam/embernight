@@ -6,6 +6,7 @@ import {activeChronicle} from './chronicle.js';
 import {bowlFrame} from '../ebb/bowl-director.js';
 import {paperFrame} from '../ebb/paper-director.js';
 import {flueArrival,flueArrivalFrame} from '../ebb/flue-director.js';
+import {kilnJoin,kilnJoinFrame} from '../ebb/kiln-director.js';
 import {paperScore} from '../ebb/paper-road.js';
 import {wakeChoice,wakeFrame} from '../ebb/farewell.js';
 import {lockShiftName,shiftFrame} from '../ebb/lock-director.js';
@@ -24,6 +25,7 @@ export function prologue(s, subject, actor, ratio, reduced) {
   });
   if(c.name==='bowlDown')return bowlFrame(s,frame,subject,reduced);
   if(c.name===flueArrival)return flueArrivalFrame(s,frame,subject,actor,reduced,portrait);
+  if(c.name===kilnJoin)return kilnJoinFrame(s,frame,subject,reduced);
   if(c.name===lockShiftName)return shiftFrame(s,frame,subject,actor,reduced,portrait);
   if(wakeChoice(s))return wakeFrame(s,frame,subject,actor,reduced,portrait);
   if(c.name==='inkPrologue'){

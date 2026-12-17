@@ -11,6 +11,8 @@ import {pageMark,paperPractice,paperScore} from './paper-road.js';
 import {mountInkWitness} from './ink-witness-set.js';
 import {mountWake} from './farewell-set.js';
 import {mountFlueFloor} from './flue-floor-set.js';
+import {mountKilnTrace} from './kiln-trace-set.js';
+import {fittingProp,kilnPlaces,kilnTrace} from './kiln-trace.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 import {docketBench,docketChoice} from './docket.js';
 import {paperHomeRoom,paperRack} from './paper-home-layout.js';
@@ -305,12 +307,13 @@ function mountCourt(o,colors,parts,mat){
   }
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
-  const renderFlue=mountFlueFloor(o,put),renderWake=mountWake(o,put,mat),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
+  const renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put),renderWake=mountWake(o,put,mat),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
   let weir=null,docketPress=null,spyglass=null,paperScale=null;
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of o.id===paperHomeRoom?[]:o.props){
+    if(o.id==='Shardgate'&&x===fittingProp[0]&&y===fittingProp[1])continue;
     const special=o.id==='Landscape'&&x<-9&&y<0;
     const solid=special?(weir=put('RiverPaperWeir',x,y,.619,-.53)):
       o.id==='Registry'&&Math.abs(x)<.02&&y<-7?(docketPress=put('DocketPrintingPress',x,y,1.16,-.159)):
@@ -392,7 +395,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderFlue(s,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
+    renderFlue(s,frame);renderKilnTrace(s,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
@@ -561,6 +564,9 @@ export function mountDelta(scene,kit,light,stage){
     const furnace=s.id==='Flue'?s.fight?.furnace:null;
     if(furnace?.mouth!=null)lamps.unshift({...furnace,z:.39,w:1.12});
     if(f.flueAct)lamps.unshift({...f.flueAct.mouth,z:.52,w:1.02+.71*f.flueAct.heat});
+    if(s.cut?.name==='kilnJoin')lamps.unshift({...kilnPlaces.bench,z:2.87,w:.957});
+    if(s.id==='Flue'&&!s.fight&&finished(s,'Flue')&&!kilnTrace(s))
+       lamps.unshift({...kilnPlaces.grate,z:.376,w:.626});
     if(!s.fight){
       const o=islands[s.id];
       lamps.push({x:o.x,y:o.y,z:1.76,w:1.14+.167*sin(t*2)});
