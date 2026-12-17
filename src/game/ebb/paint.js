@@ -1,3 +1,4 @@
+import {reedVoice,reedHits} from './carillon-reeds.js';
 import {gutterTouch,heldVerb,netTouch} from './boss-verb-stages.js';
 import {graftKind,graftTouch} from './grafted-bud.js';
 import {castMooring} from './orrery-mooring.js';
@@ -45,6 +46,7 @@ export function touched(z,p,pad=.092){
   if(z.shape==='sluice')return wetPoint(z,p,pad);
   if(z.shape==='gaugerun')return floatHits(z,x,y,pad);
   if(z.shape===graftKind)return graftTouch(z,x,y,pad);
+  if(z.shape===reedVoice)return reedHits(z,x,y,pad);
   if(z.shape==='teaGutter')return gutterTouch(z,x,y,pad);
   if(z.shape==='iceSweepNet')return netTouch(z,x,y,pad);
   if(z.shape==='lane'&&z.kind==='ink')return inkHit(z,x,y,pad);
@@ -650,6 +652,7 @@ export function ruleStep(s,dt){
       if(z.kind==='refuge'||z.kind==='chord')voice(s,'bell',.495,.955,z);
       if(z.kind==='ink'||z.kind==='fold')voice(s,'glide',.473,.779,z);
       if(z.kind==='prismRebound')voice(s,'plate',.56,1.381,z);
+      if(z.kind===reedVoice)voice(s,'peg',.47,z.verbStep===1?.822:1.164,z);
       if(z.kind==='iceSweepNet')voice(s,'plate',.449,.829,z);
       if(z.kind==='ledgerBead')voice(s,'peg',.43,z.verbStep===1?1.013:.792,z);
       if(z.kind==='crack'||z.kind==='rail'||z.kind==='ray'||z.kind==='scaleSweep')voice(s,'plate',.338,1.11,z);

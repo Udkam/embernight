@@ -1,11 +1,12 @@
+import {reedRoom,reedVoice,reedScore,reedTravel,reedWidth,validReed} from './carillon-reeds.js';
 import {ahead,clear,direction,dist,PI,clamp} from '../land.js';
 import {prismHold,prismKind,prismPlan,prismWidth,validPrism} from './silver-prism.js';
 import {graftKind,graftLife,graftPlan,graftWidth,validGraft} from './grafted-bud.js';
 import {drawStroke} from './strokes.js';
 
-export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces'});
-const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead',Brewer:'teaGutter',Orchardist:graftKind,MirrorMoth:prismKind};
-const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast'};
+export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom});
+const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead',Brewer:'teaGutter',Orchardist:graftKind,MirrorMoth:prismKind,Carillon:reedVoice};
+const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall'};
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 const point=(o,a,u,v)=>ahead(ahead(o,a,u),a+PI*.5,v);
 const clock=(s,t)=>t/(s.assist?1.17:1);
@@ -61,12 +62,18 @@ function gutterPlan(s,e,p){
 // non-fan controls, existing active saves and invalid corner poses are untouched.
 export function stageBossVerb(s,e,a){
  if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||moves[e.model]!==a.id||e.phase<2)return false;
- const snow=e.model==='SnowBride',tea=e.model==='Brewer',seed=e.model==='Orchardist',prism=e.model==='MirrorMoth',plan=snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):seed?graftPlan(s,e,s.p):prism?prismPlan(s,e,s.p):beadPlan(s,e,s.p);
+ const music=e.model==='Carillon',snow=e.model==='SnowBride',tea=e.model==='Brewer',seed=e.model==='Orchardist',prism=e.model==='MirrorMoth',plan=music?reedScore(s,e,s.p):snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):seed?graftPlan(s,e,s.p):prism?prismPlan(s,e,s.p):beadPlan(s,e,s.p);
  if(!plan)return false;
  // Put the tell and its future release on the same saved attack. If the
  // body is staggered before the throw, the unthrown tell disappears.
  a.verbBeat=++s.serial;
- if(snow){
+ if(music){
+  s.fight.special=Math.max(s.fight.special,2.83);
+  a.locked=true;a.a=direction(e,plan[0].b);
+  for(const [i,q] of plan.entries())drawStroke(s,e,reedVoice,q.b,reedWidth,clock(s,a.wind+q.offset),reedTravel+.06,13,{
+   shape:reedVoice,a:q.a,reach:q.reach,reedSeat:q.i,tone:'umber',verbBeat:a.verbBeat,verbStep:i+1
+  });
+ }else if(snow){
   drawStroke(s,e,kinds.SnowBride,plan.base,.249,clock(s,a.wind),.642,13,{
    shape:'iceSweepNet',a:plan.a,reach:plan.reach,tone:'frost',netSpread:plan.spread,netNotch:plan.cut,netSlit:plan.slit,
    verbBeat:a.verbBeat,verbStep:1
@@ -96,7 +103,7 @@ export function stageBossVerb(s,e,a){
    });
   }
  }
- a.recovery=Math.max(a.recovery,tea?1.31:prism?1.47:seed?1.43:1.085);
+ a.recovery=Math.max(a.recovery,music?2.24:tea?1.31:prism?1.47:seed?1.43:1.085);
  return true;
 }
 export const heldVerb=(a,z)=>!!a?.verbBeat&&a.verbBeat===z.verbBeat;
@@ -124,6 +131,7 @@ export function validBossVerb(s){
    (s.id==='Crystal'?
      z.kind===kinds.SnowBride&&z.shape==='iceSweepNet'&&z.verbStep===1&&z.r===.249&&z.reach>=4.46&&z.reach<=10.96&&
        z.netSpread===2.748&&z.netNotch>=1.65&&z.netNotch<=3.52&&z.netSlit===.92:
+     s.id===reedRoom?validReed(z):
      s.id==='Manyfaces'?validPrism(z):
      s.id==='Aurora'?validGraft(z):
      s.id==='Simmer'?z.kind===kinds.Brewer&&z.shape==='teaGutter'&&z.verbStep===1&&z.r===1.5&&

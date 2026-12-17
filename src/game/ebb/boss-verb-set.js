@@ -1,8 +1,33 @@
+import {reedVoice,reedFront} from './carillon-reeds.js';
 import {prismKind} from './silver-prism.js';
 import {graftCenter,graftKind,graftTip} from './grafted-bud.js';
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
 export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
+ if(z.kind===reedVoice){
+  if(z.verbStep===2&&z.t<z.wind-.66)return true;
+  const [a,b]=reedFront(z),r=z.r,pr=(u,v)=>path(u,v);
+  const extent=[pr(0,-r),pr(z.reach,-r),pr(z.reach,r),pr(0,r)];
+  const copper=ready?'#ffeac5':'#dfb992',ink='#35283b';
+  d.shape(extent,ready?null:'#98664744',ink,4.25);
+  d.shape(extent,null,ready?'#b48b6566':copper,ready?1.6:2.0);
+  const dir=z.verbStep===1?1:-1,[x,y]=pr(dir===1?0:z.reach,0);
+  d.circle(x,y,10.1,ink,copper,2.15);
+  for(let i=0;i<z.verbStep;i++){const k=z.verbStep===2?i*6.8-3.4:0;d.segment(x+k,y-4,x+k,y+4,copper,2.08);}
+  if(!ready){
+   for(let i=1;i<4;i++){
+    const u=z.reach*i/4;
+    d.shape([pr(u-.43*dir,-r*.63),pr(u+.24*dir,0),pr(u-.43*dir,r*.63)],null,copper,1.6);
+   }
+  }else{
+   const live=[pr(a,-r),pr(b,-r),pr(b,r),pr(a,r)];
+   d.shape(live,'#b97b55b5',ink,4.1);
+   d.shape(live,null,copper,2.15);
+   d.segment(...pr(dir>0?b:a,-r),...pr(dir>0?b:a,r),'#fff1cb',reduced?2.8:4.1);
+   for(const v of [-.65,0,.65])d.segment(...pr(a,v*r),...pr(b,v*r),ink,1.85);
+  }
+  return true;
+ }
  if(z.kind==='iceSweepNet'){
   const w=netRail(z),r=z.r,len=z.reach;
   const seam=[z.netNotch-z.netSlit,z.netNotch+z.netSlit],ink=ready?'#ffefc5':'#b6e4e1';
