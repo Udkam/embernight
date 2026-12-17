@@ -101,7 +101,7 @@ test('new footings follow the very same walkable contour at 4,000 actual capsule
    const mesh=clearanceMesh();buildTownSurface(mesh,way);
    const b=townBounds(way);
    for(let x=b[0]+.14;x<b[1];x+=.145)for(let y=b[2]+.09;y<b[3];y+=.145){
-      const z=section(way,x,y),p={x,y,floor:z.floor,bridge:'ns',freight:true},q={...p};
+      const z=section(way,x,y),p={x,y,floor:z.floor,bridge:'ns',freight:true,groveRoot:true},q={...p};
       if(z.edge<.44||!tideLand.support(q,.377,p)||Math.abs(z.floor-q.floor)>.115)continue;
       const possible=mesh.heights(x,y),note=JSON.stringify([way.id,x,y,z.floor,q.floor,possible]);
       assert.ok(possible.some(h=>Math.abs(q.floor-h)<.123),note);

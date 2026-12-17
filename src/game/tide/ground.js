@@ -166,7 +166,7 @@ export function district(areas, roads, inside) {
       q.floor = h;
       return true;
     }
-    const town=!room&&townFoot(q,r,foot.floor||0);
+    const town=!room&&townFoot({...q,groveRoot:foot.groveRoot},r,foot.floor||0);
     if(town){
       if(townBarrier(town,{...q,freight:foot.freight},r))return false;
       q.floor=town.floor;return true;

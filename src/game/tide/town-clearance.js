@@ -1,3 +1,4 @@
+import {groveBank,groveAllowed} from './grove-bank.js';
 import {freightRoad,marketRoad,townFoot} from './town-layout.js';
 import * as T from '../../vendor/three.min.js';
 const {min,max,hypot,PI,cos,sin,atan2}=Math;
@@ -131,8 +132,25 @@ export function mountTownClearance(parts,light){
       mesh.push({o,mat:o.material});
   });
  }
+ const mouth=parts.GroveFoundation,switchable=[];
+ let woodlandOpen=false;
+ if(mouth){
+  // Open the two old brass parapets only at the actual root path mouths.
+  // Build the trimmed geometry once without disturbing its old save look.
+  mouth.updateWorldMatrix(true,true);
+  const p=groveBank.points,marks=[[p[0],p[1]],[p[1],p[2]],[p[6],p[7]],[p[7],p[8]]].map(([a,b])=>volume(a,b));
+  mouth.traverse(o=>{
+   if(!o.isMesh)return;
+   const original=o.geometry;
+   if(!trimTownCanopy(o,marks))return;
+   switchable.push({o,original,open:o.geometry});
+   o.geometry=original;
+  });
+ }
  let prior=false;
  return s=>{
+   const open=groveAllowed(s);
+   if(open!==woodlandOpen){switchable.forEach(({o,original,open:cut})=>o.geometry=open?cut:original);woodlandOpen=open;}
    const q=s.tide?.voyage&&!s.fight&&!s.cut&&s.p.floor<-1.26&&townFoot(s.p,.045);
    const next=q?.way===freightRoad;
    if(next!==prior){mesh.forEach(({o,mat})=>o.material=next?veil:mat);prior=next;}

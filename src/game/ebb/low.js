@@ -1,3 +1,4 @@
+import {applyGroveAccess} from '../tide/grove-bank.js';
 import {canvasMemo} from './canvas-yard.js';
 import {washRecord} from './wash-shelf.js';
 import {coldNote,coldSignal} from './kiln-way.js';
@@ -69,11 +70,14 @@ const verdict={
   answer:['代响','六印与六件信物俱全','你把六件信物放回六只碗，借它们敲出最后一声。铜管里传来六个孩子的声音，参差不齐地说：「回来啦。」'],
 };
 export class LowJourney extends RiverJourney {
+  resume(){const result=super.resume();applyGroveAccess(this.s);return result;}
   save(critical=false){
+    applyGroveAccess(this.s);
     if(this.s.tide?.arc)this.s.p.openRoutes=crossWays(this.s);
     return super.save(critical);
   }
   step(input){
+    applyGroveAccess(this.s);
     if(this.s.tide.arc)this.s.p.openRoutes=crossWays(this.s);
     const s=this.s,prev={id:s.id,x:s.p.x,y:s.p.y};
     const value=super.step(input);

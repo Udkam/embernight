@@ -135,7 +135,7 @@ function height(p, v) {
   let floor = p.floor;
   for (let k = 1; k <= n; k++) {
     const q = { x: p.x + (v.x - p.x) * k / n, y: p.y + (v.y - p.y) * k / n };
-    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice, freight:p.freight,westWing:p.westWing })) return null;
+    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice, freight:p.freight,westWing:p.westWing,groveRoot:p.groveRoot })) return null;
     floor = q.floor;
   }
   return floor;

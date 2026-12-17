@@ -35,6 +35,7 @@ import { bestiary, forms, moves, patterns, relics } from '../catalog.js';
 import { mainCalls, wardCalls } from './bills.js';
 import { woven, below } from './traces.js';
 import { wards } from './wards.js';
+import {groveAllowed} from './grove-bank.js';
 import { streets,kilnSupport,legacyKilnFloor,gradeSupport,legacyGradeFloor } from './ground.js';
 import { scenes, enemyAt, roomAt } from './script.js';
 import { tideLand, inside, areas } from '../land.js';
@@ -102,9 +103,9 @@ function raisedWharf(s,p){
   return spot?.id==='terrace'&&Math.abs(p.floor-spot.floor)<.02||!!western&&Math.abs(p.floor-western.floor)<.02;
 }
 function raisedTown(s,p){
-  if(s.fight||s.cut||s.tide.relaying||!['Steps','Haven'].includes(s.id))return false;
-  const lay=townFoot(p,.021);
-  return lay?.way.id==='EaveLane'&&Math.abs(lay.floor-p.floor)<.018;
+  if(s.fight||s.cut||s.tide.relaying||!['Steps','Haven','Grove'].includes(s.id))return false;
+  const lay=townFoot({...p,groveRoot:groveAllowed(s)},.021);
+  return lay?.way.id===(s.id==='Grove'?'GroveRootBank':'EaveLane')&&Math.abs(lay.floor-p.floor)<.018;
 }
 function validMotion(s) {
   const p=s.p, b=s.fight, g=p.swing;
@@ -133,7 +134,7 @@ function validMotion(s) {
         !rosterOK(s,enemyAt[b.key])) return false;
   } else {
     // Probe a copy. The support check resolves stair height in place.
-    const q={...p,freight:townFreight(s),westWing:westFreight(s)};
+    const q={...p,freight:townFreight(s),westWing:westFreight(s),groveRoot:groveAllowed(s)};
     const older=legacyKilnFloor(s)??legacyGradeFloor(s);
     if(older!=null)q.floor=older;
     if (!tideLand.support(q,.02,q) || Math.abs((older??p.floor)-q.floor)>.02) return false;

@@ -1,9 +1,10 @@
 import * as T from '../../vendor/three.min.js';
+import {groveBank,groveAllowed,groveStone,buildRootOverlook} from './grove-bank.js';
 import {contourSkin} from '../terrain-skin.js';
 import {freightRoad,marketRoad,townBounds,section,townFreight,freightGate,marketHall,marketPosts} from './town-layout.js';
 
 const {sin,cos,hypot,abs,min,max}=Math;
-const terra={FreightCut:['544f44','676655','444b45'],EaveLane:['706252','8c7f66','554c42']};
+const terra={FreightCut:['544f44','676655','444b45'],EaveLane:['706252','8c7f66','554c42'],GroveRootBank:['514d3e','645e4b','4c493e']};
 export function buildTownSurface(to,way){
  const [bank,skin,foot]=terra[way.id],b=townBounds(way);
  contourSkin(to,{bounds:[b[0]-.17,b[1]+.18,b[2]-.17,b[3]+.18],pitch:.19,
@@ -11,6 +12,7 @@ export function buildTownSurface(to,way){
   paint(points){
    const p=points[0];
    // Fine mottling, never area-sized checkerboard tiles or lane arrows.
+   if(way===groveBank)return groveStone(p);
    return {colour:p.edge>.53?skin:bank,shade:.962+.036*sin(p.x*.682+p.y*.492)+.021*cos(p.y*1.884)};
   },
  });
@@ -97,7 +99,8 @@ export function mountTown(scene,light,batch){
  root.name='UpperThroughStreets101';root.visible=false;scene.add(root);
  mat.uniforms.bakedClay.value=.154;shade.uniforms.bakedClay.value=.155;
  shade.transparent=true;shade.depthWrite=false;shade.side=T.DoubleSide;
- const freight=new T.Group(),market=new T.Group();root.add(freight,market);
+ const freight=new T.Group(),market=new T.Group(),grove=new T.Group();root.add(freight,market,grove);
+ let woodBuilt=false;
  let gate=null,roof=null,newGate=0,priorSignal=null;
  function build(group,way,shape){
    const ground=batch(),superstructure=batch(),moving=batch();
@@ -124,6 +127,10 @@ export function mountTown(scene,light,batch){
      priorSignal=signal;
      if(p.floor<-1.27&&hypot(p.x+11.8,p.y-29)<8)
        lights.push({x:-11.78,y:30.74,z:-1.22,w:.94},{x:-15.81,y:36.89,z:-2.37,w:.73});
+   }
+   grove.visible=groveAllowed(s)&&abs(c.x+57.6)<c.w*.5+12&&abs(c.z-19.5)<c.depth+12;
+   if(grove.visible&&!woodBuilt){
+     build(grove,groveBank,(b)=>buildRootOverlook(b,(x,y)=>section(groveBank,x,y)));woodBuilt=true;
    }
    if(market.visible){
      if(!roof)roof=build(market,marketRoad,hallSet);
