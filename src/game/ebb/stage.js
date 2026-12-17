@@ -41,6 +41,7 @@ import {mountSkySight,mountSkyBridge} from './sky-sight-set.js';
 import {mountIceHearth} from './ice-hearth-set.js';
 import {mountWhaleBaffles} from './whale-baffle-set.js';
 import {mountAirlock} from './airlock-set.js';
+import {airlockRoom} from './airlock-layout.js';
 import {mountBellThreshold} from './bell-threshold-set.js';
 import {mountCounterScale} from './counter-scale-sight.js';
 import {scaleRoom,scaleFoot} from './counter-scale.js';
@@ -397,7 +398,7 @@ function mountCourt(o,colors,parts,mat){
   const basin=o.id===heart?put('UnderBasin',0,0,1.097,.181,.037):null;
   const witness=mountBasinWitness(o,put);
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
-  const central=o.id===lockCourt?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
+  const central=o.id===lockCourt||o.id===airlockRoom?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   if(floating&&central)floating.deck.add(central);
   const c=letter(o.id);
   if(c){
