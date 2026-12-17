@@ -124,6 +124,9 @@ export function task(s) {
   if (t.arc && s.fight?.key==='watch' && !s.fight.index) return '断青线，再绕到伞背';
   if (t.voyage && s.fight) {
     if (counterTarget(s)) return '弹反成功   ·   可用回澜';
+    if(s.fight.key==='hunt'&&t.chronicle?.modern&&!s.assist&&
+      s.enemies.some(e=>e.hp&&e.attack?.id==='nightFall'&&['wind','live'].includes(e.attack.stage)))
+      return '落火贴地 · 侧闪，刀术只护起步';
     if (s.fight.key === 'hunt' && t.stageSeen === 2) return '引它撞向熄灭的灯座';
     return nextTip(s) || ({ pier:'闪金弹反   ·   赤焰冲刺', tow:'贴近避索   ·   侧闪肩撞', shoal:'切断青光，别让蛾续灯', watch:'金光弹反   ·   赤掌侧闪', hunt:'留意落爪的节拍' })[s.fight.key];
   }

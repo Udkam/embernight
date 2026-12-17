@@ -21,7 +21,7 @@ import { moves, forms, variations, replayMove } from './catalog.js';
 import {
   has,
   borrowed,
-  artCost, artLock, artRest, shadowSpan,
+  artCost, artLock, artRest, artOpening, shadowSpan,
   maxSteps,
   echoOf,
   meter,
@@ -187,8 +187,7 @@ function start(s, key, i, specific = null, a = null) {
   if(d.art||key==='execute'){
     // A committed art has an opening rush, not an invulnerable second half.
     // A dash can cut it short after the first contact, at the cost of the art.
-    const burst=key==='execute'?.235:key==='tide'?.212:key==='pounce'?.207:.146;
-    p.blink=max(p.blink,diving?burst:d.dur-.033);
+    p.blink=max(p.blink,diving?artOpening(key):d.dur-.033);
   }
   if(key==='chase')p.blink=max(p.blink,diving?.102:.157);
   if(key==='return')p.blink=max(p.blink,diving?.179:.346);

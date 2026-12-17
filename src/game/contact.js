@@ -18,6 +18,7 @@ export const artRest = (s) => s.tide?.arc ? 3.9 : 2.166;
 const liveShadow = (s) => s.tide?.arc && s.form === 'veil';
 export const artLock = (s) => max(s.p.artCD, liveShadow(s) ? s.p.clone : 0);
 export const artPeriod = (s) => liveShadow(s) ? shadowSpan : artRest(s);
+export const artOpening=key=>key==='execute'?.235:key==='tide'?.212:key==='pounce'?.207:.146;
 export const maxSteps = (s) => (has(s, 'step') ? 3 : 2);
 export const echoOf = (s) => (s.seals.length === 2 ? 'both' : s.seals[0] || null);
 export const meter = (s, n) => (s.p.focus = clamp(s.p.focus + n, 0, 100));
@@ -740,7 +741,12 @@ export function strikePlayer(s, v) {
   // dodge/parry or damage recovery still gives protection. A cinematic
   // move alone is not a way through a drawn seal.
   const field=v.field&&W.areas[s.id]?.delta&&!s.assist;
-  if(p.parryGlow>.169||(p.blink>0&&(!field||p.dodge||s.now<(p.safeUntil||0))))return 'miss';
+  // The Hound's unlit floor is a real contact test. An offensive art
+  // contributes its short opening rush, not full-move cover against this
+  // floor. Preserve genuine dodges, earned recovery and the Assist setting.
+  const floorFire=!s.assist&&s.tide?.chronicle?.modern&&s.fight?.key==='hunt'&&v.source?.attack?.id==='nightFall'&&
+    moves[p.swing?.key]?.art&&p.swing.t>artOpening(p.swing.key);
+  if(p.parryGlow>.169||(p.blink>0&&(!field&&!floorFire||p.dodge||s.now<(p.safeUntil||0))))return 'miss';
   const pierced=field&&p.shield>0;
   if (p.shield > 0) {
     p.shield--;
