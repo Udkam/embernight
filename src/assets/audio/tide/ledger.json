@@ -25,7 +25,8 @@
     "两盘之间",
     "侧台两针",
     "纸翼逆行",
-    "六盏低灯"
+    "六盏低灯",
+    "一行迟到"
   ],
   "sources": {
     "clink1_0.wav": "0d439cd2b1f36f501b94c39661e39f91d160affe25c79f77dff7a2cd0ed7eadd",
@@ -1158,6 +1159,52 @@
         "SViolinVib-Quiet.sfz",
         "Marimba.sfz"
       ]
+    },
+    "bookBank": {
+      "seconds": 26.666666666666668,
+      "frames": 1280000,
+      "channels": 2,
+      "rmsDB": -29.12,
+      "peakDB": -10.87,
+      "bytes": 277992,
+      "sha256": "c9f51f2bf5cf1fad563850dc804dc01111cc773c5301d0dbbb9e616e8697b1e9",
+      "title": "一行迟到",
+      "tempo": 72,
+      "bars": 8,
+      "samplesPerLoop": 1280000,
+      "meter": "4/4",
+      "instruments": [
+        "UprightPiano.sfz",
+        "CelloEnsSusVib-Quiet.sfz",
+        "ViolaEnsSusVib-Quiet.sfz"
+      ],
+      "notes": 45,
+      "samplesLicense": "VSCO-2-CE 1.1.0 / CC0; original score with own D-A-Eb motive",
+      "bpm": 72,
+      "tracks": 3
+    },
+    "bookInk": {
+      "seconds": 26.666666666666668,
+      "frames": 1280000,
+      "channels": 2,
+      "rmsDB": -29.67,
+      "peakDB": -13.65,
+      "bytes": 301704,
+      "sha256": "7de3ff6b7d751d1a645a0d97022458d96e9860019482d7d312da423d12986941",
+      "title": "一行迟到",
+      "tempo": 72,
+      "bars": 8,
+      "samplesPerLoop": 1280000,
+      "meter": "4/4",
+      "instruments": [
+        "FluteSusNV.sfz",
+        "SViolinVib-Quiet.sfz",
+        "Harp.sfz"
+      ],
+      "notes": 33,
+      "samplesLicense": "VSCO-2-CE 1.1.0 / CC0; original score with own D-A-Eb motive",
+      "bpm": 72,
+      "tracks": 3
     }
   },
   "ambience": {

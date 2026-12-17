@@ -16,6 +16,9 @@ Object.assign(paces,{runnelBank:108,runnelEddy:108,runnelWing:108});
 // Six piers: 16 bars, same 32-second phrase in all three on-site mixes.
 Object.assign(cycles,{shoreBank:32,shoreReply:32});
 Object.assign(paces,{shoreBank:120,shoreReply:120});
+// Scribe's chamber miniature: eight common-time bars at 72 BPM.
+Object.assign(cycles,{bookBank:80/3,bookInk:80/3});
+Object.assign(paces,{bookBank:72,bookInk:72});
 export const estuary = 24.0;
 export const ironwork = {
   "crock": [
