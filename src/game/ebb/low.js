@@ -34,6 +34,7 @@ import {invite,envelopes} from './postmark.js';
 import {closing} from './testimony.js';
 import {practice} from './workshops.js';
 import {petalRoom,petalSeat} from './petal-workbench.js';
+import {dewCopyRoom,dewCopyReply} from './dew-copy.js';
 import {airlockRoom} from './airlock-layout.js';
 import {stitchRoom,stitchReply} from './lung-letter.js';
 import {ribbons} from './tributaries.js';
@@ -499,6 +500,9 @@ export class LowJourney extends RiverJourney {
       if(s.id===stitchRoom){
         this.roomReply={state:s,room:s.id,after:s.now+stitchReply,result:progress,point:q.pos};
         this.sound('latch',.384,.972);
+      }else if(s.id===dewCopyRoom){
+        this.roomReply={state:s,room:s.id,after:s.now+dewCopyReply,result:progress,point:q.pos};
+        this.sound('plume',.427,.855);
       }else collect(this,progress);
       ring(s,q.pos,2,'mint',.593);this.sound('pipe',.42,1.334);this.save(true);return;
     }
