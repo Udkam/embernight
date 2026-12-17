@@ -1,6 +1,7 @@
 // Signed-distance tests and the corresponding ink paths share the same
 // parameters. x/y below are in the mark's frame, not screen pixels.
 import {wrap,PI,TAU,cos,sin,clamp,dist,direction} from '../land.js';
+import {drawWhalePressure} from './whale-pressure.js';
 const {hypot,abs,pow,min,max,atan2}=Math;
 export const petals=(z,a)=>z.r*(.152+.848*pow(abs(cos(a*z.lobes*.5)),1.58));
 export const whiteGate=z=>[[-z.reach,z.door-z.gap],[z.door+z.gap,z.reach]];
@@ -63,27 +64,7 @@ export function contours(d,z,at,t,ready,tint,fill,thick){
     }
     return true;
   }
-  if(z.shape==='lee'){
-    // The flood stops on the near face of each rib. Every dashed ray
-    // terminates at exactly the same depth as the simulation.
-    const n=158;
-    for(let i=0;i<n;i++){
-      const a=TAU*i/n,A=TAU*(i+1)/n;
-      const q=z.ribs.find(v=>abs(wrap((a+A)/2-v.bearing))<v.gap);
-      const extent=q?.radius??z.r;
-      shape([at(0,0),polar(a,extent),polar(A,extent)],fill);
-      if(i%5===0)segment(...polar(a,.818),...polar(a,extent*(.073+.926*t)),faint,2.14);
-    }
-    for(const {bearing:a,radius:r,gap:g} of z.ribs){
-      const lip=arc(a-g,a+g,r,12);
-      const rest=arc(a+g,a-g,z.r,21);
-      shape([...lip,...rest],'#8af7d426',free,1.61);
-      line(lip,dark,9.28);line(lip,'#dabb8e',6.739);line(lip,'#fff1cf',2.573);
-      for(const v of [a-g,a+g])diamond(...polar(v,r),4.811,edge,free,1.627);
-      text('背浪',...polar(a,r+1.375),15.072,free,'center','serif',667,57,2.881);
-    }
-    return true;
-  }
+  if(z.shape==='lee'){drawWhalePressure(d,z,at,t,ready);return true;}
   if(z.shape==='saucer'){
     for(const {u,v,r,index} of z.leaves){
       const oval=(t,k=1)=>at(u+cos(t)*r*k,v+sin(t)*r*k);
