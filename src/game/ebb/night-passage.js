@@ -3,6 +3,7 @@
 import {islands,heart,last,isDelta,creeks,routeTo,closedMouth,roadAllowed,keyhole} from './delta.js';
 import {canFerry} from './ferry.js';
 import {spillSlug} from './warm-tail.js';
+import {netWalk} from './mayfly-net.js';
 
 export const bridgeClues=Object.freeze({
   PaperBackWalk:'在百扇洄拓残印，并过白页渡',
@@ -12,6 +13,7 @@ export const bridgeClues=Object.freeze({
   BehindIceWeir:'过逐雪峰，把系浮冰的红缆放过卵石',
   WeightService:'过配重塘，松开西南角的检修闩；公路照旧通行',
   [spillSlug]:'悬壶泉量好四合、晒茶坪驱散滋扰后放低渠。未开时仍可绕行。',
+  [netWalk]:'过星轨廊与流萤渡，在灯架读回那张薄纸；原来的桥不关。',
   LetterReturn:'在戏院让家书随人离场',
   UnlitConstellation:'在窥管室照出暗灯，并过缺月池',
   DriftMooring:'从挂灯栈桥绞起泊绳',

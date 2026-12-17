@@ -1,3 +1,4 @@
+import {netGate,netOpen} from '../ebb/mayfly-net.js';
 import {validJuryShift} from '../ebb/jury-shift.js';
 import {validFlue} from '../ebb/flue-director.js';
 import {validMeasure} from '../ebb/folded-measure.js';
@@ -222,7 +223,11 @@ export function validState(s) {
       !record(s.stats?.moves) || !record(s.kick) || !record(s.seen) || !record(s.done) ||
       !record(s.heard) || !list(s.recorded, 4) || !list(s.fx, 180)) return false;
   const { p, fight: b, tide: t, cut } = s;
-  if(p.openRoutes!=null&&p.openRoutes!==crossWays(s))return false;
+  if(p.openRoutes!=null&&p.openRoutes!==crossWays(s)){
+    // The old save may omit only the new bit awarded by its own original letter.
+    const entitled=crossWays(s);
+    if(!netOpen(s)||p.openRoutes!==(entitled&~netGate))return false;
+  }
   if(!validDrift(s)||!validJury(s)||!validRook(s)||!validJuryShift(s))return false;
   if(!validFoil(s))return false;
   if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s)||!validKilnTrace(s)||!validGlaze(s)||!validPaper(s)||!validWake(s)||!validDocket(s)||!validPaperHome(s))return false;

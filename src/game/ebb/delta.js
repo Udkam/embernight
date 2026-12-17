@@ -2,6 +2,7 @@ import {kilnRun} from './kiln-way.js';
 import {inkWay} from './ink-waterways.js';
 import {backstageWay} from './backstage.js';
 import {observatoryWay} from './observatory-way.js';
+import {netWalk,netGate,netBends,netOpen,netRise} from './mayfly-net.js';
 import {machineWay,serviceGate,serviceSlug,serviceOpen,serviceEnd,serviceHome} from './machine-cut.js';
 import {spillSlug,spillGate,spillEnd,spillBends,spillReady} from './warm-tail.js';
 import {potsRoom,potsProps} from './pots-layout.js';
@@ -157,7 +158,7 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const kiln=kilnRun(slug,points,width);
   const ink=inkWay(slug,points,width);
   const silk=backstageWay(slug,points,width);
-  const winter=winterWay(slug,points,width),machine=machineWay(slug,points,width),observatory=observatoryWay(slug,points,width);
+  const winter=winterWay(slug,points,width),machine=machineWay(slug,points,width),observatory=observatoryWay(slug,points,width)||netRise(slug,points,width);
   const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
@@ -245,6 +246,7 @@ road('Landscape','Proof',3.66,-9.32,'DrownedReturn',2);
 road(serviceEnd,serviceHome,3.81,[[247.18,35.33],[251.53,40.4],[253.49,45.17]],serviceSlug,serviceGate,[7.93,8.92]);
 road('Float','Snowdrift',4.65,[[318.91,77.16],[325.56,80.64],[328.72,86.62],[332.70,91.98]],'BehindIceWeir',winterGate);
 road('Sight','Arcade',3.31,-8.22,'UnlitConstellation',16);
+road('Arcade','Mayfly',3.36,netBends,netWalk,netGate,[5.20,5.04]);
 road(potsRoom,spillEnd,4.48,spillBends,spillSlug,spillGate);
 // The same physical bell room after an ending: no duplicate atlas node, no
 // extra seal. Its rematch replaces an encore of the original final boss.
@@ -303,7 +305,7 @@ export const crossWays=s=>{
     (s.tide.chronicle?.paperHome==='return'?paperGates.returning:0)|
     (s.tide.chronicle?.paperHome==='archive'?paperGates.keeping:0)|(allowDraft(s)?kilnDraftGate:0)|
     (finished(s,'Moraine')&&winterOpen(s)?winterGate:0)|
-    (finished(s,serviceEnd)&&serviceOpen(s)?serviceGate:0)|(spillReady(s)?spillGate:0);
+    (finished(s,serviceEnd)&&serviceOpen(s)?serviceGate:0)|(spillReady(s)?spillGate:0)|(netOpen(s)?netGate:0);
 };
 export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);

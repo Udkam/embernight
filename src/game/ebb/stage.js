@@ -711,7 +711,7 @@ export function mountDelta(scene,kit,light,stage){
       visibleBridges++;
       q.v.visible=true;
       const lights=q.render(s,f);
-      if(q.way.kiln)kilnLamps.push(...lights);
+      if(q.way.kiln||q.way.observatory)kilnLamps.push(...lights);
     }
     const lamps=kilnLamps;
     for(const id of names){

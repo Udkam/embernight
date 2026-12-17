@@ -3,7 +3,8 @@ import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {mountSkyBridge} from './sky-sight-set.js';
 import {skyMarker} from './sky-survey.js';
-const {sin,cos,abs,PI}=Math;
+import {netWalk,netOpen} from './mayfly-net.js';
+const {sin,cos,abs,PI,hypot}=Math;
 function gallery(b,o){
  const at=(r,y,h)=>{
    const p={x:skyMarker.x+r*cos(y),y:skyMarker.y+r*sin(y)};
@@ -17,22 +18,74 @@ function gallery(b,o){
   b.facet([at(1.27,a,.047),at(1.27,z,.047),at(1.198,z,.048),at(1.198,a,.048)],'a59871',true,0,.935);
  }
 }
+// A continuous earth crest. The reeds belong to the floodplain side,
+ // not the play area; empty the roll-over shoulder for the real route.
+function reedEdge(b,o){
+ const q=o.points,side=-1;
+ for(let j=2;j<q.length-3;j++){
+  const [x,y,h,w]=q[j],v=q[j+1],n=hypot(v[0]-x,v[1]-y);
+  if(n<.63)continue;
+  const dx=(v[0]-x)/n,dy=(v[1]-y)/n;
+  const pt=(u,k,height)=>{
+   const px=x+u*dx+dy*k,py=y+u*dy-dx*k;
+   const g=gradeProfile(o,px,py);
+   return [px,g.floor+height,py];
+  };
+  for(let i=0;i<4;i++){
+   const f=.12+i*.212,u=n*f,actual=w+(v[3]-w)*f,k=side*(actual-.227-.113*sin(i*.794+j));
+   const h=.092+.083*sin(i*1.78+j*2.04);
+   const a=pt(u-.058,k,.028),z=pt(u+.064,k,.028),tip=pt(u+.165,k+.086,h+.034);
+   b.facet([a,z,tip],'495d48',false,0,.86);b.facet([tip,z,a],'495d48',false,0,.83);
+  }
+ }
+}
 export function buildObservatory(b,way){
- const o=way.observatory,[a,c,d,e]=o.bounds;
- contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:'4c4961',drop:3.18,
+ const o=way.observatory,[a,c,d,e]=o.bounds,net=way.slug===netWalk;
+ contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:net?'4e5b56':'4c4961',drop:net?1.11:3.18,
   sample:(x,y)=>{const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.033};},
   paint(tri){
    const p=tri[0],seam=abs(sin((p.x*.782+p.y*.62)*3.481));
-   return {colour:p.edge<.58?'827666':p.floor>1.15?'756d73':'726e67',
+   return {colour:net?(p.edge<.53?'4c6259':'566452'):p.edge<.58?'827666':p.floor>1.15?'756d73':'726e67',
       shade:.92+.054*cos(p.x*1.17+p.y*.85)-(seam<.028?.094:0)};
   }
  });
- gallery(b,o);
+ if(net)reedEdge(b,o);else gallery(b,o);
 }
 export function mountObservatory(way,batch,light,parts,mat){
- const root=new T.Group(),b=batch();root.name='UnlitObservatoryWalk';
- buildObservatory(b,way);root.add(b.bake(light.material()));
+ const root=new T.Group(),b=batch();root.name=way.slug;
+ buildObservatory(b,way);
+ const bank=way.slug===netWalk,seed=bank?way.observatory.points[6]:null;
+ let lamp=null;
+ if(seed){
+   const [x,y,h,w]=seed,[k,v]=way.observatory.points[7],n=hypot(k-x,v-y);
+   const p=[x-(v-y)/n*(w+.51),y+(k-x)/n*(w+.51)];
+   const cap=(width)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[p[0]+u*width,p[1]+v*width]);
+   const foot=cap(.282),face=cap(.222);
+   const bracket=(a,f,w)=>[p[0]+(k-x)*a/n+(v-y)*w/n,h+f,p[1]+(v-y)*a/n-(k-x)*w/n];
+   // A single deep stone corbel joins the lamp to its quay edge, rather
+   // than drawing scenery slabs alongside the other, original bridge.
+   for(const z of [-.246,.246]){
+    const f=[bracket(z,-.57,.83),bracket(z,-.08,.83),bracket(z,-.08,-.294),bracket(z,-.27,-.294)];
+    b.facet(f,'4c514c',false,0,.89);b.facet(f.toReversed(),'4f5148',false,0,.93);
+   }
+   b.facet([bracket(-.246,-.08,.83),bracket(.246,-.08,.83),bracket(.246,-.08,-.294),bracket(-.246,-.08,-.294)],'6b6655',true,0,.94);
+   for(let i=0;i<4;i++){
+    b.side(foot[i],foot[(i+1)%4],h-.52,h+.29,'554b43',.92);
+    b.side(face[i],face[(i+1)%4],h+.29,h+.511,'7b6c57',.95);
+   }
+   b.cap(face,h+.514,'9f8e72',.14,.92);
+   const wick=parts.MayflySixLamps91?.getObjectByName('MayflyWick91_5')?.clone(true);
+   if(wick){wick.traverse(q=>{if(q.isMesh)q.material=mat;});
+     wick.scale.setScalar(1.25);wick.position.set(p[0],h+.519,p[1]);root.add(wick);
+   }
+   lamp={x:p[0],y:p[1],z:h+.998,w:.29};
+ }
+ root.add(b.bake(light.material()));
  const find=mountSkyBridge(way,root,parts,mat);
- root.userData.drawObservatory=(s)=>{find(s);return [];};
+ root.userData.drawObservatory=(s)=>{
+   find(s);
+   if(way.slug!==netWalk||!netOpen(s))return [];
+   return lamp?[lamp]:[];
+ };
  return root;
 }

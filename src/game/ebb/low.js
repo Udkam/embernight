@@ -70,7 +70,11 @@ const verdict={
   answer:['代响','六印与六件信物俱全','你把六件信物放回六只碗，借它们敲出最后一声。铜管里传来六个孩子的声音，参差不齐地说：「回来啦。」'],
 };
 export class LowJourney extends RiverJourney {
-  resume(){const result=super.resume();applyGroveAccess(this.s);return result;}
+  resume(){
+    const result=super.resume();applyGroveAccess(this.s);
+    if(this.s.tide?.arc)this.s.p.openRoutes=crossWays(this.s);
+    return result;
+  }
   save(critical=false){
     applyGroveAccess(this.s);
     if(this.s.tide?.arc)this.s.p.openRoutes=crossWays(this.s);
@@ -555,6 +559,7 @@ export class LowJourney extends RiverJourney {
     if(q.id==='letter'){
       if(a.readings.includes(s.id))return;
       a.readings.push(s.id);
+      if(s.id==='Mayfly')s.p.openRoutes=crossWays(s);
       const progress=charmProgress(s);
       if(progress.raised){s.p.maxHp+=progress.bonus;heal(s,progress.bonus);}
       if(s.id===stitchRoom){
