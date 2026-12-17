@@ -64,7 +64,9 @@ test('genuinely different physical cast, pivots and tower, one route across the 
 });
 
 test('ordinary full-input runs win both orders; surviving rules and the one paper reward are different',()=>{
- for(const [seed,order,solo] of [[328,'weight','driftPin'],[616,'gauge','hingeSweep']]){
+ // These full Chapter IV input tapes cover both actual kill orders and let
+ // the living partner get far enough into their distinct solo pattern.
+ for(const [seed,order,solo] of [[79,'weight','driftPin'],[981,'gauge','hingeSweep']]){
   const seen=new Set();let max=0,setup=false,finish=false;
   const v=passage({...tour,seed,snap:['FloodOffice-start','nightLock-card'],inspect(s){
     const q=watchState(s);if(!q)return;

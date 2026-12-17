@@ -17,6 +17,7 @@ import {doubleId} from './pair-layout.js';
 import {lockCourt,lockPads,lockGear} from './lock-layout.js';
 import {mountLockDesk} from './lock-desk.js';
 import {mountSkySight,mountSkyBridge} from './sky-sight-set.js';
+import {mountIceHearth} from './ice-hearth-set.js';
 import {banks,apron} from './banks.js';
 import { puzzle,letter } from './passage.js';
 import { bellPlan,stations,openingGate,finalKey,darkKey,projectionFloor } from './courts.js';
@@ -308,7 +309,7 @@ function mountCourt(o,colors,parts,mat){
     if(floating)floating.deck.add(solid);
     lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
   }
-  const renderSpyglass=mountSkySight(o,put,spyglass);
+  const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put);
   const shore=banks[o.id];
   for(const q of shore.list){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
@@ -396,7 +397,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderWake(s,t,frame);renderPaper(s,t,frame);renderLockDesk(s,frame);renderSpyglass(s);
+    renderWake(s,t,frame);renderPaper(s,t,frame);renderLockDesk(s,frame);renderSpyglass(s);renderIceHearth(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');

@@ -1,6 +1,7 @@
 import {reel,islands,last,heart} from './delta.js';
 import {beginBell} from './seventh-score.js';
 import {docketKey} from './docket.js';
+import {iceKey} from './ice-relay.js';
 import {startChronicle,modernCopy,recallLedger,chapterBeat} from '../tide/chronicle.js';
 import {getLeaf,closeIndex} from '../tide/chronicle-menu.js';
 import { battleName, canEncore, park, rally, quickRetries, restSite, lodgeName } from './rally.js';
@@ -82,6 +83,7 @@ export class Crossing extends LowJourney {
     if(id===docketKey&&s.tide.chronicle?.modern){
       b.registryRules=true;hint(s,'认印下的白槽。绕开印面或留在白槽。',3.97);
     }
+    if(id===iceKey&&s.tide.chronicle?.modern)b.iceWeave=true;
     if(id===reel&&s.toast?.msg===guardTips[id])s.toast=null;
     if(id===islands[last].key&&!b.heirs){
       b.heirs=s.tide.arc.cleared.filter(key=>key.startsWith('undertow')&&areas[key.slice(8)]?.slot===5).length;

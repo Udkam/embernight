@@ -22,6 +22,7 @@ import {duet,pairWire} from './pair.js';
 import {watchState,wetPoint,floatHits} from './lock-watch.js';
 import { isDelta, cache, books, emblems } from './delta.js';
 import {useDocket,pairDocket,usedSlit,docketTouch} from './docket.js';
+import {iceRoute,pairHearth} from './ice-relay.js';
 
 const {min,max,abs,hypot}=Math;
 import {drawStroke,lane,aimAt,seal,lineAcross,ash,frost,cable,warm,halo,wheel,crack,echoFoot} from './strokes.js';
@@ -139,7 +140,7 @@ export function launch(s,e,a){
     case 'WhiteWolf':
       if(a.id==='wolfOne')echoFoot(s,e,phase?4:2,'paw');
       break;
-    case 'SnowBride':if(a.id==='snowfall'&&phase)frost(s,e,p,1.77);break;
+    case 'SnowBride':if(a.id==='snowfall'&&phase&&!(iceRoute(s)&&b.strokes?.some(z=>z.iceStep)))frost(s,e,p,1.77);break;
     case 'Cog':if(a.id==='sawRide')wheel(s,e,'cog',e,angle,e.flank,1.113);break;
     case 'Spring':if(a.id==='springLoad')drawStroke(s,e,'coil',e,1.596,1.172,.203,12);break;
     case 'Magnet':
@@ -287,6 +288,7 @@ function compose(s,e,n){
       return every;
     }
     case 'SnowBride':{
+      if(phase&&iceRoute(s)&&pairHearth(s,e,n))return 6.47;
       const safe=nearestSafe(s.id,ahead(p,dir+turn*1.712,3.695),3.678);
       warm(s,e,safe,phase?2.663:3.211,1.87,.348,24);
       for(let j=0;j<(phase?6:4);j++){
@@ -488,7 +490,13 @@ export function ruleStep(s,dt){
       z.rested=true;reply(s,owner,z);meter(s,8);answerTone(s);
       word(s,p,z.shape==='saucer'?'踏叶':z.shape==='lee'?'藏潮':'寄出','mint',2.313);
     }
-    if(z.kind==='refuge'&&!touching){p.frost=0;if(z.t>=z.wind&&!z.rested){z.rested=true;reply(s,owner,z);meter(s,12);answerTone(s);finishStep(s);}}
+    if(z.kind==='refuge'&&!touching&&z.t>=(z.iceAt||0)){
+      p.frost=0;
+      if(z.t>=z.wind&&!z.rested){
+        z.rested=true;
+        if(z.iceStep!==1){reply(s,owner,z);meter(s,12);answerTone(s);finishStep(s);}
+      }
+    }
     if(z.t<z.wind)continue;
     if(before<z.wind){
       z.fired=true;

@@ -17,6 +17,7 @@ import {lockCourt} from './lock-layout.js';
 import {basinSignal} from './under-ledger.js';
 import {paperSignal} from './paper-road.js';
 import {docketHint,docketSignal} from './docket.js';
+import {iceHint} from './ice-relay.js';
 import {paperHomeSignal,paperInviteSignal,paperAside,paperAt,paperLand} from './paper-home.js';
 import {paperHomeRoom} from './paper-home-layout.js';
 import {doubleId} from './pair-layout.js';
@@ -133,7 +134,7 @@ export function deepTask(s){
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
     const coda=seventhCue(s);if(coda)return coda;
     const theater=filmLine(s);if(theater)return theater;
-    const authored=bankLine(s)||docketHint(s);if(authored)return authored;
+    const authored=bankLine(s)||docketHint(s)||iceHint(s);if(authored)return authored;
     const wet=inkResidue(s),fan=fanCue(s);
     if(wet&&(b.inkArt?.used||0)<2)return wet.kind==='wet'?'在湿墨上蓄重击':wet.kind==='stamp'?'踩近残印，蓄重击拓印':'在墨痕上蓄重击，借笔铺桥';
     if(fan)return fan.locked?'印已定，绕开脚印':'开扇供印，先打断一翼';
