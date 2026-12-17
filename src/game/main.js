@@ -1,3 +1,4 @@
+import {apronPleats} from './ebb/working-curtain.js';
 import {pendulaRoom,reverseFrame} from './ebb/pendula-rite.js';
 import {reversedTrace} from './ebb/reversed-rails.js';
 import { leafMoves } from './tide/leaves.js';
@@ -899,6 +900,7 @@ async function open() {
       },
       frame: () => paint(),
       locality: () => stage.locality(),
+      apronPleats: () => apronPleats(journey.s,reduced.matches).map(({z,drop,fallen})=>({id:z.id,beat:z.beat,drop,fallen})),
       startFrames: (freeze=false) => frameProbe.start(performance.now(),freeze),
       endFrames: () => frameProbe.stop(performance.now()),
       // Offline test tapes contain digital presses or runs of the same stick and
