@@ -38,7 +38,7 @@ def main():
     p.add_argument('--preview',nargs='*',default=[])
     p.add_argument('--only',nargs='*',default=[])
     p.add_argument('--modules',nargs='+',default=['lacquer_actors','lacquer_streets','lacquer_festival','lacquer_hearth',
-        'lacquer_rime','lacquer_clock','lacquer_planets','lacquer_quays','rim_paper','rim_water','rim_morning','rim_places','rim_margins','rim_signs','dock_props','negative_cast','bellcourts','ink_workshop','ink19_cast','wharf20','counterfoil21','nightlock24','firstbell25','bowl26','paper27','wake28','docket29','nameeaves31','nightlock33','skyglass35','ice_hearth36','threshold37','paper_scale38','receipt41','lock_signal42','pierwatch45','eaveslanes46','basinwitness47','marketdawn48','driftbeacons49','cinema50','shade51','reel53'])
+        'lacquer_rime','lacquer_clock','lacquer_planets','lacquer_quays','rim_paper','rim_water','rim_morning','rim_places','rim_margins','rim_signs','dock_props','negative_cast','bellcourts','ink_workshop','ink19_cast','wharf20','counterfoil21','nightlock24','firstbell25','bowl26','paper27','wake28','docket29','nameeaves31','nightlock33','skyglass35','ice_hearth36','threshold37','paper_scale38','receipt41','lock_signal42','pierwatch45','eaveslanes46','basinwitness47','marketdawn48','driftbeacons49','cinema50','shade51','reel53','backwash55'])
     a=p.parse_args()
     if not (a.cli.is_file() and a.cli.is_absolute() and a.out.is_absolute()):
         p.error('Use absolute paths.')
