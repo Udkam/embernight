@@ -15,7 +15,7 @@ test('all cycle-locked stems, the location recording and field cues match the re
   const ledger=JSON.parse(read('ledger.json','utf8'));
   assert.deepEqual(ledger.themes,['水下第三声','熄灯以前','百舟过顶','穿针雨','影在水先',
     '小灯市','山色入纸','倒影开台','青火煮瓷','雪地里的红绳','漏掉的一拍','一灯引万舟','代响',
-    '燕过四更','两扇窗','七盏茶','鲸骨回廊','醒狮要灯','天光入瓣','一张圆桌','第七声前一拍','两盘之间']);
+    '燕过四更','两扇窗','七盏茶','鲸骨回廊','醒狮要灯','天光入瓣','一张圆桌','第七声前一拍','两盘之间','侧台两针']);
   assert.deepEqual(Object.keys(ledger.parts),Object.keys(cycles));
   assert.equal(ledger.ambience.seconds,estuary);
   assert.deepEqual(ledger.fx.cuts,ironwork);
@@ -114,6 +114,17 @@ test('the conductor keeps common layers and phase, ignoring stale decodes and ol
   assert.deepEqual(c.fail,[]);
 });
 
+test('a same-BPM change between two real compositions starts its own clock but light cues preserve the reed',async()=>{
+ const {c}=fixture();c.change('fordWay');await complete();const old=c.origin;
+ c.ctx.currentTime+=12.51;c.change('hemWay');await complete();const clock=c.origin,lead=c.live.get('hemBank');
+ assert.notEqual(clock,old);assert.equal(lead.offset,0);
+ for (const [tag,dt] of [['hemRun',5.125],['hemListen',.667],['hemCut',.315],['hemTow',.728]]){
+   c.ctx.currentTime+=dt;c.change(tag);await complete();assert.equal(c.live.get('hemBank'),lead);assert.equal(c.origin,clock);
+ }
+ const final=c.live.get('hemWeight');assert.ok(final&&Math.abs(final.offset-loopOffset(final.when,clock,30))<1e-8);
+ assert.deepEqual(c.fail,[]);
+});
+
 test('the three streets keep separate melodies through a call, a breath and the second act',async()=>{
   const j=new RiverJourney(214);
   j.press('accept');j.press('skip');
@@ -192,7 +203,8 @@ test('the player previews all library mixes, returns from credits and never star
   j.press('#'+row);
   const m=j.s.panel;
   assert.equal(m.type,'score');
-  assert.equal(m.items.length,23);assert.equal(program.length,22);
+  assert.equal(m.items.length,program.length+1);
+  assert.deepEqual(program.map(x=>x.title),JSON.parse(read('ledger.json','utf8')).themes);
   assert.equal(new Set(program.map(p=>tempo(p.mixes[0]))).size,19);
   for(let i=0;i<program.length;i++){
     assert.equal(m.index,i);
@@ -207,7 +219,7 @@ test('the player previews all library mixes, returns from credits and never star
   }
   j.press('accept');
   assert.equal(j.s.panel.title,'制作与署名');
-  assert.equal(movement(j.s),'scaleWay');
+  assert.equal(movement(j.s),program.at(-1).mixes[0]);
   j.press('pause');
   assert.equal(j.s.panel,m);
   j.press('disc/next');assert.equal(m.song,0);

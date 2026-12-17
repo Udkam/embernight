@@ -10,7 +10,7 @@ import {cycles} from '../src/game/tide/soundbank.js';
 const bytes=f=>readFileSync(new URL('../src/assets/audio/tide/'+f,import.meta.url));
 test('the three verified acoustic recordings share a 30-second phrase, and each is distinct',()=>{
  const q=JSON.parse(bytes('ledger.json')),names=['scaleBank','scaleOars','scaleFlood'];
- assert.equal(q.themes.at(-1),'两盘之间');
+ assert.equal(q.themes.filter(t=>t==='两盘之间').length,1);
  const digests=new Set();
  for(const n of names){
   const a=q.parts[n],clip=bytes(n+'.mp3'),h=createHash('sha256').update(clip).digest('hex');
