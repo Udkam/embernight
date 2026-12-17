@@ -299,6 +299,7 @@ export function passage(opts={}){
       if(q&&!s.tide.arc.readings.includes(id)){
         walk(q,.519);assert.equal(deepSignal(s)?.id,'letter');
         command('interact');mark(id+'-letter',false);
+        if(id==='Bronchus'&&!s.panel)wait(103);
         if(o.slot===8&&opts.send!=null){
           const run=ribbons[o.book],side=Array.isArray(opts.send)?opts.send[o.book]:opts.send;
           menu('mail/address/'+run.id);mark(id+'-address');
