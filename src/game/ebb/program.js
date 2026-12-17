@@ -1,5 +1,6 @@
 import {islands,books,ribbons,heart,last,reel} from './delta.js';
 import {handed} from './postmark.js';
+import {dockPrompt} from './ferry.js';
 import {crossingKind,bankWind} from './bank-layout.js';
 
 // Companion to scripts/studio/river_scores.py. The three recordings stay on
@@ -116,6 +117,17 @@ for(const [suffix,base,eddy,wing,fade,prefetch] of [
  nextIn[key]=prefetch;fadeIn[key]=fade;clockFor[key]='paper-courier';
 }
 nocturnes.push({title:'纸翼逆行',place:'西岸 · 雁归台',mixes:['runnelWay','runnelDraw','runnelReply']});
+// The stairs and the lower-city quay are different compositions even at
+// the same BPM. Both quay takes stay on a shared musical clock. The only
+// quiet pocket is the real interaction range, including the unearned dial.
+for(const [key,bank,reply,fade] of [
+ ['bankOpen',.842,0,.716],['bankChoose',.786,.68,.406],['bankListen',.308,.071,.121],
+]){
+ suites[key]={shoreBank:bank,...(reply?{shoreReply:reply}:{})};
+ nextIn[key]=reply?[]:['shoreReply'];fadeIn[key]=fade;clockFor[key]='six-bank-quay';
+}
+nocturnes.push({title:'六盏低灯',place:'退潮台',mixes:['bankOpen','bankChoose','bankListen'],
+ takes:['见岸','择路','停船']});
 const riverKey={reed:'wash',silk:'veil',fire:'clay',ice:'rope',cog:'cog',sky:'sky',
   airmail:'post',kaleidoscope:'pane',harvest:'tea',ribcage:'lung',lastfair:'lion',seedbed:'seed'};
 const cinema=o=>o.annex==='lobby'||o.annex==='cinema';
@@ -152,7 +164,12 @@ export function waterMusic(s){
     }
     return null;
   }
-  if(s.id===heart)return a.epilogue?'vowWay':'fordWay';
+  if(s.id===heart){
+    if(a.epilogue)return 'vowWay';
+    if(s.fight)return 'fordWay';
+    return dockPrompt(s)?'bankListen':a.chartRoute?'bankChoose':'bankOpen';
+  }
+  if(!s.fight&&!a.epilogue&&o.slot===0&&!o.outer&&dockPrompt(s))return 'bankListen';
   const key=s.fight?.key===reel?'cog':musicFor(o);
   if(o.id==='Wings'&&t.chronicle?.modern){
     const b=s.fight,q=b?.shadeRig;

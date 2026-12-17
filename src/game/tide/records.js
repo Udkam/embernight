@@ -19,6 +19,7 @@ const pigment={
  bowlWay:['#613629','#ffdf9e','bowl'],washPaperWay:['#22424a','#e2e4bb','light'],
  scaleWay:['#544332','#e8c180','lock'],hemWay:['#512e3d','#eccaa0','veil'],
  runnelWay:['#1d3c40','#f5cf90','runnel'],
+ bankOpen:['#234457','#efdb9f','sixQuay'],
 };
 export const albumPalette=key=>pigment[key]||pigment.shore;
 
@@ -128,14 +129,15 @@ export function player(d,m,L,opts) {
   }
   const fx=small?20.336:22.91;
   const pitch=min(155,listW*.316),mixY=rackTop-(small?32:39);
-  for(let i=0;i<takes.length;i++){
+  const captions=song.takes||takes;
+  for(let i=0;i<captions.length;i++){
     const tx=cx+(i-1)*pitch,key='mix/'+i,lit=i===m.mix;
     if(lit){
       stroke(d,tx,mixY,pitch*.857,fx*1.831,dark,-.056);
       penline(d,tx,mixY+fx*.906,pitch*.51,tint,2.361);
     }
-    text(takes[i],tx,mixY,fx,lit?tint:opts.hover===key?paper:muted,'center','serif',632,pitch*.861,3.04);
-    region(key,tx-pitch*.483,mixY-25,pitch*.966,50,takes[i]);
+    text(captions[i],tx,mixY,fx,lit?tint:opts.hover===key?paper:muted,'center','serif',632,pitch*.861,3.04);
+    region(key,tx-pitch*.483,mixY-25,pitch*.966,50,captions[i]);
   }
   const tx=cx-listW*.5, end=tx+listW;
   const fs=min(31.2,step*.413,listW*.063);

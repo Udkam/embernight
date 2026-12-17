@@ -98,7 +98,19 @@ function runnel({p,s,star,accent,t}) {
   });
   star(-31,-30,.39+.074*sin(t*1.46),0,gold);
 }
-const engravings={post:swallow,pane:shutters,tea,lung:whale,lion:dance,seed:glory,bowl:supper,runnel};
+function sixQuay({p,s,o,accent,t}) {
+  p('M-46 26Q-27 21-17 35T29 36L48 19M-47 40Q-36 34-23 41T23 43L40 39',null,'#76a5a3',2.4);
+  o(0,-4,25,black,1);
+  o(0,-4,21,'#5d7167');
+  for(let i=0;i<6;i++)s(0,-4,1,i*PI/3-.129,()=>{
+    p('M-7-46L7-46L10-18L-10-18Z',vellum,black,3);
+    p('M-5-42L-4-23L5-23L4-41Z',i===2||i===5?gold:accent);
+    o(0,-50,3.03,accent,.84+.13*sin(t+i));
+  });
+  p('M-9-2Q0 8 8-2L12-9L-12-9Z',vellum,black,2.2);
+  p('M-6-8L7-7',null,gold,1.2);
+}
+const engravings={post:swallow,pane:shutters,tea,lung:whale,lion:dance,seed:glory,bowl:supper,runnel,sixQuay};
 export function sleeve(c,name,accent,t) {
   const {set:s,path:p,dot:o,spark:star}=die(c), draw=engravings[name];
   if (!draw) return false;
