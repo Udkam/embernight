@@ -1,6 +1,7 @@
 import {wakeMusic} from '../ebb/farewell.js';
 import { cycles, paces } from './soundbank.js';
 import { wards } from './wards.js';
+import {backwashScore} from './backwash.js';
 import { suites, nocturnes, nextIn, waterMusic, fadeIn, clockFor } from '../ebb/program.js';
 
 // The clock belongs to a composition, not a location or an individual loop.
@@ -114,6 +115,8 @@ export function movement(s) {
   }
   if (s.id==='Haven') return 'market';
   if (s.p.floor < -1) return 'depth';
+  const letter=backwashScore(s);
+  if(letter)return letter;
   const street=courts[s.id] || districts[wards[s.id]?.ward];
   if (street) return street;
   if (t.route==='reply') return 'answer';

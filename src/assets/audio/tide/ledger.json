@@ -23,7 +23,8 @@
     "一张圆桌",
     "第七声前一拍",
     "两盘之间",
-    "侧台两针"
+    "侧台两针",
+    "纸翼逆行"
   ],
   "sources": {
     "clink1_0.wav": "0d439cd2b1f36f501b94c39661e39f91d160affe25c79f77dff7a2cd0ed7eadd",
@@ -33,7 +34,7 @@
   },
   "parts": {
     "canal": {
-      "seconds": 64.0,
+      "seconds": 64,
       "frames": 3072000,
       "channels": 2,
       "rmsDB": -23.07,
@@ -47,7 +48,7 @@
       "tracks": 4
     },
     "lamplit": {
-      "seconds": 64.0,
+      "seconds": 64,
       "frames": 3072000,
       "channels": 2,
       "rmsDB": -26.04,
@@ -61,7 +62,7 @@
       "tracks": 4
     },
     "current": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -22.08,
@@ -75,7 +76,7 @@
       "tracks": 4
     },
     "chain": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -24.13,
@@ -89,7 +90,7 @@
       "tracks": 3
     },
     "saffron": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -25.05,
@@ -103,7 +104,7 @@
       "tracks": 3
     },
     "fang": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.08,
@@ -117,7 +118,7 @@
       "tracks": 5
     },
     "claws": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -21.1,
@@ -131,7 +132,7 @@
       "tracks": 7
     },
     "hollow": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.06,
@@ -145,7 +146,7 @@
       "tracks": 5
     },
     "harbor": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -23.06,
@@ -159,7 +160,7 @@
       "tracks": 5
     },
     "capstan": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -21.12,
@@ -173,7 +174,7 @@
       "tracks": 6
     },
     "ballast": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -23.07,
@@ -187,7 +188,7 @@
       "tracks": 4
     },
     "shuttle": {
-      "seconds": 24.0,
+      "seconds": 24,
       "frames": 1152000,
       "channels": 2,
       "rmsDB": -23.06,
@@ -201,7 +202,7 @@
       "tracks": 6
     },
     "lattice": {
-      "seconds": 24.0,
+      "seconds": 24,
       "frames": 1152000,
       "channels": 2,
       "rmsDB": -21.09,
@@ -215,7 +216,7 @@
       "tracks": 6
     },
     "filament": {
-      "seconds": 24.0,
+      "seconds": 24,
       "frames": 1152000,
       "channels": 2,
       "rmsDB": -23.06,
@@ -229,7 +230,7 @@
       "tracks": 4
     },
     "mirror": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.06,
@@ -243,7 +244,7 @@
       "tracks": 5
     },
     "hooves": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -21.12,
@@ -257,7 +258,7 @@
       "tracks": 5
     },
     "shadow": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.05,
@@ -271,7 +272,7 @@
       "tracks": 4
     },
     "fordBank": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -22.96,
@@ -285,7 +286,7 @@
       "tracks": 4
     },
     "fordOars": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -22.76,
@@ -299,7 +300,7 @@
       "tracks": 4
     },
     "fordFlood": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -23.88,
@@ -313,7 +314,7 @@
       "tracks": 4
     },
     "washBank": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.96,
@@ -327,7 +328,7 @@
       "tracks": 4
     },
     "washOars": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.8,
@@ -341,7 +342,7 @@
       "tracks": 4
     },
     "washFlood": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.84,
@@ -355,7 +356,7 @@
       "tracks": 4
     },
     "veilBank": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -22.97,
@@ -369,7 +370,7 @@
       "tracks": 4
     },
     "veilOars": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -22.75,
@@ -383,7 +384,7 @@
       "tracks": 4
     },
     "veilFlood": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -23.85,
@@ -397,7 +398,7 @@
       "tracks": 4
     },
     "clayBank": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.95,
@@ -411,7 +412,7 @@
       "tracks": 4
     },
     "clayOars": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.02,
@@ -425,7 +426,7 @@
       "tracks": 4
     },
     "clayFlood": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.84,
@@ -439,7 +440,7 @@
       "tracks": 4
     },
     "ropeBank": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.96,
@@ -453,7 +454,7 @@
       "tracks": 4
     },
     "ropeOars": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.3,
@@ -467,7 +468,7 @@
       "tracks": 4
     },
     "ropeFlood": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.83,
@@ -481,7 +482,7 @@
       "tracks": 3
     },
     "cogBank": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -22.97,
@@ -495,7 +496,7 @@
       "tracks": 4
     },
     "cogOars": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -22.76,
@@ -509,7 +510,7 @@
       "tracks": 4
     },
     "cogFlood": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -23.87,
@@ -523,7 +524,7 @@
       "tracks": 4
     },
     "skyBank": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.95,
@@ -537,7 +538,7 @@
       "tracks": 4
     },
     "skyOars": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.78,
@@ -551,7 +552,7 @@
       "tracks": 4
     },
     "skyFlood": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.84,
@@ -565,7 +566,7 @@
       "tracks": 4
     },
     "vowBank": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.95,
@@ -579,7 +580,7 @@
       "tracks": 4
     },
     "vowOars": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.75,
@@ -593,7 +594,7 @@
       "tracks": 5
     },
     "vowFlood": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.84,
@@ -607,7 +608,7 @@
       "tracks": 5
     },
     "postBank": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.95,
@@ -621,7 +622,7 @@
       "tracks": 4
     },
     "postOars": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.79,
@@ -635,7 +636,7 @@
       "tracks": 3
     },
     "postFlood": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.87,
@@ -649,7 +650,7 @@
       "tracks": 4
     },
     "paneBank": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.96,
@@ -663,7 +664,7 @@
       "tracks": 4
     },
     "paneOars": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -22.76,
@@ -677,7 +678,7 @@
       "tracks": 4
     },
     "paneFlood": {
-      "seconds": 40.0,
+      "seconds": 40,
       "frames": 1920000,
       "channels": 2,
       "rmsDB": -23.85,
@@ -691,7 +692,7 @@
       "tracks": 4
     },
     "teaBank": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -22.96,
@@ -705,7 +706,7 @@
       "tracks": 4
     },
     "teaOars": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -22.79,
@@ -719,7 +720,7 @@
       "tracks": 4
     },
     "teaFlood": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -23.85,
@@ -733,7 +734,7 @@
       "tracks": 4
     },
     "lungBank": {
-      "seconds": 36.0,
+      "seconds": 36,
       "frames": 1728000,
       "channels": 2,
       "rmsDB": -22.95,
@@ -747,7 +748,7 @@
       "tracks": 4
     },
     "lungOars": {
-      "seconds": 36.0,
+      "seconds": 36,
       "frames": 1728000,
       "channels": 2,
       "rmsDB": -24.2,
@@ -761,7 +762,7 @@
       "tracks": 4
     },
     "lungFlood": {
-      "seconds": 36.0,
+      "seconds": 36,
       "frames": 1728000,
       "channels": 2,
       "rmsDB": -23.84,
@@ -775,7 +776,7 @@
       "tracks": 4
     },
     "lionBank": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -22.97,
@@ -789,7 +790,7 @@
       "tracks": 4
     },
     "lionOars": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -22.77,
@@ -803,7 +804,7 @@
       "tracks": 4
     },
     "lionFlood": {
-      "seconds": 32.0,
+      "seconds": 32,
       "frames": 1536000,
       "channels": 2,
       "rmsDB": -23.87,
@@ -859,7 +860,7 @@
       "tracks": 4
     },
     "bowlBank": {
-      "seconds": 50.0,
+      "seconds": 50,
       "frames": 2400000,
       "channels": 2,
       "rmsDB": -22.95,
@@ -873,7 +874,7 @@
       "tracks": 4
     },
     "bowlOars": {
-      "seconds": 50.0,
+      "seconds": 50,
       "frames": 2400000,
       "channels": 2,
       "rmsDB": -22.77,
@@ -887,7 +888,7 @@
       "tracks": 3
     },
     "bowlFlood": {
-      "seconds": 50.0,
+      "seconds": 50,
       "frames": 2400000,
       "channels": 2,
       "rmsDB": -23.86,
@@ -991,7 +992,7 @@
       "phase_signature": "7/8 (2+2+3)"
     },
     "hemBank": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -24.85,
@@ -1009,7 +1010,7 @@
       "phase_signature": "5/8 (2+3)"
     },
     "hemPly": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -26.65,
@@ -1027,7 +1028,7 @@
       "phase_signature": "5/8 (2+3)"
     },
     "hemWeight": {
-      "seconds": 30.0,
+      "seconds": 30,
       "frames": 1440000,
       "channels": 2,
       "rmsDB": -25.37,
@@ -1043,10 +1044,79 @@
       "bpm": 120,
       "bars": 15,
       "phase_signature": "5/8 (2+3)"
+    },
+    "runnelBank": {
+      "seconds": 40,
+      "frames": 1920000,
+      "channels": 2,
+      "rmsDB": -24.13,
+      "peakDB": -7.73,
+      "bytes": 559632,
+      "sha256": "cda2b878399339062beed72426067405a27a539b1fe8dadcf19a776a8337cbf0",
+      "instruments": [
+        "FluteSusNV.sfz",
+        "CelloEnsPizz.sfz",
+        "ViolaEnsSusVib-Quiet.sfz"
+      ],
+      "notes": 109,
+      "written_bars": 24,
+      "meter": "3/4",
+      "pace": 108,
+      "theme": "纸翼逆行",
+      "bpm": 108,
+      "bars": 18,
+      "tracks": 3,
+      "phase_signature": "3/4 (six eighths; 3+3 vs 2+2+2)"
+    },
+    "runnelEddy": {
+      "seconds": 40,
+      "frames": 1920000,
+      "channels": 2,
+      "rmsDB": -27.64,
+      "peakDB": -7.16,
+      "bytes": 538080,
+      "sha256": "33ce169a0a8580d6e8c33ecb18f4ad5f8c04c2d2b2976f8ef50ca1fc3f55d2ec",
+      "instruments": [
+        "Harp.sfz",
+        "SViolinPizz.sfz",
+        "Marimba.sfz"
+      ],
+      "notes": 146,
+      "written_bars": 24,
+      "meter": "3/4",
+      "pace": 108,
+      "theme": "纸翼逆行",
+      "bpm": 108,
+      "bars": 18,
+      "tracks": 3,
+      "phase_signature": "3/4 (six eighths; 3+3 vs 2+2+2)"
+    },
+    "runnelWing": {
+      "seconds": 40,
+      "frames": 1920000,
+      "channels": 2,
+      "rmsDB": -25.49,
+      "peakDB": -6.24,
+      "bytes": 591888,
+      "sha256": "c19fe88f091774661bc5f0178246b5edc6fa01dcfd4112634eccd6981723597e",
+      "instruments": [
+        "SViolinVib-Quiet.sfz",
+        "FluteExpVib.sfz",
+        "CelloEnsSusVib-Quiet.sfz"
+      ],
+      "notes": 56,
+      "written_bars": 24,
+      "meter": "3/4",
+      "pace": 108,
+      "theme": "纸翼逆行",
+      "bpm": 108,
+      "bars": 18,
+      "tracks": 3,
+      "phase_signature": "3/4 (six eighths; 3+3 vs 2+2+2)"
     }
   },
   "ambience": {
-    "seconds": 24.0,
+    "seconds": 24,
     "frames": 1152000,
     "channels": 2,
     "rmsDB": -23.82,
@@ -1081,11 +1151,11 @@
       ],
       "swell": [
         5.558979,
-        2.0
+        2
       ],
       "breach": [
         7.648979,
-        1.0
+        1
       ],
       "keel": [
         8.738979,

@@ -10,6 +10,9 @@ Object.assign(paces,{scaleBank:112,scaleOars:112,scaleFlood:112});
 // Two needles: 24 actual 5/8 measures, 30 seconds, true common clock.
 Object.assign(cycles,{hemBank:30,hemPly:30,hemWeight:30});
 Object.assign(paces,{hemBank:120,hemPly:120,hemWeight:120});
+// Paper courier: original 24 three-four bars, 40 seconds without a click track.
+Object.assign(cycles,{runnelBank:40,runnelEddy:40,runnelWing:40});
+Object.assign(paces,{runnelBank:108,runnelEddy:108,runnelWing:108});
 export const estuary = 24.0;
 export const ironwork = {
   "crock": [

@@ -100,6 +100,21 @@ for(const [name,bank,ply,draw,time,next] of [
  fadeIn[key]=time;nextIn[key]=next;clockFor[key]='side-needles';
 }
 nocturnes.push({title:'侧台两针',place:'侧台',mixes:['hemWay','hemRun','hemTow']});
+// One musical phrase follows the letter above ground. For each latch, keep
+// the peg and paper audible, then add the recorded answer without a restart.
+for(const [suffix,base,eddy,wing,fade,prefetch] of [
+ ['Way',.90,0,0,.79,['runnelEddy','runnelWing']],
+ ['Rest',.296,.074,0,.087,['runnelWing']],
+ ['Draw',.71,.661,0,.36,['runnelWing']],
+ ['Carry',.821,.188,0,.47,['runnelWing']],
+ ['Reply',.769,.114,.805,.448,[]],
+ ['Home',.814,0,.411,.81,[]],
+]){
+ const key='runnel'+suffix;
+ suites[key]={runnelBank:base,...(eddy?{runnelEddy:eddy}:{}),...(wing?{runnelWing:wing}:{})};
+ nextIn[key]=prefetch;fadeIn[key]=fade;clockFor[key]='paper-courier';
+}
+nocturnes.push({title:'纸翼逆行',place:'西岸 · 雁归台',mixes:['runnelWay','runnelDraw','runnelReply']});
 const riverKey={reed:'wash',silk:'veil',fire:'clay',ice:'rope',cog:'cog',sky:'sky',
   airmail:'post',kaleidoscope:'pane',harvest:'tea',ribcage:'lung',lastfair:'lion',seedbed:'seed'};
 const cinema=o=>o.annex==='lobby'||o.annex==='cinema';

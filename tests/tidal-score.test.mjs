@@ -15,7 +15,7 @@ test('all cycle-locked stems, the location recording and field cues match the re
   const ledger=JSON.parse(read('ledger.json','utf8'));
   assert.deepEqual(ledger.themes,['水下第三声','熄灯以前','百舟过顶','穿针雨','影在水先',
     '小灯市','山色入纸','倒影开台','青火煮瓷','雪地里的红绳','漏掉的一拍','一灯引万舟','代响',
-    '燕过四更','两扇窗','七盏茶','鲸骨回廊','醒狮要灯','天光入瓣','一张圆桌','第七声前一拍','两盘之间','侧台两针']);
+    '燕过四更','两扇窗','七盏茶','鲸骨回廊','醒狮要灯','天光入瓣','一张圆桌','第七声前一拍','两盘之间','侧台两针','纸翼逆行']);
   assert.deepEqual(Object.keys(ledger.parts),Object.keys(cycles));
   assert.equal(ledger.ambience.seconds,estuary);
   assert.deepEqual(ledger.fx.cuts,ironwork);

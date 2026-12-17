@@ -11,6 +11,20 @@ export const washTicks=1.41;
 const wet=(s,id)=>s.tide?.city?.visited?.includes(id);
 export const paperEligible=s=>!!(s.tide?.voyage&&s.tide.chronicle?.modern&&wet(s,'Scribe')&&wet(s,'Falls'));
 export const backwash=s=>s.tide?.chronicle?.backwash??null;
+const scorePlaces=new Set(['Scribe','Falls','Bamboo','ReedHall']);
+// Mix, never time a puzzle. All notices remain visible without the score.
+export function backwashScore(s){
+ if(!scorePlaces.has(s.id)||!paperEligible(s)||s.fight||s.cut||s.death)return null;
+ const x=backwash(s);
+ if(!x)return 'runnelWay';
+ if(x.sent!=null){
+   const u=s.now-x.sent;
+   return s.id==='ReedHall'?(u<.69?'runnelRest':u<11.6?'runnelReply':'runnelHome'):'runnelHome';
+ }
+ if(x.read!=null)return s.id==='Falls'&&s.now-x.read<.54?'runnelRest':'runnelCarry';
+ if(s.id==='Falls')return s.now-x.wet<.41?'runnelRest':'runnelDraw';
+ return 'runnelWay';
+}
 const labels={
   wet:['退信的洗水轮','把退信夹进轮上',washer,'Falls'],
   lift:['逆水落纸处','揭下湿纸',receiver,'Falls'],
