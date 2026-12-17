@@ -145,6 +145,12 @@ export function deepTask(s){
   const o=islands[s.id],a=s.tide.arc;
   if(paperAside(s))return paperAside(s);
   if(s.id===driftId&&driftClue(s))return driftClue(s);
+  const stage=s.fight?.strokes||[];
+  if(stage.some(q=>q.kind==='iceSweepNet'&&!q.cut)){
+    if(stage.some(q=>q.iceStep&&!q.cut&&!q.hit&&q.wind-q.t<.36&&q.t<q.life))return '暖炉余势未退；熄后再过冰网';
+    return '冰绳正合，网结断处仍能过';
+  }
+  if(stage.some(q=>q.kind==='ledgerBead'&&!q.cut&&!q.hit))return '看两枚珠影，第二笔落在另一侧';
   if(s.id===counterRoom&&foilClue(s))return foilClue(s);
   if(s.id===doubleId&&duetClue(s))return duetClue(s);
   if(s.id===lockCourt&&lockHint(s))return lockHint(s);

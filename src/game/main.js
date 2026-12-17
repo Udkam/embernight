@@ -900,6 +900,9 @@ async function open() {
       },
       frame: () => paint(),
       locality: () => stage.locality(),
+      stagedVerbs: () => (journey.s.fight?.strokes||[]).filter(z=>z.verbBeat!=null).map(z=>({
+        id:z.id,kind:z.kind,thrown:!!z.verbThrown,t:z.t,wind:z.wind,life:z.life,hit:z.hit,
+      })),
       apronPleats: () => apronPleats(journey.s,reduced.matches).map(({z,drop,fallen})=>({id:z.id,beat:z.beat,drop,fallen})),
       startFrames: (freeze=false) => frameProbe.start(performance.now(),freeze),
       endFrames: () => frameProbe.stop(performance.now()),

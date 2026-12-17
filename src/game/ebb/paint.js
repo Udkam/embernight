@@ -1,3 +1,4 @@
+import {heldVerb,netTouch} from './boss-verb-stages.js';
 import {castMooring} from './orrery-mooring.js';
 import {juryShift} from './jury-shift.js';
 import {stepFit} from './fitplay.js';
@@ -42,6 +43,7 @@ export function touched(z,p,pad=.092){
   const x=dx*cos(a)+dy*sin(a),y=dy*cos(a)-dx*sin(a);
   if(z.shape==='sluice')return wetPoint(z,p,pad);
   if(z.shape==='gaugerun')return floatHits(z,x,y,pad);
+  if(z.shape==='iceSweepNet')return netTouch(z,x,y,pad);
   if(z.shape==='lane'&&z.kind==='ink')return inkHit(z,x,y,pad);
   if(z.shape==='lane')return x>=-pad && x<=z.reach+pad && abs(y)<=r;
   if(z.shape==='box')return z.docketGap==null?abs(x)<=r&&abs(y)<=r:docketTouch(z,x,y,pad);
@@ -579,7 +581,9 @@ export function ruleStep(s,dt){
     if(z.t>=z.life){scaleStop(s,z);paperMarkSettled(s,z);continue;}
     const owner=s.enemies.find(e=>e.id===z.owner);
     if(!owner?.hp&&z.kind!=='brittle'){scaleStop(s,z,true);paperMarkSettled(s,z);continue;}
+    if(z.verbBeat&&!z.verbThrown&&!heldVerb(owner?.attack,z))continue;
     active.push(z);
+    if(z.verbBeat&&!z.verbThrown)continue;
     if(z.wakeCap!=null&&owner&&sharkWakeUnlaid(z,owner))continue;
     const touching=!z.paperSafe&&touched(z,p,p.r*.226)&&(z.kind!=='starCut'||onScreenLine(s,z,p,.15));
     if(z.bridgeAt!=null)observeBridge(s,z);
@@ -642,6 +646,8 @@ export function ruleStep(s,dt){
       if(z.kind==='seal'||z.kind==='judgment')voice(s,'hatch',.514,.787,z);
       if(z.kind==='refuge'||z.kind==='chord')voice(s,'bell',.495,.955,z);
       if(z.kind==='ink'||z.kind==='fold')voice(s,'glide',.473,.779,z);
+      if(z.kind==='iceSweepNet')voice(s,'plate',.449,.829,z);
+      if(z.kind==='ledgerBead')voice(s,'peg',.43,z.verbStep===1?1.013:.792,z);
       if(z.kind==='crack'||z.kind==='rail'||z.kind==='ray'||z.kind==='scaleSweep')voice(s,'plate',.338,1.11,z);
     }
     if(z.kind==='flux'){

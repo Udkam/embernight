@@ -1,3 +1,4 @@
+import {stageBossVerb,releaseBossVerb} from './ebb/boss-verb-stages.js';
 import {orreryKey,heldMooring} from './ebb/orrery-mooring.js';
 import {juryRoom,juryKey} from './ebb/jury-director.js';
 import {
@@ -257,6 +258,7 @@ export function engage(s, id, config = {}) {
   if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
   if(id==='Epicycle'&&[orreryKey,'encoreEpicycle'].includes(config.key))s.fight.orreryMooring=1;
+  if(['Crystal','DebtStall'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(ink)startInk(s);
   if(craft){s.fight.craftCast=true;beginShadeLamp(s);}
@@ -317,7 +319,7 @@ export function telegraph(s, e, id) {
     e.attack.charged = !!e.charged;
     e.charged = false;
   }
-  if(e.delta)launch(s,e,e.attack);
+  if(e.delta){stageBossVerb(s,e,e.attack);launch(s,e,e.attack);}
   if (spec.type==='tableau'||id==='snip') announce(s,e,e.attack);
   e.next = null;
   b.attacker=max(b.attacker,e.boss?.077:e.delta&&!s.assist?(spec.type==='fan'?.341:.417):spec.type==='fan'?.416:.531);
@@ -367,6 +369,7 @@ function release(s, e, a, spec) {
   let pos = a.origin;
   if (spec.type === 'tableau') return premier(s,e,a);
   if (spec.type === 'fan') {
+    if(releaseBossVerb(s,e,a)){voice(s,e.model==='SnowBride'?'glide':'peg',.467,.80,e);return;}
     if (spec.second) e.darts = spec.second;
     shotFan(s, e, a.a + (spec.second ? 0.036 : 0), spec.shots, spec.angle,
       spec.speed, spec.power + (a.charged ? 4 : 0), spec.back);

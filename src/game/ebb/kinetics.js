@@ -202,6 +202,30 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
   if(g('Weight'))g('Weight').rotation.x=.171*air+.763*drive;
   articulate(e,root,g,t,pose,walk,move,reduced);
   projectPose(e,root,g,t,pose,walk,move);
+  const verb=e.attack?.verbBeat&&e.attack;
+  if(verb){
+    const time=verb.stage==='wind'?0:verb.stage==='live'?verb.live:verb.live+verb.recovery-verb.left;
+    const soft=reduced?.72:1;
+    if(k==='bride'){
+      const rig=soft*(verb.stage==='wind'?load*.86:Math.max(0,1-time*1.34));
+      const close=soft*Math.max(0,1-Math.abs(time-.47)*2.6);
+      body.rotation.x-=rig*.275-close*.259;
+      if(head)head.rotation.x+=rig*.177-close*.14;
+      for(const [dir,key] of [[-1,'ArmL'],[1,'ArmR']]){
+        const arm=g(key);if(!arm)continue;
+        arm.rotation.z+=dir*(.798*rig-.453*close);
+        arm.rotation.x-=.355*rig+.553*close;
+        arm.rotation.y+=dir*(.61*close-.19*rig);
+      }
+    }else if(k==='creditor'){
+      const a=soft*(verb.stage==='wind'?.333*load:Math.max(0,1-time*5.62));
+      const b=verb.stage!=='wind'?soft*Math.max(0,1-abs(time-.601)*6.8):0;
+      body.rotation.x+=(a+b)*.215;body.rotation.z-=(a-b)*.331;
+      if(g('ArmR'))g('ArmR').rotation.x-=a*.869;
+      if(g('ArmL'))g('ArmL').rotation.x-=b*.864;
+      if(head)head.rotation.z+=(a-b)*.134;
+    }
+  }
   pivotPose(e,body,root,head,g);
   return true;
 }

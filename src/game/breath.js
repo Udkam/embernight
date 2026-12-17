@@ -364,7 +364,7 @@ export function breathe({ spark, mist, glow, grain, axes }) {
     for (const h of env.windups) {
       heat(h, t, threshold);
       if (h.spec.type === 'line') rush(h, t);
-      else if (h.spec.type === 'fan') plumes(h, t);
+      else if (h.spec.type === 'fan' && !h.a.verbBeat) plumes(h, t);
       else if (h.spec.type === 'burst' && h.a.stage === 'wind')
         fissures(h.a.origin, h.spec.reach, h.pose.u, t, h.e.id, h.spec.target);
     }
