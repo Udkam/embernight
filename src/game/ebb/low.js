@@ -6,6 +6,7 @@ import {docketMemo,setDocket} from './docket.js';
 import {paperHomeRoom} from './paper-home-layout.js';
 import {preparePaper,paperRelay,placePaper,paperRoute,affirmPaper,paperReceiver,paperHanded} from './paper-home.js';
 import {curtainPoint,cinemaLetter} from './cinema.js';
+import {reelExit,setReelExit,affirmReelExit} from './reel-exit.js';
 import {bankCache,outerCaches} from './bank-cues.js';
 import {driftAct,driftOutcome,trestleCrank,driftStory} from './drift.js';
 import {driftId} from './drift-layout.js';
@@ -425,9 +426,16 @@ export class LowJourney extends RiverJourney {
     }
     if(q.id==='reelLetter'&&cinemaLetter(s)&&finished(s,s.id)&&!a.reelStory){
       menu(this,'没有散场的一夜','她剪去没人下船的那一格，以为这样就不用听见道别。信封里只有一句：我会回来。',[
-        option('reel/restore','把家书放回卷盘','灯一盏一盏向东亮起，打开散场板道。'),
+        option('reel/restore','把家书放回卷盘','两盏孔灯会亮在真正打开的散场板道上。'),
         option('reel/stay','留一个空座','沿原路回去。下次有人会在这张凳子上等。'),leave(),
       ],'丢帧戏院 · 后排');
+      return;
+    }
+    if(q.id==='reelReceipt'){
+      const v=reelExit(s);if(!v)return;
+      const fresh=affirmReelExit(s);
+      menu(this,v.name,v.msg,[option('resume','把话留在这里')],islands[s.id].zh+' · 散场以后');
+      if(fresh){voice(s,'note',.433,1.012,q.pos);this.save(true);}
       return;
     }
     if(q.id==='ferry'&&canFerry(s,q.target))return this.travel(q.target);
@@ -571,9 +579,9 @@ export class LowJourney extends RiverJourney {
       s.form=key.slice(5);this.sound('rise',.582,.813);this.soundings();return;
     }
     if((key==='reel/restore'||key==='reel/stay')&&s.id==='LampCinema'&&finished(s,s.id)&&!a.reelStory){
-      a.reelStory=key.slice(5);s.p.openRoutes=crossWays(s);
+      a.reelStory=key.slice(5);s.p.openRoutes=crossWays(s);setReelExit(s);
       this.show(null);voice(s,'pipe',.587,a.reelStory==='restore'?1.217:.849,s.p);
-      hint(s,a.reelStory==='restore'?'有人起身。东侧板道通往裁云闸。':'留了一个座位。你可以由回片廊离开。',4.77);
+      hint(s,reelExit(s).label,3.83);
       this.save(true);return;
     }
     if(key==='docket/archive'||key==='docket/return'){

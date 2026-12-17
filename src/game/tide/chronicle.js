@@ -9,6 +9,7 @@ import {paperLand,paperRelay,paperHanded} from '../ebb/paper-home.js';
 import {validSky,skyTitle,skyLesson} from '../ebb/sky-survey.js';
 import {basinWitnesses} from '../ebb/basin-witness-layout.js';
 import {dawnMemory,validDawn} from './market-dawn.js';
+import {reelMemory,validReelExit} from '../ebb/reel-exit.js';
 
 export const chapterOrder=Object.freeze([
  {id:'ferry',name:'第一章 · 沉舟送药',need:s=>!!s.heard.kindle,
@@ -133,6 +134,8 @@ function entries(s,category,old){
     if(paperHanded(s))seen.push(['eavesReceipt',paperRelay(s).receiver,paperRelay(s).hand]);
     if(docketMemo(s))seen.push(['docket','木柄与没有名字的一行',docketMemo(s)]);
     if(ch?.starSurvey)seen.push(['stars',skyTitle,skyLesson]);
+    const reel=reelMemory(s);
+    if(reel)seen.push(['reelReceipt',reel[1],reel[2]]);
     if(paperPractice(s)?.crossed)seen.push(['paper','白页渡没有画满','你从两头墨迹间亲自走过。那条没画满的河，让无边卷还有地方可以落脚。']);
     if(ch?.under?.echo)seen.push(['echo','退潮台的第一封回声','拿'+areas[ch.under.echo].zh+'亲手拾来的纸笺看过。愿意回一句，才知道要往灯下面找谁。']);
     if(t.route){
@@ -170,7 +173,7 @@ export function validChronicle(s){
  const list=(q,n,fn)=>Array.isArray(q)&&q.length<=n&&new Set(q).size===q.length&&q.every(fn);
  return m.v===1&&typeof m.modern==='boolean'&&f&&typeof f==='object'&&!Array.isArray(f)&&
    Object.entries(f).length<=caps.foes&&Object.entries(f).every(([k,v])=>easy(k)&&[1,2].includes(v))&&
-   (m.trace==null||m.trace===true&&s.tide.letter&&s.seen.Docks)&&validSky(s)&&validDawn(s)&&
+   (m.trace==null||m.trace===true&&s.tide.letter&&s.seen.Docks)&&validSky(s)&&validDawn(s)&&validReelExit(s)&&
    (!r||list(r.foes,caps.foes,easy)&&list(r.places,caps.places,allowedPlaces)&&list(r.endings,4,k=>forms.some(x=>x[0]===k))&&r.endings.length>0)&&
    (!a||(Number.isFinite(a.at)&&a.at>=0&&a.at<=s.now+.00001&&
     ((a.outcome==='opened'&&s.tide.ledger.hunt==='won')||(a.outcome==='withdrawn'&&s.tide.ledger.hunt==='lost'))));

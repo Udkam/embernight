@@ -7,6 +7,7 @@ import {squadLabel} from './squad.js';
 import {fanCue} from './ink-formation.js';
 import {bankLine,bankCache} from './bank-cues.js';
 import {curtainPoint,cinemaLetter,filmLine} from './cinema.js';
+import {reelReceipt,reelDirection} from './reel-exit.js';
 import {driftClue,trestleCrank,driftStory} from './drift.js';
 import {driftId,mooringId} from './drift-layout.js';
 import {marketWindow,marketPost,foilClue} from './foil.js';
@@ -84,6 +85,7 @@ export function deepSignal(s,far=false) {
   const dockLog=driftStory(s);
   if(dockLog&&a.driftResult&&!a.driftMail&&dist(s.p,dockLog)<(far?10:1.91))
     return {id:'driftStory',name:'舱尾泊船单',action:'看去向',pos:dockLog};
+  const arrival=reelReceipt(s,far);if(arrival)return arrival;
   const latch=curtainPoint(s);
   if(latch){
     if(dist(s.p,latch)<(far?10:2.05))
@@ -184,6 +186,7 @@ export function deepTask(s){
   if(s.id===lockCourt&&finished(s,s.id)&&!a.lockSigned)return '到南边白石签下一更';
   if(s.id===doubleId&&finished(s,s.id)&&!a.foldRead)return '南侧白幕下有合演单';
   if(s.id==='LampCinema'&&finished(s,s.id)&&!a.reelStory)return '后排还有一封家书';
+  const exit=reelDirection(s);if(exit)return exit.label;
   if(o.quiet&&!finished(s,o.id))return table(s)?.goal||o.rule;
   const again=rallyTarget(s,true);
   if(again)return (again.retry?'途中暂退过，可回灯下再战':'先回退潮台整备')+' · '+battleName(again.target);
