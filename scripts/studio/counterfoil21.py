@@ -56,6 +56,28 @@ def counter():
         core.box((x,-.334,.632),(.449,.057,.056),GILD,b=.012)
     for x in [-.89,.89]:
         core.box((x,.389,.233),(.148,.39,.492),SILT,b=.034)
+    # An in-world brass type press with rounded keeper horns and two torn
+    # halves. All mover sockets are measured in the same coordinates.
+    for x in [-.876,.876]:
+        core.turn((x,.213,.57),[(0,.17),(.17,.144),(.489,.119),(.584,.064)],GILD,12)
+        core.ball((x,.213,1.172),.087,CHALK,10,6)
+    core.rod((-.908,.213,1.055),(.908,.213,1.055),.069,SAPP,11,.018)
+    clamp=Batch("ReceiptCounterClamp",root,(0,.213,1.04))
+    clamp.rod((-.655,0,.011),(.655,0,.011),.071,SAPP,11,.024)
+    clamp.rod((0,0,.018),(0,-.44,.374),.087,GILD,11,.017)
+    clamp.turn((0,-.45,.352),[(-.167,.111),(-.109,.16),(.052,.099)],CINN,13)
+    clamp.ball((0,-.5,.419),.102,PARCH,11,7)
+    ticket=Group("ReceiptCounterTicket",root,(0,-.146,.68))
+    for side,tag in [(-1,"L"),(1,"R")]:
+        leaf=Batch("ReceiptCounterLeaf"+tag,ticket,(side*.008,0,0))
+        jag=[(0,-.335),(side*.564,-.343),(side*.61,.346),(side*.074,.334),
+             (side*.033,.15),(side*.066,.023),(-side*.021,-.078)]
+        if side>0:
+            jag.reverse()
+        leaf.plate(jag,-.021,.033,PARCH)
+        leaf.rod((side*.133,.257,.039),(side*.469,.257,.039),.023,CINN,8,.006)
+        for z in [-.258,-.208]:
+            leaf.rod((side*.368,z,.035),(side*.516,z+.008,.035),.009,JUTE,6,.002)
     return root
 
 def bell():
