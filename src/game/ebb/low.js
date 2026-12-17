@@ -33,6 +33,7 @@ import {addDesk,recognition,collect,workshopPost,handleMail,ringHome,showHomeVer
 import {invite,envelopes} from './postmark.js';
 import {closing} from './testimony.js';
 import {practice} from './workshops.js';
+import {airlockRoom} from './airlock-layout.js';
 import {ribbons} from './tributaries.js';
 import {nightPassage} from './night-passage.js';
 import {readStars,skySignal,skyLesson,skyTitle} from './sky-survey.js';
@@ -62,11 +63,22 @@ export class LowJourney extends RiverJourney {
     const s=this.s,prev={id:s.id,x:s.p.x,y:s.p.y};
     const value=super.step(input);
     reverseBeat(s);
+    const pending=this.airlockReply;
+    if(pending&&(pending.state!==s||s.id!==airlockRoom))this.airlockReply=null;
+    else if(pending&&s.now>=pending.after&&!s.panel&&!s.fight&&!s.cut){
+      this.airlockReply=null;
+      this.workshopReply(pending.result);
+    }
     if(crossedPaper(s,prev)){
       hint(s,'纸不挡脚。无边卷里的墨河也会留这样的断口。',3.71);
       voice(s,'plume',.394,.917,s.p);this.save(true);
     }
     return value;
+  }
+  workshopReply(result){
+    const {s}=this,a=s.tide.arc;
+    menu(this,result.b.title,result.b.solution,workshopPost(s,[option('resume','把印记带走',result.route.boon)]),
+      result.route.name+'   /   工坊 '+a.workshops.length+' · 已补给');
   }
   counter(){
     const s=this.s,t=s.tide,a=t.arc;
@@ -464,8 +476,10 @@ export class LowJourney extends RiverJourney {
       if(result.done){
         this.restock();this.sound('rise',.573,.942);
         ring(s,q.pos,3.161,'gold',.59);
-        menu(this,result.b.title,result.b.solution,workshopPost(s,[option('resume','把印记带走',result.route.boon)]),
-          result.route.name+'   /   工坊 '+a.workshops.length+' · 已补给');
+        // The award has already been committed. Show the last slide and
+        // close before opening the optional workshop reading panel.
+        if(s.id===airlockRoom)this.airlockReply={state:s,after:s.now+.47,result};
+        else this.workshopReply(result);
       }else{
         this.sound(result.changed?'peg':'crock',.437,.816+.109*(q.k+1));
         ring(s,q.pos,1.693,result.changed?'mint':'gold',.327);hint(s,result.message,4.223);

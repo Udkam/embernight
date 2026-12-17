@@ -2,9 +2,10 @@
 // state: a small integer per workshop plus a list of earned keepsakes.
 import {islands,finished,ribbons} from './delta.js';
 import {PI,TAU,cos,sin,dist,copy} from '../land.js';
+import {airStart,airGoal,airStops,airPull,airDock,slideFloat} from './airlock-layout.js';
+export {slideFloat};
 
-const bearing=[[0,-1],[1,0],[0,1],[-1,0]];
-const blockers=[1,7,8],axis=['横','右斜','竖','左斜'];
+const axis=['横','右斜','竖','左斜'];
 const p=(x,y,name)=>({x,y,name});
 const pegs=[p(-4,3,'西南折'),p(-4,-3,'西北折'),p(4,-3,'东北折')];
 const seats=[p(0,0,'转镜'),p(-5.18,-1.41,'蓝凳'),p(1.41,5.18,'朱凳')];
@@ -27,11 +28,6 @@ export function tether(bits) {
 export function twin(code,q){
   const theta=code*PI/2;
   return {x:cos(theta)*q.x+sin(theta)*q.y,y:sin(theta)*q.x-cos(theta)*q.y};
-}
-export function slideFloat(v,which){
-  const [dx,dy]=bearing[which];let x=v%4,y=v>>2;
-  while(x+dx>=0&&y+dy>=0&&x+dx<4&&y+dy<4&&!blockers.includes(x+dx+4*(y+dy))){x+=dx;y+=dy;}
-  return x+y*4;
 }
 const jars=v=>[v>>2,v%4];
 export const petalsAt=k=>(1<<k)|(1<<((k+6)%7))|(1<<((k+1)%7));
@@ -70,12 +66,12 @@ export const designs=[
     solution:'水正好够四个小碗。第五个人掏出一个茶杯，笑着请你下次记得算上自己。'
   },
   {
-    start:12,limit:15,barriers:blockers,
-    docks:bearing.map(([x,y],k)=>p(x*6.15,y*6.15,['牵北索','牵东索','牵南索','牵西索'][k])),
-    objective:()=> '拉四面缆索，靠舱壁停下，把铜浮箱送到星位',
-    turn(v,k){const next=slideFloat(v,k);return [next,next===6];},
-    advice:'哪一面都可以拉。先靠到右边，再让右上那块铁皮挡住你。',title:'长息',
-    solution:'最后一撮水花从缝里挤出来。你把耳朵贴在舱壁上，另一边喘了口气。'
+    start:airStart,limit:15,barriers:airStops,
+    docks:airPull.map(([x,y],k)=>p(x*airDock,y*airDock,['牵北索','牵东索','牵南索','牵西索'][k])),
+    objective:()=> '牵动铜浮箱，借舱肋挡住它，合上封槽',
+    turn(v,k){const next=slideFloat(v,k);return [next,next===airGoal];},
+    advice:'先拉东索。铜浮箱会等碰到舱壁或舱肋才停。',title:'长息',
+    solution:'铜盖压紧，舱壁那头才又喘了一口气。你把多出来的铜合页留给铁肺船坞。'
   },
   {
     start:0,limit:15,
