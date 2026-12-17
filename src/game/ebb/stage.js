@@ -16,6 +16,7 @@ import {mountPaperHome,paperEavesGlow} from './paper-home-set.js';
 import {mountDrift} from './drift-stage.js';
 import {mountFilmSlit} from './film-aperture-set.js';
 import {mountShadeLamps} from './shade-lamp-set.js';
+import {mountReelExit} from './reel-exit-set.js';
 import {shadeRoom,shadeLampPosts} from './shade-lamp.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint} from './foil-layout.js';
@@ -301,7 +302,7 @@ function mountCourt(o,colors,parts,mat){
   }
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
-  const renderWake=mountWake(o,put),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put);
+  const renderWake=mountWake(o,put),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
   let weir=null,docketPress=null,spyglass=null,paperScale=null;
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
@@ -406,7 +407,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
+    renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');

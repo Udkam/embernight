@@ -9,6 +9,7 @@ import { brushTrial } from './ferry.js';
 import { projectFilm } from './filmstage.js';
 import {filmRails} from './film-aperture-sight.js';
 import {shadeLampDraw} from './shade-lamp-set.js';
+import {reelExitSigns} from './reel-exit-set.js';
 import {squadWitness,inkCover,bracedInk} from './squad.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
@@ -52,7 +53,7 @@ export function strokeLayer(d,s,view,L,opts){
   const b=s.fight;
   breeze(d,s,L,opts,project,scale);
   if(!b){
-    brushTrial(d,s,project,scale);inlay(d,s,project);drawInkBoat(d,s,project);
+    brushTrial(d,s,project,scale);inlay(d,s,project);drawInkBoat(d,s,project);reelExitSigns(d,s,project,L);
     const cache=bankCache(s);
     if(cache){
       const [x,y]=project(cache.pos,.17);

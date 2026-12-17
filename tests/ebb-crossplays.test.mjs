@@ -14,6 +14,8 @@ import {craftThread} from '../src/game/ebb/ally-craft.js';
 import {curtainPoint,cinemaLetter} from '../src/game/ebb/cinema.js';
 import {filmFrameSize,framePlan} from '../src/game/ebb/film-aperture.js';
 import {naturalFilm} from './film-aperture-replay.mjs';
+import {replayShowing} from './reel-exit-replay.mjs';
+import {reelExitCases} from '../src/game/ebb/reel-exit-layout.js';
 import {deepSignal} from '../src/game/ebb/passage.js';
 import {lockCandidate} from '../src/game/intent.js';
 import {local,dist,direction,ahead,clear,lineFree,PI} from '../src/game/land.js';
@@ -163,7 +165,7 @@ test('Sight charged redirection only opens the bonus when the locked beam reache
 });
 
 test('walk to the unrolled cinema, physically cut the second-phase wire, beat the Cutter and restore the way out',()=>{
- const shot=[],mix=new Set();let cutProof,genuine;
+ const shot=[],mix=new Set();let cutProof,genuine,recoveredLetter;
  const v=bouts({order:[1],snap:['cinema-entrance','cinema-return'],sideTrip({s,j,walk,roam,battle,menu,mark,command,wait}){
    const start=keyhole(s,'LampCinema');
    assert.match(start,/封幕/);
@@ -172,6 +174,7 @@ test('walk to the unrolled cinema, physically cut the second-phase wire, beat th
    command('interact');wait(24);assert.ok(crossWays(s)&4);mark('cinema-entrance');
    roam('LampCinema');battle('LampCinema');
    const desk=cinemaLetter(s);walk(desk,.511);assert.equal(deepSignal(s)?.id,'reelLetter');capture(s,'Cinema-letter');
+   recoveredLetter=checkpoint(s);
    command('interact');menu('reel/restore');wait(43);assert.equal(crossWays(s)&12,12);mark('cinema-return');
    roam('Cutcloud');assert.equal(s.id,'Cutcloud');
  },inspect(s){
@@ -213,6 +216,12 @@ test('walk to the unrolled cinema, physically cut the second-phase wire, beat th
  assert.ok(live.gap.note.live&&!live.gap.note.dash&&live.gap.end.hp===live.gap.start.hp);
  assert.ok(live.clipped.clipped.note.strip&&!live.clipped.clipped.note.shadow);
  assert.ok(live.clipped.clipped.note.enemy===live.clipped.start.enemy-49);
+ for(const side of ['stay','restore']){
+   const end=replayShowing(recoveredLetter,side).stops;
+   assert.equal(end.arrived.where,reelExitCases[side].room);
+   assert.equal(end.chose.open,side==='restore');
+   assert.ok(!end.chose.paper&&end.found.paper&&end.returned.shelf);
+ }
 });
 test('both floor rails come from a walkable gap even when the requested projection meets the rim or a pillar',()=>{
  const id='LampCinema';let seen=0;
@@ -229,4 +238,15 @@ test('both floor rails come from a walkable gap even when the requested projecti
  const mesh=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url));
  const g=JSON.parse(mesh.subarray(20,20+mesh.readUInt32LE(12)));
  assert.ok(['CinemaFoldGate','CinemaFoldGateLeaf'].every(k=>g.nodes.filter(q=>q.name===k).length===1));
+});
+test('the theatre stores one result, and the two actual bridge approaches support their distinct receipts',()=>{
+ const mesh=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url));
+ const scene=JSON.parse(mesh.subarray(20,20+mesh.readUInt32LE(12)));
+ for(const n of ['ReelWaitingBench','ReelReturnSpindleWheel','ReelDoubleLamp','ReelFoldedPair'])
+   assert.equal(scene.nodes.filter(x=>x.name===n).length,1);
+ for(const v of Object.values(reelExitCases)){
+   assert.ok(clear(v.post,.53,v.room)&&dist(v.post,islands[v.room])>5.95);
+   const path=creeks[v.room].find(q=>q.path.slug===v.edge);
+   assert.ok(path&&path.to==='LampCinema');
+ }
 });
