@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {passage} from './ebb-pilot.mjs';
+import {areas,local,clear} from '../src/game/land.js';
+import {deepSignal} from '../src/game/ebb/passage.js';
+import {canvasSlip,canvasMemo} from '../src/game/ebb/canvas-yard.js';
+import {crossings,creeks,roadAllowed} from '../src/game/ebb/delta.js';
+import {curtainPoint} from '../src/game/ebb/cinema.js';
+import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
+const save=(name,s)=>{const p=checkpoint(s);assert.ok(validCheckpoint(p));if(process.env.CANVAS_PROOF)writeFileSync(resolve(process.env.CANVAS_PROOF,name+'.json'),JSON.stringify(p));};
+test('real ink-bank approach reaches the expanded canvas shop; its note does not replace the working far latch',()=>{
+ const pts=areas.Wings.edge;
+ const size=Math.abs(pts.reduce((a,p,i)=>{const q=pts[(i+1)%pts.length];return a+p.x*q.y-q.x*p.y;},0))*.5;
+ assert.ok(size>550.443*1.26&&size<735,'measured working-room gain, not another region or gate');
+ const v=passage({seed:214,order:[0,1],finish:false,collect:false,sideTrip({s,roam,walk,command,wait}){
+  roam('Album');save('126-Album-old-threshold',s);
+  roam('Wings',[creeks.Album.find(q=>q.path.slug==='AlbumToWings')]);assert.equal(s.id,'Wings');
+  const lane=crossings.WingWashLane;
+  assert.ok(!roadAllowed(s,lane));
+  const p=local('Wings',canvasSlip),cash=s.cash,stats=s.stats.kills;
+  assert.ok(clear(p,.4,'Wings'));
+  walk(local('Wings',[1.21,-8.42]),.39);walk(p,.35);
+  assert.equal(deepSignal(s)?.id,'canvasMemo');save('126-Wings-canvas-before',s);
+  command('interact');assert.equal(s.panel?.title,canvasMemo.name);command('accept');wait(19);
+  assert.equal(s.tide.arc.canvasMemo,true);assert.ok(!roadAllowed(s,lane));assert.deepEqual([s.cash,s.stats.kills],[cash,stats]);save('126-Wings-canvas-read',s);
+  roam('ReelFoyer');walk(curtainPoint(s),.56);command('interact');assert.ok(roadAllowed(s,lane));
+  roam('Wings');save('126-Wings-real-latch',s);
+  roam('Tint',[creeks.Wings.find(q=>q.path.slug===lane.slug)]);assert.equal(s.id,'Tint');
+  roam('Wings',[creeks.Tint.find(q=>q.path.slug===lane.slug)]);assert.equal(s.id,'Wings');
+ }});
+ assert.ok(v.bouts.some(q=>q.won&&q.id==='Wings'));
+});

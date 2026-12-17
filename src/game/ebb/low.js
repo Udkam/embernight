@@ -1,3 +1,4 @@
+import {canvasMemo} from './canvas-yard.js';
 import {washRecord} from './wash-shelf.js';
 import {coldNote,coldSignal} from './kiln-way.js';
 import {draftSignal} from './kiln-spine.js';
@@ -412,6 +413,12 @@ export class LowJourney extends RiverJourney {
       return;
     }
     if(q.id==='ratchet')return stopClock(s,()=>this.save(true));
+    if(q.id==='canvasMemo'&&s.id==='Wings'&&finished(s,'Wings')){
+      const first=!a.canvasMemo;a.canvasMemo=true;
+      menu(this,canvasMemo.name,canvasMemo.body,[option('resume','把纸夹回晒幕绳')],'侧台 · 晒幕台');
+      if(first){voice(s,'plume',.378,.883,q.pos);this.save(true);}
+      return;
+    }
     if(q.id==='washAccount'&&s.id==='Washbank'&&finished(s,'Washbank')){
       const first=!a.washAccount;a.washAccount=true;
       menu(this,washRecord.name,washRecord.body,[option('resume','把湿单压回石下')],'漂书汀 · 洗纸坪');
