@@ -1,6 +1,7 @@
 // Negative image, not a full-screen colour filter. The portrait is frozen
 // at the instant of capture. Edges use the same gate as the signed test.
 import {headAt,aperture} from './photometry.js';
+import {mountLightAt} from './darkroom-cues.js';
 import {clamp,PI,sin,cos} from '../land.js';
 const cream='#fff4d4',black='#0a101c',light='#b4ffe6',teal='#175860',carmine='#fb6941';
 function portrait(d,p,fade,side){
@@ -41,8 +42,9 @@ export function projectFilm(d,z,at,t,ready,thick,scale){
     }
     const v=clamp(scale/44,.736,1.237);
     portrait(d,photo,.917,v);
-    circle(...source,14.48*v,black,glow,2.634);
-    for(let i=0;i<8;i++){
+    const tangible=mountLightAt(z);
+    circle(...source,tangible?11.264*v:14.48*v,tangible?null:black,glow,2.436);
+    for(let i=0;i<(tangible?0:8);i++){
       const a=i*PI/4,h=(1-prog)*8.96*v+1.167;
       const foot=(l,r)=>[source[0]+r*cos(a+l),source[1]+r*sin(a+l)];
       shape([foot(-.4,11.31*v),foot(.32,11.31*v),foot(.87,h),foot(.045,h)],i%2?'#ab6640':'#f4d48b',black,.67);

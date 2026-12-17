@@ -13,6 +13,7 @@ import {mountWake} from './farewell-set.js';
 import {mountFlueFloor} from './flue-floor-set.js';
 import {mountKilnTrace} from './kiln-trace-set.js';
 import {mountGlazeCourt} from './glaze-court-set.js';
+import {mountDarkroomWitness} from './darkroom-set.js';
 import {fittingProp,kilnPlaces,kilnTrace} from './kiln-trace.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 import {docketBench,docketChoice} from './docket.js';
@@ -308,7 +309,7 @@ function mountCourt(o,colors,parts,mat){
   }
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
-  const renderGlazeCourt=mountGlazeCourt(o,put),renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put),renderWake=mountWake(o,put,mat),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
+  const renderDarkroom=mountDarkroomWitness(o,put),renderGlazeCourt=mountGlazeCourt(o,put),renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put),renderWake=mountWake(o,put,mat),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put);
   let weir=null,docketPress=null,spyglass=null,paperScale=null;
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
@@ -396,7 +397,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
+    renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
