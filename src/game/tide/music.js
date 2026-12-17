@@ -1,5 +1,6 @@
 import {wakeMusic} from '../ebb/farewell.js';
 import {recordMusic} from '../ebb/record-hand.js';
+import {woodlandMovement,woodMixes,woodSwells} from './forest-score.js';
 import { cycles, paces } from './soundbank.js';
 import { wards } from './wards.js';
 import {backwashScore} from './backwash.js';
@@ -46,6 +47,7 @@ export const parts = {
   reflection: {mirror:.353,hooves:.069},
   negative:   {mirror:.763,hooves:1.016,shadow:.983},
   ...suites,
+  ...woodMixes,
 };
 const bpm = {}, period = {};
 for(const [name,level] of Object.entries(parts)){
@@ -102,6 +104,8 @@ export function movement(s) {
     return n>=170 && n<=245 ? 'held' : 'hoist';
   }
   if (t.turn) return t.arc?'fordTurning':'hoist';
+  const forest=!s.fight&&woodlandMovement(s);
+  if(forest)return forest;
   const under=waterMusic(s);
   if(under)return under;
   if (s.fight) {
@@ -131,6 +135,7 @@ export function incoming(s,key) {
     return ['bookBank','bookInk'];
   if (nextIn[key])return nextIn[key];
   if (nextVoices[key]) return nextVoices[key];
+  if (key==='woodGate')return ['fang','claws'];
   if (key==='fire'||key==='swallow'||key==='teeth') return ['hollow'];
   if (s.id==='Hunt' && s.tide.ledger.watch && !s.tide.ledger.hunt && !s.fight) return ['fang','claws'];
   if (key==='midnight') return ['canal'];
@@ -142,6 +147,7 @@ export function incoming(s,key) {
 // restarting an eight-bar phrase after each skirmish. Keep the same origin
 // through both phases so the stagger and the counter land over one pulse.
 export function envelope(previous,name) {
+  if(woodSwells[name])return woodSwells[name];
   if(fadeIn[name])return fadeIn[name];
   if (['suspended','unthread','reflection'].includes(name)) return .098;
   if (['holdfast','brocade','negative'].includes(name)) return .126;
