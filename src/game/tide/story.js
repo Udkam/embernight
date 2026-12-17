@@ -16,6 +16,7 @@ import {pierBell,pierMeet} from './pier-watch-layout.js';
 import {mothVolley} from '../moth-volley.js';
 import {dawnSignal} from './market-dawn.js';
 import {backwashSignal,paperSite} from './backwash.js';
+import {splitLive,onUndecidedDeck,choosingExit,deckLine} from './first-fork.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -70,9 +71,9 @@ export function signals(s, far = false) {
     }
   }
   if (s.id === 'Docks' && !t.drop && t.ledger.pier)
-    add('drop', '试钟台', '试一次落钟', brake, 3.12);
+    add('drop', splitLive(s)?'西桩试钟台':'试钟台', splitLive(s)?'练一次落钟':'试一次落钟', brake, 3.12);
   if (s.id === 'Steps') {
-    add('turn', '潮枢', t.route ? '转动桥面' : '查看手轮', wheel, 2.54);
+    add('turn', splitLive(s)?'百灯阶西轮':'潮枢', t.route ? '转动桥面' : '查看手轮', wheel, 2.54);
     if (!t.signal) add('answer', '铜管', '回敲第三声', pipe, 2.54);
   }
   const local=events.sort((a,b)=>a.d-b.d)[0],again=rallyTarget(s,far);
@@ -93,6 +94,8 @@ export function landmark(s,id) {
     if (local) return local;
   }
   if (id==='Steps') {
+    // Pinning the whole landing ends on arrival, not on an unchosen lower branch.
+    if(s.id===id&&onUndecidedDeck(s))return null;
     if (!t.signal && (s.heard.rap || s.heard.pipe || t.chime)) return { key:'answer', name:'桥下铜管', pos:pipe, icon:'wave' };
     if (s.seen.Steps) return { key:'turn', name:'转桥手轮', pos:wheel, icon:'disc' };
   }
@@ -160,12 +163,13 @@ export function task(s) {
   if (t.ledger.hunt) return s.id === 'Haven' ? '揭开摊上的碗盖' : s.id === 'Hunt' ? '从东堤回无眠集' : '回无眠集的热汤摊';
   if (t.voyage && s.id === 'Hunt') return t.ledger.watch ? '到兽穴中央敲第三声' : '往北走   ·   当心守闸人';
   if (t.voyage && s.id === 'Haven') return '西去月葬林   ·   摊前可歇脚';
-  if (t.arc && s.id==='Docks') return t.ledger.pier ? (t.drop?'沿北桥去百灯阶':'北桥找阿釜   ·   西桩可试钟') : (t.letter?'向北救船   ·   收据在无眠集':'向北救船   ·   东桩挂着半枚印');
+  if (t.arc && s.id==='Docks') return t.ledger.pier ? (t.drop?'沿北桥去百灯阶':splitLive(s)?'沿北桥去百灯阶 · 西桩试钟是练习':'北桥找阿釜   ·   西桩可试钟') : (t.letter?'向北救船   ·   收据在无眠集':'向北救船   ·   东桩挂着半枚印');
   if (s.id === 'Docks') return t.drop ? '向北过桥   ·   西栈可绕行' : t.ledger.pier ? '向北过桥   ·   西侧可试钟' : '沿灯火向北';
   if (s.id === 'Steps') {
     if (t.turn) return '潮枢转动中';
+    if (choosingExit(s)) return '沿青灯走到东侧楼梯';
     if (lower(p)) return t.signal ? '沿青灯走到东侧楼梯' : '桥底敲两下，去铜管回第三声';
-    if (!t.route) return t.arc ? '转轮放船，或循青灯下桥' : '直过桥，或循青灯下桥';
+    if (!t.route) return onUndecidedDeck(s)?deckLine(s):t.arc ? '转轮放船，或循青灯下桥' : '直过桥，或循青灯下桥';
     return '西去月葬林，北到无眠集';
   }
   if (s.id === 'Grove') return t.ledger.tow && !t.ledger.shoal ? '往北走   ·   留意灯火' : '沿北桥进兽穴';
@@ -179,6 +183,11 @@ export function guide(s) {
   if(quest?.done&&!s.pin)return null;
   const gate=t.ledger.hunt&&!p.sluice;
   const fork=s.id==='Steps'&&!t.route&&!s.pin;
+  if(onUndecidedDeck(s)&&(!s.pin||s.pin==='Steps'))return null;
+  if(choosingExit(s)){
+    const line=trace(p,'eastRiser');
+    return line.length?{goal:'Steps',to:'Steps',pos:line[0],line,label:'东侧楼梯',local:true,signal:'eastRiser'}:null;
+  }
   if(!t.arc&&(gate||fork))return null;
   const goal=gate?'Hunt':s.pin||(fork||s.id==='Docks'?'Steps':t.ledger.hunt?'Haven':'Hunt');
   const mark=fork?{key:'answer',name:'桥下铜管'}:

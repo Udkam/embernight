@@ -12,6 +12,7 @@ const berths = {
   letter: [A,[5.66,57.65]],
   drop: [A,[0,52.7],[-5.712,52.16]],
   answer: [[0,29,-3.6]],
+  eastRiser: [V],
   turn: [[-2.349,39.41]],
   chime: [G,[-42.8,20.6],[-44.64,23.24]],
   stall: [H,[0,0.53]],
@@ -23,7 +24,7 @@ const seats = { ...annex, Docks: A, Steps: S, Grove: G, Haven: H, Hunt: B,
   ...Object.fromEntries(Object.entries(berths).map(([key,line])=>[key,line.at(-1)])) };
 const pos = ([x, y, floor = 0]) => ({ x, y, floor });
 const networks = new Map();
-export const southLanding=pos(U);
+export const southLanding=pos(U),eastLanding=pos(V);
 
 const travel = {
   Bend: {"before":[[-112.2,28.5]]},

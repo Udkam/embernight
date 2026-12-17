@@ -335,7 +335,7 @@ export class TideJourney extends Journey {
     s.p.a = direction(s.p, item.pos);
     if (item.id === 'turn') {
       if (t.route) return this.crank();
-      this.show(panel('confirm', '潮枢', [
+      this.show(panel('confirm', t.chronicle?.modern?'百灯阶西轮':'潮枢', [
         option('crank', '转桥放船', '孩子能靠岸，药箱会掉进水里。'),
         option('cancel', '先不转', '沿青灯走，楼梯通往桥下。'),
       ], '一条小船卡在桥下。手轮的齿间压着一箱药。', '百灯阶'));
@@ -348,7 +348,7 @@ export class TideJourney extends Journey {
       hint(s, t.route === 'reply' ? '阿釜   「别再敲了，我听见了。」' : '远处的闸门应了一声。', 4.13);
       if (!t.voyage) this.save(true);
     } else if (item.id === 'drop') {
-      this.show(panel('confirm', '万钧', [
+      this.show(panel('confirm', t.chronicle?.modern?'西桩试钟 · 练习':'万钧', [
         option('drop', '松开锁扣', '闪金时弹反或冲刺。'),
         option('cancel', '先离开', '南边护栏内可以避震。'),
       ], '一声落钟，整座码头都会震动。', '沉舟埠   /   试钟台'));

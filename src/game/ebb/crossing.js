@@ -152,7 +152,7 @@ export class Crossing extends LowJourney {
     if(b.key==='hunt')chapterBeat(s,won);
     if(!a)adoptVoyage(s);
     if(!a||!won) return;
-    if(b.key==='pier')hint(s,'两个孩子困在桥下。西边手轮能让船过。',5.1);
+    if(b.key==='pier')hint(s,s.tide.chronicle?.modern?'孩子还在桥下。先沿北桥到百灯阶，再找西轮。':'两个孩子困在桥下。西边手轮能让船过。',5.1);
     if(b.key==='tow')hint(s,'青树下藏着哑钟。桥下回过声，试着敲它。',5.1);
   }
   // Reset this attempt, not exploration. Retries cannot mint gold or oil.
