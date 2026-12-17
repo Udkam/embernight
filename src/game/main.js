@@ -17,7 +17,7 @@ import { Concert } from './concert.js';
 import { pen } from './ink.js';
 import { hud } from './hud.js';
 import { combatArt } from './warnings.js';
-import { title, cinema, modal } from './menus.js';
+import { title, cinema, sceneCaption, modal } from './menus.js';
 import { clamp, direction, max, min } from './land.js';
 
 const world = document.querySelector('#world'),
@@ -222,6 +222,7 @@ function frameOptions() {
     touch: device() === 2,
     tips: openingTips(journey.s, device()),
     numbers: o.numbers,
+    filmCaptions: o.filmCaptions,
     zoom: 1,
   };
 }
@@ -525,7 +526,7 @@ function syncAccess(s, tips) {
           : bindings(m.sheet)
               .map((q) => q.label + '，' + q.keys.join(' 或 ') + '。' + q.note)
               .join('。'))
-      : s.panel?.title || s.cut?.rows[s.cut.index][2] || tips?.map((q) => q.text).join('。') || s.banner?.id || '';
+      : s.panel?.title || sceneCaption(s)?.filter(Boolean).reverse().join('。') || tips?.map((q) => q.text).join('。') || s.banner?.id || '';
   const signature = label + '~' + ink.hot.map((q) => q.key + q.label).join('~');
   if (signature !== a11y) {
     announce.textContent = label;
@@ -742,6 +743,7 @@ function state() {
     angles: stage?.bearings(),
     modelFacing: stage?.facing(),
     touch: frameOptions().touch,
+    ...(qa&&journey.s.cut?{filmCaptions:frameOptions().filmCaptions}:{}),
     controller: pad.active,
     openingTips: openingTips(journey.s, device())?.map((item) => item.text) ?? [],
     arc:journey.s.tide?.arc,

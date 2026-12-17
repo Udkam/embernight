@@ -35,7 +35,7 @@ const format = (seconds) =>
 const current = (opts, m, i) => opts.hover === '#' + i || (m.index === i && !opts.hover?.startsWith('#'));
 
 
-export { title, cinema } from './tide/curtain.js';
+export { title, cinema, sceneCaption } from './tide/curtain.js';
 // The map and the collisions use the same perimeter. Insets leave water
 // between adjacent shores at small sizes. Any unvisited site stays in ink.
 const sealsByDistrict = {

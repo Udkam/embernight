@@ -97,10 +97,10 @@ const titles={
   kindle:['序幕','水下第三声'],teeth:['兽穴','熄灯以前'],upline:['雨线','上行'],downline:['雨线','下行'],
   silk:['折子','借一盏灯'],counterweight:['西闸','倒水'],
 };
-export function cinema(d,s,L,opts){
-  const {w,h,mx,small,portrait}=L;
-  const {text,spaced,linear,region,rect,group}=d;
-  const c=s.cut,row=c.rows[c.index];
+export function sceneCaption(s){
+  const c=s.cut;
+  if(!c)return null;
+  const row=c.rows[c.index];
   // Captions are a presentation layer; keep the signed prologue rows
   // unchanged so saves made during any of the four shots still resume.
   const prologue=s.tide?.arc&&c.name==='kindle'?[
@@ -112,7 +112,14 @@ export function cinema(d,s,L,opts){
   const authored=c.name==='bowlDown'&&c.index===0?[underStory(s).cap,'阿釜']:
     c.name==='inkPrologue'&&paperScore(s)?paperLines(s)[c.index]:
     activeChronicle(s)?firstLines[c.name]?.[c.index]:null;
-  const [caption,voice]=authored||prologue||[row[2],row[3]];
+  return authored||prologue||[row[2],row[3]];
+}
+export const presentedCaption=(s,opts)=>opts.filmCaptions===false?['','']:sceneCaption(s);
+export function cinema(d,s,L,opts){
+  const {w,h,mx,portrait}=L;
+  const {text,linear,region,rect,group}=d;
+  const c=s.cut,row=c.rows[c.index];
+  const [caption,voice]=presentedCaption(s,opts);
   const scale=clamp(h/850,.82,1.33);
   const top=portrait?min(121,h*.136):min(h*.098,89);
   const foot=portrait?min(119,h*.136):min(h*.092,84);
