@@ -61,11 +61,11 @@ export function seal(d,label,x,y,size=18) {
   },x,y,.056);
 }
 
-export function returnMark(d,m,L,opts) {
+export function returnMark(d,m,L,opts,keyHint=true) {
   if(!m.back)return;
   const x=L.portrait?37:48,y=L.small?39:49;
   d.icon('back',x,y,16.7,opts.hover==='back'?gold:paper);
-  if(!L.portrait)d.text((opts.touch?'':opts.pad?'B  ':'Esc  ')+'返回',x+26,y,17.1,paper,'left','serif',590,93,2.17);
+  if(!L.portrait)d.text((!keyHint||opts.touch?'':opts.pad?'B  ':'Esc  ')+'返回',x+26,y,17.1,paper,'left','serif',590,93,2.17);
   d.region('back',x-31,y-31,L.portrait?66:144,62,'返回');
 }
 

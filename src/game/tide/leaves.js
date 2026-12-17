@@ -154,11 +154,11 @@ function encounterLeaf(d,s,L,opts,role) {
 function pause(d,s,L,opts) {
   const {w,h}=L,m=s.panel,{rect,linear,text}=d;
   const fit=pauseLayout(d,m,L,opts);
-  const {stacked,two,x,width,top,font,copy,items,status,instructions}=fit;
+  const {stacked,two,x,width,top,font,copy,items,status}=fit;
   rect(0,0,w,h,linear(0,0,stacked?0:w,stacked?h:0,stacked?
     [[0,'#06101beb'],[.71,'#080e17e7'],[1,'#050d1cf2']]:
     [[0,'#050a14fd'],[.249,'#050d18ee'],[two?.617:.461,'#050e19d5'],[.81,'#0208154b'],[1,'#03081248']]));
-  returnMark(d,m,L,opts);
+  returnMark(d,m,L,opts,false);
   if(!stacked){
     rect(w*.56,h*.798,w*.44,h*.202,linear(0,h*.798,0,h,[[0,'#03091400'],[1,'#030913d9']]));
     const q=Object.values(s.seen).filter(Boolean).length,total=floor(s.played);
@@ -179,7 +179,6 @@ function pause(d,s,L,opts) {
     if(!it.disabled)d.region('#'+i,x-w*.47,y-h*.47,w*.94,h*.94,it.title);
   }
   for(const q of status)text(q.str,x,q.y,copy,s.saved?blue:'#f8a761','center','body',q.weight);
-  for(const q of instructions)text(q.str,x,q.y,copy,muted,'center','body',q.weight);
 }
 
 export function handbill(d,s,L,opts) {

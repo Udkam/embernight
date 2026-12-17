@@ -27,10 +27,10 @@ test('pause layout reserves a footer for actual button counts and wrapped saving
    const own=a.items.flatMap((b,i)=>a.items.slice(i+1).filter(c=>xClose(b,c)&&Math.abs(c.y-b.y)<(b.h+c.h)/2-.001));
    assert.deepEqual(own,[],String(shape)+','+n);
    const bottom=Math.max(...a.items.map(b=>b.y+b.h/2));
-   for(const [group,after] of [[a.status,bottom],[a.instructions,a.status.at(-1)?.y+a.status.at(-1)?.below]]){
-    assert.ok(group[0].y-group[0].above>after+3,String(shape)+JSON.stringify(group));
-    assert.ok(group.at(-1).y+group.at(-1).below<L.h);
-   }
+   const group=a.status;
+   assert.ok(group[0].y-group[0].above>bottom+3,String(shape)+JSON.stringify(group));
+   assert.ok(group.at(-1).y+group.at(-1).below<L.h);
+   assert.equal(Object.hasOwn(a,'instructions'),false);
    if(opts.touch&&shape[0]===844)assert.equal(a.two,true,'short touch needs actual two-column hit targets');
   }
  }

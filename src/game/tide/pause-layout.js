@@ -12,15 +12,12 @@ export function pauseLayout(d,m,L,opts){
  const copy=max(15.3,min(17.7,h*.029));
  const gutter=max(17,min(62,h*.062));
  const save=m.text||'';
- const guide=opts.touch?'点按选择':opts.pad?'十字键选择　·　A 确认　·　B 返回':
-  '↑ ↓ 选择　·　Enter 确认　·　Esc 返回';
  const make=(message,weight)=>d.lines(message,width*.909,copy,'body',weight).map(str=>{
   const m=d.metrics(str,copy,'body',weight);
   return {str,weight,above:m.above,below:m.below,depth:max(copy*.98,m.above+m.below)+4};
  });
- const status=save?make(save,500):[],instructions=make(guide,480);
- const support=[...status,...instructions];
- const footer=support.reduce((n,q)=>n+q.depth,0)+(status.length&&instructions.length?6:0)+18;
+ const status=save?make(save,500):[];
+ const footer=status.reduce((n,q)=>n+q.depth,0)+(status.length?16:0);
  const title=14+9+max(font*1.1,d.metrics(m.title,font,'title',582).height)+17;
  const room=h-gutter*2-title-footer;
  const step=min(two?84:65,max(20,room/max(1,lines)));
@@ -32,9 +29,9 @@ export function pauseLayout(d,m,L,opts){
   return {it,i,x:x+c*(itemW+22)*.5,y:top+title+(i%lines+.5)*step,w:itemW,h:step,n:min(rowText,step*.55)};
  });
  let tail=top+title+step*lines+16;
- for(const q of support){
+ for(const q of status){
   q.y=tail+(q.depth+q.above-q.below)*.5;
-  tail+=q.depth+(q===status.at(-1)?6:0);
+  tail+=q.depth;
  }
- return {stacked,two,width,x,top,font,copy,items,status,instructions};
+ return {stacked,two,width,x,top,font,copy,items,status};
 }
