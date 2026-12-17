@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {moves,patterns} from '../src/game/catalog.js';
+import {bootSoleY,settleBoots,courierWeight,openingMoth,firstPerformance} from '../src/game/tide/first-motion.js';
+const start=()=>({hp:110,speed:0,guard:0,guardTail:0,charge:0,z:0,vanish:0,dodge:null,swing:null});
+test('sole contact follows the actual transformed heel and toe, with bounded settling',()=>{
+ const e=[1,0,0,0,0,1,0,0,0,0,1,0,0,.4,0,1];
+ assert.ok(Math.abs(bootSoleY(e)-.022)<1e-8);
+ assert.ok(Math.abs(settleBoots(0,.022,.244)+.008)<1e-8);
+ assert.ok(Math.abs(settleBoots(1.62,1.67,1.71)+.036)<1e-8);
+ assert.equal(settleBoots(0,108,122),-.117);
+ const theta=.41;
+ e[5]=Math.cos(theta);e[9]=-Math.sin(theta);
+ assert.ok(Math.abs(bootSoleY(e)-.022)>.01);
+});
+test('a grounded courier gathers, contacts at the real blow and returns without writing action state',()=>{
+ const p=start(),a=moves.cut;
+ assert.equal(courierWeight(p).stage,'settled');
+ p.speed=3;assert.equal(courierWeight(p).stage,'step');p.speed=0;
+ p.swing={key:'cut',beats:a.beats,duration:a.dur,t:.032};
+ const source=JSON.stringify(p),before=courierWeight(p);
+ assert.equal(before.stage,'gather');assert.ok(before.load>0&&before.reach===0);assert.equal(JSON.stringify(p),source);
+ p.swing.t=a.beats[0];assert.equal(courierWeight(p).stage,'contact');assert.equal(courierWeight(p).reach,1);
+ p.swing.t=.186;assert.equal(courierWeight(p).stage,'settle');assert.ok(courierWeight(p).carry>0);
+ p.z=.13;assert.equal(courierWeight(p),null);
+ p.z=0;p.dodge={};assert.equal(courierWeight(p),null);
+ const s={run:true,tide:{chronicle:{modern:true}},id:'Docks'};
+ assert.equal(firstPerformance(s,{mode:'play'}),true);
+ assert.equal(firstPerformance(s,{mode:'play',subject:{}}),false);
+ assert.equal(firstPerformance({...s,id:'Grove'},{mode:'play'}),false);
+});
+test('moth chest accents follow the committed attack stage, and are suppressed by stagger and reduced motion',()=>{
+ const e={hp:103,bank:.77,gather:0,stagger:0,stun:0},p=patterns.stoop;
+ assert.equal(openingMoth(e,{reduced:true}).bank,0);
+ e.attack={id:'stoop',stage:'wind',locked:false,winded:.26*p.wind,wind:p.wind};
+ assert.equal(openingMoth(e,{}).stage,'wind');
+ e.attack.locked=true;e.attack.winded=.88*p.wind;
+ assert.equal(openingMoth(e,{}).stage,'set');assert.ok(openingMoth(e,{}).curl>.9);
+ Object.assign(e.attack,{stage:'live',live:.019});
+ assert.equal(openingMoth(e,{}).stage,'release');assert.ok(openingMoth(e,{}).throw>.9);
+ Object.assign(e.attack,{stage:'recover',recovery:p.recovery,left:p.recovery-.18});
+ assert.equal(openingMoth(e,{}).stage,'recovery');assert.ok(openingMoth(e,{}).return>.2);
+ e.stagger=1.2;assert.equal(openingMoth(e,{}),null);
+});

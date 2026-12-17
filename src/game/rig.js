@@ -3,6 +3,7 @@ import {pierBell} from './tide/pier-watch-layout.js';
 import {tubeGesture} from './tide/pipe-echo.js';
 import {splitLive} from './tide/first-fork.js';
 import {wharfLook} from './tide/wharf-set.js';
+import {firstPerformance,courierWeight,openingMoth,bootSoleY,settleBoots} from './tide/first-motion.js';
 import * as T from '../vendor/three.min.js';
 import { keep, hangLantern } from './tide/shots.js';
 import { streets, lanes } from './tide/ground.js';
@@ -71,7 +72,7 @@ function motion(g) {
   const swivel = g.key === 'wheel' ? -2 * PI * g.beats.length * clamp(t / (g.duration - 0.056)) : 0;
   return { slash, angle, lean, swivel, recover, lift, side };
 }
-function pilgrim(actor, p, t, size = 1, end = 0) {
+function pilgrim(actor, p, t, size = 1, end = 0, work=null) {
   const { root, parts: m, mat } = actor;
   const g = p.swing,
     dash = p.dodge,
@@ -144,11 +145,22 @@ function pilgrim(actor, p, t, size = 1, end = 0) {
     wrist = mix(wrist,-1.276,charge);
     head = mix(head,-shoulder*.642,charge);
   }
+  if(work){
+    // The weapon sits off the face until the body gathers across a front foot.
+    angle+=work.loose*.362-work.load*.247+work.carry*.242;
+    wrist-=work.loose*.185+work.load*.184;
+    blade+=work.loose*.194-work.load*.259+work.reach*.184;
+    arm+=work.loose*.146-work.load*.214+work.reach*.179+work.carry*.127;
+    reach+=work.loose*.087+work.load*.124-work.carry*.12;
+    shoulder+=work.load*.146-work.reach*.197;
+    lean-=work.load*.104+work.carry*.073;
+    lean+=work.reach*.191;
+  }
   root.visible = true;
   root.scale.setScalar(size);
   root.rotation.set(0, turnToThree(attackFacing(p)) + spin, -end * 0.87, 'YXZ');
   root.position.set(p.x, (p.floor || 0) + 0.029 + hop + (p.z || 0) - end * 0.28, p.y);
-  m.Mantle.position.y = 0.682 + 0.028 * pulse - strike * 0.043 - end * 0.078;
+  m.Mantle.position.y = .682 + (work?.loose ? .022:.028) * pulse - strike * .043 - end * .078 - (work?.load||0)*.037;
   m.Mantle.rotation.set(
     lean + end * 0.732,
     shoulder,
@@ -169,6 +181,10 @@ function pilgrim(actor, p, t, size = 1, end = 0) {
     );
     m['Shin' + side].rotation.x = mix(
       run * (.132 + .863 * max(0, -sign * cos(p.walk * 2.68))) + strike*.263, .687, roll);
+    if(work){
+      m['Thigh'+side].rotation.x+=sign*(.079*work.loose-.177*work.load+.139*work.carry);
+      m['Shin'+side].rotation.x+=.046*work.loose+.095*work.load-.079*work.reach;
+    }
     const limb = m['Arm' + side];
     limb.rotation.set(
       right ? arm : mix(.207 - step*.794 + strike*.414,-1.204,parry),
@@ -189,6 +205,14 @@ function pilgrim(actor, p, t, size = 1, end = 0) {
       );
     }
   }
+  if(work){
+    const legs=[m.ShinL,m.ShinR];
+    for(const limb of legs)limb.updateWorldMatrix(true,false);
+    const before=legs.map(limb=>bootSoleY(limb.matrixWorld.elements));
+    const lift=settleBoots(p.floor||0,before[0],before[1]);
+    root.position.y+=lift;
+    actor.opening={stage:work.stage,floor:p.floor||0,lift,soles:before.map(z=>z+lift),blade:m.Moonblade.rotation.toArray().slice(0,3)};
+  }else actor.opening=null;
   mat.uniforms.flash.value = max(
     ouch * 0.746,
     p.parryGlow > 0.168 ? 0.327 : p.blink > 0.28 ? 0.144 + 0.14 * sin(t * 25) : 0,
@@ -231,7 +255,8 @@ function rival(e, item, t) {
   item.mat.uniforms.flash.value = 0.758 * clamp(e.flash * 9);
   if (e.stagger > 0) item.parts.Mantle.rotation.x += 0.588;
 }
-function act(e, item, t, pose,reduced=false) {
+function act(e, item, t, pose,reduced=false, first=false) {
+  item.opening=null;
   if (e.model === 'Glass') {
     rival(e, item, t);
     return;
@@ -293,7 +318,15 @@ function act(e, item, t, pose,reduced=false) {
         );
     }
     if (!crane) {
-      root.rotation.z += (e.bank || 0) * 0.646;
+      const posture=first?openingMoth(e,{reduced}):null;
+      root.rotation.z += (posture?.bank??e.bank??0)*.646;
+      if(posture){
+        const {stage,curl,throw:send,return:settle}=posture;
+        root.rotation.x+=.174*curl-.218*send+.121*settle;
+        root.rotation.z-=.055*shiver*(stage==='hover'?1:.314);
+        root.position.y+=stage==='hover'?(reduced?0:.036*sin(t*4.611+e.id)):.118*curl-.079*send-.069*settle;
+        item.opening={...posture,pitch:root.rotation.x,roll:root.rotation.z,altitude:root.position.y};
+      }
       const pull = (run ? 0.484 : 0.144) * load+(volley?.coil||0)*.079;
       m.MothBreast.scale.set(1 - pull, 1 - pull * 0.62, 1 + pull * 0.55 + thrust * 0.21);
       m.MothBreast.rotation.x = -0.36 * load + 0.22 * thrust+(volley?.spare||0)*.217;
@@ -752,7 +785,8 @@ export function mount(scene, model, light, stage) {
     nodes.Clapper.rotation.x = (end ? 0.783 : 0.123) * sin(t * (end ? 5.293 : 1.354));
     nodes.Clapper.position.y = -3.39 - (s.cut?.name === 'sever' ? min(6, s.cut.t * s.cut.t * 3.4) : 0);
     for (let k = 0; k < wheels.length; k++) wheels[k].rotation.z = (k % 2 ? 1 : -1) * t * (0.093 + k * 0.008);
-    pilgrim(hero, p, t, subject?.scale || 1, s.death ? clamp(s.death / 0.68) : 0);
+    const opening=firstPerformance(s,frame);
+    pilgrim(hero, p, t, subject?.scale || 1, s.death ? clamp(s.death / 0.68) : 0,opening?courierWeight(p):null);
     hero.root.visible = !frame.hide && (!s.tide?.relaying || !!frame.wardrobe);
     hero.parts.Moonblade.visible = !(
       frame.home ||
@@ -812,7 +846,7 @@ export function mount(scene, model, light, stage) {
         pose={...pose,load:loaded*(1-drive*.75),drive:drive*(coiling?.18:.91),
           twist:loaded*(coiling?-.54:.92),release:drive,follow:drive*.6};
       }
-      act(e, item, t, pose,frame.reduced);
+      act(e, item, t, pose,frame.reduced,opening&&s.fight?.key==='pier');
       if(e.model==='KilnOx')halfBowlPose(e,item);
       if (frame.strike && e.model === 'Hound') {
         const beat = frame.strike, m = item.parts;
@@ -1113,5 +1147,9 @@ export function mount(scene, model, light, stage) {
       right:item.parts.MothWingR.rotation.toArray().slice(0,3),
     }));
   }
-  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,lampCount: lamps.length };
+  function openingJoints(){
+    return {courier:hero.opening||null,moths:active.filter(({e,item})=>e.model==='Moth'&&item.opening)
+      .map(({e,item})=>({id:e.id,...item.opening}))};
+  }
+  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,openingJoints,lampCount: lamps.length };
 }
