@@ -5,11 +5,12 @@ import {resolve} from 'node:path';
 import {passage} from './ebb-pilot.mjs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
-import {driftActions,driftHeight,roofHeight,deckPose,driftStory} from '../src/game/ebb/drift.js';
-import {driftId,mooringId,driftPos,cables,axle,roofs,driftGates} from '../src/game/ebb/drift-layout.js';
+import {driftActions,driftAttack,driftHeight,roofHeight,deckPose,driftStory} from '../src/game/ebb/drift.js';
+import {driftId,mooringId,driftPos,cables,axle,roofs,roofLocal,turtleLoad,unforcedRoll,driftGates} from '../src/game/ebb/drift-layout.js';
 import {crossWays,crossings,creeks,finished,roadAllowed} from '../src/game/ebb/delta.js';
 import {clear,local,lineFree,ahead,PI,dist,direction,pathAround,wrap,cos,sin} from '../src/game/land.js';
 import {touchSlots,activeMoves} from '../src/game/tide/ribbon.js';
+import {lureBoth} from './turtle-inertia-replay.mjs';
 
 const shape={seed:214,order:[3],slots:[0,1,2,3,4,5],rim:true,wharf:true,collect:false,finish:false,prepareReturn:true,counterplay:true};
 const plot=(p)=>local(driftId,[p.x,p.y]);
@@ -87,6 +88,52 @@ test('roof refuge, float tilt and feet use one elevation; an uncovered street do
    assert.equal(s.p.hp,before-(roof?0:23));
    assert.equal(q.steps,1);
    record(s,roof?'Roof-safe':'Street-wash');
+ }
+});
+
+test('the steeper support under feet is the exact rotated Sculta deck, with legacy checkpoints unchanged',()=>{
+ const j=controls(),s=j.s,q=s.fight.drift;
+ assert.ok(q.keel);
+ for(const v of [-.121,0,.115]){
+  q.roll=v;q.lift=.141;
+  const angle=Math.atan(v),C=Math.cos(angle),S=Math.sin(angle);
+  for(const r of roofs)for(const offset of [-3.11,-2.61,-2.11,0,2.16,2.62,3.14]){
+   const x=r.x+offset, y=r.y+.67, h=roofLocal(x,y);
+   const pos=local(driftId,[x*C-h*S,y]);
+   assert.ok(Math.abs(driftHeight(s,pos)-(q.lift+x*S+h*C))<2e-6);
+   delete q.keel;
+   assert.ok(Math.abs(driftHeight(s,pos)-(q.lift+v*(pos.x-driftPos[0])+roofLocal(pos.x-driftPos[0],y)))<1e-8);
+   q.keel=true;
+  }
+ }
+});
+test('standing under each heavy flank reverses measured free balance at the same tide, unlike legacy',()=>{
+ const j=controls(),s=j.s,b=s.fight,q=b.drift,e=s.enemies[0];
+ b.timer=0; assert.ok(q.keel);
+ const set=(x,legacy=false)=>{
+  Object.assign(q,{axle:false,roll:0,tilt:0,side:0});
+  if(legacy)delete q.keel;else q.keel=true;
+  e.x=driftPos[0]+x;
+  for(let i=0;i<48;i++)driftAttack(s,1/120);
+  return [q.roll,q.side];
+ };
+ const left=set(-7.02),right=set(7.02),old=set(7.02,true);
+ assert.ok(left[0]>.03&&left[1]===-1&&right[0]<-.03&&right[1]===1);
+ assert.deepEqual(old,[0,1]);
+ assert.ok(turtleLoad(driftPos[0]-6)<0 && turtleLoad(driftPos[0]+6)>0);
+ assert.ok(unforcedRoll(Math.PI*.532,.050)<=.126);
+});
+
+test('ordinary input lures the same live turtle to opposite seams at the same tide',()=>{
+ const v=passage({...shape,stop:'DriftDeck-start'});
+ const snap=checkpoint(v.j.s),saved=JSON.stringify(snap);
+ const q=lureBoth(snap);
+ assert.equal(JSON.stringify(snap),saved);
+ assert.ok(q.concordant.length>2);
+ for(const [a,b] of q.concordant){
+  assert.equal(a.t,b.t);assert.equal(a.side,-1);assert.equal(b.side,1);
+  assert.equal(a.tilt,0);assert.equal(b.tilt,0);
+  assert.ok(a.roll-b.roll>.07 && b.x-a.x>10);
  }
 });
 
