@@ -21,8 +21,9 @@ import { shiftCard } from '../src/game/ebb/lock-watch.js';
 import {lockShiftName} from '../src/game/ebb/lock-director.js';
 import {flueArrival} from '../src/game/ebb/flue-director.js';
 import { touched } from '../src/game/ebb/paint.js';
-import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahead,lineFree } from '../src/game/land.js';
+import { dist,direction,pathAround,nearestSafe,clear,areas,inside,cos,sin,PI,ahead,lineFree,local } from '../src/game/land.js';
 import { checkpoint,validCheckpoint } from '../src/game/tide/record.js';
+import {foldRoom,foldView,measuring,foldWidth} from '../src/game/ebb/folded-measure.js';
 
 export const above=['Pharmacy','Sluices','Opera','Falls','Scribe','Bamboo','ReedHall','Ink',
   'Keel','Beacon','Kiln','School','Ferry','Signs','Loom','Glass','Radio','Tram','Drums','Drums','warp/Pharmacy','Haven'];
@@ -156,6 +157,7 @@ export function passage(opts={}){
         if(n===16)mark(trial+'-view',false);
         if(e?.attack?.stage==='wind')mark(trial+'-'+e.attack.id,false);
         if(e?.phaseTime&&e.phase>1)mark(trial+'-change');
+        if(trial===foldRoom&&b.fold?.step)mark(trial+'-fold-'+b.fold.step,false);
         if(e?.phase>1&&!e.phaseTime&&strokes.length)mark(trial+'-world');
         if(e?.phase>1&&!e.phaseTime&&b.domain>0)mark(trial+'-field',false);
         if(e?.pivot?.t>e?.pivot?.hold+.147)mark(trial+'-cross',false);
@@ -188,7 +190,11 @@ export function passage(opts={}){
         const mode=(opts.lose===id||opts.lose===trial)&&!attempt?'idle':opts.battleStyle?.[trial]||opts.battleStyle?.[id]||opts.style||'arc';
         if(mode!=='idle'&&!s.death&&e){
           if(mode!=='hold'&&opts.fitting!=='brine'&&p.counter>0&&!p.swing&&!p.buffer.length&&dist(e,p)<6)command('art');
-          const directed=opts.skirmish?.({s,command,mode,n});
+          const directed=opts.skirmish?.({s,command,mode,n})||(measuring(b)?(()=>{
+            const d=foldView(b.fold).splitSide,to=local(foldRoom,[d*(foldWidth+.75),0]);
+            if(Math.abs(p.y-to.y)>.36)return {x:0,y:Math.sign(to.y-p.y)};
+            return {x:d,y:0};
+          })():null);
           input=directed||(opts.counterplay&&stageInput(b,e,p))||(mode==='arc'&&opts.evade!==false&&evade(b,e,p,n))||habit({s,press:command},mode,n);
         }
         wait(6,input);
@@ -449,6 +455,7 @@ export function passage(opts={}){
       roam('FoldStage');battle('FoldStage');walk(duetBill(s),.522);mark('duet-bill');
       command('interact');if(s.panel)command('accept');wait(27);
     }
+    if(opts.measure)battle(foldRoom);
     if(opts.eavesMode){
       warp('Registry');walk(docketBench,.54);command('interact');menu('docket/'+opts.eavesMode);wait(23);
       command('interact');wait(21);roam(paperHomeRoom);walk(paperAt(),.703);

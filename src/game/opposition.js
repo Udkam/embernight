@@ -5,7 +5,8 @@ import {
 import { announce, secondAct, repertory, orbit, premier, rehearsing, meet, echoes } from './tide/encore.js';
 import { call } from './ebb/cast.js';
 import { clipCharge } from './ebb/duet.js';
-import { launch, moveActor, ruleStep, dissolve, landing } from './ebb/paint.js';
+import { launch, moveActor, ruleStep, dissolve, landing, measureStep } from './ebb/paint.js';
+import {measuring,foldBoss} from './ebb/folded-measure.js';
 import {sampleSharkWake} from './ebb/shark-wake.js';
 import {duetSpot,duetClock,openDuet} from './ebb/pair.js';
 import {meetFoes} from './tide/chronicle.js';
@@ -986,6 +987,7 @@ export function admitInk(s){
 export function foesStep(s, dt, view) {
   const b = s.fight;
   if (!b) return;
+  if(measuring(b)&&measureStep(s,s.enemies.find(e=>e.model===foldBoss),dt))return;
   b.timer += dt;
   b.attacker = max(0, b.attacker - dt);
   b.clock += dt;

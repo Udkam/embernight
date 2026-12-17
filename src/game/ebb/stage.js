@@ -1,4 +1,6 @@
 import * as T from '../../vendor/three.min.js';
+import {foldRoom,foldBoss,measuring} from './folded-measure.js';
+import {rulekeeperKit,mountRuleHall} from './folded-gallery.js';
 import { areas, lineDist, clamp, dist } from '../land.js';
 import { names, islands, heart, last, finished, crossings, books, creeks, roadAllowed } from './delta.js';
 import {fitCrossing} from './parcel.js';
@@ -101,7 +103,8 @@ const yearWatch=['YearWatchStage85','SilkLight','YearWatchDrum85','473a48','3027
 const mayfly=['GiltArc','FrostPine','DawnPot','53686b','253c41','809382','877850','ccc69d'];
 const kilnWorks=o=>['Biscuit','Flue','Vitrify'].includes(o.id);
 const kilnClay=['CobaltKiln','CobaltRack','CobaltJar','765f4b','51453b','9d8767','a18d6d','b1a188'];
-const scheme=o=>kilnWorks(o)?kilnClay:o.id===mayflyRoom?mayfly:o.id===lionCourt?yearWatch:o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
+const measureStone=[null,null,null,'4d5456','242b31','76756a','b29363','e8cb95'];
+const scheme=o=>o.id===foldRoom?measureStone:kilnWorks(o)?kilnClay:o.id===mayflyRoom?mayfly:o.id===lionCourt?yearWatch:o.id===lockCourt?sluice:o.id===paperHomeRoom?eaves:o.outer?margins[o.book]:palettes[o.book]||palettes[6];
 const number=c=>typeof c==='string'?parseInt(c,16):c;
 const mix=(a,b,n)=>[0,1].map(i=>a[i]+(b[i]-a[i])*n);
 const local=(a,b,r)=>[a+r[0],b+r[1]];
@@ -194,7 +197,7 @@ function court(o,mat,colors){
       b.side(a,v,-.327,-.156,trim,.746);
       b.side(a,v,-.156,0,floor,.91);
       b.line(a,v,.129,.014,trim,.08);
-      if(j===0&&!sheet&&!kilnWorks(o)){
+      if(j===0&&o.id!==foldRoom&&!sheet&&!kilnWorks(o)){
         const u={x:o.x+p[0],y:o.y+p[1]};
         if(!creeks[o.id].some(({path})=>lineDist(u,...path.points.slice(0,2).map(([x,y])=>({x,y})))<path.width*.5+1))
           b.stone(p,.197,.34+seed()*.564,trim,true,side);
@@ -232,7 +235,7 @@ function court(o,mat,colors){
   if(o.id==='Wick')paintWickRoster(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
-  if(o.id!==mayflyRoom&&!sheet&&!kilnWorks(o)){
+  if(o.id!==foldRoom&&o.id!==mayflyRoom&&!sheet&&!kilnWorks(o)){
   const radius=o.boss?7.62:o.id===heart?7.29:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:o.id===heart?6:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);
@@ -294,7 +297,7 @@ function court(o,mat,colors){
     const q=[p[0]-o.x,p[1]-o.y];
     for(const j of [-1,1])b.line(q,at(.647,a+PI+j*.678,q),.086,.026,lamp,.386);
   }
-  if(!kilnWorks(o))apron(o,b,colors);
+  if(o.id!==foldRoom&&!kilnWorks(o))apron(o,b,colors);
   return b.bake(mat);
 }
 function walkway(link,mat,colors){
@@ -576,6 +579,7 @@ function mountCourt(o,colors,parts,mat){
 }
 export function mountDelta(scene,kit,light,stage){
   const mat=light.material();
+  stage.parts[foldBoss]=rulekeeperKit(T,batch,mat);
   const replaced=new Set();
   kit.traverse(o=>{
     if(o.name)stage.parts[o.name]=o;
@@ -628,6 +632,14 @@ export function mountDelta(scene,kit,light,stage){
   };
   const build=(id)=>{
     const o=islands[id];
+    if(id===foldRoom){
+      const gallery=mountRuleHall(T,batch,mat);
+      gallery.group.position.set(o.x,0,o.y);
+      gallery.group.add(court(o,mat,scheme(o)));
+      const obj={group:gallery.group,draw:gallery.draw,lamps:[]};
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     const obj=mountCourt(o,scheme(o),stage.parts,mat);
     built.set(id,obj);root.add(obj.group);
     return obj;
@@ -639,9 +651,9 @@ export function mountDelta(scene,kit,light,stage){
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     visibleBridges=0;
     if(!root.visible)return original;
-    const {x,z,w,depth}=f.center,kilnLamps=[];
+    const {x,z,w,depth}=f.center,kilnLamps=[],folded=measuring(s.fight);
     for(const q of paths){
-      const visible=Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25&&roadAllowed(s,q.way);
+      const visible=!folded&&Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25&&roadAllowed(s,q.way);
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
@@ -658,7 +670,7 @@ export function mountDelta(scene,kit,light,stage){
     }
     const lamps=kilnLamps;
     for(const id of names){
-      const o=islands[id],visible=Math.abs(o.x-x)<w*.5+21&&Math.abs(o.y-z)<depth+23;
+      const o=islands[id],visible=(!folded||id===foldRoom)&&Math.abs(o.x-x)<w*.5+21&&Math.abs(o.y-z)<depth+23;
       if(!visible){const q=built.get(id);if(q)q.group.visible=false;continue;}
       const q=built.get(id)||build(id);
       q.group.visible=true;q.draw(s,t,f);

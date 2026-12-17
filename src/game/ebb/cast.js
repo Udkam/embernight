@@ -3,6 +3,7 @@
 import {mob,boss,arc,lunge,blast,fan} from './scorebook.js';
 import {farCast,farMoves,request} from './rimcast.js';
 export const lowerCast={
+  Rulekeeper:boss('回廊掌尺','量不到的夜',1280,180,1.04,3.95,5.7,1.28,4,'foldRule','两扇对尺'),
   ...farCast,
   Pinhole:mob('见光兔',318,87,.531,5.47,8.2,1.46,0,6,'shutter',{ranged:true}),
   Reelrunner:mob('片盘蜈',469,107,.792,4.641,6.242,1.29,0,6,'celluloid'),
@@ -53,6 +54,9 @@ export const lowerCast={
   Anchorite:boss('掌钟人','河心的第七个孩子',2891,264,1.278,4.261,6.481,1.493,6,'relic','河声倒流'),
 };
 export const lowerMoves={
+  ruleShoulder:arc('折尺横敲',.84,.91,4.8,1.16,18,{lock:.49,slide:.66}),
+  gateSurvey:lunge('贴地通尺',1.12,1.13,12.6,.63,23,{release:.31,lock:.73,red:true}),
+  doubleGauge:arc('回尺两寸',.62,.94,5.15,1.79,21,{lock:.32,slide:1.09}),
   rabbitPrint:fan('针孔',2.15,.529,2,1.427,8.711,9,{lock:1.481}),
   rabbitFold:lunge('叠耳',.717,.746,6.147,.688,13,{release:.321,lock:.391}),
   feedRoll:fan('上片',2.573,.618,3,.874,7.857,11,{lock:.521}),
@@ -182,6 +186,7 @@ function burstPull(){return blast('合极',1.152,.973,3.113,16,{lock:.647});}
 export function call(e,d){
   const n=e.cycle,k=e.phase>1,h=e.hp/e.maxHp;
   switch(e.model){
+    case 'Rulekeeper':return d>5.4||n%4===2?'gateSurvey':k&&n%3===1?'doubleGauge':'ruleShoulder';
     case 'Pinhole':return n%2&&d<5.636?'rabbitFold':'rabbitPrint';
     case 'Reelrunner':return n%3===0?'feedRoll':d>3.52?'crawlRoll':'scissorLeg';
     case 'Apparitor':return d>5.373?(n%2?'longCape':'magnesium'):k&&n%3===1?'withering':n%4===3?'magnesium':'wetPlate';

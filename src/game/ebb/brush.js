@@ -59,6 +59,15 @@ export function strokeLayer(d,s,view,L,opts){
   const project=(q,z=.067)=>{const v=view.project(q.x,q.y,z);return [v.x/u,v.y/u];};
   const mid=project(s.p),scale=view.viewport.scaleX/u;
   const b=s.fight;
+  if(b?.fold?.rest>0&&b.fold.step<2){
+    const r=.92, wrong=b.fold.rejected;
+    const strokes=wrong?[[[-r,-r],[r,r]],[[-r,r],[r,-r]]]:[[[-r,0],[0,r]],[[0,r],[r,-r]]];
+    // One short non-colour-dependent response at the actual arriving feet.
+    for(const [a,z] of strokes){
+      const points=[a,z].flatMap(([x,y])=>project({x:s.p.x+x,y:s.p.y+y},.08));
+      segment(...points,'#293136',7);segment(...points,'#ffecd0',2.4);
+    }
+  }
   breeze(d,s,L,opts,project,scale);
   if(!b){
     brushTrial(d,s,project,scale);inlay(d,s,project);drawInkBoat(d,s,project);reelExitSigns(d,s,project,L);

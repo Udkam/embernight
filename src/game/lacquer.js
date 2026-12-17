@@ -2,6 +2,7 @@
 // inspection mode. UV0 stores material attributes, never an image lookup.
 import { reel } from './ebb/delta.js';
 import { gallery,roomPlate } from './ebb/murals.js';
+import {foldRoom} from './ebb/folded-measure.js';
 import { grounds } from './ebb/pigment.js';
 import * as T from '../vendor/three.min.js';
 
@@ -543,7 +544,7 @@ export function lighting(renderer) {
     const battle=s.fight, foe=room.delta&&s.enemies.find(q=>q.boss&&q.hp);
     const film=battle?.key===reel;
     const page=roomPlate(room.id);
-    const domain=film?14:page!=null?page+1:room.outer?room.book+8:room.delta&&room.book>=0?room.book+1:room.delta?(battle?.memory??6)+1:0;
+    const domain=room.id===foldRoom?0:film?14:page!=null?page+1:room.outer?room.book+8:room.delta&&room.book>=0?room.book+1:room.delta?(battle?.memory??6)+1:0;
     const second=foe?.phase>1;
     const fade=film?.986:foe?.model==='Shanshui'?(second?1:.676):foe?.model==='Anchorite'?1:second?1:foe?.boss?.732:.071;
     const shift=foe?.model==='Shanshui'&&second;

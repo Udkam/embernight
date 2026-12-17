@@ -289,6 +289,15 @@ function act(e, item, t, pose,reduced=false, first=false) {
     'YXZ',
   );
   mat.uniforms.flash.value = max(.648 * clamp(e.flash / 0.107), e.phaseTime ? 0.184 + 0.131 * shiver : 0);
+  if(model==='Rulekeeper'){
+    const retreat=e.phaseTime>0;
+    root.visible=!retreat;
+    m.RuleBeam.rotation.set(.36*load-.61*thrust,.681+.87*load-1.78*thrust,.19+.63*down);
+    m.RuleLeaf.rotation.z=1.33*load-.12*follow;
+    for(let k=0;k<2;k++)m['RuleBoot'+k].rotation.x=sin(step+k*PI)*moving*.47;
+    root.rotation.x+=.22*load-.26*thrust+.34*down;
+    return;
+  }
   if (poseLow(e,item,t,pose,step,moving,down,reduced))return;
   if (streetPose(e,item,t,pose,step,moving,down))return;
   if (riverPose(e, item, t, pose, step, moving, down)) return;
@@ -847,6 +856,7 @@ export function mount(scene, model, light, stage) {
     if(phantom)phantom.root.visible=false;
     const scale=frame.actors?null:balanceWitness(s);
     for (const e of poses) {
+      if(e.model==='Rulekeeper'&&e.phaseTime>0)continue;
       const item = getActor(e);
       let pose = gesture(e);
       if(scale&&(e.id===scale.owner.id||e.id===scale.peer.id)){

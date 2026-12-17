@@ -9,6 +9,8 @@ import { books,names,heart,last,creeks,routeTo,islands,crossings,deltaWaves,keyh
 import { lowerCast } from '../src/game/ebb/cast.js';
 import { areas,tideLand } from '../src/game/land.js';
 import { touched } from '../src/game/ebb/paint.js';
+import * as three from '../src/vendor/three.min.js';
+import {rulekeeperKit} from '../src/game/ebb/folded-gallery.js';
 
 test('every lower district has a walkable way in both directions; every crossing has a supported seam',()=>{
   assert.ok(names.length>=62);
@@ -52,6 +54,13 @@ test('all lower actors have a distinct physical root and a namespaced pose body 
   const data=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
   const nodes=data.nodes.map(n=>n.name);
   for(const [name,stats] of Object.entries(lowerCast)){
+    if(name==='Rulekeeper'){
+      const geo={facet(){},cap(){},side(){},line(){},bake(){return new three.Group();}};
+      const model=rulekeeperKit(three,()=>geo,null);
+      assert.equal(model.name,name);assert.ok(model.getObjectByName('RulekeeperBody'));
+      assert.ok(model.getObjectByName('RuleBeam').getObjectByName('RuleLeaf'));
+      continue;
+    }
     assert.equal(nodes.filter(q=>q===name).length,1,name+' root');
     assert.equal(nodes.filter(q=>q===name+'Body').length,1,name+' body');
     assert.ok(stats.zh&&stats.posture);
@@ -73,12 +82,12 @@ test('the ink collision footprint, box, lane, moving gap and refuge genuinely di
 });
 
 test('first title through all six boroughs, named endings and back to the market on an input tape',()=>{
-  const v=passage({above:true,back:true,rim:true,darkroom:true,cinema:true,wharf:true,market:true,duet:true,nightLock:true,captures:true,snap:['Landscape-world','answer','Proof-riddle']});
+  const v=passage({above:true,back:true,rim:true,darkroom:true,cinema:true,wharf:true,market:true,duet:true,nightLock:true,measure:true,captures:true,snap:['Landscape-world','answer','Proof-riddle']});
   const {s}=v.j,a=s.tide.arc;
   assert.equal(s.id,'Haven');assert.equal(a.epilogue,'answer');
   assert.equal(a.secrets.length,6);assert.equal(a.readings.length,48);assert.equal(a.workshops.length,6);
   assert.equal(emblems(s).length,6);
-  assert.equal(Object.keys(s.seen).length,94);
+  assert.equal(Object.keys(s.seen).length,95);
   assert.ok(Object.keys(s.tide.ledger).length>=70);
   assert.ok(s.stats.kills>=211);
   assert.ok(v.bouts.filter(q=>q.won).length>=55);

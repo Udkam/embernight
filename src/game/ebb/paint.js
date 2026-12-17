@@ -1,4 +1,5 @@
 import {stepFit} from './fitplay.js';
+import {beginFold,foldBoss,measuring,marchFold,crossFold} from './folded-measure.js';
 import {glazeCast,onGlaze} from './glaze-court.js';
 import {refugeAt,openGallery} from './belltower.js';
 import {activeBell,bellPhase,bellPayCredit,bellTick,bellWire} from './seventh-score.js';
@@ -48,6 +49,13 @@ export function touched(z,p,pad=.092){
 }
 export function dissolve(s,e){
   const b=s.fight;
+  if(e.model===foldBoss){
+    b.fold=beginFold();b.foldFrom=copy(s.p);b.strokes=[];b.verse=null;
+    e.depart=copy(e);e.land=copy(e);e.leap=e.phaseTime=1;
+    e.targetable=false;s.locked=0;s.p.who=0;s.p.attention=0;
+    ring(s,e,4.6,'gold',.9);voice(s,'gong',.69,.71,e);
+    return;
+  }
   const opens=openGallery(s,e);
   e.pivot=null;e.depart=copy(e);e.land=nearestSafe(s.id,ahead(areas[s.id],direction(s.p,areas[s.id]),4.456),e.r+.124);
   e.leap=e.phaseTime=1.25;e.windCD=.28;e.next=null;
@@ -69,6 +77,25 @@ export function dissolve(s,e){
   // deepTask rather than obscuring the feet with a second, stale sentence.
   voice(s,'gong',.641,.77,e);voice(s,'pipe',.44,1.146,e,.332);
   if(e.model==='Shanshui')b.inkAt=b.timer;
+}
+export function measureStep(s,e,dt){
+ const b=s.fight,p=s.p,mid=areas[b.id];
+ if(!measuring(b))return;
+ marchFold(b.fold,dt);
+ const crossing=crossFold(b.fold,mid,b.foldFrom||p,p);
+ if(crossing){
+   Object.assign(p,{x:crossing.x,y:crossing.y,kx:0,ky:0});
+   if(!crossing.blocked){
+      effect(s,'spawn',p,.62,{tone:crossing.correct?'gold':'mint',r:1.78});
+      voice(s,'pipe',.25,crossing.correct?1.22:.68,p);
+   }
+   if(crossing.open){
+      Object.assign(e,{x:mid.x+1.83,y:mid.y-.92,phaseTime:0,targetable:true,stun:1.65,windCD:1.84});
+      b.special=3;s.p.blink=max(s.p.blink,.29);
+   }
+ }
+ b.foldFrom=copy(p);
+ return true;
 }
 export function launch(s,e,a){
   if(!e.delta||!isDelta(s.id))return;
@@ -423,6 +450,7 @@ export function ruleStep(s,dt){
   const living=s.enemies.filter(e=>e.hp>0);
   if(!living.length){b.strokes=[];if(b.inkSet)b.inkSet.fan=null;p.frost=0;return;}
   const boss=living.find(e=>e.boss);
+  if(boss?.model===foldBoss)return;
   driftAttack(s,dt);
   foilStep(s);
   const stamps=b.footmarks??=[];

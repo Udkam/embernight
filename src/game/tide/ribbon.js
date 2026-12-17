@@ -8,6 +8,7 @@ import {bellReach} from '../ebb/seventh-score.js';
 import {lockCrank} from '../ebb/lock-watch.js';
 import {scaleReach} from '../ebb/counter-scale.js';
 import {shadeReach} from '../ebb/shade-lamp.js';
+import {foldRoom} from '../ebb/folded-measure.js';
 import { nearby } from '../libretto.js';
 import { bone, gold, ink, mint, pale, shadow, silver } from '../ink.js';
 import { ability, cameo, mark, stroke } from './woodcut.js';
@@ -171,7 +172,8 @@ export function keysHUD(d,s,L,opts) {
   const moves=activeMoves(s), layout=commandLayout(L,moves.length);
   const {step,r,left,y,labelY}=layout;
   plate(d,0,h-102,w,102);
-  notes(d,s,L,opts,layout);
+  const diagram=s.id===foldRoom&&s.fight;
+  if(!diagram)notes(d,s,L,opts,layout);
   const size=min(20.1,step*.183);
   stroke(d,left+step*moves.length*.6,y+9,step*(moves.length+.4),78,'#040a12',-.077,.57);
   for(let i=0;i<moves.length;i++){
@@ -183,10 +185,12 @@ export function keysHUD(d,s,L,opts) {
     const keyWidth=clamp((wide?17:13.7)*key.length,16,step-labelWidth-14);
     const start=x-(labelWidth+keyWidth+9)*.5;
     const strong=a.cast>0||press;
-    if(strong)stroke(d,x,labelY,step*.873,29,'#ae2d1b',-.06,.98);
-    d.text(key,start+keyWidth*.5,labelY,wide?size*.931:size*1.102,strong?paper:'#edb08a',
-      'center',wide?'serif':'latin',670,keyWidth+2,2.13);
-    d.text(a.label,start+keyWidth+9,labelY,size,paper,'left','serif',630,labelWidth,3.16);
+    if(!diagram){
+      if(strong)stroke(d,x,labelY,step*.873,29,'#ae2d1b',-.06,.98);
+      d.text(key,start+keyWidth*.5,labelY,wide?size*.931:size*1.102,strong?paper:'#edb08a',
+        'center',wide?'serif':'latin',670,keyWidth+2,2.13);
+      d.text(a.label,start+keyWidth+9,labelY,size,paper,'left','serif',630,labelWidth,3.16);
+    }
     d.region(a.key,x-step*.458,y-r-4,step*.916,labelY+20-y+r,a.label);
   }
 }
