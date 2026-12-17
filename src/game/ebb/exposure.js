@@ -1,10 +1,9 @@
 // Two original optical rules, sharing the ordinary hostile clock, broad
 // phase and single-hit resolution. The trace and the drawing use local metres.
 import {shutters,rolls,clickAt} from './photometry.js';
-import {areas,clear,lineFree,ahead,direction,dist,PI,cos,sin} from '../land.js';
+import {areas,combatClear,lineFree,ahead,direction,dist,PI,cos,sin} from '../land.js';
 import {answerTone,meter,word,voice,ring} from '../contact.js';
 import {drawStroke} from './strokes.js';
-import {screenEdge} from './courts.js';
 const {abs,max,min}=Math;
 
 // Do not offer a photograph that requires clipping through one of the two
@@ -12,12 +11,13 @@ const {abs,max,min}=Math;
 // safe landing is also the start of the second walk.
 export function bearings(id,p,angle,first=null,side=1){
   const from=first==null?p:ahead(p,first,2.64);
-  const reachable=(q,r)=>clear(q,r,id)&&(!p.darkroom||screenEdge(q,r));
-  let pick=direction(p,areas[id]),best=-Infinity;
+  const fromFoot=first==null?p:{...from,darkroom:p.darkroom};
+  const reachable=(q,r,foot=p)=>combatClear(id,foot,q,r);
+  let pick=null,best=-Infinity;
   for(let n=0;n<32;n++){
     const a=angle+n*PI/16,q=ahead(p,a,2.64);
     if(!reachable(q,.622)||!lineFree(id,p,q,.381))continue;
-    if(first!=null&&!lineFree(id,from,q,.421))continue;
+    if(first!=null&&(!reachable(q,.622,fromFoot)||!lineFree(id,from,q,.421)))continue;
     const reach=reachable(ahead(p,a,3.711),.636)?1:-1;
     const swing=first==null?0:1-cos(a-first);
     const score=cos(a-angle)*4+.27*reach-.082*dist(q,areas[id])+
@@ -29,18 +29,20 @@ export function bearings(id,p,angle,first=null,side=1){
 function shade(s,e,second=false) {
   const {r,wind,reach,power}=e.boss?shutters.master:shutters.apprentice,hold=.21;
   const a=bearings(s.id,s.p,direction(e,s.p));
+  if(a==null)return;
   const mark=(angle,wait,take,veiled=0)=>drawStroke(s,e,'negative',s.p,r,wait,
     hold,power,{shape:'shade',a:angle,reach,veiled,take});
   const z=mark(a,wind,1);
   if(z&&second){
     const other=bearings(s.id,s.p,a+e.flank*1.387,a,e.flank);
     // Never place a second unsafe wedge beyond an impassable corner.
-    if(abs(sin(other-a))>.487&&lineFree(s.id,ahead(s.p,a,2.64),ahead(s.p,other,2.64),.411))
+    if(other!=null&&abs(sin(other-a))>.487&&lineFree(s.id,ahead(s.p,a,2.64),ahead(s.p,other,2.64),.411))
       mark(other,wind+1.437,2,z.life-.055);
   }
 }
 function strip(s,e,turn){
   const axis=bearings(s.id,s.p,direction(e,s.p)+turn*PI/2);
+  if(axis==null)return;
   const a=axis-turn*PI/2;
   const {r,wind,time,power,notch,gap,span,reach}=e.boss?rolls.master:rolls.apprentice;
   drawStroke(s,e,'perforation',s.p,r,wind,time,power,{shape:'reel',a,door:turn*notch,gap,span,reach});
