@@ -3,6 +3,7 @@ import { meshBytes } from './embedded.js';
 import { mountDelta } from './ebb/stage.js';
 import {driftId,turtleLoad} from './ebb/drift-layout.js';
 import {driftHeight} from './ebb/drift.js';
+import {ledgerReading} from './ebb/foil-gesture.js';
 import { previewCamera, rehearsal } from './tide/wardrobe.js';
 import { prologue } from './tide/shots.js';
 import { reflection } from './tide/glaze.js';
@@ -723,7 +724,8 @@ export async function theatre(canvas) {
         figure.deckMass=s.fight.drift.axle?0:turtleLoad(e.x)/.057;
       return figure;
     };
-    const artwork=deckFrame?{...s,p:lift(s.p),enemies:s.enemies.map(deckEnemy),jars:s.jars.map(lift),fx:s.fx.map(lift)}:s;
+    const accounts=ledgerReading(s.fight);
+    const artwork=deckFrame?{...s,p:lift(s.p),enemies:s.enemies.map(deckEnemy),jars:s.jars.map(lift),fx:s.fx.map(lift)}:accounts?{...s,enemies:s.enemies.map(e=>e.model==='DebtGuest'?{...e,accounts}:e)}:s;
     const env = cast.draw(artwork, t, f);
     seaTime.value = t;
     channel.value = Number(!!f.river);

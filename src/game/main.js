@@ -8,6 +8,7 @@ import { describe, SAVE, STEP, defaults } from './journey.js';
 import { Crossing } from './ebb/crossing.js';
 import { FrameProbe } from './frame-probe.js';
 import { edition, preceding } from './ebb/oath.js';
+import { foilPointer } from './ebb/foil-sight.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
@@ -187,7 +188,7 @@ function controls() {
   const mouse = look == null && aim ? pointAt(aim.pt) : null;
   const last = !x && !y && !aim && look == null ? nudge : null;
   const yaw=look??mouse?.angle??last?.angle??null;
-  const over=mouse?underCursor(journey.s,stage,mouse.pt):0;
+  const over=mouse&&!mouse.paper?underCursor(journey.s,stage,mouse.pt):0;
   const pointed=look!=null&&(pad.active||freeAim?.strength>.24)?{angle:look}:
     mouse&&over&&performance.now()-aim.movedAt<280?{id:over,angle:mouse.angle}:null;
   return {
@@ -233,9 +234,10 @@ function locationOf(e) {
 function pointAt(pt) {
   const s = journey.s;
   if (!s.run || s.cut || s.panel || !stage) return null;
-  const q = stage.ground(pt.x, pt.y, 0.93 + s.p.floor);
+  const paper=foilPointer(s,stage,pt,reduced.matches);
+  const q = paper||stage.ground(pt.x, pt.y, 0.93 + s.p.floor);
   if (Math.hypot(q.x - s.p.x, q.y - s.p.y) < 0.34) return null;
-  return { angle: direction(s.p, q), pt, movedAt: performance.now() };
+  return { angle: direction(s.p, q), pt, movedAt: performance.now(), paper:!!paper };
 }
 coarse.addEventListener('change', (event) => {
   if (ready && event.matches && !pad.active) {
@@ -308,7 +310,7 @@ function keyboard(e) {
     // A pointer parked over empty ground shouldn't override a keyboard
     // combo. Keep recent movement and an actual body under the cursor.
     if (!mouseHeld && (dir || (aim && journey.s.aimHelp && (k === 'light' || k === 'heavy') &&
-        performance.now() - aim.movedAt > 420 && !underCursor(journey.s, stage, aim.pt)))) aim = null;
+        performance.now() - aim.movedAt > 420 && !pointAt(aim.pt)?.paper && !underCursor(journey.s, stage, aim.pt)))) aim = null;
     if (!m && !journey.s.cut && (dir || holding.has(k))) held.set(code, k || code);
     const input = controls();
     if (dir && !m && !journey.s.cut && (input.x || input.y))

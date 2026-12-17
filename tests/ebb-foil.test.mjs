@@ -10,6 +10,9 @@ import {counterRoom,counterEntry,foilGate} from '../src/game/ebb/foil-layout.js'
 import {crossWays,crossings,creeks,finished,roadAllowed} from '../src/game/ebb/delta.js';
 import {local,clear,lineFree,direction,ahead,dist,PI} from '../src/game/land.js';
 import {lockCandidate} from '../src/game/intent.js';
+import {watchReceipt} from './foil-ledger-replay.mjs';
+import {ledgerBadge,ledgerPress,ledgerTrail,ledgerTracePoint,ledgerReading} from '../src/game/ebb/foil-gesture.js';
+import {foilPointer} from '../src/game/ebb/foil-sight.js';
 
 const trial={seed:214,order:[4],slots:[0,1,2,3,4,5],rim:false,market:true,collect:false,finish:false,prepareReturn:true,counterplay:true};
 const record=(s,name)=>{
@@ -130,4 +133,47 @@ test('a real second-phase swing rips the highlighted receipt and substitutes ano
  assert.equal(b.counterfoil.rewrites,1);record(s,'Market-redacted');
  until(j,()=>!b.counterfoil.order);
  assert.equal(b.counterfoil.last.key,o.list[o.idx]);
+});
+
+test('the offered paper, original stroke and actual reward stay aligned from a natural saved fight',()=>{
+ const x=passage({...trial,stop:'DebtStall-start',snap:['DebtStall-start']});
+ const cp=x.images.find(([k])=>k==='DebtStall-start')[1],v=watchReceipt(cp);
+ assert.ok(v.blank.proof.some(x=>x.last?.open&&x.empty===1));
+ assert.ok(v.brace.proof.some(x=>x.last?.key==='brace'&&x.hp>0));
+ assert.notEqual(v.cut.selected,v.cut.proof.at(-1).last?.key);
+ assert.equal(v.cut.proof.at(-1).rewrites,1);
+});
+
+test('duplicate receipts cancel rather than silently replaying the same move',()=>{
+ const j=control(),s=j.s,b=s.fight,e=s.enemies[0];
+ for(let k=0;k<3;k++){
+   j.press('guard',PI,'look');tick(j,112);
+ }
+ const q=foilStage(s);
+ assert.deepEqual(q.actions,['brace','brace','brace']);
+ assert.deepEqual(q.trace,{x:s.p.x,y:s.p.y,key:'brace',at:q.trace.at});
+ q.trace.at=b.timer-.145;
+ const ripple=ledgerTrail(b);assert.ok(ripple.arc>0&&ripple.u>0);
+ const lift=ledgerTracePoint(ripple,counterPositions()[2],ripple);
+ assert.ok(lift.z>.334&&dist(lift,ripple)>0);
+ const inconsistent=structuredClone(s);inconsistent.fight.counterfoil.trace.x+=400;
+ assert.equal(validCheckpoint(checkpoint(inconsistent)),false);
+ e.phase=2;
+ const o=offer(j,0),before=ledgerPress(b,o.idx,true);
+ assert.ok(before.active&&before.lift===1&&before.key==='brace');
+ const at=counterPositions()[o.idx],idx=o.idx;
+ const a=[0,PI*.5,PI,PI*1.5].find(a=>{
+   const p=ahead(at,a+PI,2.153);return clear(p,.62,s.id)&&lineFree(s.id,p,at,.29);
+ });
+ Object.assign(s.p,ahead(at,a+PI,2.153),{a,blink:4,buffer:[],swing:null,charge:0});
+ const view={viewport:{scaleX:32},project:(x,y,z)=>({x:32*x,y:24*y-z*32})};
+ const marker=ledgerBadge(at,before),pin=view.project(marker.x,marker.y,marker.z);
+ assert.deepEqual(foilPointer(s,view,pin,true),at);
+ assert.equal(foilPointer(s,view,{x:pin.x+25,y:pin.y},true),null);
+ assert.equal(lockCandidate(s,at,12),false);
+ slash(j,a,47);
+ assert.ok(ledgerPress(b,idx).cut);
+ until(j,()=>!q.order);
+ assert.equal(q.last.key,'blank');assert.equal(q.casts,0);
+ assert.equal(q.rewrites,1);assert.equal(ledgerReading(b).open,0);
 });

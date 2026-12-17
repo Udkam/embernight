@@ -95,7 +95,7 @@ export function strokeLayer(d,s,view,L,opts){
   scaleSight(d,s,project);
   bankSights(d,s,project,scale);
   driftSights(d,s,project);
-  foilSights(d,s,project);
+  foilSights(d,s,project,opts);
   pairSights(d,s,project);
   const reel=b.cutReel?.shadow;
   if(reel&&reel.until>b.timer){

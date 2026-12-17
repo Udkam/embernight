@@ -12,7 +12,8 @@ import {paperHomeRoom,paperRack} from './paper-home-layout.js';
 import {mountPaperHome} from './paper-home-set.js';
 import {mountDrift} from './drift-stage.js';
 import {driftId} from './drift-layout.js';
-import {counterEntry,counterRoom,counterStand,ticketPoint,receiptKnots} from './foil-layout.js';
+import {counterEntry,counterRoom,counterStand,ticketPoint} from './foil-layout.js';
+import {mountLedger} from './foil-stage.js';
 import {doubleId} from './pair-layout.js';
 import {lockCourt,lockGear} from './lock-layout.js';
 import {mountLockCraft} from './lock-craft.js';
@@ -278,9 +279,9 @@ function mountCourt(o,colors,parts,mat){
     put('NightTillParcels',counterStand.x-1.43,counterStand.y+1.73,.68,.107);
   }
   if(o.id===counterRoom){
-    for(const [i,c] of receiptKnots.entries())put('ReceiptCounter',c.x,c.y,.43,.042*(i-1),-.047);
     put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
   }
+  const renderLedger=mountLedger(o,put,batch,group,mat);
   const lock=o.id===lockCourt?lockGear.map(([x,y],i)=>put('NightSluiceWorks',x,y,.813,i?-.446:.395)):[];
   const renderLockDesk=mountLockDesk(o,put,batch,mat,group),renderLockCraft=mountLockCraft(o,put),drawLockWater=mountLockWater(o,group);
   if(lock.length){
@@ -461,6 +462,7 @@ function mountCourt(o,colors,parts,mat){
       q.mesh.rotation.y=PI*.5-q.a+(take&&(take.frame&1)?.065:0);
     }
     if(sheet)sheet.visible=combat;
+    renderLedger(s,frame);
     if(threshold){
       const lock=combat&&s.fight.key===finalKey&&!openingGate(s);
       threshold.visible=lock;

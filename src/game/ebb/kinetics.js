@@ -119,10 +119,30 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down){
     if(right)right.rotation.x-=write?.783*load-1.122*drive:.221*follow;
     if(stamp)stamp.rotation.z+=.109*air+.19*release;
     if(balance)balance.rotation.z+=.22*load-.3*follow;
+    const a=e.accounts;
+    if(a){
+      const {lift,open,stamp,key}=a;
+      body.rotation.x+=lift*.164+open*.499-stamp*.126;
+      body.rotation.z+=open*.309;
+      if(head)head.rotation.x+=lift*.143+open*.339-stamp*.152;
+      if(left){
+        left.rotation.x+=lift*.472+open*.371-stamp*.298;
+        left.rotation.z-=lift*.461+open*.648;
+      }
+      if(right){
+        if(key==='charged')right.rotation.x-=lift*.98;
+        else if(key==='brace')right.rotation.z+=lift*.63;
+        else if(key==='step'){right.rotation.y-=lift*.684;right.rotation.x+=lift*.318;}
+        else if(key==='form')right.rotation.z+=lift*.831;
+        right.rotation.x-=stamp*.518-open*.632;
+      }
+      if(balance)balance.rotation.x=lift*.321+open*1.03;
+      if(stamp&&g('Spool'))g('Spool').rotation.x=stamp*.916;
+    }
   }
   if(g('Tail'))g('Tail').rotation.set(.246*air+.34*drive,.561*sin(t*5.77)+twist*.31,.227*breath);
   if(g('Wheel'))g('Wheel').rotation.x=cyclist?e.walk*1.83+t*.467+.47*drive:.87*sin(t*1.632)+.46*drive;
-  if(g('Plate'))g('Plate').rotation.z=t*(.573+focus*.347)+twist*1.184;
+  if(g('Plate'))g('Plate').rotation.z=e.accounts?e.accounts.lift*.147-e.accounts.open*.683:t*(.573+focus*.347)+twist*1.184;
   if(k==='gateweight'||k==='gaugewalker'){
     const lift=e.lockAct||0,left=g('ArmL'),right=g('ArmR'),part=g('Plate');
     if(k==='gateweight'){
