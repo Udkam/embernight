@@ -14,6 +14,7 @@ import { foilPointer } from './ebb/foil-sight.js';
 import { driftCueFrame } from './ebb/drift-guide.js';
 import { driftBeaconLayer } from './ebb/drift-sight.js';
 import { filmAperture } from './ebb/film-aperture.js';
+import {iceClaspPose} from './ebb/ice-relay.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
@@ -826,6 +827,11 @@ async function open() {
       project: (x, y, h = 0) => stage.project(x, y, h),
       reverseRite:()=>journey.s.id===pendulaRoom?reverseFrame(journey.s):null,
       reversedTrace:()=>reversedTrace(journey.s),
+      iceClasp:()=>{
+        const s=journey.s,k=iceClaspPose(s),g=s.p.swing;
+        return k?{...k,trace:g?{key:g.key,beats:g.beats,t:g.t,hit:g.beat,
+          heading:g.heading,release:g.faceFrom,angle:g.a,start:g.started,foot:{x:s.p.x,y:s.p.y}}:null}:null;
+      },
       filmGate:()=>{
         const f=filmAperture(journey.s);
         if(!f)return null;

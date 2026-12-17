@@ -3,6 +3,7 @@
 import {local,dist,clear,lineFree,lineDist,ahead,direction,PI} from '../land.js';
 import {inSwing,onScreenLine,voice,ring,word} from '../contact.js';
 import {drawStroke} from './strokes.js';
+import {chargeReady,moves} from '../catalog.js';
 export const iceKey='undertowCrystal';
 export const iceRoom='Crystal';
 const radius=2.39,power=24,life=.326,firstWait=2.03,secondWait=4.51;
@@ -36,17 +37,37 @@ export function pairHearth(s,e,n){
    {shape:'refuge',tone:'mint',iceStep:2,iceHome:q.a,iceNext:q.b,iceKnot:q.knot,iceAt:a.life+.042});
  return !!b;
 }
+const relayMark=s=>iceRoute(s)&&s.fight.strokes?.find(z=>z.iceStep===2&&!z.cut&&!z.paperSafe);
+const claspLimit=.1, roundFrames=2/120;
+// This remains the existing damage contact window, not the earlier cutoff
+// for inviting a new charge. A swing committed in time still counts.
+const claspOpen=(s,z)=>!!(z?.iceKnot&&!z.iceThawed&&z.t>=z.iceAt&&z.t<z.wind-claspLimit&&
+ s.enemies.some(e=>e.id===z.owner&&e.hp&&!e.phaseTime&&!e.transform));
+export function iceClaspPose(s,z=relayMark(s)){
+ if(!z?.iceKnot||z.t<z.iceAt||z.t>=z.life)return null;
+ const left=z.wind-z.t,p=s.p,legal=claspOpen(s,z);
+ const recovery=Math.max(p.stun||0,p.guard||0,p.lag||0,p.swing?Math.max(0,p.swing.duration-p.swing.t):0);
+ const strikeLead=moves.quake.beats[0]+claspLimit+roundFrames;
+ const reserve=recovery+Math.max(0,chargeReady-(p.charge||0))+strikeLead;
+ const offer=legal&&left>reserve&&p.swing?.key!=='quake'&&!p.dodge;
+ return {point:z.iceKnot,home:z.iceHome,left,legal,offer,renew:!!z.iceThawed,
+  form:z.iceThawed?'broken':!legal?'locked':left>chargeReady+strikeLead?'open':'closing'};
+}
 export function thawKnot(s,g,d){
  if(!iceRoute(s)||g.key!=='quake'||d.art||!d.heavy)return false;
- const b=s.fight,z=b.strokes?.find(z=>z.iceStep===2&&!z.cut&&!z.paperSafe&&!z.iceThawed&&z.iceKnot&&z.t>=z.iceAt&&z.t<z.wind-.1);
- if(!z||!s.enemies.some(e=>e.id===z.owner&&e.hp&&!e.phaseTime&&!e.transform))return false;
+ const z=relayMark(s);
+ if(!claspOpen(s,z))return false;
  const p=s.p,k=z.iceKnot,start=g.started;
  const edge=inSwing(p,g.a,d.reach,d.spread,k,.24)&&onScreenLine(s,p,k);
- // A full quake can pass over this knee-height latch before its damage beat.
- // Count only the short, unobstructed corridor it actually crossed. This
- // prevents a valid straight charge failing only on touch/keyboard.
- const crossed=start&&dist(start,p)>=dist(start,k)&&lineDist(k,start,p)<.32&&
-   inSwing(start,g.heading,d.reach,d.spread,k,.15)&&onScreenLine(s,start,k);
+ // The swept route may already overlap the exposed physical pin even if a
+ // cursor aimed on its centre stops a little short. Count the pin's near
+ // face, not empty ground beyond it; the whole path and facing still matter.
+ // Aim can flip after the hand has reached the pin (or on a coarse UI frame
+ // when a fixed cursor is reprojected). Judge the swept route from the facing
+ // at release, not a direction measured retrospectively at the far end.
+ const pinRadius=.186,releaseFacing=g.faceFrom??g.heading;
+ const crossed=start&&dist(start,p)+pinRadius>=dist(start,k)&&lineDist(k,start,p)<.32&&
+   inSwing(start,releaseFacing,d.reach,d.spread,k,.15)&&onScreenLine(s,start,k);
  if(!edge&&!crossed)return false;
  z.iceThawed=true;z.x=z.iceHome.x;z.y=z.iceHome.y;
  voice(s,'peg',.532,1.09,z.iceKnot);ring(s,z.iceKnot,.985,'gold',.37);
@@ -54,12 +75,20 @@ export function thawKnot(s,g,d){
  return true;
 }
 export function iceHint(s){
- if(!iceRoute(s)||s.fight.waiting)return null;
- const z=s.fight.strokes?.find(z=>z.iceStep===2&&!z.cut&&!z.paperSafe&&z.t<z.wind);
- if(!z)return null;
+ if(s.fight?.waiting)return null;
+ const z=relayMark(s);
+ if(!z||z.t>=z.wind)return null;
  if(z.t<z.iceAt)return '先入实线暖炉，第二炉只是预告。';
  if(z.iceThawed)return '旧炉已回火。回到亮起的旧炉圈内。';
- return z.iceKnot?'暖炉换位。去第二炉，或蓄重击敲碎冰扣，保住这炉。':'暖炉换位。沿雪线上第二炉。';
+ const clasp=iceClaspPose(s,z),remaining=z.wind-z.t;
+ if(clasp?.legal&&s.p.swing?.key==='quake'&&dist(s.p,clasp.point)<6)
+  return '崩山已出手 · 看冰扣是否碎，再回暖炉';
+ if(clasp?.offer&&s.p.charge>=chargeReady)return '冰扣仍开 · 松开重击，碎扣后回旧炉';
+ if(clasp?.offer)return '暖炉换位。走第二炉，或蓄重击敲碎冰扣。';
+ if(remaining<.67)
+  return dist(s.p,z)<=z.r?'雪要落了 · 守住实线暖炉':clasp?
+    '雪要落了 · 冰扣已错过新蓄力时机':'雪要落了 · 实线暖炉才挡雪';
+ return '暖炉换位。沿雪线上第二炉。';
 }
 export function validIce(s){
  const b=s.fight;

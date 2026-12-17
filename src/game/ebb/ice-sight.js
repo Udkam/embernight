@@ -36,13 +36,6 @@ export function drawIce(d,z,project,t,ready){
    shape([project(ahead(at,a+PI*.65,.42)),project(ahead(at,a,.31)),project(ahead(at,a-PI*.65,.42))],null,
          preview?'#c7e4e8b8':cream,preview?1.2:2.4,false);
   }
-  if(z.iceKnot&&!preview){
-   const [kx,ky]=project(z.iceKnot,.25);
-   diamond(kx,ky,11.5,shadow,snow,2.3);
-   segment(kx-3.3,ky-5,kx+1.5,ky-1,snow,1.27);
-   segment(kx+1.5,ky-1,kx-1,ky+2.1,snow,1.27);
-   segment(kx-1,ky+2.1,kx+3.7,ky+5,snow,1.27);
-  }
  }
  return true;
 }
