@@ -9,6 +9,8 @@ import { launch, moveActor, ruleStep, dissolve, landing, measureStep, reedHuntSt
 import {measuring,foldBoss} from './ebb/folded-measure.js';
 import {huntBoss} from './ebb/reed-hunt.js';
 import {exchangeBoss} from './ebb/star-exchange.js';
+import {primeDriftJaw} from './ebb/drift.js';
+import {driftId,turtleKey} from './ebb/drift-layout.js';
 import {sampleSharkWake} from './ebb/shark-wake.js';
 import {duetSpot,duetClock,openDuet} from './ebb/pair.js';
 import {meetFoes} from './tide/chronicle.js';
@@ -249,6 +251,7 @@ export function engage(s, id, config = {}) {
     practiceOld: config.practiceOld || null,
     interval: 0,
   };
+  if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
   if(ink)startInk(s);
   if(craft){s.fight.craftCast=true;beginShadeLamp(s);}
   if(s.tide?.arc&&config.key==='undertowLandscape')s.fight.brushFerry=true;
@@ -1014,6 +1017,7 @@ export function foesStep(s, dt, view) {
   bellBeforeBrain(s);
   litShadow(s);
   for(const e of s.enemies){
+    if(e.hp>0)primeDriftJaw(s,e);
     if(e.model===huntBoss&&reedHuntStep(s,e,dt))continue;
     if(e.model===exchangeBoss&&exchangeStep(s,e))continue;
     if(e.id!==caller&&!(Array.isArray(caller)&&caller.includes(e.id))&&!fan?.includes(e.id))brain(s,e,dt);

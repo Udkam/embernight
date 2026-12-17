@@ -110,6 +110,16 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
   if(k==='drifter'){
     const stomp=e.attack?.id==='floatStamp', shove=e.attack?.id==='bowPush';
     body.rotation.x-=stomp?.46*load-.56*drive:shove?.271*load-.47*release:0;
+    const jaw=e.deckJaw,clampJaw=jaw?Math.max(0,1-Math.abs(jaw.age-.76)*3.1):0;
+    if(jaw){
+      body.rotation.x-=.22*clampJaw;
+      root.position.y-=.15*clampJaw;
+      if(head){head.rotation.x-=.93*clampJaw;}
+      for(const [i,name] of [[1,'ArmR'],[-1,'ArmL']]){
+        const arm=g(name);
+        if(arm){arm.rotation.x-=.78*clampJaw;arm.rotation.z+=i*.31*clampJaw;}
+      }
+    }
     const mass=e.deckMass||0,face=Math.cos(e.a);
     const lateral=mass*face;
     body.rotation.z+=e.flank*(.159*load-.271*follow)-.13*lateral;

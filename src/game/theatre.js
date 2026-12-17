@@ -756,7 +756,7 @@ export async function theatre(canvas) {
     const deckEnemy=e=>{
       const figure=lift(e);
       if(s.fight?.drift?.keel&&e.model==='BackCityTurtle')
-        figure.deckMass=s.fight.drift.axle?0:turtleLoad(e.x)/.057;
+        Object.assign(figure,{deckMass:s.fight.drift.axle?0:turtleLoad(e.x)/.057,deckJaw:s.fight.drift.jaw});
       return figure;
     };
     const accounts=ledgerReading(s.fight);

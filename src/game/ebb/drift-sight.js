@@ -1,6 +1,7 @@
 import {driftActions,roofHeight,driftHeight} from './drift.js';
 import {roofs,driftPos} from './drift-layout.js';
-import {clamp,dist,sin,cos} from '../land.js';
+import {jawWait,jawReach,jawHalf} from './drift-jaw.js';
+import {ahead,clamp,dist,sin,cos} from '../land.js';
 import {driftCueFrame} from './drift-guide.js';
 const paper='#26323bdd',cream='#f1ddae',chalk='#def0e0';
 const roofGlyph=(d,x,y,scale=1)=>{
@@ -30,6 +31,22 @@ export function driftBeaconLayer(d,s,view,L){
 
 export function driftSights(d,s,project,L){
   const q=s.fight?.drift;if(!q)return;
+  const g=q.jaw;
+  if(g&&g.age<jawWait+.10){
+    const f=clamp(g.age/jawWait),at=p=>project(p,driftHeight(s,p)+.075);
+    for(const k of [-1,1]){
+      const jaw=[];
+      for(let i=0;i<=12;i++){
+        const t=i/12;
+        jaw.push(at(ahead(g,g.a+k*(jawHalf+.18*sin(t*Math.PI)),.94+(jawReach-.94)*t)));
+      }
+      d.shape(jaw,null,'#241d27',7.2,false);
+      d.shape(jaw,null,f<.66?'#ffc3a1':'#fff1ca',3.5,false);
+      const tip=ahead(g,g.a+k*jawHalf,jawReach);
+      const tooth=[tip,ahead(tip,g.a-k*1.7,.30),ahead(tip,g.a+Math.PI,.29)].map(at);
+      d.shape(tooth,'#fce7cb','#3a2224',1.25);
+    }
+  }
   const [x0,y0]=driftPos;
   for(const post of driftActions(s)){
     const [x,y]=project(post.pos,driftHeight(s,post.pos)+(post.id==='driftAxle'?.62:.82)),close=dist(post.pos,s.p)<4.42;

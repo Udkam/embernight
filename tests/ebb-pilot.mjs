@@ -196,8 +196,14 @@ export function passage(opts={}){
         const mode=(opts.lose===id||opts.lose===trial)&&!attempt?'idle':opts.battleStyle?.[trial]||opts.battleStyle?.[id]||opts.style||'arc';
         if(mode!=='idle'&&!s.death&&e){
           if(!b.reedHunt?.hidden&&mode!=='hold'&&opts.fitting!=='brine'&&p.counter>0&&!p.swing&&!p.buffer.length&&dist(e,p)<6)command('art');
+          const jaw=b.drift?.jaw;
+          const jawReply=jaw&&jaw.age<.76?(()=>{
+            const a=jaw.a+Math.PI*.5;
+            if(p.swing&&jaw.age>.29&&!p.dashCD&&p.steps&&!p.dodge)command('dash',a);
+            return {x:Math.cos(a),y:Math.sin(a)};
+          })():null;
           const hunt=b.reedHunt;
-          const directed=opts.skirmish?.({s,command,mode,n})||(hunt?.hidden?(()=>{
+          const directed=jawReply||opts.skirmish?.({s,command,mode,n})||(hunt?.hidden?(()=>{
             if(opts.hunt==='blind')return {};
             const show=hunt.trail.at(-1);
             if(!show)return {};

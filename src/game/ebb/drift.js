@@ -2,6 +2,7 @@ import {mooringId,driftId,turtleKey,mooringPos,driftPos,cables,axle,roofLocal,ro
 import {areas,inside,copy,dist,lineFree,lineDist,sin,cos,PI} from '../land.js';
 import {effect,voice,ring,word,inSwing,hint,strikePlayer,impact} from '../contact.js';
 import {drawStroke,lane} from './strokes.js';
+import {beginJaw,tickJaw,validJaw} from './drift-jaw.js';
 import {crestContact,crestWalk} from './drift-refuge.js';
 
 const [dx,dy]=driftPos;
@@ -78,6 +79,7 @@ export function driftAttack(s,dt){
   q.roll+=(aim-q.roll)*Math.min(1,dt*4.7);
   const lift=q.phase===2?.19+.079*cos(b.timer*1.14):.064*sin(b.timer*.78);
   q.lift+=(lift-q.lift)*Math.min(1,dt*3.14);
+  tickJaw(s,q,e,p=>roofHeight(s,p),dt);
   const old=q.floodMark;q.floodMark=Math.max(0,old-dt);
   const water=q.cords===7?-1.37:q.phase===2?.65:-1.16;
   q.water+=(water-q.water)*Math.min(1,dt*.99);
@@ -88,6 +90,14 @@ export function driftAttack(s,dt){
     if(q.phase===2&&q.cords!==7&&driftHeight(s,s.p)<q.water+.163)
       strikePlayer(s,{source:e,power:23,red:true,field:true,dir:e.a});
     else effect(s,'smash',s.p,.334,{r:1.088,tone:'mint'});
+  }
+}
+export function primeDriftJaw(s,e){
+  if(e.model!=='BackCityTurtle'||!enabled(s))return;
+  const q=slot(s);
+  if(q&&
+     !(s.fight.strokes||[]).some(z=>!z.cut&&z.owner===e.id)&&beginJaw(s,q,e,p=>roofHeight(s,p))){
+    s.fight.special=Math.max(3,s.fight.special);
   }
 }
 export function turtleCast(s,e,n){
@@ -129,6 +139,7 @@ export function validDrift(s){
   if(t?.driftRig!=null&&(t.driftRig!==true||!s.done.Keelbone||!s.seen[mooringId]))return false;
   if(t?.driftResult!=null&&(!['lights','fast','still'].includes(t.driftResult)||!s.done[driftId]))return false;
   if(t?.driftMail!=null&&(t.driftMail!==true||!t.driftResult||!s.done[driftId]))return false;
+  if(s.fight&&!validJaw(s.fight,q))return false;
   return q==null||enabled(s)&&good(q.roll,-.13,.13)&&good(q.lift,-.091,.285)&&good(q.water,-1.7,.653)&&
     [1,2].includes(q.phase)&&[-1,0,1].includes(q.side)&&good(q.tilt,0,1.8)&&good(q.cool,0,1.3)&&
     good(q.floodMark,0,1.4)&&Number.isSafeInteger(q.cords)&&good(q.cords,0,7)&&
