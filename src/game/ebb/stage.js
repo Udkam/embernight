@@ -4,7 +4,8 @@ import { names, islands, heart, last, finished, crossings, books, creeks, roadAl
 import {fitCrossing} from './parcel.js';
 import {mountLanding} from '../tide/firstbell-stage.js';
 import {mountPierWatch} from '../tide/pier-watch-stage.js';
-import {basinNote,underLedger} from './under-ledger.js';
+import {basinNote,underLedger,basinWitness} from './under-ledger.js';
+import {mountBasinWitness} from './basin-witness-set.js';
 import {pageMark,paperPractice,paperScore} from './paper-road.js';
 import {mountWake} from './farewell-set.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
@@ -389,6 +390,7 @@ function mountCourt(o,colors,parts,mat){
     movieSets.push({mesh:put('EchoShutter',xy[0],xy[1],.84,PI*.5-a),a,height:0});
   }
   const basin=o.id===heart?put('UnderBasin',0,0,1.097,.181,.037):null;
+  const witness=mountBasinWitness(o,put);
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
   const central=o.id===lockCourt?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   if(floating&&central)floating.deck.add(central);
@@ -475,6 +477,7 @@ function mountCourt(o,colors,parts,mat){
         q.position.y=-2.718*(lift*lift*(3-2*lift));
       }
     }
+    witness(s,t,frame);
     const witnessed=o.id===heart&&underLedger(s);
     if(central)central.visible=o.id!==paperHomeRoom&&!witnessed&&!combat&&(!o.quiet||finished(s,o.id));
     if(basin){
@@ -546,7 +549,11 @@ export function mountDelta(scene,kit,light,stage){
       const o=islands[s.id];
       lamps.push({x:o.x,y:o.y,z:1.76,w:1.14+.167*sin(t*2)});
       const paperLight=paperEavesGlow(s);if(paperLight)lamps.unshift(paperLight);
-      if(s.id===heart&&underLedger(s))lamps.push({x:basinNote.x,y:basinNote.y,z:.553,w:.64});
+      if(s.id===heart&&underLedger(s)){
+        const m=basinWitness(s);
+        lamps.push({x:basinNote.x,y:basinNote.y,z:.553,w:.64});
+        if(m)lamps.push({...m.pos,z:1.05,w:s.cut?.name==='bowlDown'?.96:.693});
+      }
       if(thresholdLive(s))lamps.push({x:stoneAt.x+.316,y:stoneAt.y+.18,z:.75,w:1.09});
       if(s.id===paperHomeRoom){
         lamps.unshift({x:o.x+paperRack.x+.114,y:o.y+paperRack.y-.054,z:1.61,w:1.47});

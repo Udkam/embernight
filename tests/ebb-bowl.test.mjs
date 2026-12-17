@@ -9,6 +9,8 @@ import {basinNote,basinSignal,underLedger,underPath,underStory} from '../src/gam
 import {heart,creeks,crossings,finished} from '../src/game/ebb/delta.js';
 import {indexRows} from '../src/game/tide/chronicle.js';
 import {clear,dist} from '../src/game/land.js';
+import {makeBasin} from './basin-witness-replay.mjs';
+import {basinWitnessSpot} from '../src/game/ebb/basin-witness-layout.js';
 
 const save=(s,name)=>{
  const last=checkpoint(s);assert.ok(validCheckpoint(last),name);
@@ -65,8 +67,23 @@ test('scene skips and pause/save cannot grant the rubbing or a first thought, an
 });
 test('the authored basin and rubbing slate fit a physically reachable side without taking any bridge out of the network',()=>{
  const glb=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url)),parts=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12))).nodes;
- for(const key of ['UnderBasin','UnderBasinClay','UnderBasinLug','UnderRubbingSlate','RubbingPaper'])
+ for(const key of ['UnderBasin','UnderBasinClay','UnderBasinLug','UnderRubbingSlate','RubbingPaper','BasinWetTickets','BasinReplyHorn','BasinEmptySeat'])
   assert.equal(parts.filter(n=>n.name===key).length,1,key);
  assert.ok(clear(basinNote,.58,heart));
+ assert.ok(clear(basinWitnessSpot,.57,heart));
  assert.equal(Object.values(crossings).filter(r=>r.street===heart||r.end===heart).length>=6,true);
+});
+test('each actual upper crossing has a different tangible account and no automatically completed chapter task',()=>{
+ const names=new Set();
+ for(const kind of ['turn','reply','rush']){
+   const r=makeBasin(kind);
+   const a=r.normal.seen;
+   assert.ok(r.fromFresh>230&&a.read.read&&a.read.story.includes('basinWitness'));
+   assert.equal(a.landed.artifact,a.read.artifact);
+   assert.equal(a.landed.read,false);
+   assert.equal(a.read.rubbed,false);
+   assert.equal(a.read.first,null);
+   names.add(a.read.artifact);
+ }
+ assert.equal(names.size,3);
 });
