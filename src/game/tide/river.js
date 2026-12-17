@@ -14,6 +14,7 @@ import { keeps, mainCalls } from './bills.js';
 import { forms } from '../catalog.js';
 import {lockKey} from '../ebb/lock-layout.js';
 import {lockShiftName} from '../ebb/lock-director.js';
+import {dawnState,markDawn} from './market-dawn.js';
 
 const receiptCost = 4;
 const choices = {
@@ -212,6 +213,18 @@ export class RiverJourney extends TideJourney {
     s.p.a = direction(s.p,signal.pos);
     if (id === 'ward') return districtAction(this);
     if (id === 'stall') return this.counter();
+    if(id==='marketDawn'){
+      const d=dawnState(s);
+      if(!d)return;
+      if(markDawn(s)){
+        voice(s,'peg',.424,.759,signal.pos);
+        voice(s,d.light,.472,d.pitch,signal.pos,.529);
+        this.save(true);
+      }else if(d.opened&&d.f>.982){
+        this.show(panel('talk',d.name,[option('resume','把地方留给下一个人')],d.line,'天亮的无眠集 · 亲手留下'));
+      }
+      return;
+    }
     if (id === 'teeth') {
       this.movie('teeth');
       this.save(true);

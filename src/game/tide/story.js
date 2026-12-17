@@ -13,6 +13,7 @@ import { rally, rallyTarget, battleName } from '../ebb/rally.js';
 import { journeyGoal } from '../ebb/pursuit.js';
 import {activeChronicle,landingTrace} from './chronicle.js';
 import {pierBell,pierMeet} from './pier-watch-layout.js';
+import {dawnSignal} from './market-dawn.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -54,7 +55,11 @@ export function signals(s, far = false) {
     if (s.id === 'Docks' && t.letter&&activeChronicle(s)&&!t.chronicle.trace)
       add('dockTrace','缆棚的真水线','摸出旧槽',landingTrace,1.326);
     if (s.id === 'Grove' && !t.chime) add('chime', '哑钟', '敲钟', chime, 2.93);
-    if (s.id === 'Haven') add('stall','热汤摊',t.arc?.chapter?'到热汤摊':'掀开碗盖',stall,3.08);
+    if (s.id === 'Haven') {
+      const work=dawnSignal(s,far);
+      if(work)add(work.id,work.name,work.action,work.pos,1.241);
+      add('stall','热汤摊',t.arc?.chapter?'到热汤摊':'掀开碗盖',stall,3.08);
+    }
     if (s.id === 'Hunt') {
       if (t.ledger.watch && !t.ledger.hunt && !rally(s,'hunt')?.held) add('teeth', '兽门', '敲第三声', challenge, 3.717);
       if (t.ledger.hunt && !p.sluice) add('gate', '退水闸', '松闸', crank, 3.13);

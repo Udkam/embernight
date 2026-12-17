@@ -8,6 +8,7 @@ import {docketMemo} from '../ebb/docket.js';
 import {paperLand,paperRelay,paperHanded} from '../ebb/paper-home.js';
 import {validSky,skyTitle,skyLesson} from '../ebb/sky-survey.js';
 import {basinWitnesses} from '../ebb/basin-witness-layout.js';
+import {dawnMemory,validDawn} from './market-dawn.js';
 
 export const chapterOrder=Object.freeze([
  {id:'ferry',name:'第一章 · 沉舟送药',need:s=>!!s.heard.kindle,
@@ -143,6 +144,7 @@ function entries(s,category,old){
     if(t.letter)seen.push(['tag','东桩药票','看过货签才知道收件人。带它去无眠集核对，手里握的是纸，不是一声“任务完成”。']);
     for(const [id,name,line] of forms)
      if(memory.includes(id)||prior?.endings.includes(id))seen.push([id,'结局 · '+name,line]);
+    seen.push(...dawnMemory(s));
     return seen;
   }
   case 'people':return Object.entries(people).filter(([,q])=>q[2](s)).map(([id,[title,text]])=>[id,title,text]);
@@ -168,7 +170,7 @@ export function validChronicle(s){
  const list=(q,n,fn)=>Array.isArray(q)&&q.length<=n&&new Set(q).size===q.length&&q.every(fn);
  return m.v===1&&typeof m.modern==='boolean'&&f&&typeof f==='object'&&!Array.isArray(f)&&
    Object.entries(f).length<=caps.foes&&Object.entries(f).every(([k,v])=>easy(k)&&[1,2].includes(v))&&
-   (m.trace==null||m.trace===true&&s.tide.letter&&s.seen.Docks)&&validSky(s)&&
+   (m.trace==null||m.trace===true&&s.tide.letter&&s.seen.Docks)&&validSky(s)&&validDawn(s)&&
    (!r||list(r.foes,caps.foes,easy)&&list(r.places,caps.places,allowedPlaces)&&list(r.endings,4,k=>forms.some(x=>x[0]===k))&&r.endings.length>0)&&
    (!a||(Number.isFinite(a.at)&&a.at>=0&&a.at<=s.now+.00001&&
     ((a.outcome==='opened'&&s.tide.ledger.hunt==='won')||(a.outcome==='withdrawn'&&s.tide.ledger.hunt==='lost'))));
