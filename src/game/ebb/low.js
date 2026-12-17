@@ -13,6 +13,7 @@ import {marketWindow,marketPost} from './foil.js';
 import {counterRoom} from './foil-layout.js';
 import {duetBill} from './pair.js';
 import {lockInteract,shiftCard} from './lock-watch.js';
+import {turnShade} from './shade-lamp.js';
 import {tripScale} from './counter-scale.js';
 import {lockCourt} from './lock-layout.js';
 import {underLedger,underStory,enterUnder,underArrive,basinWitness,readBasinWitness} from './under-ledger.js';
@@ -289,7 +290,7 @@ export class LowJourney extends RiverJourney {
   }
   interact(){
     const s=this.s;
-    if(s.fight&&(driftAct(s)||bellInteract(s)||lockInteract(s)||tripScale(s)))return;
+    if(s.fight&&(driftAct(s)||bellInteract(s)||lockInteract(s)||tripScale(s)||turnShade(s)))return;
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];

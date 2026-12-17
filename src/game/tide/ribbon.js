@@ -7,6 +7,7 @@ import {driftReach} from '../ebb/drift.js';
 import {bellReach} from '../ebb/seventh-score.js';
 import {lockCrank} from '../ebb/lock-watch.js';
 import {scaleReach} from '../ebb/counter-scale.js';
+import {shadeReach} from '../ebb/shade-lamp.js';
 import { nearby } from '../libretto.js';
 import { bone, gold, ink, mint, pale, shadow, silver } from '../ink.js';
 import { ability, cameo, mark, stroke } from './woodcut.js';
@@ -114,7 +115,7 @@ export function activeMoves(s) {
     fill:free ? 1 : clamp(waiting ? 1-waiting/artPeriod(s) : p.focus/need), ready:free || full,
     seconds:free || !waiting ? 0 : (ceil(waiting*10)/10).toFixed(1),
   });
-  const rope=driftReach(s),tone=bellReach(s)||(lockCrank(s)?'改水':scaleReach(s)?'卸砣':null);
+  const rope=driftReach(s),tone=bellReach(s)||(lockCrank(s)?'改水':scaleReach(s)?'卸砣':shadeReach(s)?'转灯':null);
   if(tone)action.push({key:'interact',id:'hand',label:tone,ready:true});
   else if(rope) action.push({key:'interact',id:'hand',label:'松缆',ready:rope.on});
   else if(echo) action.push({key:'interact',id:echo,label:echoes[echo].name,fill:1-p.echoCD/12,seconds:ceil(p.echoCD)});
@@ -197,7 +198,7 @@ export function touchSize(L) {
 export function touchSlots(s,L,active) {
   const r=touchSize(L),rx=L.w-1.243*r,ry=L.h-1.355*r;
   const { p }=s,[guard,dash,art,echo]=activeMoves(s);
-  const rope=driftReach(s),tone=bellReach(s)||(lockCrank(s)?'改水':scaleReach(s)?'卸砣':null);
+  const rope=driftReach(s),tone=bellReach(s)||(lockCrank(s)?'改水':scaleReach(s)?'卸砣':shadeReach(s)?'转灯':null);
   const moves=[];
   const put=(a,col,row,scale,hint=a.label)=>moves.push({...a,x:rx-col*1.952*r,y:ry-row*1.973*r,n:r,scale,hint});
   if(!s.tide?.relaying) {

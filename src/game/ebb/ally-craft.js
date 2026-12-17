@@ -3,6 +3,7 @@
 import {areas,dist,direction,ahead,copy,lineFree} from '../land.js';
 import {voice,effect} from '../contact.js';
 import {drawStroke,lane} from './strokes.js';
+import {lightCutsThread,quenchShade,validShadeLamp,beginShadePull,shadePullThread} from './shade-lamp.js';
 
 export const craftCast={
   undertowProof:[['MountBinder','Kite'],['Inkstone','Nib','Tadpole']],
@@ -27,6 +28,7 @@ export function craftWatch(s){
       b.craftWork=null;return null;
     }
     e.a=direction(e,peer);
+    if(lightCutsThread(s,e,peer)){b.craftWork=null;b.craftRelief=true;return null;}
     if(b.timer>=f.ends){
       const tall=e.model==='MountBinder';
       // This recovers one posture instead of fabricating a second enemy.
@@ -35,23 +37,28 @@ export function craftWatch(s){
       peer.windCD=Math.max(peer.windCD,.477);
       effect(s,'spawn',peer,.31,{tone:'mint',r:peer.r*1.41});
       voice(s,'peg',.398,tall?1.02:.843,peer);
+      if(b.shadeRig)beginShadePull(s,e,peer);
       b.craftWork=null;b.craftRelief=true;
       return null;
     }
     b.attacker=Math.max(b.attacker,.208);
     return e.id;
   }
-  if(b.craftRelief||b.timer<.75||e.attack||e.stun||e.stagger)return null;
+  const canStitch=!e.attack||b.shadeRig&&e.attack.stage==='recover';
+  if(b.craftRelief||b.timer<.75||!canStitch||e.stun||e.stagger)return null;
   const ally=s.enemies.find(p=>p.model===types[e.model]&&ready(p)&&vulnerable(s,p)&&
     dist(e,p)<6.8&&lineFree(s.id,e,p,.289));
   if(!ally)return null;
+  // The new tailor may commit to the visible stitch after his swing has
+  // landed, never on windup or during a live hit.
+  if(b.shadeRig){e.attack=null;e.next=null;}
   b.craftWork={owner:e.id,peer:ally.id,at:b.timer,ends:b.timer+(e.model==='MountBinder'?.645:.883)};
   voice(s,'plume',.372,.926,e);
   return e.id;
 }
 export function craftThread(s){
   const f=s.fight?.craftWork;
-  if(!f)return null;
+  if(!f)return shadePullThread(s);
   const lead=body(s,f.owner),peer=body(s,f.peer);
   return lead&&peer?{lead,peer,beat:(s.fight.timer-f.at)/(f.ends-f.at)}:null;
 }
@@ -87,10 +94,12 @@ export function craftMove(s,e,a){
 }
 export function litShadow(s){
   if(!s.fight?.craftCast||s.id!=='Wings'||!s.p.frost)return;
+  if(s.fight.shadeRig){quenchShade(s);return;}
   if(areas[s.id]?.walls?.some(q=>dist(q,s.p)>q.r+.12&&dist(q,s.p)<q.r+1.22))s.p.frost=0;
 }
 export function validCraft(s){
   const b=s.fight,f=b?.craftWork;
+  if(!validShadeLamp(s))return false;
   if(b?.craftCast!=null&&(b.craftCast!==true||!craftArmy(b.key)))return false;
   if(!f)return b?.craftRelief==null||b.craftCast&&typeof b.craftRelief==='boolean';
   return b.craftCast&&nat(f.owner,s.next)&&nat(f.peer,s.next)&&f.owner!==f.peer&&

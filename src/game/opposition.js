@@ -19,6 +19,7 @@ import {scaleStep} from './ebb/counter-scale.js';
 import {inkPlan,freshInkWaves,startInk,inkSlot,putInkRole,inkPending,inkAdmission,stepFan} from './ebb/ink-formation.js';
 import {stepBank,clearBank} from './ebb/bank-cues.js';
 import {craftWatch,craftArmy,litShadow} from './ebb/ally-craft.js';
+import {beginShadeLamp,shadePullStep} from './ebb/shade-lamp.js';
 import {
   impact,
   room,
@@ -245,7 +246,7 @@ export function engage(s, id, config = {}) {
     interval: 0,
   };
   if(ink)startInk(s);
-  if(craft)s.fight.craftCast=true;
+  if(craft){s.fight.craftCast=true;beginShadeLamp(s);}
   if(s.tide?.arc&&config.key==='undertowLandscape')s.fight.brushFerry=true;
   if (!practice) s.stats.fights++;
   wave(s);
@@ -1001,14 +1002,14 @@ export function foesStep(s, dt, view) {
     }
   }
   const support=squadStep(s)||craftWatch(s),loaded=support?null:scaleStep(s,dt);
-  const caller=support||loaded,fan=stepFan(s)||stepBank(s,dt,view);
+  const dragged=shadePullStep(s),caller=support||loaded||dragged,fan=stepFan(s)||stepBank(s,dt,view);
   duetClock(s,view);
   lockClock(s,view);
   bellBeforeBrain(s);
   litShadow(s);
   for(const e of s.enemies){
     if(e.id!==caller&&!(Array.isArray(caller)&&caller.includes(e.id))&&!fan?.includes(e.id))brain(s,e,dt);
-    else {e.flash=max(0,e.flash-dt);e.recoil=max(0,e.recoil-dt);e.speedNow=(e.paperRole===0&&s.fight.squad?.run||loaded?.includes(e.id))?e.speedNow:0;}
+    else {e.flash=max(0,e.flash-dt);e.recoil=max(0,e.recoil-dt);e.speedNow=(e.paperRole===0&&s.fight.squad?.run||loaded?.includes(e.id)||dragged===e.id)?e.speedNow:0;}
   }
   if(W.areas[b.id]?.delta)ruleStep(s,dt);
   separate(s);

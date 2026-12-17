@@ -20,6 +20,7 @@ import {docketHint,docketSignal} from './docket.js';
 import {iceHint} from './ice-relay.js';
 import {thresholdSignal} from './bell-threshold.js';
 import {scaleClue} from './counter-scale.js';
+import {shadeBrief} from './shade-lamp.js';
 import {paperHomeSignal,paperInviteSignal,paperAside,paperAt,paperLand,paperReceiver,paperReceiverSignal} from './paper-home.js';
 import {paperHomeRoom} from './paper-home-layout.js';
 import {doubleId} from './pair-layout.js';
@@ -139,6 +140,7 @@ export function deepTask(s){
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
     const coda=seventhCue(s);if(coda)return coda;
     const theater=filmLine(s);if(theater)return theater;
+    const cloth=shadeBrief(s);if(cloth)return cloth;
     const authored=bankLine(s)||docketHint(s)||iceHint(s)||scaleClue(s);if(authored)return authored;
     const wet=inkResidue(s),fan=fanCue(s);
     if(wet&&(b.inkArt?.used||0)<2)return wet.kind==='wet'?'在湿墨上蓄重击':wet.kind==='stamp'?'踩近残印，蓄重击拓印':'在墨痕上蓄重击，借笔铺桥';
