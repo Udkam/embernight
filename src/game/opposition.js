@@ -1,3 +1,4 @@
+import {pendingPrism,prismPlan,prismRoom} from './ebb/silver-prism.js';
 import {graftPlan,pendingGraftField,rootRoom} from './ebb/grafted-bud.js';
 import {postRoom,postKey,postSeconds,postAt,prepPostFlight,flyPost} from './ebb/postflight.js';
 import {stageBossVerb,releaseBossVerb} from './ebb/boss-verb-stages.js';
@@ -260,7 +261,7 @@ export function engage(s, id, config = {}) {
   if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
   if(id==='Epicycle'&&[orreryKey,'encoreEpicycle'].includes(config.key))s.fight.orreryMooring=1;
-  if(['Crystal','DebtStall','Simmer','Aurora'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
+  if(['Crystal','DebtStall','Simmer','Aurora','Manyfaces'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
   if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(ink)startInk(s);
@@ -282,6 +283,9 @@ export function telegraph(s, e, id) {
     b = s.fight;
   if(id==='sow'&&s.id===rootRoom&&b.signatureVerbs&&e.model==='Orchardist'&&e.phase>=2&&pendingGraftField(s)&&graftPlan(s,e,p)){
     e.next=id;e.windCD=Math.max(e.windCD,.164);b.special=Math.max(b.special,.504);return;
+  }
+  if(id==='mirrorCast'&&s.id===prismRoom&&b.signatureVerbs&&e.model==='MirrorMoth'&&e.phase>=2&&pendingPrism(s)&&prismPlan(s,e,p)){
+    e.next=id;e.windCD=Math.max(e.windCD,.150);b.special=Math.max(b.special,.441);return;
   }
   if (e.mirror && !e.next) {
     e.quote = e.script.length ? e.script[e.page % e.script.length] : null;

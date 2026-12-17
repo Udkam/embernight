@@ -649,6 +649,7 @@ export function ruleStep(s,dt){
       if(z.kind==='seal'||z.kind==='judgment')voice(s,'hatch',.514,.787,z);
       if(z.kind==='refuge'||z.kind==='chord')voice(s,'bell',.495,.955,z);
       if(z.kind==='ink'||z.kind==='fold')voice(s,'glide',.473,.779,z);
+      if(z.kind==='prismRebound')voice(s,'plate',.56,1.381,z);
       if(z.kind==='iceSweepNet')voice(s,'plate',.449,.829,z);
       if(z.kind==='ledgerBead')voice(s,'peg',.43,z.verbStep===1?1.013:.792,z);
       if(z.kind==='crack'||z.kind==='rail'||z.kind==='ray'||z.kind==='scaleSweep')voice(s,'plate',.338,1.11,z);

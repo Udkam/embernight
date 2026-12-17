@@ -116,7 +116,7 @@ export function playOuter(s,e,a){
       lane(s,e,'refraction',q,direction(q,v),dist(q,v),.37,w+.783,.253,12);
       break;
     }
-    case 'mirrorCast':glass(s,e,p,d,w+.723,1.567,1);break;
+    case 'mirrorCast':if(!a.verbBeat)glass(s,e,p,d,w+.723,1.567,1);break;
     case 'steepTea':drawStroke(s,e,'flux',p,3.185,w+.16,1.027,0,{pull:1});
       ash(s,e,ahead(p,d,2.186),w+.966,9);break;
     case 'clawHold':drawStroke(s,e,'crate',e,3.648,w+.546,.314,13,{shape:'wedge',a:d,reach:.692});break;

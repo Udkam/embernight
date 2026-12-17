@@ -1,3 +1,4 @@
+import {prismKind,prismRoom} from './ebb/silver-prism.js';
 import {seedhouseLook} from './ebb/seedhouse.js';
 import {openingGate,finalKey} from './ebb/courts.js';
 import {kilnLookout} from './ebb/kiln-spine.js';
@@ -599,6 +600,18 @@ export async function theatre(canvas) {
           ({x,z,phi,w}=kettleFrame(court,p,left,ratio,leaf));
         }
         if(s.id==='Judges'&&target.model==='ShadowCourt')({x,z,phi,w}=juryFrame(court,p,left,ratio));
+        if(s.id===prismRoom){
+          const prism=b.strokes?.find(v=>v.kind===prismKind&&!v.cut);
+          if(prism){
+            const visible=[p,left,prism];
+            const lx=min(...visible.map(v=>v.x)),hx=max(...visible.map(v=>v.x)),
+              lz=min(...visible.map(v=>v.y)),hz=max(...visible.map(v=>v.y));
+            x=mix(x,(lx+hx)*.5,.815);z=mix(z,(lz+hz)*.5-.43,.863);
+            if(portrait)phi=max(phi,.954);
+            w=max(w,(hx-lx+(portrait?7.22:8.85))/.89,
+              (sin(phi)*(hz-lz)+(portrait?6.47:6.96))*ratio/.881);
+          }
+        }
         if(s.id==='Posthouse'&&target.attack?.postFlight&&!target.attack.postAbort){
           const pin=target.attack.postFlight.z,points=[p,left,pin];
           const lo=min(...points.map(q=>q.x)),hi=max(...points.map(q=>q.x)),

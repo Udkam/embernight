@@ -1,3 +1,4 @@
+import {prismKind} from './silver-prism.js';
 import {graftCenter,graftKind,graftTip} from './grafted-bud.js';
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
@@ -25,6 +26,40 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
   }
   const [sx,sy]=path(0,0);
   d.circle(sx,sy,4.43,'#30526b','#b1eadd',1.37);
+  return true;
+ }
+ if(z.kind===prismKind){
+  const paint=ready?'#ffedd1':'#d7dbf1',glass=ready?'#d7ced99d':'#7a819ab5';
+  const pane=(v,h)=>project({x:z.x-Math.sin(z.prismFace)*v,y:z.y+Math.cos(z.prismFace)*v},h);
+  const frame=[pane(-.68,.57),pane(-.57,2.12),pane(.57,2.12),pane(.68,.57)];
+  const [mx,my]=project(z,.076);
+  d.circle(mx,my,9.43,ready?'#f0cf9d75':'#332d4188','#232433',3.66);
+  d.diamond(mx,my,6.34,ready?'#fff0c4':'#6e6078',paint,1.96);
+  d.shape(frame,'#353347','#352934',6.35);
+  d.shape(frame,glass,paint,2.39);
+  d.segment(...pane(-.49,.68),...pane(-.15,2.01),'#eee1d9bc',1.76);
+  d.segment(...pane(-.065,.69),...pane(.24,2.01),'#f2e7dda6',1.25);
+  const strip=[path(0,-z.r),path(z.reach,-z.r),path(z.reach,z.r),path(0,z.r)];
+  d.shape(strip,ready?'#edbd9182':'#ad9eb534','#332a3c',ready?5:4.24);
+  d.shape(strip,null,paint,ready?3.11:2.04);
+  if(ready){
+   d.segment(...path(0,0),...path(z.reach,0),'#fbecd0',3.20);
+   if(!reduced){
+    const k=Math.min(1,(z.t-z.wind)*5.9),n=k*z.reach;
+    const q=[path(Math.max(0,n-1.36),-z.r*.57),path(n,-z.r*.57),path(n,z.r*.57),path(Math.max(0,n-1.36),z.r*.57)];
+    d.shape(q,'#fbf3dbaf',null);
+   }
+  }else{
+   const source={x:z.sourceX,y:z.sourceY};
+   // The incident glints are suspended in air and dashed. Only the
+   // floor strip after the actual mirror is a damage footprint.
+   const input=u=>project({x:source.x+(z.x-source.x)*u,y:source.y+(z.y-source.y)*u},1.37+Math.sin(u*Math.PI)*.19);
+   for(let n=0;n<9;n++)d.segment(...input(n/9),...input((n+.48)/9),'#b9c7eb9d',1.47);
+   for(const step of [.23,.58,.83]){
+    const n=z.reach*step;
+    d.shape([path(n-.18,-z.r*.61),path(n+.13,0),path(n-.18,z.r*.61)],null,'#f3d3cc',1.76,false);
+   }
+  }
   return true;
  }
  if(z.kind===graftKind){

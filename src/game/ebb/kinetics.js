@@ -236,6 +236,14 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
        const wing=g(sign<0?'WingL':'WingR');
        if(wing)wing.rotation.z+=sign*(dig*.49-last*.29);
       }
+    }else if(k==='mirrorwing'){
+      const raise=soft*(verb.stage==='wind'?.89*load:Math.max(0,1-time*2.1));
+      const release=soft*Math.max(0,1-Math.abs(time-.43)*2.34);
+      body.rotation.x-=raise*.247;body.rotation.z+=release*.176;
+      if(head)head.rotation.y+=raise*.41;
+      if(g('ArmR'))g('ArmR').rotation.x-=raise*.91+.43*release;
+      if(g('WingR'))g('WingR').rotation.z+=raise*.57;
+      if(g('WingL'))g('WingL').rotation.z-=release*.39;
     }else if(k==='creditor'){
       const a=soft*(verb.stage==='wind'?.333*load:Math.max(0,1-time*5.62));
       const b=verb.stage!=='wind'?soft*Math.max(0,1-abs(time-.601)*6.8):0;
