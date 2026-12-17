@@ -2,6 +2,7 @@
 // placed on an empty stretch of bank not shared by a landing or a road.
 import {islands,names,creeks,crossings,heart,last} from './delta.js';
 import {lineDist} from '../land.js';
+import {saddleRim} from './tea-saddle.js';
 const {sin,cos,hypot,min,max,PI,atan2,abs}=Math;
 const fronts=['PaperQuay','LyricQuay','LoamQuay','NetQuay','CanalQuay','MoonQuay','SoupQuay'];
 const frontsBeyond=['SwallowPost','GlassArcade','TeaGrotto','WhaleSlip','SpringGate','DawnBower'];
@@ -102,10 +103,15 @@ export function survey(o){
 }
 export const banks={};
 for(const id of names.slice().sort((a,b)=>Number(islands[b].boss)-Number(islands[a].boss)))banks[id]=survey(islands[id]);
+export function shoreProps(o){
+ const {list}=banks[o.id];
+ return o.id==='Washbank'?list.filter(q=>q.type==='PaperQuay'):o.id==='Wings'?list.filter(q=>q.x>=-10||typeof q.type==='string'):
+  o.id==='Crystal'?list.filter(q=>q.nx<.45):o.id==='Wither'?list.filter(q=>typeof q.type==='string'):list;
+}
 export function apron(o,b,colors){
   const [,,,floor,side,trim,gilt,lamp]=colors;
   const {list,shelf}=banks[o.id];
-  const visible=o.id==='Washbank'?list.filter(q=>q.type==='PaperQuay'):o.id==='Wings'?list.filter(q=>q.x>=-10||typeof q.type==='string'):list;
+  const visible=shoreProps(o);
   for(const q of visible){
     const along=(t,r)=>[q.cx+t*q.ny+r*q.nx,q.cy-t*q.nx+r*q.ny];
     const outline=[along(-q.span,-.136),along(q.span,-.136),along(q.span,2*q.thick+.54),along(-q.span,2*q.thick+.54)];
@@ -123,8 +129,9 @@ export function apron(o,b,colors){
     if(n<=1)continue;
     for(let k=0;k<n;k++){
       const w=min(3.07,q.l*.372),r=w*(k/(n-1)*2-1);
+      if(saddleRim(o,along(r,.305)))continue;
       b.stone(along(r,.305),.121,.514+.186*cos(3.14*k),k===0||k===n-1?lamp:trim,k===0||k===n-1,side,7);
-      if(k)b.line(along(r-w*2/(n-1),.305),along(r,.305),.163,.284,trim,.016);
+      if(k&&!saddleRim(o,along(r-w*2/(n-1),.305)))b.line(along(r-w*2/(n-1),.305),along(r,.305),.163,.284,trim,.016);
     }
     if(q.ny<-.311||list.some(site=>site.i===q.i))continue;
     for(let j=0;j<8;j++){

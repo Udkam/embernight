@@ -40,6 +40,7 @@ import {mountObservatory} from './observatory-set.js';
 import {mountMachineWay,mountWeightYard} from './machine-set.js';
 import {mountJury} from './jury-set.js';
 import {mountWinterWay,mountWinterControl,chapelStone} from './winter-set.js';
+import {teaPassStone,saddleBanks,saddleRim} from './tea-saddle.js';
 import {mountGlazeCourt} from './glaze-court-set.js';
 import {mountDarkroomWitness} from './darkroom-set.js';
 import {mountShoreSigns} from './shore-signs-set.js';
@@ -82,7 +83,7 @@ import {mountBellThreshold} from './bell-threshold-set.js';
 import {mountCounterScale} from './counter-scale-sight.js';
 import {scaleRoom,scaleFoot} from './counter-scale.js';
 import {stoneAt,thresholdLive} from './bell-threshold.js';
-import {banks,apron} from './banks.js';
+import {banks,apron,shoreProps} from './banks.js';
 import { puzzle,letter } from './passage.js';
 import { bellPlan,stations,openingGate,finalKey,darkKey,projectionFloor } from './courts.js';
 
@@ -207,6 +208,7 @@ function court(o,mat,colors){
     const q=edge[(i+1)%edge.length],n=ceil(hypot(p[0]-q[0],p[1]-q[1])/2.39);
     for(let j=0;j<n;j++){
       const a=mix(p,q,j/n),v=mix(p,q,(j+1)/n);
+      if(saddleRim(o,mix(a,v,.5)))continue;
       b.side(a,v,-2.4,-.327,side,.71+seed()*.41);
       b.side(a,v,-.327,-.156,trim,.746);
       b.side(a,v,-.156,0,floor,.91);
@@ -239,7 +241,8 @@ function court(o,mat,colors){
       const coal=o.id==='Flue'&&Math.abs(x+w*.53+.91*cos(y*.168))>12.86;
       const sp={x:x+w*.5,y:y+h*.5};
       const sill=(o.id==='Album'&&sp.x>4.5||o.id==='Wings'&&sp.x< -5.2)&&Math.abs(sp.y-sp.x*.56)<2.58;
-      const worn=sill?paperSilkStone(o.x+sp.x):o.id==='Washbank'?washStone(x+w*.5,y+h*.5):coal?(x<0?'62594c':'705b4a'):floor;
+      const coldFringe=saddleBanks(o.id)&&(o.id==='Wither'?sp.x< -6.1:sp.x>6.5)&&Math.abs(sp.y-(o.id==='Wither'?-1.7:2.4))<4.15;
+      const worn=coldFringe?teaPassStone(o.x+sp.x,o.y+sp.y):sill?paperSilkStone(o.x+sp.x):o.id==='Washbank'?washStone(x+w*.5,y+h*.5):coal?(x<0?'62594c':'705b4a'):floor;
       b.cap(tile,.003*seed(),worn,0,t);
       if(style===1&&tile.length===4&&seed()>.51)b.line(mix(tile[0],tile[1],.12),mix(tile[0],tile[1],.69),.024,.009,trim);
       if(style===2&&seed()>.645){
@@ -254,7 +257,7 @@ function court(o,mat,colors){
   if(o.id==='Wings')canvasApron(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
-  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!sheet&&!kilnWorks(o)){
+  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!saddleBanks(o.id)&&!sheet&&!kilnWorks(o)){
   const radius=o.boss?7.62:o.id===heart?7.29:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:o.id===heart?6:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);
@@ -426,7 +429,7 @@ function mountCourt(o,colors,parts,mat){
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
   const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put);
   const shore=banks[o.id];
-  const shoreArt=o.id==='Washbank'?shore.list.filter(q=>q.type==='PaperQuay'):o.id==='Wings'?shore.list.filter(q=>q.x>=-10||typeof q.type==='string'):o.id==='Crystal'?shore.list.filter(q=>q.nx<.45):shore.list;
+  const shoreArt=shoreProps(o);
   for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shoreArt){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
     put(id,q.x,q.y,q.scale,q.yaw,-.14);

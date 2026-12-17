@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
+import {saddleShoulder,teaPassStone} from './tea-saddle.js';
 import {winterControl,winterOpen} from './winter-banks.js';
 
 const {sin,cos,min,max,abs,hypot}=Math;
@@ -42,12 +43,13 @@ function walkCliff(b,o){
  }
 }
 export function buildWinterWay(b,way){
- const o=way.winter,ridge=o.kind==='ridge',cloister=o.kind==='cloister',[a,b0,c,d]=o.bounds;
+ const o=way.winter,ridge=o.kind==='ridge',cloister=o.kind==='cloister',tea=o.kind==='teaSaddle',[a,b0,c,d]=o.bounds;
  contourSkin(b,{bounds:[a-.16,b0+.16,c-.16,d+.16],pitch:.188,footer:cloister?'53626a':ridge?'5a6d74':'475c69',drop:cloister?2.3:ridge?2.83:1.09,
   sample:(x,y)=>{const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.033};},
   paint(rows){
    const p=rows[0],wet=max(0,1-p.edge/1.79),vein=sin(.61*p.x+.43*p.y+.46*cos(p.x*.466));
-   const color=cloister?(p.edge>.85?'879499':'a7b8bd'):ridge?(p.floor>.87?'a6b2aa':'859a9d'):'68868c';
+   const color=tea?teaPassStone(p.x,p.y):cloister?(p.edge>.85?'879499':'a7b8bd'):ridge?(p.floor>.87?'a6b2aa':'859a9d'):'68868c';
+   if(tea)return {colour:color,shade:.941+.061*vein-.061*wet-.1*max(0,abs(sin(p.x*.83+p.y*.26))-.86)};
    if(cloister){
     const course=abs(sin(p.x*.509-p.y*.778+.13*sin(p.y*.3)));
     return {colour:color,shade:.94+.046*vein-(course<.059?.095:0)-.05*wet};
@@ -55,7 +57,8 @@ export function buildWinterWay(b,way){
    return {colour:color,shade:.914+.062*vein-.102*wet+.021*sin(p.y*2.427-p.x*.897)};
   },
  });
- if(cloister)walkCliff(b,o);else bankFace(b,o);
+ if(tea)saddleShoulder(b,o,(x,y)=>gradeProfile(o,x,y));
+ else if(cloister)walkCliff(b,o);else bankFace(b,o);
 }
 export function mountWinterWay(way,batch,light){
  const root=new T.Group(),b=batch(),mat=light.material();
