@@ -18,7 +18,7 @@ import {iceClaspPose} from './ebb/ice-relay.js';
 import {recordHand} from './ebb/record-hand.js';
 import {bankPreview} from './ebb/bank-cues.js';
 import {mothVolley} from './moth-volley.js';
-import {task as tideTask} from './tide/story.js';
+import {task as tideTask,guide as tideGuide,signals as tideSignals} from './tide/story.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
@@ -778,6 +778,9 @@ function state() {
     ...(journey.s.fight?.bellScore?{bell:journey.s.fight.bellScore,lastPulse:journey.s.fight.coda}:{}),
     ...(journey.s.fight?.lockWatch?{watch:journey.s.fight.lockWatch}:{}),
     ...(qa&&journey.s.fight?.shadeRig?{clothLight:{...journey.s.fight.shadeRig,stitch:journey.s.fight.craftWork||null}}:{}),
+    ...(qa&&['Docks','Steps'].includes(journey.s.id)?{firstFork:{
+      note:tideTask(journey.s),guide:tideGuide(journey.s),press:tideSignals(journey.s)?.id??null,
+    }}:{}),
     ...(qa&&journey.s.fight?.key==='pier'?{pierDarts:{
       read:journey.s.enemies.map(e=>({id:e.id,cue:mothVolley(e),timer:e.darts})),
       sparks:journey.s.shots.map(({id,owner,a,speed,x,y,t,ally})=>({id,owner,a,speed,x,y,t,ally})),
