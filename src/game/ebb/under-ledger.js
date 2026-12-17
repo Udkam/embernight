@@ -2,6 +2,7 @@
 // made above. It can recommend a route, but it never owns a gate or a reward.
 import {heart,islands,routeTo} from './delta.js';
 import {routeStatus} from './spurs.js';
+import {canFerry,ferrySlip} from './ferry.js';
 import {activeChronicle} from '../tide/chronicle.js';
 import {dist,direction} from '../land.js';
 import {basinWitnesses,basinWitnessSpot} from './basin-witness-layout.js';
@@ -59,12 +60,13 @@ export function underPath(s){
  if(!q)return null;
  const goal=routeStatus(s);
  if(!goal)return null;
+ const boat=goal.via==='fold'&&canFerry(s,goal.id)?ferrySlip(goal.id):null;
+ if(boat)return {aim:boat.berth,angle:boat.angle,id:boat.bridge,goal:goal.id,via:'fold'};
  const r=routeTo(heart,goal.id,s)[0];
  if(!r||r.path.points.length<2)return null;
  const [[x,y],[u,v]]=r.path.points;
  const edge={x,y},end={x:u,y:v};
- return {aim:edge,angle:direction(edge,end),id:r.to,goal:goal.id,
-   tone:s.tide.arc.chartRoute==='letters'?'#b8cedf':'#ebc17e'};
+ return {aim:edge,angle:direction(edge,end),id:r.to,goal:goal.id,via:'foot'};
 }
 export function validUnder(s){
  const q=underLedger(s),a=s.tide?.arc;

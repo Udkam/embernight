@@ -1,6 +1,7 @@
 // A voluntary itinerary, not a parallel quest system. Keyholes, shelves,
  // the ferry and the ending still read their original saved state.
 import {books,cache,emblems,finished,islands} from './delta.js';
+import {canFerry} from './ferry.js';
 
 export const routes=Object.freeze({
   seals:{name:'循印短线',order:[0,2,1,3,5,4],intent:'先走墨坊。过四处庭门即可去河心。',
@@ -14,7 +15,10 @@ export function routeStatus(s){
  if(!r)return null;
  if(a.chartRoute==='letters'&&!a.epilogue&&!finished(s,'Bells')){
    if(!a.ferries?.includes('cog')&&!finished(s,'Catch'))return walk('Catch','首桥留一刻，站圈内卡住漏刻');
-   if(a.ferries?.includes('cog')&&!cache(s,4))return walk('Pendula',finished(s,'Pendula')?'应三盏灯，取信物「逆轮」':'漏刻折渡直达，在退潮台登船');
+   if(canFerry(s,'Pendula')&&!cache(s,4)){
+     const z=walk('Pendula',s.id==='Pendula'?'到三盏灯前应声，取信物「逆轮」':'到机渠首桥中段登折渡');
+     return s.id==='Pendula'?z:{...z,via:'fold'};
+   }
  }
  const n=emblems(s).length;
  if(a.epilogue||n>=(a.chartRoute==='letters'?6:4))return null;
@@ -33,7 +37,7 @@ export function travelClue(s,id){
  if(id==='Sounding')return !a?.chartRoute?'问汤摊：四印短线，或找船票、信物与回信。':'已选'+routes[a.chartRoute].name+'，可在退潮台换路';
  if(id==='Catch'&&!a?.ferries?.includes('cog'))return '首桥可停漏刻。指针过缺口时按交互，折渡摆渡渠。';
  if(id==='Pendula'&&a?.ferries?.includes('cog')&&!cache(s,4))
-   return '已通折渡，从退潮台登船。三盏灯后的逆轮，能抹去掌钟人的一道齿轨。';
+   return '已通折渡，到机渠首桥中段登船。三盏灯后的逆轮，能抹去掌钟人的一道齿轨。';
  if(id==='Washbank'&&!finished(s,id))return '截断落墨童子的连线，再打砚卫。往砚脊桥或百扇洄，任选其一。';
  if(id==='Shardgate'&&!cache(s,2)&&!finished(s,id))return '过金缮阶可寻三盏灯，带走一只退火的碗。';
  return '';

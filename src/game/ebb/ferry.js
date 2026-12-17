@@ -25,8 +25,18 @@ const lanes=creeks[heart].map(({to,path})=>{
 });
 const strips=[[1.366,14.36],[-1.323,17.98],[1.29,21.08]];
 const strings=[14.376,21.02],kiln=[[-1.33,14.64],[1.26,20.84]],snow=[[1.31,21.142],[-1.33,14.22]];
-const clock=[0,17.97],stars=[[-1.311,14.142],[1.441,17.88],[-1.31,21.076]];
+const slipSpan=Object.freeze({min:11.967,max:22.57,mid:17.97});
+const clock=[0,slipSpan.mid],stars=[[-1.311,14.142],[1.441,17.88],[-1.31,21.076]];
 export const brief=[strips,strings,kiln,snow,[clock],stars];
+export const shorePosts=Object.freeze(lanes.map(lane=>({
+ id:lane.from,book:lane.k,pos:lane.along(2.614,6.811),angle:lane.a,goal:lane.destination,
+})));
+export function ferrySlip(id){
+ const lane=lanes.find(q=>q.destination===id);
+ return lane?{bridge:lane.from,berth:lane.along(0,slipSpan.mid),
+   plaque:lane.along(-lane.half+.497,slipSpan.mid),angle:lane.a,book:lane.k}:null;
+}
+export const insideSlip=z=>z>slipSpan.min&&z<slipSpan.max;
 export function canFerry(s,id){
   const o=islands[id];
   return !!(o&&o.slot===4&&s.tide.arc?.ferries?.includes(books[o.book].id));
@@ -102,7 +112,7 @@ function angle(st){return (st.clock*2.328+PI*1.5)%(2*PI)-PI;}
 export function dockPrompt(s){
   const info=laneAt(s);if(!info)return null;
   const {lane,z,u}=info;
-  if(canFerry(s,lane.destination)&&z>11.967&&z<22.57)
+  if(canFerry(s,lane.destination)&&insideSlip(z))
     return {id:'ferry',name:'折渡',action:'去'+islands[lane.destination].zh,pos:lane.along(0,z),target:lane.destination};
   if(lane.k===4&&atop(u,z,clock,1.768))return {id:'ratchet',name:'漏刻',action:'停针',pos:lane.along(...clock)};
   return null;
@@ -131,9 +141,9 @@ export function brushTrial(d,s,project,scale){
   const paper='#ffedbb',jade='#82ffdc',amber='#ffba5a',blue='#172939';
   if(done){
     const x=at(0,17.7);
-    glow(...x,scale*1.6,'#eeb75651');
-    shape([at(-1.211,17.39),at(-.71,18.341),at(.438,18.341),at(1.164,17.39)],amber,blue,1.544);
-    shape([at(-.627,17.496),at(.286,18.995),at(.368,17.49)],paper,blue,1.44);
+    glow(...x,scale*1.43,'#eeb75637');
+    shape([at(-1.211,17.39),at(-.71,18.341),at(.438,18.341),at(1.164,17.39)],'#ffba5ada',blue,1.544);
+    shape([at(-.627,17.496),at(.286,18.995),at(.368,17.49)],'#ffedbbd9',blue,1.44);
     return;
   }
   const under=(p,lit,r=1.062)=>{
