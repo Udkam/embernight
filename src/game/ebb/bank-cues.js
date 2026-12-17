@@ -5,11 +5,12 @@ import {effect,voice,onScreenLine,inSwing} from '../contact.js';
 import {drawStroke,lane} from './strokes.js';
 import {crossingKind,bankExit,bankWind as beats} from './bank-layout.js';
 import {betweenCut,leaveInk,inkResidue,takeInk} from './ink-borrow.js';
+import {dewPair} from './dew-bloom.js';
 
 const residues={kiln:'axle',lens:'prism',mirror:'reflection',bloom:'petal'};
 const alive=s=>s.enemies.filter(e=>e.hp>0&&e.gather<.18);
 const actor=(s,id)=>alive(s).find(e=>e.id===id);
-const role=(s,model,except=null)=>alive(s).find(e=>e.model===model&&e!==except&&!e.stagger&&!e.stun&&!e.attack);
+const role=(s,model,except=null,busy=false)=>alive(s).find(e=>e.model===model&&e!==except&&!e.stagger&&!e.stun&&(busy||!e.attack));
 const finite=Number.isFinite;
 const ease=x=>x*x*(3-2*x);
 const unit=x=>Math.max(0,Math.min(1,x));
@@ -22,9 +23,9 @@ const ledger=s=>s.fight.inkSet.bank??={calls:0,finished:0,broken:0,borrowed:0,tu
 const laneBetween=(s,e,a,b,kind,width,delay,power,opts={})=>rail(s,a,b,width*.34)?
   lane(s,e,kind,a,direction(a,b),dist(a,b),width,delay,.2,power,{bankCast:true,...opts}):null;
 
-function choosePass(s,kind,q,view){
+function choosePass(s,kind,q,view,busy=false){
   const visible=e=>!!e&&(!view||view(e)),
-    model=(a,b)=>[role(s,a),role(s,b)],
+    model=(a,b)=>[role(s,a,null,busy),role(s,b,null,busy)],
     parts=kind==='kiln'?model('Bellow','Wheel'):kind==='lens'?model('Lens','Prism'):
       kind==='mirror'?model(q.turns?'Gecko':'Bead',q.turns?'Bead':'Gecko'):model('Radical','Seedling');
   let [a,b]=parts;
@@ -34,7 +35,8 @@ function choosePass(s,kind,q,view){
   if(!visible(a)||!visible(b)||a===b||dist(a,b)>15.4||dist(s.p,b)>15.2)return null;
   if(kind==='lens'&&(!rail(s,a,b)||!onScreenLine(s,b,s.p,.3)))return null;
   if(kind!=='lens'&&!onScreenLine(s,b,s.p,.33)&&!onScreenLine(s,a,s.p,.27))return null;
-  return {a:a.id,b:b.id,at:s.fight.timer,front:null,source:copy(a),bend:copy(b),foot:copy(s.p)};
+  return {a:a.id,b:b.id,at:s.fight.timer,front:kind==='bloom'?copy(q.pending||s.p):null,
+    source:copy(a),bend:copy(b),foot:copy(s.p)};
 }
 
 function formTrack(s,from,to,weight=.3){
@@ -100,14 +102,12 @@ function complete(s,kind,f,q,a,b){
     return true;
   }
   if(kind==='bloom'){
-    const p=safe(s,q.pending||f.foot,.75),basis=direction(a,p);
-    const f2=safe(s,ahead(p,basis+PI*.5,f.at%2<1?3.49:-3.49),.71);
-    const stems=(s.fight.strokes||[]).filter(z=>z.bankPetal&&!z.cut);
-    for(const z of stems.slice(0,Math.max(0,stems.length)))z.cut=true;
-    drawStroke(s,a,'flower',p,1.51,.522,1.598,21,{bankPetal:true,a:basis});
-    if(dist(p,f2)>2.99&&dist(areas[s.id],f2)<8.5)
-      drawStroke(s,b,'flower',f2,1.11,.938,.723,16,{bankPetal:true,a:basis});
-    if(q.pending){q.pending=null;if(dist(bankReceiver(s),p)<2.18)q.opening=true;}
+    const petals=dewPair(s,f,q.pending);
+    for(const z of s.fight.strokes||[])if(z.bankPetal)z.cut=true;
+    for(const [i,p] of petals.entries())
+      drawStroke(s,i?b:a,'flower',p,p.r,p.wind,p.hold,p.power,{bankPetal:true,a:p.a});
+    const ordered=q.pending&&(!f.front||dist(f.front,q.pending)<1e-6);
+    if(ordered){q.pending=null;if(dist(bankReceiver(s),petals[0])<2.18)q.opening=true;}
     return true;
   }
   return false;
@@ -123,9 +123,10 @@ export function bankLine(s){
     mirror:'朝双菱标记蓄重击，引真珠击碎底座',bloom:'朝双菱标记蓄重击，把花移到匣边',
   }[kind];
   if(!f)return null;
+  if(kind==='bloom')return (dewPair(s,f,q.pending).length===2?'双芽先后绽开':'白芽将开')+' · 走空处，或断花茎';
   return {
     kiln:'风囊鼓起。别后退，切向轮痕内弯',lens:f.front?'光路已定。离开棱角前的亮线':'先看两段光丝',
-    mirror:'只追有影子、能压低手腕的真珠',bloom:'等花苞露白。沿空出的风口走',
+    mirror:'只追有影子、能压低手腕的真珠',
   }[kind];
 }
 export function bankPreview(s){
@@ -134,10 +135,11 @@ export function bankPreview(s){
   const a=actor(s,f.a),b=actor(s,f.b);
   if(!a||!b)return null;
   const progress=unit((s.fight.timer-f.at)/beats[kind]);
-  const target=f.front||f.foot;
+  const petals=kind==='bloom'?dewPair(s,f,q.pending):null;
+  const target=petals?.[0]||f.front||f.foot;
   const trace=kind==='kiln'?formTrack(s,b,safe(s,target,.83)):
     kind==='lens'?[a,b,target]:kind==='mirror'?[a,lerp(a,b,progress),b]:[b,target];
-  return {kind,a,b,progress,trace,target,locked:!!f.front,pearl:kind==='mirror'?lerp(a,b,ease(progress)):null};
+  return {kind,a,b,progress,trace,target,petals,locked:!!(petals||f.front),pearl:kind==='mirror'?lerp(a,b,ease(progress)):null};
 }
 export function stepBank(s,dt,view){
   const kind=crossingKind(s),b=s.fight;
@@ -169,7 +171,15 @@ export function stepBank(s,dt,view){
     }
   }
   if(!f){
-    if(b.timer<q.next||q.calls>=(q.pending?4:3)||b.attacker>.294)return null;
+    if(b.timer<q.next||q.calls>=(q.pending?4:3))return null;
+    const ready=kind==='bloom'&&q.pending&&b.timer<q.next+1.89&&choosePass(s,kind,q,view,true);
+    if(ready&&alive(s).some(e=>e.attack)){
+      // Let existing wind-ups and recovery finish before giving the earned
+      // borrowed cast a slot. Never cancel an active strike, hold ground, or
+      // reserve the slot without two living, visible participants.
+      b.attacker=Math.max(b.attacker,.267);return null;
+    }
+    if(b.attacker>.294)return null;
     f=choosePass(s,kind,q,view);
     if(!f)return null;
     q.scene=f;q.calls++;
@@ -196,7 +206,7 @@ export function stepBank(s,dt,view){
   }
   if(elapsed>=beats[kind]){
     if(complete(s,kind,f,q,a,e))q.finished++;
-    q.scene=null;q.next=b.timer+(kind==='mirror'&&q.turns<2?.71:3.63);
+    q.scene=null;q.next=b.timer+(kind==='mirror'&&q.turns<2?.71:kind==='bloom'&&q.pending?1.07:3.63);
     return null;
   }
   a.a=direction(a,e);
