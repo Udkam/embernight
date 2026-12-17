@@ -822,6 +822,7 @@ export async function theatre(canvas) {
     stats,
     bearings: cast.bearings,
     lionJoints:cast.lionJoints,
+    mothJoints:cast.mothJoints,
     facing: cast.facing,
     locality: stage.locality,
     petalScene:stage.petalScene,
