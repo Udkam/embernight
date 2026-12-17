@@ -16,6 +16,7 @@ import {lockInteract,shiftCard} from './lock-watch.js';
 import {lockCourt} from './lock-layout.js';
 import {underLedger,underStory,enterUnder,underArrive} from './under-ledger.js';
 import {bellInteract,bellVerdict} from './seventh-score.js';
+import {thresholdLine,sixChimes,thresholdSlot} from './bell-threshold.js';
 import {doubleId} from './pair-layout.js';
 import {canEncore} from './rally.js';
 import {routes,routeStatus} from './spurs.js';
@@ -291,6 +292,15 @@ export class LowJourney extends RiverJourney {
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
+    if(q.id==='thresholdStone'){
+      const rows=sixChimes(s),line=thresholdLine(s,rows);
+      menu(this,'六响照名',line.text,[
+        option('resume','沿石带去叩门',line.forward),
+        option('hub','回退潮台',line.miss.length?'还能去'+line.miss.join('、')+'。':'还可以送信或找信物，不会改掉这六印。'),
+      ],line.docket);
+      for(const e of rows.filter(q=>q.order))voice(s,'pipe',.271,.81+e.k*.087,thresholdSlot(e.k),.134*(e.order-1));
+      return;
+    }
     if(q.id==='basinNote'||q.id==='basinEcho'){
       const u=underLedger(s);if(!u)return;
       if(q.id==='basinNote'&&!u.rubbed){

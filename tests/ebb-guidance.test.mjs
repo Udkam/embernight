@@ -48,7 +48,9 @@ for(const [count,order] of [[4,[2,4,5,1]],[6,[0,1,2,3,4,5]]])test(count+' seals:
   assert.equal(emblems(door.s).length,count);
   assert.match(journeyGoal(door.s).clue,/在退潮台叩无名钟/);
   assert.ok(bookAt(door.s,last).join('').includes('在退潮台叩无名钟'));
-  assert.equal(deepTask(arrive.s),'走到钟室中央，面对掌钟人');
+  assert.equal(deepTask(arrive.s),'沿旧石带叩门 · 右侧可看六岸水签');
+  const atBell={...arrive.s,p:{...arrive.s.p,x:islands[last].x,y:islands[last].y}};
+  assert.equal(deepTask(atBell),'走到钟室中央，面对掌钟人');
   assert.equal(journeyGoal(arrive.s).clue,deepTask(arrive.s));
   assert.equal(deepGuide(arrive.s)?.clue??journeyGoal(arrive.s).clue,deepTask(arrive.s));
   assert.ok(!bookAt(arrive.s,last).join('').includes('在退潮台叩'));

@@ -22,6 +22,7 @@ import { revealStage,kilnMouth } from './duetstage.js';
 import { hairline } from './quill.js';
 import {docketNotice} from './docket-sight.js';
 import {drawIce} from './ice-sight.js';
+import {drawBellThreshold} from './bell-threshold-set.js';
 import { penAngle } from './paint.js';
 import { ahead,clamp,dist,cos,sin,PI,TAU } from '../land.js';
 import { primary } from '../layout.js';
@@ -56,6 +57,7 @@ export function strokeLayer(d,s,view,L,opts){
       diamond(x,y-13,5.02,'#fff1af','#302439',1.52);
     }
     if(s.id===heart)procession(d,s,project,opts.reduced);
+    if(s.id===last)drawBellThreshold(d,s,project,L);
     const phases=puzzle(s);
     if(phases)for(const q of phases.posts){
       const [x,y]=project(q),lit=phases.order.indexOf(q.k)<phases.step;

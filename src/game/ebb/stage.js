@@ -18,6 +18,8 @@ import {lockCourt,lockPads,lockGear} from './lock-layout.js';
 import {mountLockDesk} from './lock-desk.js';
 import {mountSkySight,mountSkyBridge} from './sky-sight-set.js';
 import {mountIceHearth} from './ice-hearth-set.js';
+import {mountBellThreshold} from './bell-threshold-set.js';
+import {stoneAt,thresholdLive} from './bell-threshold.js';
 import {banks,apron} from './banks.js';
 import { puzzle,letter } from './passage.js';
 import { bellPlan,stations,openingGate,finalKey,darkKey,projectionFloor } from './courts.js';
@@ -309,7 +311,7 @@ function mountCourt(o,colors,parts,mat){
     if(floating)floating.deck.add(solid);
     lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
   }
-  const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put);
+  const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put);
   const shore=banks[o.id];
   for(const q of shore.list){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
@@ -397,7 +399,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderWake(s,t,frame);renderPaper(s,t,frame);renderLockDesk(s,frame);renderSpyglass(s);renderIceHearth(s);
+    renderWake(s,t,frame);renderPaper(s,t,frame);renderLockDesk(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
@@ -544,6 +546,7 @@ export function mountDelta(scene,kit,light,stage){
       const o=islands[s.id];
       lamps.push({x:o.x,y:o.y,z:1.76,w:1.14+.167*sin(t*2)});
       if(s.id===heart&&underLedger(s))lamps.push({x:basinNote.x,y:basinNote.y,z:.553,w:.64});
+      if(thresholdLive(s))lamps.push({x:stoneAt.x+.316,y:stoneAt.y+.18,z:.75,w:1.09});
       if(s.id===paperHomeRoom){
         lamps.unshift({x:o.x+paperRack.x+.114,y:o.y+paperRack.y-.054,z:1.61,w:1.47});
         lamps.push({x:o.x-.603,y:o.y-4.37,z:2.03,w:1.18});

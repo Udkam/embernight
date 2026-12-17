@@ -9,6 +9,7 @@ import {mooringId,driftId} from './drift-layout.js';
 import {counterEntry,counterRoom} from './foil-layout.js';
 import {doubleId} from './pair-layout.js';
 import {bellCue} from './seventh-score.js';
+import {thresholdSignal} from './bell-threshold.js';
 
 const annexLocks={ReelFoyer:'Apron',LampCinema:'ReelFoyer',[mooringId]:'Keelbone',[driftId]:mooringId,
   [counterEntry]:'Firetrail',[counterRoom]:counterEntry};
@@ -68,6 +69,7 @@ export function bellGoal(s){
   if(a.verdictPending)return '到钟前，给水城一个答复';
   if(a.epilogue)return a.echoes?.some(q=>q.id===last)?'在钟前翻看合照，或回退潮台':'到钟前揭开暗房的帘子';
   if(finished(s,last))return '到钟前，给水城一个答复';
+  if(thresholdSignal(s,true))return '沿旧石带叩门 · 右侧可看六岸水签';
   return '走到钟室中央，面对掌钟人';
 }
 // The actionable chapter target. Render HUD/map and route/ask from here;
