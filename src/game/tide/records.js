@@ -6,20 +6,25 @@ import { die, stroke, mark } from './woodcut.js';
 import { sleeve } from '../ebb/sleeve.js';
 
 const { cos,sin,PI,min,max,round }=Math;
-const pigment=[
-  ['#174552','#78e3d5','undertow'],['#62251b','#ff8d50','hound'],
-  ['#5a3622','#ffc564','cash'],['#59233f','#ff98bc','veil'],['#18423e','#d5e4a3','flurry'],
-  ['#6b4026','#ffbd76','face'],['#224036','#cdf6cd','light'],['#6c1939','#ffb39f','veil'],
-  ['#62301d','#ffbd76','oil'],['#214469','#adefff','tide'],['#504526','#edcc64','lock'],
-  ['#372456','#dcc4ff','guard'],['#673427','#ffdc81','hand'],
-  ['#753522','#ffb47b','post'],['#184856','#80eddf','pane'],['#445326','#e1ed98','tea'],
-  ['#12314a','#92dcff','lung'],['#741e1b','#ffa855','lion'],['#533e54','#ffc3d3','seed'],
-  ['#613629','#ffdf9e','bowl'],
-];
+// A pressing belongs to its composition. Index-based art used to crash
+// the turntable as soon as later pieces appeared on the fifth sleeve.
+const pigment={
+ shore:['#174552','#78e3d5','undertow'],teeth:['#62251b','#ff8d50','hound'],
+ quay:['#5a3622','#ffc564','cash'],rain:['#59233f','#ff98bc','veil'],wash:['#18423e','#d5e4a3','flurry'],
+ fordWay:['#6b4026','#ffbd76','face'],washWay:['#224036','#cdf6cd','light'],veilWay:['#6c1939','#ffb39f','veil'],
+ clayWay:['#62301d','#ffbd76','oil'],ropeWay:['#214469','#adefff','tide'],cogWay:['#504526','#edcc64','lock'],
+ skyWay:['#372456','#dcc4ff','guard'],vowWay:['#673427','#ffdc81','hand'],
+ postWay:['#753522','#ffb47b','post'],paneWay:['#184856','#80eddf','pane'],teaWay:['#445326','#e1ed98','tea'],
+ lungWay:['#12314a','#92dcff','lung'],lionWay:['#741e1b','#ffa855','lion'],seedWay:['#533e54','#ffc3d3','seed'],
+ bowlWay:['#613629','#ffdf9e','bowl'],washPaperWay:['#22424a','#e2e4bb','light'],
+ scaleWay:['#544332','#e8c180','lock'],hemWay:['#512e3d','#eccaa0','veil'],
+ runnelWay:['#1d3c40','#f5cf90','runnel'],
+};
+export const albumPalette=key=>pigment[key]||pigment.shore;
 
-function turntable(d,x,y,r,song,time,quiet,bands) {
+function turntable(d,x,y,r,palette,time,quiet,bands) {
   const {path:p,set,spark}=die(d.c);
-  const [dark,bright,stamp]=pigment[song];
+  const [dark,bright,stamp]=palette;
   const {circle,arc,segment}=d;
   const metal='#c0804b',black='#040b16',steel='#213448',light='#ffe3a8';
   const speed=time;
@@ -97,7 +102,7 @@ export function player(d,m,L,opts) {
   const {text,region}=d;
   const {stack,narrow,top,step,first,cx,listW,radius,x,y,rackTop}=listeningLayout(L);
   const song=program[m.song],cue=song.mixes[m.mix];
-  const [dark,tint]=pigment[m.song];
+  const palette=albumPalette(song.mixes[0]),[dark,tint]=palette;
   const quiet=m.silent||opts.noMusic;
   const t=opts.reduced||quiet?0:(m.elapsed||0);
   const accent='#ad3221';
@@ -109,7 +114,7 @@ export function player(d,m,L,opts) {
   text(m.title,titleX-8,titleY,size,paper,'center','title',510,size*2.15);
   seal(d,'试听',titleX+1.14*size,titleY,size*.31);
   returnMark(d,m,L,opts);
-  turntable(d,x,y,radius,m.song,t,quiet,opts.bands);
+  turntable(d,x,y,radius,palette,t,quiet,opts.bands);
   region('listen',x-radius,y-radius,2*radius,2*radius,quiet?'播放':'静音',{round:true});
   const playState=opts.noMusic?'配乐已关闭':m.silent?'试听已静音':tempo(cue)+'  BPM';
   if(!stack) {

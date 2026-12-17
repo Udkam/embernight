@@ -1,4 +1,4 @@
-// Seven separate linocuts. Static path strings share the title renderer's
+// Separate linocuts. Static path strings share the title renderer's
 // Path2D cache; only the carrier, the joint and the glint move.
 import { die } from '../tide/woodcut.js';
 
@@ -85,7 +85,20 @@ function supper({p,s,o,accent,t}) {
   p('M10 7L20 13L17 21L21 26L20 33L13 19L16 13L8 8Z',gold);
 }
 
-const engravings={post:swallow,pane:shutters,tea,lung:whale,lion:dance,seed:glory,bowl:supper};
+function runnel({p,s,star,accent,t}) {
+  p('M-41 44C-29 13 4 30 15 2C18-7 17-16 35-25L45-17C29-11 39 10 22 17C3 32-26 24-31 44Z','#195961',black,2.8);
+  p('M-33 43C-19 21 4 28 20 10C31-2 22-13 41-22',null,accent,2.2);
+  p('M-49 37C-31 18-16 26-9 22M22 26Q45 21 44-2M-44 47L-25 43',null,'#83c3b2',1.41);
+  s(-1,-7,1,-.211+.061*sin(t*2),()=>{
+    p('M-48-12L-25-32L-8-24L1-15L15-37L42-38L24-9L37 3L15 9L2 19L-20 7L-40 6Z',vellum,black,3.5);
+    p('M-46-11L-17-14L1-15L-8 4L-37 4ZM1-15L17-34L41-37L17-8ZM-6 7L0 17L16 8L1 5Z',accent);
+    p('M-23-27L-19-17M-16-25L-12-18M-9-24L-7-18M15-30L13-19M21-32L18-20M27-34L23-21M33-36L29-23',null,'#537b73',1.92);
+    p('M11 12L16 21L23 17L25 24L17 27L9 21Z',red,black,1.6);
+    p('M30-5L34-3L30 0Z',black);
+  });
+  star(-31,-30,.39+.074*sin(t*1.46),0,gold);
+}
+const engravings={post:swallow,pane:shutters,tea,lung:whale,lion:dance,seed:glory,bowl:supper,runnel};
 export function sleeve(c,name,accent,t) {
   const {set:s,path:p,dot:o,spark:star}=die(c), draw=engravings[name];
   if (!draw) return false;
