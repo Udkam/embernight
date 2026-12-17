@@ -2,6 +2,7 @@ import { areas,sin,clamp,mix,direction,PI } from '../land.js';
 import { carriage } from './skyline.js';
 import { wards } from './wards.js';
 import { keeperStation } from './keeper.js';
+import {houndArrivalFrame} from './hound-arrival.js';
 import {activeChronicle} from './chronicle.js';
 import {bowlFrame} from '../ebb/bowl-director.js';
 import {paperFrame} from '../ebb/paper-director.js';
@@ -99,21 +100,7 @@ export function prologue(s, subject, actor, ratio, reduced) {
     f.keeper = {x:-1.774-.701*lift,y:59.962+.243*lift,floor:0,a:-.08,speed:0};
     return f;
   }
-  if(c.name==='teeth'&&activeChronicle(s)){
-    const n=c.index,hop=span(t,2.788,3.498),hear=span(t,4.274,5.168);
-    const beast=actor('Hound',-44.18+1.38*hop,-28.97+4.91*hop,t,1.223);
-    beast.a=mix(1.32,direction(beast,s.p),hear);beast.z=1.58*sin(PI*hop);
-    beast.speed=1.8*Math.max(0,sin(hop*PI));beast.walk=span(t,0,2.17)*1.17+hop*5.17;
-    const f=n===0?frame(-44.38+.618*u,-28.45+.581*u,1.074+.53*u,9.02+4.27*u,
-        reduced?0:-.242+.176*u,.381+.132*u):
-      n===1?frame(-43.811+1.32*u,-26.871+1.912*u,1.876+.913*u,13.91+1.931*u,
-        reduced?0:.32-.35*u,.537+.161*u):
-        frame(mix(beast.x,s.p.x,.453),mix(beast.y,s.p.y,.564),1.52-1.17*u,17.1+8.93*u,
-          reduced?0:-.098*(1-u),.513+.256*u,false);
-    f.actors.push(beast);f.strike=t;
-    Object.assign(subject,{x:s.p.x,y:s.p.y,a:direction(s.p,beast)});
-    return f;
-  }
+  if(c.name==='teeth'&&activeChronicle(s))return houndArrivalFrame(s,frame,subject,actor,reduced,portrait);
   const bound = span(t,2.456,3.543);
   const beast = actor('Hound',-43,-29.31+bound*4.85,t,1.571);
   beast.a = mix(1.571,direction(beast,s.p),span(t,4.327,6.13));

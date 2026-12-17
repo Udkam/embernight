@@ -72,10 +72,10 @@ export function decorate(parts, s, t, f, lights) {
   parts.DykeHandle.rotation.z = s.p.sluice ? -2.38 : sin(1.7 * t) * 0.056;
   parts.RationSeal.visible = !s.tide.letter;
   parts.RationSeal.rotation.z = .084*sin(t*2.219);
-  parts.GateKnocker.visible = !!s.tide.ledger.watch && !s.tide.ledger.hunt && !s.fight && !s.cut;
+  parts.GateKnocker.visible = !!s.tide.ledger.watch && !s.tide.ledger.hunt && !s.fight && (!s.cut||!!f.houndGate);
   if (parts.GateKnocker.visible && near(-43,-13.74,5)) {
-    parts.GateKnocker.rotation.y = sin(t*1.113)*.347;
-    lights.unshift({x:-43,y:-13.74,z:1.151,w:1.517});
+    parts.GateKnocker.rotation.y = f.houndGate ? f.houndArrival.knocker : sin(t*1.113)*.347;
+    lights.unshift({x:-43,y:-13.74,z:1.151,w:1.517+(f.houndGate?f.houndArrival.pulse*.17:0)});
   }
   parts.TeaVeil.rotation.x = -.239 + .079*sin(t*2.43);
   parts.TeaVeil.scale.y = 1 - .792 * ease((-s.p.y-1.71)*1.66) * ease((2.83-Math.abs(s.p.x))*.93);

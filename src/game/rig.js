@@ -827,7 +827,7 @@ export function mount(scene, model, light, stage) {
     hero.root.visible = !frame.hide && (!s.tide?.relaying || !!frame.wardrobe);
     hero.parts.Moonblade.visible = !(
       frame.home ||
-      frame.give != null ||
+      frame.give != null || frame.houndGate ||
       frame.river ||
       (film && ['whisper', 'garden', 'vow', 'tomb', 'forge', 'temple'].includes(s.cut?.name))
     );
@@ -839,6 +839,11 @@ export function mount(scene, model, light, stage) {
     if (frame.give != null) {
       hero.parts.ArmR.rotation.x = -.291 - .744*sin(PI*frame.give);
       hero.parts.Visor.rotation.x = .157+.279*sin(PI*frame.give);
+    }
+    if(frame.houndGate){
+      const q=frame.houndArrival;
+      hero.parts.ArmR.rotation.x=-.28-1.14*q.pulse;
+      hero.parts.Visor.rotation.x=.1+.18*q.listening;
     }
     const rehear=!film&&!title&&!frame.wardrobe?tubeGesture(s,frame.reduced):0;
     if(rehear){
@@ -903,6 +908,16 @@ export function mount(scene, model, light, stage) {
       }
       act(e, item, t, pose,frame.reduced,opening&&s.fight?.key==='pier');
       if(e.model==='KilnOx')halfBowlPose(e,item);
+      if(frame.houndArrival&&e.model==='Hound'){
+        const q=frame.houndArrival,m=item.parts,plant=q.land;
+        const gather=q.load*(1-q.push);
+        m.HoundFrontR.rotation.x-=.78*gather+1.18*q.h-.38*plant;
+        m.HoundFrontL.rotation.x-=.54*gather+.92*q.h-.29*plant;
+        m.HoundRearR.rotation.x+=.71*q.h; m.HoundRearL.rotation.x+=.52*q.h;
+        m.HoundSpine.position.y-=.23*gather+.30*plant;
+        m.HoundHead.rotation.x-=.14*q.listening+.25*gather-.27*q.look;
+        m.HoundJaw.rotation.x+=.45*plant+.41*q.look*(1-q.stop);
+      }
       if (frame.strike && e.model === 'Hound') {
         const beat = frame.strike, m = item.parts;
         const paw = (t) => Math.sin(PI*clamp((beat-t+.357)/.357))**2;
