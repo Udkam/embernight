@@ -178,6 +178,7 @@ export function windSound(s, e, a, spec) {
 
 // The rope has a slack radius. It catches the first solid obstacle, not a pit.
 // Once the reel clicks both the player and the worker can still move.
+export const haulLimits=Object.freeze({slack:2.41,half:.73});
 export function cable(e, a, site) {
   const o = a.locked ? a.origin : e;
   let length = Math.min(10.84, dist(o, a.aim) + 0.58), post = false;
@@ -187,13 +188,13 @@ export function cable(e, a, site) {
     const side = d * sin(theta), forward = d * cos(theta), r = w.r + 0.105;
     if (forward < 0 || abs(side) > r) continue;
     const near = forward - Math.sqrt(r ** 2 - side ** 2);
-    if (near > 0 && near <= length) { length = near; post = true; }
+    if (near > 0 && near <= length) { length = near; post = w; }
   }
   return { to: ahead(o, a.a, length), post, length };
 }
 export function hooked(s, e, a) {
   const c = cable(e, a, s.fight.id);
-  return !c.post && dist(a.origin, s.p) >= 2.41 && lineDist(s.p, a.origin, c.to) < 0.73;
+  return !c.post && dist(a.origin, s.p) >= haulLimits.slack && lineDist(s.p, a.origin, c.to) < haulLimits.half;
 }
 export function snag(s, e, a) {
   const c = cable(e, a, s.fight.id);

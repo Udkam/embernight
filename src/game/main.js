@@ -20,6 +20,7 @@ import {bankPreview} from './ebb/bank-cues.js';
 import {mothVolley} from './moth-volley.js';
 import {task as tideTask,guide as tideGuide,signals as tideSignals} from './tide/story.js';
 import {tubePose,tubeGesture} from './tide/pipe-echo.js';
+import {cableRead,groveSnagPost} from './tide/haul-cue.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
@@ -785,6 +786,8 @@ function state() {
     ...(qa&&journey.s.id==='Steps'&&stage?.pipeScene?{pipeEcho:{pose:tubePose(journey.s,frameOptions().reduced),
       gesture:tubeGesture(journey.s,frameOptions().reduced),stage:stage.pipeScene(),captions:frameOptions().filmCaptions,
       caption:journey.s.toast?.msg?.includes('我听见了')===true}}:{}),
+    ...(qa&&journey.s.fight?.key==='tow'?{haul:{track:cableRead(journey.s,journey.s.enemies.find(e=>e.hp&&e.model==='Hauler')),
+      snags:journey.s.tide.snags||0,stump:groveSnagPost,task:tideTask(journey.s),toast:journey.s.toast?.msg||null}}:{}),
     ...(qa&&journey.s.fight?.key==='pier'?{pierDarts:{
       read:journey.s.enemies.map(e=>({id:e.id,cue:mothVolley(e),timer:e.darts})),
       sparks:journey.s.shots.map(({id,owner,a,speed,x,y,t,ally})=>({id,owner,a,speed,x,y,t,ally})),

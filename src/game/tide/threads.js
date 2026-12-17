@@ -4,6 +4,7 @@ import { weather } from './weather.js';
 import { cable, lampPosts } from './foes.js';
 import {reactionLook} from '../strike-read.js';
 import {gateTrack} from './gate-strikes.js';
+import {cableRead,groveWinch} from './haul-cue.js';
 
 const china = [0.46, 0.689, 0.83], sun = [1, 0.707, 0.191], rust = [0.456, 0.122, 0.036];
 // Build ribbons in three dimensions. Their edges move with the physical sockets.
@@ -136,7 +137,24 @@ export function threads(s, t, env, tools) {
       glow(tip,tip.z,.588+.51*pose.load,tint,.353*pose.load);
     }
     if (a.id === 'moor') {
-      const { to, post } = cable(e, a, s.id);
+      const { to, post } = cable(e, a, s.id), clue=cableRead(s,e,a), staged=groveWinch(s);
+      if(clue?.state==='lane'){
+        for(const [start,end] of clue.rail){
+          line(start,end,.14,.08,rust,.43);
+          line(start,end,.044,.087,hot,.74);
+        }
+        for(const [edge,tint] of [[clue.tip,hot],[clue.gap,white]])
+          for(let j=1;j<edge.length;j++)line(edge[j-1],edge[j],.043,.092,tint,.72);
+      }else if(clue?.state==='snag'){
+        // Solid strike ending. Disconnected teeth clasp only this obstacle,
+        // never the apparently open passage on its far side.
+        const q=clue.to,b=clue.heading+PI*.5;
+        for(const side of [-1,1]){
+          const x=ahead(q,b,side*.337),y=ahead(q,b,side*.058);
+          line(ahead(x,clue.heading+PI,.231),x,.09,.101,white,.86);
+          line(x,y,.087,.102,hot,.95);
+        }
+      }
       const length = clamp(pose.u * 2.615) * (1 - pose.release * 0.36);
       const tension = clamp((pose.u - 0.46) / 0.367);
       const point = (u) => {
@@ -149,8 +167,8 @@ export function threads(s, t, env, tools) {
       const amp = clamp(length * 4.2) * (1 - pose.release);
       filament(trace, (u) => ({ ...point(u), r: 0.057, tint: rust, a: amp }), 36);
       filament(trace, (u) => ({ ...point(u), r: 0.026, tint: a.cue ? white : hot, a: amp * 0.933 }), 36);
-      for (let j = 0; j < 15; j++) {
-        const q = point((j + 1) / 15);
+      for (let j = 0, count=staged?(reduced?0:6):15; j < count; j++) {
+        const q = point((j + 1) / count);
         glow(q, q.z, 0.101, j % 2 ? hot : white, amp * 0.49);
       }
       const head = point(1);

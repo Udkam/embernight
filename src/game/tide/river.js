@@ -129,7 +129,7 @@ export class RiverJourney extends TideJourney {
     const s = this.s;
     if (roomAt[key] !== s.id || !super.encounter(key,[enemyAt[key]])) return false;
     s.tide.trail = [];
-    if (key !== 'pier') hint(s,guardTips[key],3.34);
+    if (key !== 'pier' && !(key==='tow'&&s.tide.arc&&s.tide.chronicle?.modern)) hint(s,guardTips[key],3.34);
     return true;
   }
   explore() {

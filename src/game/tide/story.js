@@ -131,7 +131,7 @@ export function task(s) {
     if(volley)return '看两片翅膀 · 灯珠会连吐两颗';
     return '引灯蛾 · 等收翅，再接第一刀';
   }
-  if (t.arc && s.fight?.key==='tow') return '绕开钩索，先断折纸蝠';
+  if (t.arc && s.fight?.key==='tow') return splitLive(s)?'侧走离开绳路 · 树桩能卡住钩索':'绕开钩索，先断折纸蝠';
   if (t.arc && s.fight?.key==='watch' && !s.fight.index) return '断青线，再绕到伞背';
   if (t.voyage && s.fight) {
     if (counterTarget(s)) return '弹反成功   ·   可用回澜';

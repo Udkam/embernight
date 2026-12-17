@@ -17,6 +17,7 @@ import { option, panel } from '../libretto.js';
 import { hint, player, maxSteps, voice, effect, ring, word, addBell, shards, reaction } from '../contact.js';
 import { nearestSafe, areas, dist, local } from '../land.js';
 import {pierAnchor} from '../tide/pier-watch-layout.js';
+import {groveWinch} from '../tide/haul-cue.js';
 
 // The lamp stakes are real, hittable resonators. A player can rush the
 // stake, time the returning wave, or take the longer flanking route.
@@ -50,6 +51,7 @@ export class Crossing extends LowJourney {
       if(a.fallen)this.present();
     }else if(adoptVoyage(s)&&t.stopped)this.present();
     if(s.run&&s.tide?.voyage)modernCopy(s);
+    if(groveWinch(s)&&s.toast?.msg===guardTips.tow)s.toast=null;
   }
   fresh(){
     const memory=recallLedger(this.cached);
