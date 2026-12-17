@@ -44,6 +44,7 @@ import {mountAirlock} from './airlock-set.js';
 import {mountLungLetter} from './lung-letter-set.js';
 import {stitchRoom,stitchFoot} from './lung-letter.js';
 import {lionCourt} from './lion-watch.js';
+import {mountAuroraBloom} from './aurora-bloom-set.js';
 import {airlockRoom} from './airlock-layout.js';
 import {mountBellThreshold} from './bell-threshold-set.js';
 import {mountCounterScale} from './counter-scale-sight.js';
@@ -343,7 +344,7 @@ function mountCourt(o,colors,parts,mat){
       w:o.id===lionCourt?.563:o.book===3||o.book===5?-1.773:1.311});
   }
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
-  const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put);
+  const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put);
   const shore=banks[o.id];
   for(const q of shore.list){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
@@ -440,6 +441,7 @@ function mountCourt(o,colors,parts,mat){
         if(sheet)sheet.rotation.x=f ? .39*f.pleat*(i-1) : .072*sin(t*.913+i*.61);
       }
     }
+    renderBloom(s,frame);
     const here=s.id===o.id,combat=here&&!!s.fight;
     floating?.draw(s,frame);
     for(const [i,part] of lock.entries()){
