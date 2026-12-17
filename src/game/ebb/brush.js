@@ -16,6 +16,7 @@ import {squadWitness,inkCover,bracedInk} from './squad.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
 import {dewFlowerSight} from './dew-bloom.js';
+import {rookWarning} from './rook-sight.js';
 import {driftSights} from './drift-sight.js';
 import {foilSights} from './foil-sight.js';
 import {pairSights} from './pair-sight.js';
@@ -118,7 +119,7 @@ export function strokeLayer(d,s,view,L,opts){
   drawInkWitness(d,s,project,scale,opts);
   scaleSight(d,s,project);
   bankSights(d,s,project,scale);
-  driftSights(d,s,project,L);
+  driftSights(d,s,project,L);rookWarning(d,s,project);
   filmRails(d,s,project,L,opts.reduced);
   if(!s.panel)shadeLampDraw(d,s,project,L);
   foilSights(d,s,project,opts);

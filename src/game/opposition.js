@@ -10,6 +10,7 @@ import {measuring,foldBoss} from './ebb/folded-measure.js';
 import {huntBoss} from './ebb/reed-hunt.js';
 import {exchangeBoss} from './ebb/star-exchange.js';
 import {primeDriftJaw} from './ebb/drift.js';
+import {rookRoom,rookBoss,rookMarch,rookKey} from './ebb/rook-yard.js';
 import {driftId,turtleKey} from './ebb/drift-layout.js';
 import {sampleSharkWake} from './ebb/shark-wake.js';
 import {duetSpot,duetClock,openDuet} from './ebb/pair.js';
@@ -252,6 +253,7 @@ export function engage(s, id, config = {}) {
     interval: 0,
   };
   if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
+  if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
   if(ink)startInk(s);
   if(craft){s.fight.craftCast=true;beginShadeLamp(s);}
   if(s.tide?.arc&&config.key==='undertowLandscape')s.fight.brushFerry=true;
@@ -302,6 +304,9 @@ export function telegraph(s, e, id) {
     aim: copy(p),
     recovery: spec.recovery,
   };
+  if(b.rookRails&&e.model===rookBoss&&id==='turretMarch'){
+    e.a=rookMarch(e,p);lock(s,e,e.attack,spec);
+  }
   if (e.model === 'Moth' && s.tide?.voyage) {
     e.arcTime = 0;
     e.flank *= -1;

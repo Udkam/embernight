@@ -9,6 +9,7 @@ import {validBank,outerCaches} from '../ebb/bank-cues.js';
 import {validCraft} from '../ebb/ally-craft.js';
 import {validCinema} from '../ebb/cinema.js';
 import {serviceEnd} from '../ebb/machine-cut.js';
+import {validRook} from '../ebb/rook-yard.js';
 import {validJury} from '../ebb/jury-director.js';
 import {validDrift} from '../ebb/drift.js';
 import {validFoil} from '../ebb/foil.js';
@@ -220,7 +221,7 @@ export function validState(s) {
       !record(s.heard) || !list(s.recorded, 4) || !list(s.fx, 180)) return false;
   const { p, fight: b, tide: t, cut } = s;
   if(p.openRoutes!=null&&p.openRoutes!==crossWays(s))return false;
-  if(!validDrift(s)||!validJury(s))return false;
+  if(!validDrift(s)||!validJury(s)||!validRook(s))return false;
   if(!validFoil(s))return false;
   if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s)||!validKilnTrace(s)||!validGlaze(s)||!validPaper(s)||!validWake(s)||!validDocket(s)||!validPaperHome(s))return false;
   if(t.arc?.kilnDraftAt!=null&&(!finite(t.arc.kilnDraftAt)||t.arc.kilnDraftAt<0||t.arc.kilnDraftAt>s.now||
