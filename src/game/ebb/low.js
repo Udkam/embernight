@@ -1,3 +1,4 @@
+import {washRecord} from './wash-shelf.js';
 import {coldNote,coldSignal} from './kiln-way.js';
 import {draftSignal} from './kiln-spine.js';
 import {canShowJury,juryArrival} from './jury-director.js';
@@ -411,6 +412,12 @@ export class LowJourney extends RiverJourney {
       return;
     }
     if(q.id==='ratchet')return stopClock(s,()=>this.save(true));
+    if(q.id==='washAccount'&&s.id==='Washbank'&&finished(s,'Washbank')){
+      const first=!a.washAccount;a.washAccount=true;
+      menu(this,washRecord.name,washRecord.body,[option('resume','把湿单压回石下')],'漂书汀 · 洗纸坪');
+      if(first){voice(s,'plume',.396,.902,q.pos);this.save(true);}
+      return;
+    }
     if(q.id==='wickRoster'&&s.id==='Wick'&&finished(s,'Wick')){
       const first=!a.wickRoster;a.wickRoster=true;
       menu(this,wickRoster.name,wickRoster.body,[option('resume','把班牌扣回木板')],'灯芯巷 · 末排');

@@ -1,3 +1,4 @@
+import {washShelf,washRecord} from './wash-shelf.js';
 import {coldSignal} from './kiln-way.js';
 import {draftSignal,allowDraft,draftDoor} from './kiln-spine.js';
 import {kilnSupport} from '../tide/ground.js';
@@ -116,6 +117,7 @@ export function deepSignal(s,far=false) {
     else add('recall',o.zh,o.quiet?'重读与投信':canEncore(s,'encore'+id)?'重读与追战':'重读',o,2.47);
     if(id===serviceEnd)add('weightService',serviceNote.name,serviceOpen(s)?serviceNote.open:serviceNote.shut,serviceHandle,1.74);
     if(id==='Wick')add('wickRoster',wickRoster.name,'翻班牌背面',local(id,audienceSeat),1.87);
+    if(id==='Washbank')add('washAccount',washRecord.name,'读湿单',local(id,washShelf),1.725);
     if(id==='Moraine')add('winterWeir',winterLedger.name,winterOpen(s)?'看浮冰留下的缆印':'放出红缆',winterControl,1.73);
     const l=letter(id);
     if(l&&!a.readings.includes(id))add('letter',id===stitchRoom?'水轮缝机的寄笺':id===dewCopyRoom?'栏边字帖':id===mayflyRoom?'六灯木签':'水下寄笺',id===stitchRoom?'放开送纸槽':id===dewCopyRoom?'展字帖':id===mayflyRoom?'翻灯签':'取走',l,1.969);

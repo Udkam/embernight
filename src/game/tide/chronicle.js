@@ -1,3 +1,4 @@
+import {washRecord} from '../ebb/wash-shelf.js';
 // The story index reads the real voyage ledger. Opening a book, viewing
 // the credits, or hearing a future hint never writes a victory or a discovery.
 import { bestiary } from '../catalog.js';
@@ -148,6 +149,7 @@ function entries(s,category,old){
     if(reel)seen.push(['reelReceipt',reel[1],reel[2]]);
     if(serviceOpen(s))seen.push(['weightService',serviceNote.name,serviceNote.body]);
     if(t.arc?.wickRoster)seen.push(['wickRoster',wickRoster.name,wickRoster.body]);
+    if(t.arc?.washAccount)seen.push(['washAccount',washRecord.name,washRecord.body]);
     if(winterOpen(s))seen.push(['winterWeir',winterLedger.name,winterLedger.text]);
     const letter=letterMemo(s);
     if(letter)seen.push(['backwashLetter',...letter]);

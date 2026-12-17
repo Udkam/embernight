@@ -230,6 +230,7 @@ export function validState(s) {
   if(t.arc?.coldEarBowl!=null&&(t.arc.coldEarBowl!==true||!s.seen.Biscuit&&!s.seen.Flue))return false;
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
   if(t.arc?.wickRoster!=null&&(t.arc.wickRoster!==true||!finished(s,'Wick')))return false;
+  if(t.arc?.washAccount!=null&&(t.arc.washAccount!==true||!finished(s,'Washbank')))return false;
   if(t.arc?.weightService!=null&&(t.arc.weightService!==true||!finished(s,serviceEnd)))return false;
   if(t.arc?.winterWeir!=null&&(t.arc.winterWeir!==true||!finished(s,'Moraine')))return false;
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
