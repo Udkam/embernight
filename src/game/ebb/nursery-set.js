@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
+import {mountSeedhouse} from './seedhouse.js';
 import {seedReturn,seedTerrace,rainTerrace} from './nursery-way.js';
 const {sin,cos,abs,hypot}=Math;
 
@@ -175,5 +176,6 @@ export function mountNursery(way,batch,light){
   const dull=grave.bake(light.material()),awake=visible.bake(light.material());root.add(dull,awake);
   root.userData.drawNursery=s=>{const done=s.tide.arc?.workshops?.includes('Petals');dull.visible=!done;awake.visible=!!done;return [];};
  }
+ const house=mountSeedhouse(way,batch,light);if(house)root.add(house);
  return root;
 }

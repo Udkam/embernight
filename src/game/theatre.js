@@ -1,3 +1,4 @@
+import {seedhouseLook} from './ebb/seedhouse.js';
 import {openingGate,finalKey} from './ebb/courts.js';
 import {kilnLookout} from './ebb/kiln-spine.js';
 import {flueFrame} from './ebb/flue-yard.js';
@@ -672,6 +673,12 @@ export async function theatre(canvas) {
         w *= 1.056;
         x += clamp(p.speed / 6) * 0.481 * cos(p.a);
         z += clamp(p.speed / 6) * 0.671 * sin(p.a);
+      }
+      const workshop=seedhouseLook(s,portrait);
+      if(workshop){
+        z=mix(z,workshop.look,workshop.mix*(portrait?.56:.83));
+        phi=mix(phi,portrait?.947:.707,workshop.mix*.63);
+        w=mix(w,Math.max(w,workshop.w),workshop.mix);
       }
       if (p.swing?.key === 'execute') w *= 0.951;
       w *= view.zoom || 1;

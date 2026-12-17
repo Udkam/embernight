@@ -1,3 +1,4 @@
+import {seedhouseSignal} from './seedhouse.js';
 import {canvasSlip,canvasMemo} from './canvas-yard.js';
 import {washShelf,washRecord} from './wash-shelf.js';
 import {coldSignal} from './kiln-way.js';
@@ -59,6 +60,7 @@ export function letter(id) {
 export function deepSignal(s,far=false) {
   const {id,p,tide:{arc:a}}=s,o=islands[id];
   if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death||s.countdown)return null;
+  const seed=!far&&seedhouseSignal(s);if(seed)return seed;
   const cold=coldSignal(s,far),vent=draftSignal(s,finished(s,'Flue'),far);if(cold||vent)return cold||vent;
   if(s.id===heart&&a.chorus!=null){
     const q=bells(s).find(row=>dist(row,p)<1.724);

@@ -1,0 +1,19 @@
+units("m")
+# Seedhouse cutout, bent to shed rain from the old seedbook. Low paths stay outside the bases.
+# X follows the path, Y negative faces the unused bank, model Z is height.
+plinth_ring = loft([(0,[(-.28,-.25),(.28,-.25),(.28,.25),(-.28,.25)]),(.18,[(-.25,-.21),(.25,-.21),(.25,.21),(-.25,.21)]),(.54,[(-.19,-.16),(.19,-.16),(.19,.16),(-.19,.16)])])
+posts_mix = [loft([(0,[(-.097,-.093),(.097,-.093),(.097,.093),(-.097,.093)]),(2.71,[(-.076,-.073),(.076,-.073),(.076,.073),(-.076,.073)])]) | move(x,y,.24) for (x,y) in [(-1.63,-.9),(-1.63,.73),(1.63,-.9),(1.63,.73)]]
+pier = [plinth_ring | move(x,y,0) for (x,y) in [(-1.63,-.9),(-1.63,.73),(1.63,-.9),(1.63,.73)]]
+crosscut = [tube([(-1.82,y,2.36),(-1.32,y,2.67),(-.1,y,2.83),(1.30,y,2.67),(1.83,y,2.33)],r=.063) for y in [-.9,.73]]
+eave = [tube([(x,-.92,2.72),(x,-.23,3.35),(x,.46,3.26),(x,1.42,2.79)],r=.058) for x in [-1.87,-1.24,-.62,0,.62,1.24,1.87]]
+roof_north = sheet([[(-1.94,-1.06,2.72),(-1.94,-.34,3.26),(-1.94,-.14,3.4)], [(0,-1.33,2.62),(0,-.40,3.37),(0,-.14,3.43)],[(1.94,-1.06,2.72),(1.94,-.34,3.26),(1.94,-.14,3.4)]],t=.055)
+roof_south = sheet([[(-1.94,-.14,3.4),(-1.94,.57,3.21),(-1.94,1.42,2.76)], [(0,-.14,3.43),(0,.63,3.22),(0,1.60,2.63)],[(1.94,-.14,3.4),(1.94,.57,3.21),(1.94,1.42,2.76)]],t=.055)
+cap_frame = tube([(-2.01,-.14,3.41),(-1.46,-.14,3.42),(0,-.14,3.45),(1.46,-.14,3.42),(2.01,-.14,3.41)],r=.095)
+pier = pier | mat("hewn lower stone",color=(.49,.43,.35)) | group("seedhouse/stone")
+posts_mix = posts_mix | mat("slender cypress",color=(.29,.151,.107)) | group("seedhouse/timber")
+crosscut = crosscut | mat("bone pins",color=(.57,.34,.192)) | group("seedhouse/joinery")
+eave = eave | mat("split willow",color=(.65,.45,.272)) | group("seedhouse/rafters")
+roof_north = roof_north | mat("verdigris shingle",color=(.26,.46,.40)) | group("seedhouse/roof")
+roof_south = roof_south | mat("verdigris weathered face",color=(.40,.60,.498)) | group("seedhouse/roof")
+cap_frame = cap_frame | mat("ridge bronze",color=(.65,.39,.176)) | group("seedhouse/roof")
+del("plinth_ring")

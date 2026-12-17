@@ -540,6 +540,10 @@ export class LowJourney extends RiverJourney {
     if(q.id==='bowl')return ringHome(this,q.pos);
     if(q.id==='sound')return this.soundings();
     if(q.id==='verdict')return this.judge();
+    if(q.id==='seedhouseNote'){
+      menu(this,'七格留种匣','去年雨大，园丁只保住七粒种。花心那圈先收了荆，露还会落。醒过来的枝都从一只芽眼伸出来，断了根，枝就不走了。',[option('resume','把刻词留在匣底')],'七瓣圃 · 晾种坡');
+      return;
+    }
     if(q.id==='craft'){
       const result=practice(s,q.k);if(!result)return;
       if(result.done){

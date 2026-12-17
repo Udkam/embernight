@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {crossings} from '../src/game/ebb/delta.js';
+import {seedhouseKit} from '../src/game/ebb/seedhouse-geometry.js';
+import {houseMesh,seedBoard,seedhouseSignal,seedhouseLook} from '../src/game/ebb/seedhouse.js';
+import {gradeProfile} from '../src/game/ebb/graded-path.js';
+import {seedTerrace} from '../src/game/ebb/nursery-way.js';
+import {Crossing} from '../src/game/ebb/crossing.js';
+import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
+
+test('Sculta seedhouse has coherent semantic parts and the mapped platform remains clear',()=>{
+ const q=crossings[seedTerrace];
+ const geometry=seedhouseKit.map(p=>[p.name,p.indices.length/3]).sort((a,b)=>a[0].localeCompare(b[0]));
+ assert.deepEqual(geometry.map(k=>k[0]),['cap_frame','crosscut','eave','pier','posts_mix','roof_north','roof_south']);
+ assert.equal(geometry.reduce((n,k)=>n+k[1],0),1184);
+ const inspect=(roof,faces)=>({facet(v){
+  faces.push(v);
+  const d=v[0].map((_,k)=>v.reduce((n,r)=>n+r[k],0)/v.length);
+  const m=v.map((p,i)=>p.map((n,k)=>(n+v[(i+1)%v.length][k])*.5));
+  for(const [x,h,y] of [...v,...m,d]){
+   const f=gradeProfile(q.nursery,x,y);
+   if(roof&&f.edge>=.031)assert.ok(h>f.floor+1.98,'roof crosses upper gate height');
+   if(!roof)assert.ok(f.edge<.031||h<f.floor+.12,'solid posts/ledge clip foot space '+JSON.stringify([x,y,h,f]));
+  }
+ }});
+ const b=[],r=[];houseMesh(inspect(false,b),inspect(true,r),q);
+ assert.ok(b.length>220&&r.length>760);
+ const deck=gradeProfile(q.nursery,seedBoard.x,seedBoard.y);
+ assert.ok(deck.edge>.93&&deck.floor>1.0);
+ assert.ok(!seedhouseSignal({id:'Petals',p:{...seedBoard,floor:0},tide:{arc:{workshops:['Petals']}}}));
+ assert.ok(!seedhouseSignal({id:'Petals',p:{...seedBoard,floor:deck.floor},tide:{arc:{workshops:[]}}}));
+ assert.equal(seedhouseSignal({id:'Petals',p:{...seedBoard,floor:deck.floor},tide:{arc:{workshops:['Petals']}}}).id,'seedhouseNote');
+ const ctx={id:'Petals',p:{...seedBoard,floor:deck.floor}};
+ assert.ok(seedhouseLook(ctx,false).look<ctx.p.y-4&&seedhouseLook(ctx,true).w<18);
+ assert.equal(seedhouseLook({...ctx,fight:{}},false),null);
+ assert.equal(seedhouseLook({...ctx,p:{x:220,y:-126,floor:0}},false),null);
+});
+test('the existing solved old workshop can read the real outside seedbook without a second award',{
+ skip:!process.env.EAVES_FIXTURE
+},()=>{
+ const root=process.env.EAVES_FIXTURE,cp=JSON.parse(readFileSync(root+'/145-PetalsToAurora-1-mid.json','utf8'));
+ const j=new Crossing(cp.state.seed,cp,{},{});j.resume();
+ for(let i=0;i<600;i++){
+  const p=j.s.p,x=seedBoard.x-p.x,y=seedBoard.y-p.y,d=Math.hypot(x,y);
+  if(d<.39)break;
+  j.step({x:x/d,y:y/d});
+ }
+ assert.ok(seedhouseSignal(j.s));
+ const old=[j.s.cash,j.s.stats.coins,j.s.tide.arc.workshops.length];
+ j.press('interact');assert.equal(j.s.panel?.title,'七格留种匣');
+ j.press('resume');assert.deepEqual([j.s.cash,j.s.stats.coins,j.s.tide.arc.workshops.length],old);
+ const here=checkpoint(j.s);assert.ok(validCheckpoint(here));
+ writeFileSync(root+'/146-after-board.json',JSON.stringify(here));
+});
