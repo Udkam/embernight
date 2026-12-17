@@ -1,3 +1,4 @@
+import {pierLead} from './tide/pier-read.js';
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
 import {seedbedFrame,seedhouseLook} from './ebb/seedhouse.js';
 import {openingGate,finalKey} from './ebb/courts.js';
@@ -650,6 +651,7 @@ export async function theatre(canvas) {
         const wharf=portrait&&s.tide.arc&&!s.tide.relaying&&
           (s.id==='Docks'||s.id==='Steps')&&!s.tide.turn;
         w *= wharf?.934:portrait?1.08:1.112;
+        z+=pierLead(s,p,portrait);
         if(wharf&&s.id==='Docks'&&!s.tide.letter)
           x+=.907*clamp((p.y-51)/7);
         if(wharf&&s.id==='Steps'&&!s.tide.route&&p.y>33&&p.floor>-.25)

@@ -1,3 +1,4 @@
+import {pierRead} from './pier-read.js';
 import * as T from '../../vendor/three.min.js';
 import {areas} from '../land.js';
 import {contourSkin} from '../terrain-skin.js';
@@ -21,11 +22,11 @@ export function buildHarborSkin(batch){
    const p=v.find(q=>q.edge>=0)||v[0];
    // Worn cobbles under the straight foot traffic to the pier, broad
    // compressed loading clay behind it, darker timbers in the wet berth.
-   const pavers=p.y<63&&abs(p.x-.36*sin(p.y*.172))<2.42;
+   const focus=pierRead(p.x,p.y);
    const low=p.floor<-.27;
-   const colour=low?'696555':pavers?'8b8570':p.y>63?'7b7462':'77746b';
+   const colour=low?'696555':p.y<67.3?focus.color:p.y>70?'756b56':'83735d';
    const shade=.966+.019*sin(p.x*.713+p.y*.392)+.017*cos(p.y*.418);
-   return {colour,shade};
+   return {colour,shade:p.y<67.3?focus.shade:shade};
   },
  });
 }
