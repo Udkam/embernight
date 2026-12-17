@@ -12,6 +12,7 @@ import { areas, roads, places, local, dist, direction, clamp, mix, raised, lift 
 import { moves, patterns, bestiary } from './catalog.js';
 import { turnToThree } from './swordsman.js';
 import { attackFacing } from './readable-motion.js';
+import {mothVolley,mothWings} from './moth-volley.js';
 import {balanceWitness} from './ebb/counter-scale.js';
 import { poseLow, lowerSocket } from './ebb/kinetics.js';
 import {halfBowlPose} from './ebb/flue-performance.js';
@@ -266,6 +267,7 @@ function act(e, item, t, pose,reduced=false) {
     const crane = model === 'Crane',
       flap = sin(t * (crane ? 7.231 : 19.583) + e.id);
     const airBeat = flap * (1 - 0.89 * pause) * (1 - 0.69 * thrust);
+    const volley=crane?null:mothVolley(e);
     const tuck = run ? 1 : 0.53;
     // Hold the wings against the upstroke, then fan or dive through the line.
     root.position.y += 0.19 * load + 0.128 * pause - 0.128 * thrust;
@@ -279,6 +281,7 @@ function act(e, item, t, pose,reduced=false) {
           k * (-0.122 + 0.94 * tuck * load - 0.216 * thrust),
           k * (down ? -0.812 : 0.571 * airBeat + 0.159 + 0.716 * load - 0.768 * thrust),
         );
+      else if(volley)joint.rotation.set(...mothWings(volley,k));
       else
         joint.rotation.set(
           0.11 * shiver + 0.116 * load,
@@ -288,9 +291,9 @@ function act(e, item, t, pose,reduced=false) {
     }
     if (!crane) {
       root.rotation.z += (e.bank || 0) * 0.646;
-      const pull = (run ? 0.484 : 0.144) * load;
+      const pull = (run ? 0.484 : 0.144) * load+(volley?.coil||0)*.079;
       m.MothBreast.scale.set(1 - pull, 1 - pull * 0.62, 1 + pull * 0.55 + thrust * 0.21);
-      m.MothBreast.rotation.x = -0.36 * load + 0.22 * thrust;
+      m.MothBreast.rotation.x = -0.36 * load + 0.22 * thrust+(volley?.spare||0)*.217;
       mat.uniforms.flash.value = max(mat.uniforms.flash.value, e.charged ? 0.167 : 0);
     }
     if (crane) {
@@ -1094,5 +1097,11 @@ export function mount(scene, model, light, stage) {
       paw:joint('ArmL',0,-.65,.062),foot:joint('LegR',0,-.65,.06),
       headAngles:turn('Head'),shoulder:turn('FrontCloth86'),rear:turn('RearCloth86'),jawAngle:turn('Jaw')?.[0]};
   }
-  return { draw, facing, bearings, minuteHand,lionJoints,lampCount: lamps.length };
+  function mothJoints(){
+    return active.filter(({e})=>e.model==='Moth'&&e.hp).map(({item,e})=>({
+      id:e.id,left:item.parts.MothWingL.rotation.toArray().slice(0,3),
+      right:item.parts.MothWingR.rotation.toArray().slice(0,3),
+    }));
+  }
+  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,lampCount: lamps.length };
 }

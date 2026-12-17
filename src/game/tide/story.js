@@ -13,6 +13,7 @@ import { rally, rallyTarget, battleName } from '../ebb/rally.js';
 import { journeyGoal } from '../ebb/pursuit.js';
 import {activeChronicle,landingTrace} from './chronicle.js';
 import {pierBell,pierMeet} from './pier-watch-layout.js';
+import {mothVolley} from '../moth-volley.js';
 import {dawnSignal} from './market-dawn.js';
 import {backwashSignal,paperSite} from './backwash.js';
 export function newTide(s) {
@@ -119,7 +120,13 @@ export function task(s) {
 
   if (pierBell(s)?.hp) return '应声钟在照亮铁剪，砸钟或还声';
   if (t.arc && s.fight?.bells?.some(b=>b.answer&&b.hp)) return '碎钟破甲   ·   波纹也能弹反';
-  if (t.arc && s.fight?.key==='pier' && !s.fight.index) return pierMeet(s)?'引灯蛾   ·   等收翅，再接第一刀':'看翅尖收紧，闪金时弹反';
+  if (t.arc && s.fight?.key==='pier' && !s.fight.index){
+    if(!pierMeet(s))return '看翅尖收紧，闪金时弹反';
+    const volley=mothVolley(s.enemies.find(e=>e.model==='Moth'&&e.hp));
+    if(volley?.beat==='second-held')return '第一颗已经飞出 · 还有一颗';
+    if(volley)return '看两片翅膀 · 灯珠会连吐两颗';
+    return '引灯蛾 · 等收翅，再接第一刀';
+  }
   if (t.arc && s.fight?.key==='tow') return '绕开钩索，先断折纸蝠';
   if (t.arc && s.fight?.key==='watch' && !s.fight.index) return '断青线，再绕到伞背';
   if (t.voyage && s.fight) {
