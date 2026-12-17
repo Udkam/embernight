@@ -9,6 +9,7 @@ import {gradedGround} from '../ebb/graded-path.js';
 // change which of the two surfaces an actor is standing on.
 import { crossings, islands, names as lowerWards } from '../ebb/delta.js';
 import { quays } from './paths.js';
+import {inspectionFoot} from './dyke-inspection.js';
 import { inlets, ferries } from './inlets.js';
 import { wards, avenues } from './wards.js';
 import {wharfSurface,wharfObstruction} from './wharf-survey.js';
@@ -185,6 +186,8 @@ export function district(areas, roads, inside) {
     if(harbor){if(harborBlocked(q,r,harbor.floor))return false;q.floor=harbor.floor;return true;}
     const west=goodsFoot(q,r,foot.floor||0);
     if(west){if(goodsBlocked(q,r,west.floor,foot.westWing))return false;q.floor=west.floor;return true;}
+    const inspection=inspectionFoot(q,r,foot.floor||0,foot.sluice);
+    if(inspection){q.floor=inspection.floor;return true;}
     if(!thresholdFoot(q,r,foot.floor||0)&&(abs(foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0)))return false;
     q.floor=0;return true;
   }

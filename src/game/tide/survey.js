@@ -4,6 +4,7 @@ import { tideLand, dist } from '../land.js';
 import { wards, avenues } from './wards.js';
 import { ferries, inlets } from './inlets.js';
 import { quays } from './paths.js';
+import {dykeInspection,inspectionLine,inspectionFoot} from './dyke-inspection.js';
 import {wharfPassages} from './wharf-survey.js';
 import {harborGrade,harborLower} from './harbor-layout.js';
 
@@ -80,7 +81,13 @@ export function spans(p) {
   if(p.freight)lines.push([[ -8,29,-3.6],...xyz(freightRoad),[-8.67,51.16],[-7.42,54.86],[-5,59.419],A]);
   const heights=points=>points.map(([x,y])=>[x,y,goodsGrade({x,y}).floor]);
   if(p.westWing)lines.push([A,[-5,59.419],...heights([...westernJoin,...westernReturn.slice(2)]),[-39.41,58.63],[-40.58,54.67],annex.Keel]);
-  if (p.sluice) lines.push([B, [-31, -14.16], ...quays.Dyke.points, [-7, 0.6], H]);
+  if(p.sluice){
+    const [d0,d1,d2,d3,d4]=quays.Dyke.points,left=inspectionLine[0],right=inspectionLine.at(-1);
+    lines.push([B,[-31,-14.16],d0,d1,left,d2,d3,right,d4,[-7,.6],H]);
+    lines.push([left,...dykeInspection.points.slice(1,-1).map(([x,y])=>{
+      const h=inspectionFoot({x,y},0,null,true).floor;return h?[x,y,h]:[x,y];
+    }),right]);
+  }
   return lines;
 }
 

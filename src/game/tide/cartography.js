@@ -3,6 +3,7 @@
 import { areas, roads } from '../land.js';
 import { lanes, bend } from './ground.js';
 import { quays } from './paths.js';
+import {inspectionLine} from './dyke-inspection.js';
 import { wards, avenues } from './wards.js';
 import { inlets, ferries } from './inlets.js';
 import { places } from './story.js';
@@ -221,6 +222,11 @@ function impression(c,sluice,detail) {
   const lanes=tideways.filter(q=>q.name!=='Dyke'||sluice);
   if(!detail) oldTown(c,lanes);
   else survey(c,lanes);
+  if(sluice){
+    line(inspectionLine.flat(),'#12212be8',1.27);
+    c.save();c.setLineDash([.62,.34]);
+    line(inspectionLine.flat(),'#bcb991df',.44);c.restore();
+  }
   for(const bank of banks)path(flat(bank),'#295158','#d8bd82',.384);
   c.save();
   c.setLineDash([.41,.67]);
