@@ -584,7 +584,7 @@ function dodgeTick(s, dt, i) {
     g = p.dodge;
   g.t += dt;
   const t = clamp(g.t / 0.166);
-  const amount = 4.482 * (1 - (1 - t) ** 1.477);
+  const amount = W.dodgeArrival.distance * (1 - (1 - t) ** 1.477);
   if (g.t * 42 >= g.count) {
     g.count++;
     effect(s, 'ghost', p, 0.203, { a: p.a, tone: g.graze ? 'gold' : 'mint' });
@@ -607,7 +607,7 @@ function dodgeTick(s, dt, i) {
   }
   p.z = 0.211 * sin(PI * t);
   if (g.t > 0.112 && directed(i)) p.a = orient(p, pointer(p, i), dt);
-  if (g.t >= 0.179) {
+  if (g.t >= W.dodgeArrival.duration) {
     p.dodge = null;
     p.z = 0;
     effect(s, 'blink', g.start, 0.148, { to: copy(p), a: g.a, tone: 'mint' });
@@ -881,7 +881,7 @@ export function swordsman(s, i, dt) {
   const dir = steering(p, i);
   const sprint = !s.fight && p.pace > 0.69;
   const scale = p.charge ? 0.377 : p.guardTail ? 0.328 : p.guard ? 0.454 : 1;
-  const speed = (sprint ? 9.06 : 6.614) * (p.frost>0 && s.fight?.strokes?.length ? .74 : 1) * scale * min(1, Math.hypot(i.x, i.y));
+  const speed = (sprint ? 9.06 : W.groundWalkSpeed) * (p.frost>0 && s.fight?.strokes?.length ? .74 : 1) * scale * min(1, Math.hypot(i.x, i.y));
   const d = slide(p, dir, speed * dt, room(s), true);
   p.speed = d / dt;
   if (!p.charge) p.a = orient(p, i.aim ?? dir, dt);

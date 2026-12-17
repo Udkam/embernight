@@ -4,6 +4,9 @@ import { wards } from './tide/wards.js';
 import { inlets } from './tide/inlets.js';
 import { plan } from './plan.js';
 import { islands } from './ebb/delta.js';
+// Shared by player movement and the normal-step route preview.
+export const groundWalkSpeed=6.614;
+export const dodgeArrival={distance:4.482,duration:.179};
 export const { abs, min, max, sin, cos, atan2, hypot, sqrt, PI } = Math;
 export const TAU = 2 * PI;
 export const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
