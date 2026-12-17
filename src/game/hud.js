@@ -395,14 +395,15 @@ function lessonRibbon(d, s, L, opts) {
 // A single line in the normal hint area. It never intercepts movement or attacks.
 function openingLine(d, s, L, opts) {
   const { w, h, mx, portrait, small } = L;
-  const { total, left } = s.toast;
+  const timed=!!s.toast?.tip;
+  const { total, left } = timed?s.toast:{total:1,left:.5};
   const box = messageBox(s,L,opts);
   const only=opts.tips.length===1;
   const width = clamp(box.width,188,only?276:544);
   const stacked = !only && width < 355;
   const y = box.y-(opts.touch&&portrait&&stacked?19:0), x = box.x;
   const size = portrait ? 18.2 : small ? 17.7 : 19;
-  const alpha = opts.reduced ? 1 : clamp(min(left * 4.4, (total - left) * 5));
+  const alpha = opts.reduced||!timed ? 1 : clamp(min(left * 4.4, (total - left) * 5));
   d.group(() => {
     d.shade(0, 0, width * 1.32, stacked ? 80 : 51, 0.97);
     d.rule(0, stacked ? 38 : 25, width * 0.95, edge, 0.86);

@@ -12,6 +12,7 @@ import { deepSignal, deepMarker, deepTask, deepGuide } from '../ebb/passage.js';
 import { rally, rallyTarget, battleName } from '../ebb/rally.js';
 import { journeyGoal } from '../ebb/pursuit.js';
 import {activeChronicle,landingTrace} from './chronicle.js';
+import {pierBell,pierMeet} from './pier-watch-layout.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -106,8 +107,9 @@ export function task(s) {
   if (t.pressure) return t.pressure.tick < 240 ? '链条闪金时弹反或冲刺' : '余震散去';
   if (t.relaying) return t.relaying.primed ? '往右走，到青灯下开闸' : '阿釜   ·   往右走，拧开铜管';
 
+  if (pierBell(s)?.hp) return '应声钟在照亮铁剪，砸钟或还声';
   if (t.arc && s.fight?.bells?.some(b=>b.answer&&b.hp)) return '碎钟破甲   ·   波纹也能弹反';
-  if (t.arc && s.fight?.key==='pier' && !s.fight.index) return '看翅尖收紧，闪金时弹反';
+  if (t.arc && s.fight?.key==='pier' && !s.fight.index) return pierMeet(s)?'引灯蛾   ·   等收翅，再接第一刀':'看翅尖收紧，闪金时弹反';
   if (t.arc && s.fight?.key==='tow') return '绕开钩索，先断折纸蝠';
   if (t.arc && s.fight?.key==='watch' && !s.fight.index) return '断青线，再绕到伞背';
   if (t.voyage && s.fight) {

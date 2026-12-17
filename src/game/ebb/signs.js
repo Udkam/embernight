@@ -1,4 +1,5 @@
 import { deepTask } from './passage.js';
+import {pierBell} from '../tide/pier-watch-layout.js';
 import { primary } from '../layout.js';
 import { clamp } from '../land.js';
 
@@ -34,7 +35,8 @@ export function tell(d,s,view,L,opts,top) {
       if(waves)d.text(waves,compact?49:214,0,14.4,water,'left','latin',600,55,3.16);
     },portrait?w*.5-(compact?39:110):margin+15,objectiveY+(boss?0:30),0,1,portrait?.87:1);
   }
-  for(const q of b.bells.filter(v=>v.answer&&v.hp)) {
+  const pier=pierBell(s);
+  for(const q of b.bells.filter(v=>v.answer&&v.hp&&v!==pier)) {
     const p=view.project(q.x,q.y,3.67),x=clamp(p.x/u,82,w-82),y=clamp(p.y/u,portrait?205:115,h-123);
     const flash=q.charge<.48;
     d.shade(x,y,129,34,.82);

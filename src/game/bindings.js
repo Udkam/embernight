@@ -1,5 +1,6 @@
 // The input readers, lesson prompts and control guide share the active layout.
 import { layout, namesFor, primary } from './layout.js';
+import {pierTip} from './tide/pier-watch.js';
 export { keymap, directions, mouseActions, padActions } from './layout.js';
 
 const verbs = { dash: '冲刺', light: '轻击', heavy: '重击', guard: '弹反', art: '武技' };
@@ -70,6 +71,9 @@ function primer(device) {
       action('wing', chainText(['dash', 'light'], device) + ' 追斩'),
       action('heavy', chainText(['light', 'heavy', 'light'], device) + ' 挑空落斩'),
     ],
+    pierGuard: [action('guard', device===2?'收翅闪金 · 点弹反':keys.guard+' 闪金时弹反')],
+    pierAnswer: [action('guard', device===2?'波纹到脚边 · 点弹反':keys.guard+' 波纹到脚边时弹回')],
+    pierBell: [action('heavy', device===2?'点重击砸钟':keys.heavy+' 砸钟')],
     read: [
       action('guard', device === 2 ? '闪金点弹反' : '闪金按 ' + keys.guard + ' 弹反'),
       action('fire', device === 2 ? '赤焰点冲刺' : '赤焰按 ' + keys.dash + ' 躲开'),
@@ -78,10 +82,12 @@ function primer(device) {
 }
 let activeLayout, primers;
 export function openingTips(s, device) {
-  if (s.panel || s.cut || s.death || !s.toast?.tip) return null;
+  if (s.panel || s.cut || s.death) return null;
+  const tip=pierTip(s)||s.toast?.tip;
+  if(!tip)return null;
   if (activeLayout !== layout) {
     activeLayout = layout;
     primers = [0, 1, 2].map(primer);
   }
-  return primers[device][s.toast.tip];
+  return primers[device][tip];
 }

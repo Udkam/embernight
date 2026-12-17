@@ -1,4 +1,5 @@
 import { rigDock } from './tide/dockfall.js';
+import {pierBell} from './tide/pier-watch-layout.js';
 import * as T from '../vendor/three.min.js';
 import { keep, hangLantern } from './tide/shots.js';
 import { streets, lanes } from './tide/ground.js';
@@ -996,7 +997,8 @@ export function mount(scene, model, light, stage) {
       q.mat.uniforms.flash.value = j.hot ? 0.221 + 0.201 * sin(t * 6.055 + i) : 0;
       if (j.hot && q.root.visible) beams.push({ ...j, z: 0.59, w: 0.531 });
     }
-    const peals = bells(s);
+    const pier=pierBell(s);
+    const peals = bells(s).filter(b=>b!==pier);
     reactors.forEach(({ stand, jewel, bronze }, i) => {
       const o = peals[i];
       bronze.root.visible = !!o?.answer;

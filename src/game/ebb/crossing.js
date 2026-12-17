@@ -15,12 +15,13 @@ import { roomAt, clutch, guardTips } from '../tide/script.js';
 import { option, panel } from '../libretto.js';
 import { hint, player, maxSteps, voice, effect, ring, word, addBell, shards, reaction } from '../contact.js';
 import { nearestSafe, areas, dist, local } from '../land.js';
+import {pierAnchor} from '../tide/pier-watch-layout.js';
 
 // The lamp stakes are real, hittable resonators. A player can rush the
 // stake, time the returning wave, or take the longer flanking route.
 const landingStart=local('Docks',areas.Docks.spawn);
 const shrines={
-  pier: [1,0,53.7], shoal:[1,-37.2,17.9], watch:[0,-43.4,-12.8],
+  pier: [1,pierAnchor.x,pierAnchor.y], shoal:[1,-37.2,17.9], watch:[0,-43.4,-12.8],
 };
 export class Crossing extends LowJourney {
   resume(){
