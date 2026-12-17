@@ -105,7 +105,8 @@ for(const id of names.slice().sort((a,b)=>Number(islands[b].boss)-Number(islands
 export function apron(o,b,colors){
   const [,,,floor,side,trim,gilt,lamp]=colors;
   const {list,shelf}=banks[o.id];
-  for(const q of list){
+  const visible=o.id==='Washbank'?list.filter(q=>q.type==='PaperQuay'):list;
+  for(const q of visible){
     const along=(t,r)=>[q.cx+t*q.ny+r*q.nx,q.cy-t*q.nx+r*q.ny];
     const outline=[along(-q.span,-.136),along(q.span,-.136),along(q.span,2*q.thick+.54),along(-q.span,2*q.thick+.54)];
     b.cap(outline,-.286,floor,0,.813);

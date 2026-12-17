@@ -1,3 +1,4 @@
+import {washStone,paintWashRunnels,washVat} from './wash-shelf.js';
 import * as T from '../../vendor/three.min.js';
 import {foldRoom,foldBoss,measuring} from './folded-measure.js';
 import {rulekeeperKit,mountRuleHall} from './folded-gallery.js';
@@ -215,8 +216,8 @@ function court(o,mat,colors){
       }
     }
   });
-  const style=o.book,gap=style===3?.018:.034,w=style===1?1.127:style===5?3.257:2.277+.26*o.variant;
-  const h=style===1?4.43:style===4?2.298:1.378+.196*(o.variant%3);
+  const style=o.book,wash=o.id==='Washbank',gap=wash?.008:style===3?.018:.034,w=wash?4.53:style===1?1.127:style===5?3.257:2.277+.26*o.variant;
+  const h=wash?3.87:style===1?4.43:style===4?2.298:1.378+.196*(o.variant%3);
   const xmax=max(...edge.map(([x])=>Math.abs(x))), ymax=max(...edge.map(([,y])=>Math.abs(y)));
   if(sheet){
     b.cap(edge,.0015,'aaa082');
@@ -234,7 +235,7 @@ function court(o,mat,colors){
       // floor. A broad charcoal sweep and cold rim, not individual blocks
       // or lit arrows, distinguish the working lane from the side returns.
       const coal=o.id==='Flue'&&Math.abs(x+w*.53+.91*cos(y*.168))>12.86;
-      const worn=coal?(x<0?'62594c':'705b4a'):floor;
+      const worn=o.id==='Washbank'?washStone(x+w*.5,y+h*.5):coal?(x<0?'62594c':'705b4a'):floor;
       b.cap(tile,.003*seed(),worn,0,t);
       if(style===1&&tile.length===4&&seed()>.51)b.line(mix(tile[0],tile[1],.12),mix(tile[0],tile[1],.69),.024,.009,trim);
       if(style===2&&seed()>.645){
@@ -245,9 +246,10 @@ function court(o,mat,colors){
   }
   chapelStone(o,b);layRookFloor(o,b);
   if(o.id==='Wick')paintWickRoster(b);
+  if(o.id==='Washbank')paintWashRunnels(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
-  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&!sheet&&!kilnWorks(o)){
+  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!sheet&&!kilnWorks(o)){
   const radius=o.boss?7.62:o.id===heart?7.29:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:o.id===heart?6:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);
@@ -280,6 +282,7 @@ function court(o,mat,colors){
   }
   }
   for(const [x,y,r] of o.props){
+    if(o.id==='Washbank'&&x<-14)continue;
     b.ring([x,y],r+.257,.083,.03,trim,24,.154);
     if(o.design){
       // The four notches show the real extent under the sculpture, even
@@ -398,6 +401,7 @@ function mountCourt(o,colors,parts,mat){
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of o.id===paperHomeRoom?[]:o.props){
     if(o.id==='Shardgate'&&x===fittingProp[0]&&y===fittingProp[1])continue;
+    if(o.id==='Washbank'&&x<-14){const vat=batch();washVat(vat,x,y);group.add(vat.bake(mat));continue;}
     const special=o.id==='Landscape'&&x<-9&&y<0;
     const solid=special?(weir=put('RiverPaperWeir',x,y,.619,-.53)):
       o.id==='Registry'&&Math.abs(x)<.02&&y<-7?(docketPress=put('DocketPrintingPress',x,y,1.16,-.159)):
@@ -415,7 +419,7 @@ function mountCourt(o,colors,parts,mat){
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
   const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put);
   const shore=banks[o.id];
-  const shoreArt=o.id==='Crystal'?shore.list.filter(q=>q.nx<.45):shore.list;
+  const shoreArt=o.id==='Washbank'?shore.list.filter(q=>q.type==='PaperQuay'):o.id==='Crystal'?shore.list.filter(q=>q.nx<.45):shore.list;
   for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shoreArt){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
     put(id,q.x,q.y,q.scale,q.yaw,-.14);
