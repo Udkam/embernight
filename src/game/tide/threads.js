@@ -3,6 +3,7 @@ import { playhouse } from './playhouse.js';
 import { weather } from './weather.js';
 import { cable, lampPosts } from './foes.js';
 import {reactionLook} from '../strike-read.js';
+import {gateTrack} from './gate-strikes.js';
 
 const china = [0.46, 0.689, 0.83], sun = [1, 0.707, 0.191], rust = [0.456, 0.122, 0.036];
 // Build ribbons in three dimensions. Their edges move with the physical sockets.
@@ -97,7 +98,7 @@ function flakes(f,t,{trace,glow,grain,hot,white,fire,line}) {
 
 export function threads(s, t, env, tools) {
   if (!s.tide?.voyage) return;
-  const { trace, glow, line, grain, fire, cyan, hot, white } = tools;
+  const { trace, glow, line, grain, fire, cyan, hot, white, reduced } = tools;
   trace.base(0);
   weather(s,t,tools);
   playhouse(s,t,env,tools);
@@ -118,7 +119,7 @@ export function threads(s, t, env, tools) {
       }, 25);
     }
   }
-  for (const { e, a, pose, tip, accents } of env.windups) {
+  for (const { e, a, spec, pose, tip, accents } of env.windups) {
     if (e.model === 'Hound' && e.phase === 2) {
       // Wind draws glowing hairs through the porcelain seams. The direction
       // stays attached to the head even when the player crosses behind it.
@@ -156,17 +157,17 @@ export function threads(s, t, env, tools) {
       glow(head, head.z, 0.366, post ? hot : white, amp * 0.887);
     }
     if (a.id === 'floodgate') {
-      for (const hand of accents) for (let i = 0; i < 16; i++) {
-        const age = (grain(i + 67) + t * 1.84) % 1, dir = TAU * grain(i + 7);
-        const r = (1 - age) ** 2 * pose.load * 2.67;
-        const pt = ahead(hand, dir, r);
-        const h = hand.z + 0.28 * sin(PI * age);
-        line(pt, ahead(hand, dir, r + 0.403), 0.022, h, fire, pose.load * age);
-        glow(pt, h, 0.15, fire, 0.714 * pose.load * age);
+      if(!reduced)for(const hand of accents)for(let i=0;i<5;i++){
+        const age=(grain(i+67)+t*1.53)%1, dir=TAU*grain(i+7);
+        const pt=ahead(hand,dir,(1-age)**2*pose.load*1.06);
+        glow(pt,hand.z+.17*sin(PI*age),.107,fire,.48*pose.load*age);
       }
-      if (a.stage === 'live') for (let i = 0; i < 9; i++) {
-        const d = e.a + (i - 4) * 0.2;
-        line(ahead(a.origin, d, 1.21), ahead(a.origin, d, 6.778), 0.132, 0.106, fire, 1 - pose.release);
+      const ink=a.stage==='wind' ? .62+.38*clamp(1-a.left/a.lock) : 1-.63*pose.release;
+      for(const {part,from,to} of gateTrack(s,a,spec)){
+        const border=Math.abs(part)===1, beam=!part;
+        line(from,to,border?.062:beam?.071:.031,.083,fire,ink*(border?.75:beam?.83:.4));
+        if(border||beam)line(lerp(from,to,border?.21:.04),lerp(from,to,border?.91:.94),
+          border?.021:.028,.093,white,ink*(border?.73:.57));
       }
     }
   }

@@ -1,4 +1,5 @@
 import { PI, sin, cos, abs, clamp } from '../land.js';
+import { gateHands } from './gate-strikes.js';
 
 const sides = [['L', -1], ['R', 1]];
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
@@ -48,7 +49,7 @@ export function riverPose(e, { root, parts: m }, t, pose, walk, moving, down) {
     }
     case 'Twins': {
       const dark = id === 'floodgate', turn = dark ? ease(u / 0.34) * follow : 0;
-      const plant = dark ? load : 0;
+      const plant = dark ? load : 0, hands=gateHands(id);
       m.TwinsSeat.position.y = 0.695 + 0.088 * abs(swing) - 0.123 * plant - 0.054 * down;
       m.TwinsSeat.rotation.x = 0.256 * down + 0.069 * sin(walk * 2) * moving;
       m.TwinsShrine.rotation.set(
@@ -60,14 +61,16 @@ export function riverPose(e, { root, parts: m }, t, pose, walk, moving, down) {
       m.TwinsGold.rotation.x = -0.126 + 0.07 * breathe;
       for (const [side, k] of sides) {
         const foot = m['TwinsLeg' + side], arm = m['TwinsArm' + side], fist = m['TwinsFist' + side];
-        const thrust = k === e.side ? 1 : 0.365;
+        const striking=hands.includes(k);
+        const brace=striking?0:load*.22+cast*.14;
         foot.rotation.x = -k * swing * 0.601;
         arm.rotation.set(
-          dark ? 0.163 * load + 1.073 * cast : -thrust * (1.43 * load + 1.446 * cast) + k * swing * 0.316,
-          dark ? 0 : 0.472 * twist, k * (0.118 + 0.038 * breathe + 0.38 * drive - 0.111 * plant),
+          dark ? .9 * plant + 1.19 * cast : (striking ? -(1.59 * load + 1.47 * cast) : brace) + k * swing * .316,
+          dark ? k * (.27 * plant - .1 * drive) : (striking ? .55 : .16) * twist,
+          k * (.118 + .038 * breathe + (dark ? .39 * plant - .4 * drive : striking ? .35 * load + .32 * drive : -.19 * brace)),
         );
-        fist.rotation.z = k * (0.082 + 0.294 * load - 0.18 * drive - 0.381 * plant);
-        fist.rotation.x = 0.161 * breathe + 0.148 * load - 0.413 * cast;
+        fist.rotation.z = k * (.082 + (dark ? .21 * plant - .37 * drive : striking ? .36 * load - .18 * drive : -.31 * brace));
+        fist.rotation.x = .12 * breathe + (dark ? .23 * plant - .36 * cast : striking ? .19 * load - .41 * cast : .26 * brace);
       }
       return true;
     }

@@ -4,6 +4,7 @@ import * as T from '../vendor/three.min.js';
 import { keep, hangLantern } from './tide/shots.js';
 import { streets, lanes } from './tide/ground.js';
 import { pawLift, riverPose } from './tide/puppets.js';
+import { gateHands } from './tide/gate-strikes.js';
 import { streetPose, sockets, joints } from './tide/joints.js';
 import { gesture } from './anticipation.js';
 import { origins } from './pivots.js';
@@ -442,6 +443,7 @@ function place(part, x, y, z) {
   pin.set(x, y, z).applyMatrix4(part.matrixWorld);
   return { x: pin.x, y: pin.z, z: pin.y };
 }
+const mixPin=(a,b)=>({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,z:(a.z+b.z)*.5});
 function drawHeat(item, e, pose, windups, beams) {
   const { parts: m, root, mat } = item,
     u = mat.uniforms,
@@ -465,9 +467,15 @@ function drawHeat(item, e, pose, windups, beams) {
     heel = place(m.HaulerHook, 0, 0, 0);
     tip = place(m.HaulerHook, 0.04, 0.36, 0.473);
   } else if (w === 'Twins') {
-    const arm = m['TwinsFist' + (e.side === 1 ? 'R' : 'L')];
+    const hands=gateHands(a.id);
+    const arm = m['TwinsFist' + ((hands[0] ?? e.side) > 0 ? 'R' : 'L')];
     heel = place(arm, 0, -0.212, 0);
     tip = place(arm, 0, -0.858, 0);
+    if(hands.length===2){
+      const right=m.TwinsFistR;
+      heel=mixPin(heel,place(right,0,-.212,0));
+      tip=mixPin(tip,place(right,0,-.858,0));
+    }
   } else if (w === 'Snail') {
     heel = place(m.SnailShell, 0, 0, 0);
     tip = place(m.SnailShell, 0, 0.16, 0.57);
@@ -495,7 +503,7 @@ function drawHeat(item, e, pose, windups, beams) {
   u.tang.value.set(heel.x, heel.z, heel.y, type);
   const accents = joint?.accents || [];
   if (cue || a.red) {
-    for (const side of [-1, 1]) {
+    for (const side of w==='Twins' ? gateHands(a.id) : [-1, 1]) {
       if (w === 'Hound') accents.push(place(m.HoundHead, 0.811 * side, 1.461, 0.392));
       else if (w === 'Twins') accents.push(place(m['TwinsFist' + (side > 0 ? 'R' : 'L')], 0, -0.89, 0));
       else if (w === 'Beetle') accents.push(place(m.BeetleCarapace, side * 0.295, 0.421, 0.14));
