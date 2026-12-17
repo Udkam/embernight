@@ -39,6 +39,7 @@ import {layRookFloor,mountRook} from './rook-set.js';
 import {mountObservatory} from './observatory-set.js';
 import {mountMachineWay,mountWeightYard} from './machine-set.js';
 import {mountJury} from './jury-set.js';
+import {mountStarRoad} from './star-road-set.js';
 import {mountApronPleats} from './working-curtain.js';
 import {mountWinterWay,mountWinterControl,chapelStone} from './winter-set.js';
 import {potsRoom} from './pots-layout.js';
@@ -263,7 +264,7 @@ function court(o,mat,colors){
   if(kettleRim(o.id))kettleSettlingBed(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
-  if(!puppet&&o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!saddleBanks(o.id)&&!kettleRim(o.id)&&!sheet&&!kilnWorks(o)){
+  if(!puppet&&o.id!=='Arcade'&&o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!saddleBanks(o.id)&&!kettleRim(o.id)&&!sheet&&!kilnWorks(o)){
   const radius=o.boss?7.62:o.id===heart?7.29:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:o.id===heart?6:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);
@@ -366,7 +367,7 @@ function mountCourt(o,colors,parts,mat){
   group.position.set(o.x,0,o.y);
   if(o.id!==driftId)group.add(court(o,mat,colors));
   let sheet;
-  if(o.boss&&o.id!==driftId&&o.id!=='Apron'){
+  if(o.boss&&o.id!==driftId&&!['Apron','Arcade'].includes(o.id)){
     const fine=batch();fine.cap(o.edge,.027,colors[3],0,.9);
     sheet=fine.bake(mat);sheet.visible=false;group.add(sheet);
   }
@@ -508,9 +509,9 @@ function mountCourt(o,colors,parts,mat){
     const note=put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
   }
-  const renderApronPleats=mountApronPleats(o,group);
+  const renderApronPleats=mountApronPleats(o,group),renderStarRoad=mountStarRoad(o,batch,mat,group);
   return {group,lamps,draw(s,t,frame){
-    renderApronPleats(s,frame);
+    renderApronPleats(s,frame);renderStarRoad(s);
     renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
