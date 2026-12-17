@@ -47,7 +47,7 @@ test('same ordinary charter / old checkpoint earns the wheel only by the true la
    tap(2);mark('71-wrong');assert.equal(puzzle(s).step,0);
    tap(1);mark('71-partial');assert.equal(puzzle(s).step,1);
    tap(0);tap(2);mark('71-awarded');
-   assert.equal(s.panel.title,'逆轮');assert.match(s.panel.text,/重击回钟/);
+   assert.equal(s.panel.title,'逆轮');assert.match(s.panel.text,/重击命中.*回钟/);
    assert.deepEqual(s.tide.arc.secrets.filter(k=>k==='cog'),['cog']);assert.equal(s.tide.arc.pledges[4],3);
    assert.ok(cache(s,4));menu('resume');walk(reversePoint,.614);mark('71-kept');
    assert.equal(reverseSignal(s),null);
