@@ -1,3 +1,4 @@
+import {spillReady,spillGate} from '../ebb/warm-tail.js';
 import {reedGateReady,reedHeadGate} from '../ebb/reed-return.js';
 import {measureGate,measureReady} from '../ebb/measure-return.js';
 import {silverGate,silverReady} from '../ebb/silver-return.js';
@@ -233,7 +234,7 @@ export function validState(s) {
     // Derived additions are monotonic iff their own precise old ledger
     // is present. No missing historic route or forged extra bit passes.
     const entitled=crossWays(s),missing=(entitled^p.openRoutes);
-    const upgrades=(netOpen(s)?netGate:0)|(silverReady(s)?silverGate:0)|(measureReady(s)?measureGate:0)|(reedGateReady(s)?reedHeadGate:0);
+    const upgrades=(spillReady(s)?spillGate:0)|(netOpen(s)?netGate:0)|(silverReady(s)?silverGate:0)|(measureReady(s)?measureGate:0)|(reedGateReady(s)?reedHeadGate:0);
     if(!Number.isSafeInteger(p.openRoutes)||p.openRoutes<0||p.openRoutes>entitled||(p.openRoutes&~entitled)!==0||
        (missing&~upgrades)!==0) return false;
   }
