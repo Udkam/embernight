@@ -17,7 +17,7 @@ import {paperMarkSettled} from './ink-formation.js';
 import {craftMove} from './ally-craft.js';
 import {filmCutter,filmCut} from './cinema.js';
 import {turtleCast,driftAttack} from './drift.js';
-import {offerReceipts,foilStep} from './foil.js';
+import {offerReceipts,foilStep,foilTurnReady} from './foil.js';
 import {duet,pairWire} from './pair.js';
 import {watchState,wetPoint,floatHits} from './lock-watch.js';
 import { isDelta, cache, books, emblems } from './delta.js';
@@ -441,7 +441,7 @@ export function ruleStep(s,dt){
     }
     b.special-=dt;
     if(activeBell(s)){bellPayCredit(s,boss);bellTick(s,boss,touched);}
-    else if(!duet(s)&&!watchState(s)&&b.special<=0&&!boss.stagger)callVerse(s,boss);
+    else if(!duet(s)&&!watchState(s)&&b.special<=0&&!boss.stagger&&foilTurnReady(s,boss))callVerse(s,boss);
   }
   if(p.frost)p.frost=max(0,p.frost-dt);
   if(!b.strokes?.length)return;

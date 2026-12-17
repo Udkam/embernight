@@ -1,11 +1,10 @@
 // The receipt only contains up to three actions settled in this encounter.
 // It never reads key bindings, prior maps, local-storage values or raw input.
-import {counterEntry,counterRoom,counterKey,entryAt,stallAt,counterStand,ticketPoint,receiptKnots,receiptNames} from './foil-layout.js';
+import {counterEntry,counterRoom,counterKey,entryAt,stallAt,counterStand,ticketPoint,receiptKnots,receiptNames,foilHold as hold} from './foil-layout.js';
 import {areas,ahead,dist,copy,direction,PI,nearestSafe,clear} from '../land.js';
 import {effect,voice,ring,word,onScreenLine,inSwing} from '../contact.js';
 import {drawStroke,lane} from './strokes.js';
 
-const hold=1.101;
 const active=s=>s.id===counterRoom&&[counterKey,'encore'+counterRoom].includes(s.fight?.key);
 const boss=s=>s.enemies.find(e=>e.model==='DebtGuest'&&e.hp>0);
 const point=(c,q)=>({x:c[0]+q.x,y:c[1]+q.y});
@@ -21,6 +20,9 @@ function remember(s,key){
   if(!active(s)||!actor(key)||s.fight.waiting)return;
   const q=state(s);
   q.actions.push(key);if(q.actions.length>3)q.actions.shift();
+  // A source point, never input history. The stamp takes the exact successful
+  // action relay (or a deliberate whiff) out to the market press.
+  q.trace={...copy(s.p),key,at:s.fight.timer};
 }
 export function settleReceipt(s,g,d,touched,last,paper){
   if(!active(s)||!last)return;
@@ -54,6 +56,16 @@ function inReach(s,e,o,a,kind,turn){
   }
 }
 
+export function foilTurnReady(s,e){
+  // If the ordinary attack was ending as the stamp became due, give the
+  // next neutral frame to the receipt. Polling in coarse .43 s slices could
+  // land on another windup forever for an idle or retreating player.
+  if(e.model!=='DebtGuest'||!active(s)||!body(s)?.actions.length)return true;
+  if(!e.attack&&!e.stun)return true;
+  e.windCD=Math.max(e.windCD,.29);
+  return false;
+}
+
 export function offerReceipts(s,e,n){
   const b=s.fight,q=state(s);
   if(q.order||e.attack||e.stun)return .43;
@@ -62,6 +74,7 @@ export function offerReceipts(s,e,n){
   const slots=list.map((key,i)=>key!=='blank'?i:-1).filter(i=>i>=0);
   const idx=slots[(n+Math.max(0,e.phase-1))%slots.length];
   q.order={list,idx,at:b.timer,turn:++q.offers,cut:-1};
+  e.windCD=Math.max(e.windCD,hold+.114);
   voice(s,'peg',.36,.667+idx*.175,e);
   return e.phase>1?3.78:4.49;
 }
@@ -81,29 +94,40 @@ export function foilStep(s){
     // Deliberately showing a row of empty paper pays once per long beat;
     // it cannot stunlock the opponent by filling the whole docket with air.
     if(b.timer>=q.nextEmpty){
-      q.empty++;q.nextEmpty=b.timer+7.65;
+      q.empty++;q.nextEmpty=b.timer+7.65;nr.open=true;
       e.stun=Math.max(e.stun,.831);word(s,e,'付空','mint',1.423);
       ring(s,e,1.71,'mint',.378);voice(s,'crock',.362,.925,e);
     }
     return;
   }
-  if(q.casts<1600){q.casts++;inReach(s,e,from,a,key,nr.turn);}
+  if(q.casts<1600){
+    q.casts++;inReach(s,e,from,a,key,nr.turn);
+    for(const hit of b.strokes||[])if(hit.foilCast===nr.turn)e.windCD=Math.max(e.windCD,hit.life+.13);
+  }
   voice(s,'plate',.389,key==='charged'?.758:1.183,e);
 }
 
+export function foilCutTarget(s){
+  const q=body(s),o=q?.order;
+  if(!o||!active(s)||!(boss(s)?.phase>1)||o.cut!==-1||s.fight.timer-o.at>hold-.018)return null;
+  return {at:point(stallAt,receiptKnots[o.idx]),index:o.idx,order:o,state:q};
+}
+
 export function cutReceipt(s,g,d){
-  const q=body(s),o=q?.order,e=boss(s);
-  if(!o||!e||e.phase<=1||o.cut!==-1||d.art||s.fight.timer-o.at>hold-.018)return false;
-  const at=counterPositions()[o.idx];
+  const live=foilCutTarget(s);
+  if(!live||d.art)return false;
+  const {at,order:o,state:q}=live;
   const p=s.p;
   if(!clear(at,.17,s.id)||!inSwing(p,g.a,d.reach,d.spread,at,.41)||!onScreenLine(s,p,at,.19))return false;
-  const original=o.idx;
-  const left=o.list.findIndex((k,i)=>actor(k)&&i!==original);
+  const original=o.idx,previous=o.list[original];
+  // Another copy of the same type is not a real rewrite. Burn the page
+  // without a cast if all three stamps came from the same player action.
+  const left=o.list.findIndex((k,i)=>actor(k)&&i!==original&&k!==previous);
   o.cut=original;o.idx=left<0?original:left;
   if(left<0)o.list[original]='blank';
   q.rewrites++;
   ring(s,at,1.735,'mint',.323);effect(s,'smash',at,.407,{r:1.42,tone:'gold'});
-  voice(s,'plume',.51,.844,at);word(s,at,'改账','mint',1.455);
+  voice(s,'plume',.51,.844,at);word(s,at,left<0?'作废':'改账','mint',1.455);
   return true;
 }
 
@@ -111,12 +135,12 @@ export function foilClue(s){
   const q=body(s),o=q?.order;
   if(!active(s))return '';
   if(!o)return q?.last?.key==='empty'?'空挥骗走了一拍。该还一刀了':'出招入账，别三次都用同一招';
-  if(o.cut!==-1)return '改账了：下一招改成「'+receiptNames[o.list[o.idx]]+'」';
+  if(o.cut!==-1)return o.list[o.idx]==='blank'?'这张作废：本次没有回招':'改账了：下一招改成「'+receiptNames[o.list[o.idx]]+'」';
   return '收据压着「'+receiptNames[o.list[o.idx]]+'」 · '+(boss(s)?.phase>1?'可打碎这张':'撕纸才定朝向');
 }
 
 export function validFoil(s){
-  const a=s.tide.arc,b=s.fight,q=body(s),o=q?.order,t=q?.last;
+  const a=s.tide.arc,b=s.fight,q=body(s),o=q?.order,t=q?.last,l=q?.trace;
   if(a?.marketOpen!=null&&(a.marketOpen!==true||!s.done.Firetrail||!s.seen[counterEntry]))return false;
   if(a?.marketReceipt!=null&&(a.marketReceipt!==true||!a.marketOpen||!s.done[counterRoom]))return false;
   if(!q)return true;
@@ -124,10 +148,11 @@ export function validFoil(s){
   const finite=Number.isFinite;
   const stamp=n=>finite(n)&&n>=0&&n<=b.timer;
   return active(s)&&nat(q.offers,1600)&&nat(q.casts,q.offers)&&nat(q.rewrites,q.offers)&&nat(q.empty,q.offers)&&
+    (!l||actor(l.key)&&stamp(l.at)&&finite(l.x)&&finite(l.y)&&dist(areas[counterRoom],l)<29)&&
     finite(q.nextEmpty)&&q.nextEmpty>=0&&q.nextEmpty<=b.timer+7.652&&
     Array.isArray(q.actions)&&q.actions.length<=3&&q.actions.every(actor)&&
     (!o||Array.isArray(o.list)&&o.list.length===3&&o.list.every(k=>Object.hasOwn(receiptNames,k))&&
       nat(o.idx,2)&&nat(o.turn,q.offers)&&[-1,0,1,2].includes(o.cut)&&stamp(o.at)&&b.timer-o.at<hold+.015)&&
-    (!t||Object.hasOwn(receiptNames,t.key)&&stamp(t.at)&&finite(t.a)&&Math.abs(t.a)<=PI+.014&&nat(t.turn,q.offers)&&
+    (!t||Object.hasOwn(receiptNames,t.key)&&(t.open==null||t.open===true&&t.key==='empty')&&stamp(t.at)&&finite(t.a)&&Math.abs(t.a)<=PI+.014&&nat(t.turn,q.offers)&&
       finite(t.x)&&finite(t.y)&&dist(areas[counterRoom],t)<24&&[-1,0,1,2].includes(t.cut));
 }
