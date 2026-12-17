@@ -1,7 +1,8 @@
 // Tiny Sculta fittings travel on the actual roll bowl, children, and
 // cargo. The cutscene and the south landing share these same sockets.
+import {mountMooring,mooringPose} from '../tide/mooring-cue.js';
 const {sin,cos,min,max}=Math;
-export function fitCrossing(scene,parts) {
+export function fitCrossing(scene,parts,mat) {
   const {Child0,Child1,Ointment,RollBowl}=parts;
   const mount=(name,host)=>{
     const raw=parts[name],object=raw.clone(true);
@@ -14,6 +15,7 @@ export function fitCrossing(scene,parts) {
   const thread=mount('WinchThread',scene);
   thread.position.set(-2.913,1.469,36.026);
   const toy=mount('PaperFerry',Child0),echo=mount('PaperFerry',RollBowl);
+  const drawStay=mountMooring(scene,parts.Barge,Ointment,mat);
   echo.scale.setScalar(.732);
   toy.scale.setScalar(.819);
   return (s,t)=>{
@@ -22,7 +24,10 @@ export function fitCrossing(scene,parts) {
     echo.visible=visible&&s.cut?.name==='kindle'&&s.cut.index===2;
     thread.visible=visible&&parts.Station.visible&&Ointment.visible&&
       (q.route!=='turn'||q.turns===1&&q.turn>0&&q.turn<139);
+    const stay=drawStay(s);
+    if(stay)thread.visible=false;
     if(!visible)return;
+    const strand=stay?mooringPose(s):null;
     if(thread.visible){
       const strain=min(1,q.turn/123);
       thread.rotation.y=.044*sin(t*3.27)+.35*strain;
@@ -30,7 +35,7 @@ export function fitCrossing(scene,parts) {
     }
     if(Ointment.visible){
       tag.rotation.x=.093*sin(t*2.91)-.09;
-      tag.rotation.z=.118*cos(t*2.13)+.132;
+      tag.rotation.z=.118*cos(t*2.13)+.132-(strand?.strain||0)*.248;
     }
     if(echo.visible){
       echo.position.set(.024,.377+.012*sin(t*3.51),.001);
@@ -45,7 +50,7 @@ export function fitCrossing(scene,parts) {
     toy.rotation.set(.042*cos(t*2),-.262,.147*sin(t*2.28)+knock*.37);
     Child0.rotation.x+=knock*.215;
     Child0.rotation.y+=.202*sin(t*2.058);
-    Child1.rotation.x-=.081*sin(t*1.889);
-    Child1.rotation.y-=.36+.147*cos(t*1.911);
+    Child1.rotation.x-=.081*sin(t*1.889)+(strand?.strain||0)*.172;
+    Child1.rotation.y-=.36+.147*cos(t*1.911)+(strand?.strain||0)*.386;
   };
 }

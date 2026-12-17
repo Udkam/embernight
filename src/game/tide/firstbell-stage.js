@@ -1,5 +1,7 @@
 import {activeChronicle,landingTrace,sceneHint} from './chronicle.js';
 import {clamp,dist,sin} from '../land.js';
+import {cargo} from './script.js';
+const tallySpot={x:cargo.x+.99,y:cargo.y+1.024};
 
 // A two-post canopy eases the eye from the row of dim moorings to the outboard
 // warm medicines. The lane under the visible eave is wide enough to turn.
@@ -11,11 +13,14 @@ export function mountLanding(scene,parts){
   }
   const roof=item('EastMedicineAwning',11.74,57.49,.014,-.327);
   const salt=item('MedicineCoping',11.47,50.67,-.067,.737);
+  const tally=item('DockReceiptTally',tallySpot.x,tallySpot.y,-.021,.16);
+  const page=tally.getObjectByName('DockReceiptLeaf');
   const flap=roof.getObjectByName('EastMedicineFlap'),lamp=roof.getObjectByName('EastMedicineHood');
   return (s,t,f,lights)=>{
     const seen=activeChronicle(s)&&s.run&&!f.wardrobe&&f.mode!=='title'&&
       (s.id==='Docks'||Math.abs(f.center.x-11.74)<16&&Math.abs(f.center.z-57.49)<17);
-    roof.visible=salt.visible=!!seen;
+    roof.visible=salt.visible=tally.visible=!!seen;
+    if(seen){parts.RationSeal.visible=false;page.visible=!s.tide.letter;}
     if(!seen)return;
     const open=s.tide.chronicle.trace?.326:.073;
     if(flap)flap.rotation.x=.079*sin(t*1.67)+open;
@@ -23,6 +28,7 @@ export function mountLanding(scene,parts){
     if(Math.abs(f.center.z-57.49)<13){
       const aim=s.tide.letter?.91:1.41;
       lights?.unshift({x:10.88,y:57.21,z:1.497,w:aim+.035*sin(t*3.27)});
+      if(!s.tide.letter)lights?.unshift({x:tallySpot.x+.13,y:tallySpot.y+.35,z:1.033,w:.91});
     }
   };
 }
@@ -33,9 +39,9 @@ export function landingInk(d,s,v,L){
  if(!s.tide.letter){
   // One warm paper diamond above the real, hitherto unclaimed tag. Nothing
   // pulses underneath the bridge's combat sign or the map.
-  const q={x:7.3,y:57.1};
-  if(dist(p,q)<10.2){
-    const [a,b]=x(q);d.diamond(a,b-7.6,4.91,'#ffcf88','#514234',1.37);
+  if(dist(p,tallySpot)<10.2){
+    const z=v.project(tallySpot.x,tallySpot.y,1.52);
+    d.diamond(z.x/u,z.y/u,4.31,'#ffcf88','#514234',1.37);
   }
  }else if(!s.tide.chronicle.trace&&dist(p,landingTrace)<5.4){
   const [a,b]=x(landingTrace);

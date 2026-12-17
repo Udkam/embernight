@@ -14,10 +14,11 @@ import { newArc, wordOf, adoptVoyage } from './oath.js';
 import { roomAt, clutch, guardTips } from '../tide/script.js';
 import { option, panel } from '../libretto.js';
 import { hint, player, maxSteps, voice, effect, ring, word, addBell, shards, reaction } from '../contact.js';
-import { nearestSafe, areas, dist } from '../land.js';
+import { nearestSafe, areas, dist, local } from '../land.js';
 
 // The lamp stakes are real, hittable resonators. A player can rush the
 // stake, time the returning wave, or take the longer flanking route.
+const landingStart=local('Docks',areas.Docks.spawn);
 const shrines={
   pier: [1,0,53.7], shoal:[1,-37.2,17.9], watch:[0,-43.4,-12.8],
 };
@@ -65,8 +66,15 @@ export class Crossing extends LowJourney {
     if (!s.tide?.arc || s.cut) return;
     if (key==='kindle') {
       hint(s,'阿釜在桥下。先听，再还一声。',6);
-      s.toast.tip='draw';
+      // On the empty landing, teach the one input the player needs now.
+      // Attack reminders belong to the first encounter, not the film edit.
+      s.toast.tip='shore';
     }
+  }
+  explore(){
+    const s=this.s;
+    if(s.toast?.tip==='shore'&&dist(s.p,landingStart)>1.29)s.toast=null;
+    return super.explore();
   }
   encounter(key) {
     const s=this.s,a=s.tide?.arc;

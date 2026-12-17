@@ -63,16 +63,20 @@ export function prologue(s, subject, actor, ratio, reduced) {
     if(modern&&c.index===2){
       // Same playable eastern landing; the medicine light stays in the
       // frame as the next passage, not a separate decorated cinematic room.
-      return frame(9.77-.91*u,57.48-.47*u,1.28+.67*u,
-        (8.65+2.27*u)*(portrait?1.083:1),.229-.34*u,.442+.291*u);
+      return frame(8.72-.144*u,58.02+.18*u,.833+.282*u,
+        (7.138+1.173*u)*(portrait?.765:1),.112-.229*u,.476+.19*u);
     }
     if (s.tide?.arc) {
       // Cut from the children below the lip of the bridge to the cargo
       // caught above them. Both shots use the very same active meshes.
       if(c.index===0)return frame(-4.36+.55*u,32.41-.27*u,-1.38+.131*u,
         (8.96-1.453*u)*(portrait?1.114:1),.158-.25*u,.789-.104*u);
-      if(c.index===1)return frame(-3.584+.442*u,36.907-.364*u,.941+.163*u,
-        (6.82-1.39*u)*(portrait?1.161:1),-.565+.103*u,.988-.151*u);
+      if(c.index===1){
+        if(modern)return frame(-3.349+.31*u,34.822+.308*u,.462+.255*u,
+          (8.96-.551*u)*(portrait?1.218:1),-.16+.093*u,.892-.112*u);
+        return frame(-3.584+.442*u,36.907-.364*u,.941+.163*u,
+          (6.82-1.39*u)*(portrait?1.161:1),-.565+.103*u,.988-.151*u);
+      }
     }
     if (c.index === 0) return frame(4.747+u*.422,69.546-.971*u,-3.566+u*.928,
       12.91+1.547*u, .075-.143*u, .427-.094*u);

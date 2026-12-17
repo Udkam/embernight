@@ -397,20 +397,21 @@ function openingLine(d, s, L, opts) {
   const { w, h, mx, portrait, small } = L;
   const { total, left } = s.toast;
   const box = messageBox(s,L,opts);
-  const width = clamp(box.width,188,544);
-  const stacked = width < 355;
+  const only=opts.tips.length===1;
+  const width = clamp(box.width,188,only?276:544);
+  const stacked = !only && width < 355;
   const y = box.y-(opts.touch&&portrait&&stacked?19:0), x = box.x;
   const size = portrait ? 18.2 : small ? 17.7 : 19;
   const alpha = opts.reduced ? 1 : clamp(min(left * 4.4, (total - left) * 5));
   d.group(() => {
     d.shade(0, 0, width * 1.32, stacked ? 80 : 51, 0.97);
     d.rule(0, stacked ? 38 : 25, width * 0.95, edge, 0.86);
-    if (!stacked) d.diamond(0, 0, 3.4, gold);
+    if (!stacked&&!only) d.diamond(0, 0, 3.4, gold);
     for (const [i, item] of opts.tips.entries()) {
-      const cx = stacked ? 0 : (i ? 1 : -1) * width * 0.25;
+      const cx = (stacked||only) ? 0 : (i ? 1 : -1) * width * 0.25;
       const cy = stacked ? (i ? 15 : -15) : 0;
       const col = item.icon === 'guard' ? pale : item.icon === 'fire' ? '#ff987c' : i ? bone : mint;
-      const cap = (stacked ? width : width * 0.5) - 42;
+      const cap = ((stacked||only) ? width : width * 0.5) - 42;
       d.type(size, 'body', 600);
       const span = min(cap, d.c.measureText(item.text).width);
       d.icon(item.icon, cx - span * 0.5 - 12, cy, 11.38, col);

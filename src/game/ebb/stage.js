@@ -512,7 +512,7 @@ export function mountDelta(scene,kit,light,stage){
     if(o.isMesh){replaced.add(o.material);o.material=mat;}
   });
   for(const m of replaced)m.dispose();
-  const fittings=fitCrossing(scene,stage.parts),landing=mountLanding(scene,stage.parts);
+  const fittings=fitCrossing(scene,stage.parts,mat),landing=mountLanding(scene,stage.parts);
   const root=new T.Group(),paths=[],built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);
   const build=(id)=>{

@@ -61,6 +61,7 @@ function primer(device) {
   const keys = Object.fromEntries(bindings(device).map((b) => [b.id, b.keys[0]]));
   const action = (icon, text) => ({ icon, text });
   return {
+    shore: [action('arrow', keys.move + ' 移动')],
     draw: [
       action('arrow', keys.move + ' 移动'),
       action('light', '按住 ' + keys.light + ' 连斩'),
