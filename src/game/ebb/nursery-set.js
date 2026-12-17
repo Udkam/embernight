@@ -109,6 +109,23 @@ function slopeNursery(b,o,seed){
    const p=segments[k-1],q=segments[k];
    b.facet([a[p],z[p],z[q],a[q]],layer[k-1],true,0,.935+.05*cos(z.s*.74+k));
   }
+  if(seed&&z.crown>.82&&z.s>11.8&&z.s<16.48&&j%4===2){
+   const [x,h,y]=z.e,span=.77+.20*cos(z.s*.82);
+   // A composed group of trained young stems goes on the same terraced
+   // bed, below/outside the surveyed shoulder. Not a row of collideables.
+   for(const [k,dx,dy] of [[0,0,0],[1,.17,.118],[2,-.16,.091]]){
+    const lift=span*(k?.77:1.17),wind=(k===1?.172:-.10);
+    const at=(u,a=0,v=0)=>[x+dx+wind*u+a,h+u*lift,y+dy+.128*u+v];
+    const root=at(0),ankle=at(0,.068),mid=at(.66,.031),head=at(1);
+    for(const poly of [[root,ankle,mid,head],[root,head,mid,ankle]])b.facet(poly,'3f604d',false,0,.91);
+    for(let p=0;p<3;p++){
+     const d=p%2?-1:1,u=.28+p*.216,left=at(u),right=at(u+.07,d*.239,.02),tip=at(u+.21,d*.426,.072),vein=at(u+.107,d*.227,-.089);
+     const leaf=[left,right,tip,vein];
+     b.facet(leaf,p%2?'566b46':'6e8750',false,0,.94);
+     b.facet(leaf.toReversed(),'596e49',false,0,.88);
+    }
+   }
+  }
   if(z.crown<.58||j%3===0)continue;
   // Flora joins the dark wet face and stays below or beyond actual walking.
   // A small repeated sedge bed, not a row of independent decorative props.
