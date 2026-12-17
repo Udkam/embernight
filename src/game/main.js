@@ -804,6 +804,7 @@ function state() {
       caption:journey.s.toast?.msg?.includes('我听见了')===true}}:{}),
     ...(qa&&journey.s.fight?.key==='tow'?{haul:{track:cableRead(journey.s,journey.s.enemies.find(e=>e.hp&&e.model==='Hauler')),
       snags:journey.s.tide.snags||0,stump:groveSnagPost,task:tideTask(journey.s),toast:journey.s.toast?.msg||null}}:{}),
+    ...(qa&&journey.s.tide?.arc&&stage?.kilnScene?{kilnGround:stage.kilnScene()}:{}),
     ...(qa&&journey.s.id==='Docks'&&stage?.openingJoints?{openingJoints:stage.openingJoints()}:{}),
     ...(qa&&journey.s.fight?.key==='pier'?{pierDarts:{
       read:journey.s.enemies.map(e=>({id:e.id,cue:mothVolley(e),timer:e.darts})),

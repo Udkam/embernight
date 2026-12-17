@@ -1,3 +1,4 @@
+import {coldNote,coldSignal} from './kiln-way.js';
 import {canShowFlue,flueArrival} from './flue-director.js';
 import {kilnJoin} from './kiln-director.js';
 import {fitKilnTrace,kilnTraceLine} from './kiln-trace.js';
@@ -317,6 +318,13 @@ export class LowJourney extends RiverJourney {
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
+    if(q.id==='coldEarBowl'&&coldSignal(s)){
+      const first=!a.coldEarBowl;
+      if(first){a.coldEarBowl=true;s.cash+=coldNote.loot;s.stats.coins+=coldNote.loot;}
+      menu(this,coldNote.title,coldNote.story,[option('resume','把碗翻回去',first?'碎金 +'+coldNote.loot:'已经记下')],'瓷窑 · 低火侧室');
+      if(first){voice(s,'crock',.392,.935,q.pos);this.save(true);}
+      return;
+    }
     if(q.id==='kilnShard'||q.id==='kilnSeam'){
       const step=fitKilnTrace(s,q.id);
       if(!step)return;

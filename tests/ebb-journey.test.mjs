@@ -31,10 +31,18 @@ test('every lower district has a walkable way in both directions; every crossing
       assert.ok(creeks[to].some(z=>z.to===id));
       const p=path.points,legal=[open,archive,fast].find(s=>roadAllowed(s,path));
       assert.ok(legal,path.slug+' does not open in either valid route');
+      let floor=0,excursion=0;
       for(let j=1;j<p.length;j++)for(let i=0;i<=42;i++){
-        const a=p[j-1],b=p[j],q={x:a[0]+(b[0]-a[0])*i/42,y:a[1]+(b[1]-a[1])*i/42,floor:0,openRoutes:crossWays(legal)};
-        assert.ok(tideLand.support(q,.47,q),id+' to '+to+' at '+i);
+        const a=p[j-1],b=p[j],dx=(b[0]-a[0])/42,dy=(b[1]-a[1])/42;
+        const q={x:a[0]+dx*i,y:a[1]+dy*i,floor,openRoutes:crossWays(legal)};
+        const where=id+' to '+to+' at '+i;
+        assert.ok(tideLand.support(q,.47,q),where);
+        assert.ok(Math.abs(q.floor-floor)<=Math.hypot(dx,dy)*.42+.036,where+' no abrupt step');
+        floor=q.floor;excursion=Math.max(excursion,Math.abs(floor));
       }
+      assert.equal(floor,0,path.slug+' returns to the original landing');
+      if(path.kiln)assert.ok(excursion>.92,path.slug+' has real grade, even reversed');
+      else assert.equal(excursion,0,path.slug+' remains as surveyed');
     }
   }
 });

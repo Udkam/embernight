@@ -12,6 +12,7 @@ import {dawnMemory,validDawn} from './market-dawn.js';
 import {reelMemory,validReelExit} from '../ebb/reel-exit.js';
 import {letterMemo,validBackwash} from './backwash.js';
 import {wharfEvidence,validWharf} from './wharf-survey.js';
+import {coldNote} from '../ebb/kiln-way.js';
 import {kilnTrace,kilnTraceLine} from '../ebb/kiln-trace.js';
 
 export const chapterOrder=Object.freeze([
@@ -142,6 +143,7 @@ function entries(s,category,old){
     if(reel)seen.push(['reelReceipt',reel[1],reel[2]]);
     const letter=letterMemo(s);
     if(letter)seen.push(['backwashLetter',...letter]);
+    if(t.arc?.coldEarBowl)seen.push(['coldEarBowl',coldNote.title,coldNote.story]);
     if(kilnTrace(s))seen.push(['kilnBowl','留着缺口的碗',kilnTraceLine(s)]);
     if(paperPractice(s)?.crossed)seen.push(['paper','白页渡没有画满','你从两头墨迹间亲自走过。那条没画满的河，让无边卷还有地方可以落脚。']);
     if(ch?.under?.echo)seen.push(['echo','退潮台的第一封回声','拿'+areas[ch.under.echo].zh+'亲手拾来的纸笺看过。愿意回一句，才知道要往灯下面找谁。']);

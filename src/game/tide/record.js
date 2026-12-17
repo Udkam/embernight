@@ -28,7 +28,7 @@ import { bestiary, forms, moves, patterns, relics } from '../catalog.js';
 import { mainCalls, wardCalls } from './bills.js';
 import { woven, below } from './traces.js';
 import { wards } from './wards.js';
-import { streets } from './ground.js';
+import { streets,kilnSupport,legacyKilnFloor } from './ground.js';
 import { scenes, enemyAt, roomAt } from './script.js';
 import { tideLand, inside, areas } from '../land.js';
 import { limit } from './keeper.js';
@@ -117,7 +117,9 @@ function validMotion(s) {
   } else {
     // Probe a copy. The support check resolves stair height in place.
     const q={...p};
-    if (!tideLand.support(q,.02,p) || Math.abs(p.floor-q.floor)>.02) return false;
+    const older=legacyKilnFloor(s);
+    if(older!=null)q.floor=older;
+    if (!tideLand.support(q,.02,q) || Math.abs((older??p.floor)-q.floor)>.02) return false;
   }
   return s.enemies.every((e) =>
       finite(e.age,e.walk,e.poise,e.maxPoise,e.phase,e.phaseTime,e.speed,e.turn,e.kx,e.ky,e.stagger,
@@ -206,11 +208,12 @@ export function validState(s) {
   if(!validDrift(s))return false;
   if(!validFoil(s))return false;
   if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s)||!validKilnTrace(s)||!validGlaze(s)||!validPaper(s)||!validWake(s)||!validDocket(s)||!validPaperHome(s))return false;
+  if(t.arc?.coldEarBowl!=null&&(t.arc.coldEarBowl!==true||!s.seen.Biscuit&&!s.seen.Flue))return false;
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||
      !declared(t.arc?.bankFinds,id=>t.arc?.openedBanks?.includes(id)))return false;
-  if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 && !raisedWharf(s,p) ||
+  if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 && !raisedWharf(s,p) && (b||cut||Math.abs(p.floor-(kilnSupport(p)?.floor??-99))>.02) ||
       !['ns', 'ew'].includes(p.bridge) || !list(p.buffer, 16) || (p.swing &&
         (!known(moves, p.swing.key) || !list(p.swing.beats, 20) ||
           p.swing.tempo39!=null&&(p.swing.tempo39!==true||!isDelta(s.id)||!t.chronicle?.modern))) || (!p.hp && !s.death)) return false;

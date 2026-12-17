@@ -16,6 +16,7 @@ import {pageMark,paperPractice,paperScore} from './paper-road.js';
 import {mountInkWitness} from './ink-witness-set.js';
 import {mountWake} from './farewell-set.js';
 import {mountFlueFloor} from './flue-floor-set.js';
+import {mountKilnWay} from './kiln-way-set.js';
 import {mountKilnTrace} from './kiln-trace-set.js';
 import {mountGlazeCourt} from './glaze-court-set.js';
 import {mountDarkroomWitness} from './darkroom-set.js';
@@ -138,7 +139,19 @@ function batch(){
     });
     cap(v,h,c,lamp?.711:0);
   }
-  return {cap,side,line,ring,stone,bake(material){
+  function facet(points,c,up,lit=0,shade=1){
+    const a=points[0];
+    for(let i=1;i<points.length-1;i++){
+      let b=points[i],d=points[i+1];
+      const u=b.map((p,j)=>p-a[j]),v=d.map((p,j)=>p-a[j]);
+      let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      const len=hypot(...n);if(len<.00001)continue;
+      if(up&&n[1]<0){[b,d]=[d,b];n=n.map(q=>-q);}
+      n=n.map(q=>q/len);
+      for(const [x,y,z] of [a,b,d])vert([x,z],y,n,c,lit,shade);
+    }
+  }
+  return {cap,side,line,ring,stone,facet,bake(material){
     const geo=new T.BufferGeometry();
     for(const [key,items,stride] of [['position',position,3],['normal',normal,3],['uv',uv,2],['color',color,4]])
       geo.setAttribute(key,new T.BufferAttribute(new Float32Array(items),stride));
@@ -566,6 +579,8 @@ export function mountDelta(scene,kit,light,stage){
   });
   let bridgeCount=0,visibleBridges=0;
   stage.locality=()=>({bridgeCount,visibleBridges,bridgeTotal:paths.length,courtCount:built.size});
+  stage.kilnScene=()=>paths.filter(q=>q.way.kiln&&q.v?.visible)
+    .map(q=>({id:q.way.slug,...q.v.userData.receipt}));
   stage.petalScene=()=>{
     const group=built.get('Petals')?.group;
     if(!group)return null;
@@ -600,22 +615,24 @@ export function mountDelta(scene,kit,light,stage){
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     visibleBridges=0;
     if(!root.visible)return original;
-    const {x,z,w,depth}=f.center;
+    const {x,z,w,depth}=f.center,kilnLamps=[];
     for(const q of paths){
       const visible=Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25&&roadAllowed(s,q.way);
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
-        q.v=walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
-        q.render=mountSkyBridge(way,q.v,stage.parts,mat);
+        q.v=way.kiln?mountKilnWay(way,batch,light,stage.parts):
+          walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
+        q.render=way.kiln?q.v.userData.drawKiln:mountSkyBridge(way,q.v,stage.parts,mat);
         root.add(q.v);
         bridgeCount++;
       }
       visibleBridges++;
       q.v.visible=true;
-      q.render(s);
+      const lights=q.render(s,f);
+      if(q.way.kiln)kilnLamps.push(...lights);
     }
-    const lamps=[];
+    const lamps=kilnLamps;
     for(const id of names){
       const o=islands[id],visible=Math.abs(o.x-x)<w*.5+21&&Math.abs(o.y-z)<depth+23;
       if(!visible){const q=built.get(id);if(q)q.group.visible=false;continue;}

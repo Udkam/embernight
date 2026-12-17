@@ -1,3 +1,4 @@
+import {kilnRun} from './kiln-way.js';
 // 六个退潮层。The playable floor, bridges, stage dressing, atlas and navigation
 // all read this survey. Dimensions in metres, +Y south, before Sculta's axis flip.
 import {bend,mergeEdges} from './survey.js';
@@ -142,7 +143,8 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const bends=Array.isArray(offset)?offset:[pt(l/2,offset)];
   const points=[pt(7.6,landings[0]),...bends,pt(l-7.6,landings[1])];
   const slug=alias||A+'To'+B;
-  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{})};
+  const kiln=kilnRun(slug,points,width);
+  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);

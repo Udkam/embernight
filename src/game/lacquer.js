@@ -43,7 +43,7 @@ const noise = `
 const paint = `
   uniform vec4 drowned;
   uniform sampler2D panelArt;
-  uniform float time, palette, haunt, flash, kind, flame, shadeStep, fade, pier, peel;
+  uniform float time, palette, haunt, flash, kind, flame, shadeStep, fade, pier, peel, bakedClay;
   uniform vec4 wick, tang, printLight;
   uniform vec4 walkers[4];
   uniform sampler2D shadow, lookingGlass;
@@ -236,6 +236,9 @@ const paint = `
     }
     // A soft shoulder keeps the cobalt pattern visible on sunlit porcelain.
     c=mix(c,base*vec3(.832,.923,1.11)*(.702+.486*k+.157*u)+.029*glint,blue*.96);
+    // This pigment is assigned to the fired-clay sections only, never to the
+    // fighter bodies or to the adjacent established lower-city courts.
+    c=mix(c,c*vec3(1.39,.87,.614)+vec3(.027,.012,.005),bakedClay);
     vec3 hot=max(c-.711,vec3(0.));
     c=min(c,vec3(.711))+hot/(1.+hot*3.82);
     c=mix(c,base*vec3(1.09,1.168,1.235)+vec3(.091,.031,.011)+.052*flame,glow);
@@ -436,6 +439,7 @@ export function lighting(renderer) {
         fade: field(1),
         pier: field(1),
         peel: field(0),
+        bakedClay: field(0),
       },
     });
     if (kind > 1.5 && kind < 3.5) {

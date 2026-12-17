@@ -1,3 +1,5 @@
+import {coldSignal} from './kiln-way.js';
+import {kilnSupport} from '../tide/ground.js';
 import {mirrorHint} from './silver-pane.js';
 import {whaleBrief} from './whale-pressure.js';
 import {stitchRoom} from './lung-letter.js';
@@ -5,7 +7,7 @@ import {dewCopyRoom} from './dew-copy.js';
 import {mayflyRoom} from './mayfly-plan.js';
 // Guidance is world-space. It never directs a player straight through the sea.
 import { islands, isDelta, heart, last, reel, names, books, finished, emblems, keyhole, routeTo,
-    hintTarget, cache } from './delta.js';
+    hintTarget, cache,crossings } from './delta.js';
 import {carries,uncollected,journeyGoal,charmProgress,seventhCue,bellGoal} from './pursuit.js';
 import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {squadLabel} from './squad.js';
@@ -51,6 +53,7 @@ export function letter(id) {
 export function deepSignal(s,far=false) {
   const {id,p,tide:{arc:a}}=s,o=islands[id];
   if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death||s.countdown)return null;
+  const cold=coldSignal(s,far);if(cold)return cold;
   if(s.id===heart&&a.chorus!=null){
     const q=bells(s).find(row=>dist(row,p)<1.724);
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
@@ -205,6 +208,24 @@ export function deepTask(s){
   if(o.slot===5)return '夜图可回退潮台   ·   河印 '+emblems(s).length+' / 4';
   return '下一处   ·   '+islands[target].zh+(!a.readings.includes(s.id)&&letter(s.id)?'     旁有寄笺':'');
 }
+function kilnGuide(s,goal,clue){
+  const p=s.p,on=kilnSupport(p,.045,p.floor);
+  if(!on||Math.abs(p.floor)<.035)return null;
+  const w=crossings[on.slug],q=w.kiln,side=on.lane==='cold',road=side?q.cold:q.deck;
+  const next=routeTo(s.id,goal,s)[0];
+  const forward=goal===w.end?true:goal===w.street?false:
+    next?.path.slug===on.slug?next.to===w.end:s.id===w.end;
+  const to=forward?w.end:w.street;
+  const line=(forward?road.slice(on.index):road.slice(0,on.index).reverse()).map(x=>({x:x.x,y:x.y,floor:x.h}));
+  if(side){
+   const end=forward?road.at(-1).d:road[0].d;
+   const ex=forward?q.deck.filter(x=>x.d>end):q.deck.filter(x=>x.d<end).reverse();
+   line.push(...ex.map(x=>({x:x.x,y:x.y,floor:x.h})));
+  }
+  line.push({x:islands[to].x,y:islands[to].y,floor:0});
+  while(line.length>1&&dist(p,line[0])<.78)line.shift();
+  return {goal,to,label:islands[to].zh,local:false,line,pos:line[0],road:null,clue};
+}
 export function deepGuide(s){
   if(s.fight||s.cut||s.death||!s.run)return null;
   const {id,p}=s,room=areas[id],qgoal=journeyGoal(s),a=s.tide.arc;
@@ -220,6 +241,7 @@ export function deepGuide(s){
   const goal=s.pin||((chosen||a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||hintTarget(s);
   const target=islands[goal];if(!target)return null;
   const clue=!s.pin?qgoal?.clue:null;
+  const grade=kilnGuide(s,goal,clue);if(grade)return grade;
   const line=[];
   const child=bells(s).find(q=>q.now);
   if(child){

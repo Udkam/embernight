@@ -1,3 +1,4 @@
+import {kilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
 // Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
 // change which of the two surfaces an actor is standing on.
@@ -14,7 +15,7 @@ export const wheel = { x: -3.86, y: 37.96, floor: 0 };
 export const pipe = { x: 0, y: 27.58, floor: -3.6 };
 export const bend = [{ x: -14.18, y: 29 }, { x: -17.15, y: 29 }, { x: -22.58, y: 22.32 }];
 export const aligned = (a, b) => abs((a.floor || 0) - (b.floor || 0)) < 0.85;
-export const lower = (p) => p.floor < -0.48;
+export const lower = (p) => p.floor < -0.48 && p.x > -25 && p.x < 15 && abs(p.y-hubY)<12.4;
 
 const fittings = [
   [-3.86, 8.96, 0.76], [-4.83, -8.64, 0.55], [-0.99, -8.64, 0.55],
@@ -74,10 +75,19 @@ export function station(p, r = 0.377, foot = p) {
 const promenades = Object.entries({ ...quays,...ferries,...avenues,...crossings }).map(([id, path]) => ({
   ...path, id, points: path.points.map(([x, y]) => ({ x, y })),
 }));
+const kilnWays=Object.values(crossings).filter(way=>way.kiln);
+export const kilnSupport=(p,r=.02,h=p.floor)=>kilnFloor(kilnWays,p,r,h);
+// On the old save format the two main roads were both flat. Read them at the
+// same X/Y; only the height changes, and never inside the kiln courts.
+export function legacyKilnFloor(s){
+ if(s.fight||s.cut||s.death||!['Biscuit','Flue','Vitrify'].includes(s.id)||s.p.floor!==0)return null;
+ const q=kilnSupport(s.p,.029,null);
+ return q?.lane==='through'&&abs(q.floor)>.019?q.floor:null;
+}
 export function byway(p, radius = 0.393, open = p.sluice, gates=p.openRoutes||0) {
   if (p.floor < -0.32) return null;
   for (const way of promenades) {
-    if (!open && way.id === 'Dyke') continue;
+    if (way.kiln||!open && way.id === 'Dyke') continue;
     if(way.gate&&!(gates&way.gate))continue;
     const r = way.width / 2 - radius;
     for (let i = 1; i < way.points.length; i++) {
@@ -112,12 +122,14 @@ export function district(areas, roads, inside) {
     if (lower(foot) || room === 'Steps') return false;
     const place = rooms.find((o) => inside(o, q, r));
     if(place){
-      if((foot.floor||0)>.49||place.explore.some((w)=>hypot(q.x-w.x,q.y-w.y)<r+w.r-.00005))return false;
+      if(abs(foot.floor||0)>.49||place.explore.some((w)=>hypot(q.x-w.x,q.y-w.y)<r+w.r-.00005))return false;
       q.floor=0;return true;
     }
+    const kiln=kilnSupport(q,r,foot.floor||0);
+    if(kiln){if(kilnObstruction(q,r,kiln.floor))return false;q.floor=kiln.floor;return true;}
     const walk=wharfSurface(q,r,foot.floor||0);
     if(walk){if(wharfObstruction(q,r))return false;q.floor=walk.floor;return true;}
-    if((foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0))return false;
+    if(abs(foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0))return false;
     q.floor=0;return true;
   }
   return { support, site, road };
