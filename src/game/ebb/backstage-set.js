@@ -34,29 +34,30 @@ function rails(b,o){
  const [a,z]=entry,d=hypot(a[0]-z[0],a[1]-z[1]),u=(z[0]-a[0])/d,v=(z[1]-a[1])/d;
  const center=a.map((p,i)=>(p+z[i])*.5),normal=[v,-u],w=center[3]+.761;
  const at=(s,k,h)=>[center[0]+s*u+k*normal[0],center[2]+h,center[1]+s*v+k*normal[1]];
- const G=cloth?.743:1.43,L=cloth?1.83:2.66;
+ const house=o.kind==='proscenium';
+ const G=cloth?.743:house?.49:1.43,L=cloth?1.83:house?3.08:2.66;
  // One frame with weathered cloth turned along the working edge. The
  // diagonal tailoring follows rope gravity; nothing crosses the walking run.
  for(const side of cloth?[1]:[-1,1]){
   const a=at(-1.22,side*w,0),z=at(1.22,side*w,0);
   for(const p of [a,z])beam(b,[p[0],p[2]],[p[0]+u*.266,p[2]+v*.266],.125,p[1]-.271,p[1]+L,'553931');
   beam(b,[a[0],a[2]],[z[0],z[2]],.077,center[2]+L-.12,center[2]+L,'805840');
-  if(!cloth&&side<0)continue;
+  if((house&&side>0)||(!cloth&&!house&&side<0))continue;
   for(let i=0;i<10;i++){
    const s=-1.17+.241*i,t=s+.241,wave=.073*sin(i*1.41),next=.073*sin((i+1)*1.41);
    const q=[at(s,side*w+wave,L-.075),at(t,side*w+next,L-.075),at(t,side*w+next,G+.24*cos(t*.882)),at(s,side*w+wave,G+.24*cos(s*.882))];
-   b.facet(q,cloth?'825753':'713d46',false,0,.868+.098*cos(i*.91));
+   b.facet(q,cloth?'825753':house?'765b53':'713d46',false,0,.868+.098*cos(i*.91));
   }
  }
 }
 export function buildBackstage(b,way){
- const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth';
+ const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium';
  contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:cloth?'513a35':'563e28',drop:cloth?1.27:2.16,
   sample(x,y){const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.032};},
   paint(q){
    const p=q[0],outer=min(1,max(0,1-p.edge/1.21));
    const row=abs(sin((.52*p.x+.41*p.y)*4.348));
-   return {colour:cloth?'897063':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
+   return {colour:cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
   },
  });
  rails(b,o);
@@ -65,7 +66,7 @@ export function mountBackstageWay(way,batch,light){
  const root=new T.Group(),b=batch(),mat=light.material();
  mat.uniforms.bakedClay.value=.53;mat.uniforms.quay.value=1.14;
  buildBackstage(b,way);root.add(b.bake(mat));
- root.name='Backstage106_'+way.slug;root.userData.drawBackstage=()=>[];
+ root.name='Backstage_'+way.slug;root.userData.drawBackstage=()=>[];
  return root;
 }
 export function paintWickRoster(b){

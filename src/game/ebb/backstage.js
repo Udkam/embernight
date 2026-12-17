@@ -2,7 +2,10 @@ import {surveyWay} from './graded-path.js';
 
 // The public approach rises to the fly tower; laundry leaves by a lower
 // zig-zag off the back of the same company. No salt quay or paper bank here.
+export const juryPass='WingsToJudges';
 const walks={
+ [juryPass]:{kind:'proscenium',rise:[[0,0,0],[4.65,0,0],[6.61,.49,.54],[8.74,.96,1.03],
+  [10.39,.97,1.12],[11.36,.61,.93],[13.37,0,.53],[19.2,0,.24],[30,0,0]]},
  WickToWings:{kind:'rig',rise:[[0,0,0],[6.17,0,0],[8.87,.802,.22],[11.43,1.16,.87],[13.12,1.16,.69],[16.08,0,0],[32,0,0]]},
  WingWashLane:{kind:'cloth',rise:[[0,0,0],[6.37,0,0],[8.71,-.746,.47],[12.35,-.746,.96],[15.37,-.746,.88],[19.36,0,0],[40,0,0]]},
 };
