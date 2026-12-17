@@ -1,5 +1,7 @@
 # 潮骨 12 · 新增制作记录
 
+潮骨 38《一纸称重》新增：配重塘铜秤及可动铜梁由 `scripts/studio/paper_scale38.py` 本机 Sculta 原创，无外部材质或模型。
+
 潮骨 37《六响照名》新增：无名钟室铜水签和脚下石带由 `scripts/studio/threshold37.py` 本机 Sculta 制作；无外部图像或模型。
 
 潮骨 36《双炉》新增：葬雪礼堂铜嵌暖炉由 `scripts/studio/ice_hearth36.py` 本机 Sculta 制作。石台、铜瓣和独立发热面无外部贴图或素材。
