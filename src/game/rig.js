@@ -1235,9 +1235,15 @@ export function mount(scene, model, light, stage) {
       right:item.parts.MothWingR.rotation.toArray().slice(0,3),
     }));
   }
+  function brushJoints(){
+    const a=active.find(q=>q.e.model==='Shanshui'&&q.e.hp);
+    if(!a)return null;
+    const {item,e}=a,part=item.root.userData.brushWeight;
+    return part?{...part,x:item.root.position.x,y:item.root.position.z,ax:e.x,ay:e.y}:null;
+  }
   function openingJoints(){
     return {courier:hero.opening||null,moths:active.filter(({e,item})=>e.model==='Moth'&&item.opening)
       .map(({e,item})=>({id:e.id,...item.opening}))};
   }
-  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,openingJoints,lampCount: lamps.length };
+  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,openingJoints,brushJoints,lampCount: lamps.length };
 }

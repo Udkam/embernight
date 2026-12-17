@@ -1,3 +1,4 @@
+import {groundedBrush} from './brush-weight.js';
 // All local rotations are measured from the authored joint, never a world
 // origin. The pre-contact hold, release and follow-through share the combat clock.
 import {projectPose} from './filmstage.js';
@@ -269,6 +270,7 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
     }
   }
   pivotPose(e,body,root,head,g);
+  root.userData.brushWeight=e.model==='Shanshui'?groundedBrush(e,root,g,reduced):null;
   return true;
 }
 export function lowerSocket(e,m,place){

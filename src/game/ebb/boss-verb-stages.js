@@ -70,6 +70,7 @@ export function stageBossVerb(s,e,a){
  // body is staggered before the throw, the unthrown tell disappears.
  a.verbBeat=++s.serial;
  if(sketch){
+  a.inkPose=1;a.inkFacing=direction(e,plan.start);
   s.fight.special=Math.max(s.fight.special,2.55);
   drawStroke(s,e,traceKind,plan.start,traceRadius,clock(s,a.wind),traceTravel+.11,14,{
     shape:traceKind,inkTrail:plan.inkTrail,reach:plan.reach,a:plan.a,tone:"umber",verbBeat:a.verbBeat,verbStep:1
@@ -133,6 +134,7 @@ export function validBossVerb(s){
  if(b?.signatureVerbs==null)return !shows.length&&!attacks.length;
  if(!(b.signatureVerbs===1&&Object.values(scoreRooms).includes(s.id)&&[('undertow'+s.id),('encore'+s.id)].includes(b.key)))return false;
  const positive=n=>Number.isSafeInteger(n)&&n>0;
+ if(attacks.some(e=>e.attack.inkPose!=null&&(e.attack.inkPose!==1||e.model!=='Shanshui'||!Number.isFinite(e.attack.inkFacing))))return false;
  if(attacks.some(e=>!positive(e.attack.verbBeat)||scoreRooms[e.model]!==s.id||moves[e.model]!==e.attack.id))return false;
  return shows.every(z=>positive(z.verbBeat)&&(z.verbThrown==null||z.verbThrown===true)&&
    (s.id==='Crystal'?

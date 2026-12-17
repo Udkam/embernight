@@ -906,6 +906,7 @@ async function open() {
         const a=e.attack,f=a.postFlight;
         return {phase:a.stage,x:e.x,y:e.y,h:e.z,late:a.left,contact:!!a.contact,end:f.z,abort:!!a.postAbort};
       },
+      brushJoints: () => stage.brushJoints?.() || null,
       stagedVerbs: () => (journey.s.fight?.strokes||[]).filter(z=>z.verbBeat!=null).map(z=>({
         id:z.id,kind:z.kind,thrown:!!z.verbThrown,t:z.t,wind:z.wind,life:z.life,hit:z.hit,
       })),
