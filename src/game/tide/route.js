@@ -13,6 +13,8 @@ import { cargo, chime } from './script.js';
 import { pipe, wheel } from './ground.js';
 import { drop, pressTick } from './pressure.js';
 import {pierTrigger,pierMeet} from './pier-watch-layout.js';
+import {strikeTube,echoTiming} from './pipe-echo.js';
+import {splitLive} from './first-fork.js';
 
 const span = 432;
 export function quiesce(s) {
@@ -323,8 +325,11 @@ export class TideJourney extends Journey {
     }
     if (p.floor < -3 && !s.heard.pipe) {
       s.heard.pipe = true;
-      voice(s, 'pipe', 0.68, 0.72, pipe);
-      voice(s, 'pipe', 0.57, 0.97, pipe, 0.54);
+      if (!splitLive(s) || !t.signal) {
+        strikeTube(s,'call');
+        voice(s, 'pipe', 0.68, 0.72, pipe);
+        voice(s, 'pipe', 0.57, 0.97, pipe, echoTiming.call);
+      }
     }
   }
   interact() {
@@ -342,10 +347,12 @@ export class TideJourney extends Journey {
     } else if (item.id === 'answer') {
       t.signal = true;
       if (!t.route) t.route = 'reply';
+      strikeTube(s,'reply');
       ring(s, pipe, 1.51, 'mint', 0.54);
       voice(s, 'pipe', 0.773, 1.16, pipe);
-      voice(s, 'note', 0.68, 0.81, pipe, 0.76);
-      hint(s, t.route === 'reply' ? '阿釜   「别再敲了，我听见了。」' : '远处的闸门应了一声。', 4.13);
+      voice(s, 'note', 0.68, 0.81, pipe, echoTiming.return);
+      if(!splitLive(s)||this.settings.filmCaptions)
+        hint(s, t.route === 'reply' ? '阿釜   「别再敲了，我听见了。」' : '远处的闸门应了一声。', 4.13);
       if (!t.voyage) this.save(true);
     } else if (item.id === 'drop') {
       this.show(panel('confirm', t.chronicle?.modern?'西桩试钟 · 练习':'万钧', [

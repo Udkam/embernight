@@ -1,5 +1,6 @@
 import { rigDock } from './tide/dockfall.js';
 import {pierBell} from './tide/pier-watch-layout.js';
+import {tubeGesture} from './tide/pipe-echo.js';
 import * as T from '../vendor/three.min.js';
 import { keep, hangLantern } from './tide/shots.js';
 import { streets, lanes } from './tide/ground.js';
@@ -763,6 +764,11 @@ export function mount(scene, model, light, stage) {
     if (frame.give != null) {
       hero.parts.ArmR.rotation.x = -.291 - .744*sin(PI*frame.give);
       hero.parts.Visor.rotation.x = .157+.279*sin(PI*frame.give);
+    }
+    const rehear=!film&&!title&&!frame.wardrobe?tubeGesture(s,frame.reduced):0;
+    if(rehear){
+      hero.parts.ArmL.rotation.x-=.92*rehear;
+      hero.parts.Visor.rotation.x+=.24*rehear;
     }
     const twins = s.fx.filter((q) => q.kind === 'ghost').slice(-4);
     ghosts.forEach((g, i) => {
