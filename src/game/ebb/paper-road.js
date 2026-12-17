@@ -39,6 +39,6 @@ export function validPaper(s){
    typeof p.crossed==='boolean'&&Object.keys(p).length===2;
 }
 export const paperLines=s=>[
- [paperPractice(s)?.crossed?'你已从那道白纸走了过去。他的手停了一下。':'他铺开册页：有人把水画满了，船就再也靠不了岸。','水墨大师'],
- ['我原想留下一个没有名字的人。别替我填满这一步。','卷边的字'],
+ [paperPractice(s)?.crossed?'你已从那道白纸走了过去。船也得等那一道白。':'笔锋一合，船便停住。你看岸上还等着一个。','水墨大师'],
+ ['这格不是漏写。有人没有号牌，也得替他留个位置。','卷边的字'],
 ];

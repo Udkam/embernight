@@ -8,6 +8,7 @@ import {mountDawnMarket} from '../tide/market-dawn-set.js';
 import {basinNote,underLedger,basinWitness} from './under-ledger.js';
 import {mountBasinWitness} from './basin-witness-set.js';
 import {pageMark,paperPractice,paperScore} from './paper-road.js';
+import {mountInkWitness} from './ink-witness-set.js';
 import {mountWake} from './farewell-set.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 import {docketBench,docketChoice} from './docket.js';
@@ -336,25 +337,7 @@ function mountCourt(o,colors,parts,mat){
   }
   const barge=shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
   const skiff=o.id==='Landscape'&&put('ScrollKeel',4.23,6.41,.89,-.49,.051);
-  let crease=null;
-  if(skiff){
-    const sheet=batch();
-    // One papermaker's wake with an intentional dry slit, converging on the real mooring.
-    const paper=([x,z])=>[x,z];
-    const fragments=[
-      [[-2.56,-1.01],[-1.38,-.92],[-.67,.144],[.684,1.207],[.723,1.696],[-.922,.646],[-1.99,-.391]],
-      [[1.612,2.218],[2.467,2.865],[3.442,4.087],[4.674,5.202],[4.96,6.328],[4.221,5.978],[3.978,5.394],[2.671,4.703],[1.621,3.576],[1.404,2.596]],
-    ];
-    for(const leaf of fragments){
-      sheet.cap(leaf.map(paper),.046,'ded7ae',.36,.98);
-      for(let i=1;i<leaf.length-1;i++)if(i%3!==0)sheet.line(leaf[i-1],leaf[i],.028,.051,'a2a487',.299);
-    }
-    for(const [x,z] of [[.95,1.643],[1.602,2.144],[4.269,6.312]]){
-      sheet.line([x-.13,z-.147],[x+.138,z+.02],.056,.057,'eedca0',.26);
-      sheet.line([x+.138,z+.02],[x+.046,z+.321],.056,.057,'f6e7b8',.27);
-    }
-    crease=sheet.bake(mat);crease.visible=false;group.add(crease);
-  }
+  const inkWitness=skiff?mountInkWitness(put,skiff):null;
   if(o.id===heart){
     for(const {to} of creeks[o.id]){
       const q=islands[to],book=q.book;
@@ -460,10 +443,10 @@ function mountCourt(o,colors,parts,mat){
       const intro=here&&s.cut?.name==='inkPrologue',f=intro?clamp((s.cut.elapsed-1.4)/2.3):1;
       skiff.visible=!!(intro||s.tide.arc.inkFerry);
       const cut=intro&&frame.paperMotion;
-      crease.visible=!!cut;
+      inkWitness(cut,!!s.tide.arc.inkFerry);
       skiff.position.x=cut?-2.551+6.781*cut.boat:intro?-1.36+3.38*f:4.23;
       skiff.position.z=cut?-1.06+7.47*cut.boat:intro?-1.34+2.76*f:6.41;
-      skiff.rotation.y=cut?-.49+.23*sin(PI*cut.boat):-.49;
+      skiff.rotation.y=cut?-.833+.16*sin(PI*cut.boat):-.49;
       if(cut)skiff.scale.setScalar(1.108);else skiff.scale.setScalar(.89);
       skiff.position.y=.051+.076*(intro?sin((cut?cut.boat:f)*PI):.17*sin(t*1.571));
     }

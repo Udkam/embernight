@@ -1,19 +1,20 @@
 import {areas,clamp,mix,direction} from '../land.js';
 const ease=u=>clamp(u)**2*(3-2*clamp(u));
-export function foldBeat(t,reduced=false){
+export function foldBeat(t,reduced=false,first=true){
  const u=ease((t-.66)/2.37);
- return {pleat:reduced?.46:u,boat:ease((t-1.35)/2.11),look:ease((t-1.873)/1.435)};
+ const inkGap=reduced?(first?0:1):ease((t-.891)/.847);
+ return {pleat:reduced?.46:u,inkGap,boat:reduced?(first?0:.85):ease((t-1.812)/1.626),look:reduced?(first?.071:.739):ease((t-1.713)/1.598)};
 }
 export function paperFrame(s,frame,subject,actor,reduced,portrait){
- const t=s.cut.elapsed,o=areas.Landscape,p=s.p,f=foldBeat(t,reduced);
- const first=s.cut.index===0,open=f.pleat,look=reduced?(first?.071:.718):f.look;
- if(reduced)f.boat=first?.17:.85;
+ const t=s.cut.elapsed,o=areas.Landscape,p=s.p,first=s.cut.index===0,f=foldBeat(t,reduced,first);
+ const open=f.pleat,look=f.look;
+
  const master=actor('Shanshui',o.x-2.83+.25*open,o.y-2.891+.52*open,t,1.39,1);
  Object.assign(master,{delta:true,book:0,posture:'brush',phase:1,a:direction(master,p),paperScene:.39+.61*open});
  Object.assign(subject,{x:p.x,y:p.y,a:direction(p,master)});
  const n=portrait?1.19:1;
- const shot=first?frame(o.x-2.782+.190*open,o.y-1.22-.089*open,.435-.088*open,10.72*n,reduced?0:.197,.507,true):
-   frame(o.x+mix(-1.36,3.052,look),o.y+mix(-.862,5.12,look),.585+.382*look,(12.59+9.38*look)*n,
+ const shot=first?frame(o.x-1.693+.18*open,o.y-.701+.21*open,.47-.088*open,11.38*n,reduced?0:.191,.541,true):
+   frame(o.x+mix(-1.03,1.781,look),o.y+mix(1.18,3.87,look),.477+.343*look,(13.436+4.94*look)*n,
      reduced?0:.133-.179*look,.679+.072*look,false);
  shot.actors.push(master);shot.paperMotion=f;
  return shot;
