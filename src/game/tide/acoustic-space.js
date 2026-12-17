@@ -1,0 +1,32 @@
+import {gradeSupport} from './ground.js';
+import {teaKilnLow} from '../ebb/tea-kiln-way.js';
+import {clockBackchannel} from '../ebb/clock-backchannel.js';
+import {clamp} from '../land.js';
+
+const empty={place:null};
+const snap=(x,k=1000)=>Math.round(x*k)/k;
+export function acousticShelter(s){
+ const p=s.p;
+ if(!p||p.floor>-.112||s.fight||s.cut||s.death||s.tide?.relaying||
+   !['Vitrify','TeaBarges','Pendula','Clappers'].includes(s.id))return empty;
+ const q=gradeSupport(p,.053,p.floor);
+ if(!q||Math.abs(q.floor-p.floor)>.029)return empty;
+ const sluice=q.way.slug===clockBackchannel;
+ if(!sluice&&q.way.slug!==teaKilnLow)return empty;
+ // Quantize the depth fader, not the simulation. This avoids scheduling
+ // a different Web Audio transition at every frame of a short descent.
+ const depth=snap(clamp((-p.floor-.112)/(sluice?.698:.874)),16);
+ return {place:sluice?'dry-sluice':'dry-canopy',depth,
+  water:snap(.095+depth*(sluice?.107:.052)),
+  wind:Math.round((6855-depth*(sluice?1485:3110))/90)*90,
+  score:snap(1-depth*(sluice?.208:.145))};
+}
+export function passageAcoustics(s,movement,desk){
+ const q=!desk&&acousticShelter(s);
+ if(q?.place)return q;
+ const wet=s.p.floor<-.741||!!s.tide.relaying;
+ return {place:wet?'water':null,score:1,wind:wet?1409:s.fight?1625:6855,
+  water:desk?0:wet?.572:movement==='kindle'?.442:s.fight?.057:
+   s.id==='Steps'?.306:s.id==='Docks'?.257:s.id==='Haven'?.122:.095,
+ };
+}

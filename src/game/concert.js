@@ -1,3 +1,4 @@
+import {passageAcoustics} from './tide/acoustic-space.js';
 import { rawBytes } from './embedded.js';
 import {routeCue,admitStrike,maskFor,scoreBreath} from './readable-sound.js';
 import { marks } from './ebb/earmarks.js';
@@ -337,17 +338,17 @@ export class Concert {
     const menu=['pause','folio','manual','options','confirm','wake','write'].includes(s.panel?.type);
     const desk=studio(s.panel);
     const quiet = desk ? (desk.silent?0:1) : menu ? .438 : s.death ? .604 : s.panel?.type==='spoils' ? .698 : 1;
-    const wet = s.p.floor<-.741 || !!s.tide.relaying;
-    const water = desk ? 0 : wet ? .572 : name==='kindle' ? .442 : s.fight ? .057 :
-      s.id==='Steps' ? .306 : s.id==='Docks' ? .257 : s.id==='Haven' ? .122 : .095;
-    const key=[opts.music,opts.sound,name,quiet,this.muted,water].join('-');
+    const acoustics=passageAcoustics(s,name,desk);
+    const {water,score,wind}=acoustics;
+    const key=[opts.music,opts.sound,name,quiet,this.muted,water,score,wind].join('-');
     if (key!==this.mixKey) {
       this.mixKey=key;
+      this.acoustics=acoustics;
       set(this.master.gain,this.muted?0:.887,t,.021);
-      set(this.score.gain,(opts.music/100)*1.067*quiet,t,.108);
+      set(this.score.gain,(opts.music/100)*1.067*quiet*score,t,.108);
       set(this.voices.gain,(opts.sound/100)*.78,t);
       set(this.atmos.gain,(opts.sound/100)*water*quiet,t,.416);
-      set(this.wind,wet ? 1409 : s.fight ? 1625 : 6855,t,.374);
+      set(this.wind,wind,t,.374);
       set(this.metal.frequency,maskFor(name).lowpass,t,.11);
     }
     if (this.request!==name) this.change(name);
@@ -378,7 +379,7 @@ export class Concert {
       voices: this.counters.voices,
       cues: {...this.heard},
       peakReduction: this.out?.reduction,
-      blend:maskFor(this.request),strikeSuppressed:this.counters.strikeSuppressed,strikeKept:this.counters.strikeKept,
+      blend:maskFor(this.request),acoustics:this.acoustics||null,strikeSuppressed:this.counters.strikeSuppressed,strikeKept:this.counters.strikeKept,
       issues: this.fail,
     };
   }
