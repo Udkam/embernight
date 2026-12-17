@@ -15,6 +15,7 @@ import {reelExitSigns} from './reel-exit-set.js';
 import {squadWitness,inkCover,bracedInk} from './squad.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
+import {dewFlowerSight} from './dew-bloom.js';
 import {driftSights} from './drift-sight.js';
 import {foilSights} from './foil-sight.js';
 import {pairSights} from './pair-sight.js';
@@ -191,6 +192,7 @@ export function strokeLayer(d,s,view,L,opts){
     if(s.id===whaleCourt&&z.kind==='flux'&&z.pull===-1){
       drawWhaleIntake(d,z,path,opts.reduced);c.restore();continue;
     }
+    if(z.bankPetal){dewFlowerSight(d,z,project,t,ready?'open':'bud');c.restore();continue;}
     if(s.id===orchardRoom){
       if(paintOrchard(d,z,path,t,ready,thick)){c.restore();continue;}
       if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}

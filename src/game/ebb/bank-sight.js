@@ -1,6 +1,7 @@
 import {bankPreview,sightOfBank,bankReceiver} from './bank-cues.js';
 import {inkResidue} from './ink-borrow.js';
-import {ahead,dist,direction,PI} from '../land.js';
+import {ahead,direction,PI} from '../land.js';
+import {dewFlowerSight} from './dew-bloom.js';
 
 // The projected echoes below aren't bodies, aim candidates or collision.
 export function bankSights(d,s,proj,scale){
@@ -19,7 +20,7 @@ export function bankSights(d,s,proj,scale){
   };
   if(q.loose)pebble(q.loose,true);
   if(!cue)return;
-  const {kind,a,b,pearl,trace,locked,target,progress}=cue;
+  const {kind,pearl,trace,locked,petals,progress}=cue;
   if(kind==='mirror'&&pearl){
     const n=direction(a,b),shift=.987+progress*1.67;
     for(const [i,sign] of [-1,1].entries())pebble(ahead(pearl,n+PI*.5,sign*shift),false);
@@ -28,15 +29,17 @@ export function bankSights(d,s,proj,scale){
       const limb=proj(b,.43);d.segment(...limb,...proj(pearl,.493),'#e2b48bb3',2.29);
     }
   }else if(kind==='bloom'){
-    const [x,y]=proj(target,.124),petal=Math.max(6.2,r*(1+progress));
-    for(let i=0;i<5;i++){
-      const t=i*2*PI/5;
-      const f=progress*.565+.43;
-      d.shape([[x,y],[x+petal*Math.cos(t-.258)*f,y+petal*Math.sin(t-.258)*f],
-        [x+petal*1.37*Math.cos(t),y+petal*.79*Math.sin(t)],[x+petal*Math.cos(t+.258)*f,y+petal*Math.sin(t+.258)*f]],
-        '#96b19371','#fcdeb2',1.65);
+    // This is the same span a blade can cut. The dotted stem is not damage.
+    if(trace){
+      const start=trace[0],end=trace[1];
+      for(let i=0;i<8;i+=2){
+        const t=i/8,u=(i+1)/8;
+        const from={x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t};
+        const to={x:start.x+(end.x-start.x)*u,y:start.y+(end.y-start.y)*u};
+        d.segment(...proj(from,.103),...proj(to,.103),'#cfddabce',1.7);
+      }
     }
-    d.diamond(x,y,r*.83,'#ffe9bc','#561c29',1.67);
+    for(const p of petals)dewFlowerSight(d,p,proj,progress,'seed');
   }else if(trace?.length){
     const positions=trace.map(p=>proj(p,.098));
     const shade=kind==='kiln'?'#62442ebd':locked?'#e4b439e6':'#7399a59c';

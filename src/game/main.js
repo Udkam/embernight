@@ -16,6 +16,7 @@ import { driftBeaconLayer } from './ebb/drift-sight.js';
 import { filmAperture } from './ebb/film-aperture.js';
 import {iceClaspPose} from './ebb/ice-relay.js';
 import {recordHand} from './ebb/record-hand.js';
+import {bankPreview} from './ebb/bank-cues.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
 import { theatre } from './theatre.js';
@@ -778,19 +779,21 @@ function state() {
     contactMarks:journey.s.fx.filter(f=>f.response).map(({response,material,kind,t,time,target})=>({response,material,kind,t,time,target})),
     inkWorkshop: journey.s.fight?.inkSet||journey.s.fight?.brushFerry?{
       formation:journey.s.fight.inkSet,borrow:journey.s.fight.inkArt,
+      ...(qa&&journey.s.id==='Dewfall'?{flowerPlan:bankPreview(journey.s)?.petals||null}:{}),
       grounded:journey.s.enemies.filter(e=>e.paperGrounded>journey.s.fight.timer).map(e=>e.id),
     }:undefined,
     field:journey.s.fight?.strokes?{
       exposures:journey.s.fight.prints||0,
       passes:journey.s.fight.whiteSteps||0, edition:journey.s.fight.domain??null,
-      marks:journey.s.fight.strokes.map(({kind,book,t,wind,life,brush,aperture,bridgeAt,bridged,hit,take,rested,veiled,shape,docketGap,docketTurn,iceStep,iceAt,iceThawed,iceKnot,glazeTrack,glazeHalf,reach,r,x,y,beat,lionWick,a,spin,lobes,hole})=>({
+      marks:journey.s.fight.strokes.map(({kind,book,t,wind,life,brush,aperture,bridgeAt,bridged,hit,take,rested,veiled,shape,bankPetal,docketGap,docketTurn,iceStep,iceAt,iceThawed,iceKnot,glazeTrack,glazeHalf,reach,r,x,y,beat,lionWick,a,spin,lobes,hole})=>({
         kind,book,phase:t<wind?'draw':'set',remaining:+(wind-t).toFixed(2),life:+(life-t).toFixed(2),
         brush,aperture,bridgeAt,bridged,hit,take,rested,shape,docketGap,docketTurn,visible:!(t<veiled),
         ...(iceStep?{iceStep,x,y,iceKnot,iceThawed:!!iceThawed,icePreview:iceStep===2&&t<iceAt}:{}),
         ...(qa&&glazeTrack!=null?{glazeTrack,glazeHalf,r,reach,x,y}:{}),
         ...(qa&&kind==='fuse'?{beat,wickCue:!!lionWick,r,x,y}:{}),
         ...(qa&&shape==='petal'?{a,spin,lobes,hole,r,x,y}:{}),
-        ...(qa&&kind==='dew'?{r,x,y}:{})
+        ...(qa&&kind==='dew'?{r,x,y}:{}),
+        ...(qa&&bankPetal?{bankPetal,r,x,y}:{})
       }))
     }:undefined,
     storage: journey.s.saved,
