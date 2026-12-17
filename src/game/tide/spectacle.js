@@ -4,6 +4,7 @@ import { ahead, clamp, cos, sin, dist, TAU, PI, mix } from '../land.js';
 import { wards } from './wards.js';
 import { inlets } from './inlets.js';
 import { echoTime } from './errands.js';
+import {course,waterfallPhase,fallsSink} from './falls-survey.js';
 
 const butter=[1,.867,.403], rose=[.981,.111,.383], celadon=[.15,.884,.729];
 const electric=[.167,.534,1], iris=[.516,.277,.973], ochre=[.973,.319,.061];
@@ -64,30 +65,51 @@ function echo(s,trial,t,o,{trace,glow,grain,ring,line,white,cyan,hot}) {
   }
   if(flash)glow(hit,1.379,1.536,hot,.621+(27-remain)*.011);
 }
-function river(o,t,open,age,{trace,glow,cyan,white,grain,ring}) {
-  // The first droplet reaches the ceiling before the valve finishes
-  // turning. A little of the former current falls back into the plunge pool.
-  const strength=open ? clamp(age*.78):0;
-  const flow=(open ? -t : t);
-  for(let i=0;i<78;i++){
-    const x=o.x-4.016+grain(716+i)*5.92;
-    const u=((grain(i)*12.311+flow*(3.469+grain(i+1)*4.683))%10.286+10.286)%10.286;
-    const y=o.y-13.067+grain(20+i)*.257;
-    const w=.026+grain(548+i)*.094;
-    const z=.096+u;
-    const h=.46+2.651*grain(22+i);
-    const a=sin(u*PI/10.286)*(.211+strength*.484);
-    const c=i%5?cyan:white;
-    trace.ribbon([x-w,y,z,c,a],[x+w,y,z,c,a],[x-w*.93,y,z-h,c,0],[x+w*.37,y,z-h,c,0]);
-    const m=(t*.719+grain(i))%1;
-    const p={x:x+.646*cos(t*2.8+i),y:y+m*2.44};
-    glow(p,.148+1.277*sin(m*PI),.36+grain(i)*.518,white,.36*(1-m));
-  }
-  for(let k=0;k<14;k++){
-    const p={x:o.x-5.56+grain(k*31)*10.89,y:o.y-9.68+grain(k*79)*14.69};
-    const v=(grain(k)+t*.711)%1;
-    ring(p,.103,.122+1.481*v,cyan,.364*(1-v),.103);
-    if(open)glow(p,.167+v*5.61,.183,white,.792*sin(v*PI),.361);
+const slateWater=[.294,.575,.602],paleWater=[.778,.933,.885],wetMark=[.441,.746,.715];
+const phase01=t=>((t%1)+1)%1;
+const surface=(o,k,u,slip,sink)=>{
+  const [x,y,h,w]=course(k,u);
+  return {x:o.x+x+slip*w,y:o.y+y+.047*slip,h:h+sink,w};
+};
+function river(s,o,t,open,age,{trace,glow,grain,ring},distant=false) {
+  const sink=fallsSink(s);
+  if(sink<-5.3)return;
+  const {course:clock,rate}=waterfallPhase(t,open,age);
+  const strength=clamp(1+(sink/6))*(distant?.633:1);
+  const face=rate<0?-1:1, gather=clamp((rate+1)*.5);
+  for(let k=0;k<2;k++){
+    // Keep two continuous narrow threads at the actual stone edges. A
+    // lighter, tapering nose shows which direction even on a quiet frame.
+    let left,right;
+    for(let j=0;j<=11;j++){
+      const u=j/11,p=surface(o,k,u,0,sink);
+      const a=(.214+.104*sin(2.4*t+u*10.3+k))*(.28+.72*sin(PI*u))*strength;
+      const w=p.w*(.23+.189*sin(u*8.81+k)**2);
+      const l=vector({x:p.x-w,y:p.y+.014},p.h,slateWater,a);
+      const r=vector({x:p.x+w,y:p.y-.028},p.h,slateWater,a*.83);
+      if(left)trace.ribbon(left,right,l,r);
+      left=l;right=r;
+    }
+    for(let i=0,n=distant?11:24;i<n;i++){
+      const u=phase01((i+.48*grain(13*i+k))/n+clock*(.33+.18*grain(k+i*47)));
+      const d=.022+grain(593+i*39)*(.051+.035*Math.abs(rate)),v=clamp(u-face*d);
+      const slip=(grain(123+k*113+i*81)-.5)*1.17;
+      const top=surface(o,k,u,slip,sink),tail=surface(o,k,v,slip*.97,sink);
+      if(top.h<-.32&&tail.h<-.32)continue;
+      const w=.018+.057*grain(i*19+4),alpha=(.63+.54*sin(u*PI))*(i%4?.52:.73)*strength*(.853+.147*gather);
+      const tint=i%(rate>0?3:5)?wetMark:paleWater;
+      trace.ribbon(vector({x:top.x-w,y:top.y},top.h,tint,alpha),vector({x:top.x+w,y:top.y},top.h,tint,alpha*.8),
+        vector({x:tail.x-w*.477,y:tail.y},tail.h,tint,0),vector({x:tail.x+w*.477,y:tail.y},tail.h,tint,0));
+    }
+    for(let j=0;j<(distant?2:5);j++){
+      const u=phase01(t*(.47+.12*k)+j*.247);
+      const p=surface(o,k,.062+.117*u,(j-2)*.19,sink),a=sin(PI*u)*strength;
+      const x=p.x+.37*sin(j*5.76+u*3),y=p.y+u*.713;
+      if(p.h>.015)
+        glow({x,y},p.h+.107+(.147+.118*gather)*a,.159+.347*u,paleWater,.278*a);
+      const z=Math.max(-.161,sink+.061), r=.19+.691*mix(u,1-u,gather);
+      if(j%2===0)ring({x,y},z,r,wetMark,.253*a,.081);
+    }
   }
 }
 function conservatory(o,t,age,open,{line,trace,grain,glow,hot,white}) {
@@ -200,13 +222,14 @@ function paper(o,t,open,{trace,glow,grain,white},leaves) {
 }
 
 export function streetLight(s,t,tools) {
-  const o=wards[s.id]||inlets[s.id];
-  if(!o||dist(o,s.p)>19.1||s.fight)return;
-  const city=s.tide.city, id=s.id;
+  if(s.fight)return;
+  const city=s.tide.city,id=s.id,o=wards[id]||inlets[id],f=wards.Falls;
+  if(dist(s.p,f)<(id==='Falls'?19.1:25.1))
+    river(s,f,t,city?.visited.includes('Falls'),city?.pulse?.id==='Falls'?s.now-city.pulse.at:64,tools,id!=='Falls');
+  if(!o||dist(o,s.p)>19.1)return;
   const open=city?.visited.includes(id);
   const age=city?.pulse?.id===id?s.now-city.pulse.at:64;
   if (city?.trial)echo(s,city.trial,t,o,tools);
-  if (id==='Falls')river(o,t,open,age,tools);
   if (id==='Glass')conservatory(o,t,age,open,tools);
   if (id==='Beacon')constellations(o,t,open,age,tools);
   if (id==='Kiln')cinders(o,t,open,age,tools);

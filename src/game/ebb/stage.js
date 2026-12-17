@@ -521,6 +521,11 @@ export function mountDelta(scene,kit,light,stage){
   });
   for(const m of replaced)m.dispose();
   const fittings=fitCrossing(scene,stage.parts,mat),landing=mountLanding(scene,stage.parts),pier=mountPierWatch(scene,stage.parts),dawn=mountDawnMarket(scene,stage.parts);
+  // Own the old north facade's exact route/cutaway anchor. Its original mesh
+  // remains in the upper kit for older versions, but is never layered here.
+  const {FallsFront,FallsBuildings,FallsRavine58}=stage.parts;
+  FallsBuildings.visible=false;
+  FallsFront.add(FallsRavine58.clone(true));
   const mail=mountBackwash(scene,stage.parts);
   const root=new T.Group(),built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);

@@ -4,6 +4,7 @@ import { wards, avenues } from './wards.js';
 import { inlets, ferries } from './inlets.js';
 import { PI, clamp, sin, cos, dist, mix } from '../land.js';
 import {backwash} from './backwash.js';
+import {fallsSink} from './falls-survey.js';
 
 const all={ ...inlets,...wards };
 const buildings=Object.entries(all);
@@ -49,7 +50,7 @@ export function skyline(parts,s,t,f,lights,active,near) {
       const north=s.p.y-o.y;
       const lowerRoof=!s.cut && north< -7.36 && north>-37 && Math.abs(s.p.x-o.x)<(id==='Keel'?39:19);
       const weight=lowerRoof ? smooth((-north-7.36)*.245)*smooth((37+north)*.163) : 0;
-      facade.position.y=-weight*15.16;
+      facade.position.y=id==='Falls'?fallsSink(s):-weight*15.16;
       facade.visible=weight<.997 || id==='Tram';
       if (id==='Tram') {
         parts.HighCable.position.y=-facade.position.y;
