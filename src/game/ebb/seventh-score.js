@@ -5,6 +5,7 @@ import { books,cache } from './delta.js';
 import { bellPlan, finalKey } from './courts.js';
 import {refugeAt} from './belltower.js';
 import {openEar,validEar,chooseReply,replies} from './seventh-listening.js';
+import {newChain,runningChain,nextClockBeat,stopChain,chainNote,validChain} from './clock-chain.js';
 import {placeLantern} from './lamplight.js';
 import {cable,drawStroke,halo,lineAcross,warm} from './strokes.js';
 import {effect,hint,impact,inSwing,meter,onScreenLine,ring,voice,word} from '../contact.js';
@@ -36,7 +37,7 @@ export function beginBell(s){
   if(b?.key!==finalKey||b.heirs<4||order.length!==b.heirs)return false;
   b.recalled=[];b.bellScore={order,answers:[],live:null,next:b.timer+.93,cashIn:false,
     borrow:s.tide.arc.bellBorrow||(s.tide.arc.inkFerry?'bridge':null),echo:0,short:false,credit:0,
-    ...(b.heirs===4?{ear:openEar()}:{}),
+    ...(b.heirs===4?{ear:openEar(),chain:newChain()}:{}),
   };
   return true;
 }
@@ -48,8 +49,9 @@ export function bellPhase(s){
 }
 export function bellBeforeBrain(s){
   const u=activeBell(s),e=u&&owner(s);
-  if(!e||!u.live||e.phaseTime)return;
+  if(!e||!u.live&&!runningChain(u.chain)||e.phaseTime)return;
   e.attack=null;e.next=null;e.windCD=max(e.windCD,.154);
+  if(runningChain(u.chain))e.stun=max(e.stun,.045);
 }
 function anchor(s,a,length=2.9){
   const p=s.p;
@@ -195,6 +197,9 @@ export function bellTick(s,e,touch){
       ring(s,e,1.61,'mint',.51);
       word(s,e,'空响','mint',1.89,.64);
     }
+    if(q.name==='chain'&&q.beat===4){
+      stopChain(s,e,u,'recover');return;
+    }
     u.live=null;q=null;
   }
   if(b.coda?.done&&u.cashIn&&!s.death&&s.p.hp>0){
@@ -215,6 +220,7 @@ export function bellTick(s,e,touch){
   }
   const mode=chooseReply(u.ear,b.timer);
   if(mode&&(!e.attack||e.attack.stage==='recover')&&adjustCadence(s,e,u,mode))return;
+  if(u.chain&&u.chain.step<5&&(!e.attack||e.attack.stage==='recover')&&nextClockBeat(s,e,u))return;
   if(!e.attack||e.attack.stage==='recover')seventh(s,e,u);
 }
 export function bellClamp(s,e,amount){
@@ -251,7 +257,7 @@ export function bellWire(s,z){
 }
 export function bellSwing(s,g,d){
   const u=activeBell(s),q=u?.live,e=owner(s),z=q&&field(s,q);
-  if(!e||!z||q.reply||z.t<.146||z.t>=z.wind||['slip','vent','bend','coda'].includes(q.name))return false;
+  if(!e||!z||q.reply||z.t<.146||z.t>=z.wind||['slip','vent','bend','coda','chain'].includes(q.name))return false;
   if(['shove','echo'].includes(q.name)&&!(g.key==='quake'||d.heavy&&!d.art))return false;
   if(!inSwing(s.p,g.a,d.reach,d.spread,q.p,.71)||!onScreenLine(s,s.p,q.p,.19))return false;
   if(q.name==='back'&&min(dist(s.p,q.side),dist(g.started||s.p,q.side))>1.04)return false;
@@ -289,6 +295,7 @@ export function bellCue(s){
   }
   if(z?.name==='echo')return z.reply?'借来的笔已经答了':'还响：'+borrowedNames[u.borrow]+' · 朝印蓄重击，或去外廊';
   if(z?.name==='listen')return {approach:'收尺横压 · 先退离身边圆纹',dodge:'两次落声 · 别冲回原来的脚印',parry:'横钟断手 · 横离窄轨，不要接这声'}[z.mode];
+  if(z?.name==='chain')return chainNote(z.beat);
   if(z?.name==='back'){
     const title='铜印 '+(s.fight.recalled.length+1)+'/'+u.order.length+' · ';
     if(z.reply)return title+'已在缺齿侧答响';
@@ -329,9 +336,12 @@ export function validBell(s){
     (!u.short||where(u.via)&&!!u.borrow&&u.echo===2)&&typeof u.cashIn==='boolean'&&
     safe(u.credit)&&u.credit<=Math.ceil((s.enemies.find(q=>q.model==='Anchorite')?.maxHp||1)*.29)&&safe(u.next)&&u.next<=b.timer+13.02&&
     (u.ear==null||b.heirs===4&&validEar(u.ear,b.timer))&&
+    (u.chain==null||b.heirs===4&&u.ear&&validChain(u.chain))&&
     (!v||where(v.p)&&(!v.side||where(v.side))&&safe(v.mark)&&v.mark<=s.serial&&Number.isFinite(v.a)&&
       safe(v.expires)&&v.expires<=b.timer+13.02&&typeof v.reply==='boolean'&&
-      (v.i===-1?['echo','coda'].includes(v.name)||v.name==='listen'&&u.ear?.used===true&&replies.includes(v.mode)&&
+      (v.i===-1?['echo','coda'].includes(v.name)||
+        v.name==='chain'&&runningChain(u.chain)&&v.beat===u.chain.step&&s.enemies.some(e=>e.model==='Anchorite'&&e.phase===2)||
+        v.name==='listen'&&u.ear?.used===true&&replies.includes(v.mode)&&
         typeof v.hit==='boolean'&&s.enemies.some(e=>e.model==='Anchorite'&&e.phase===2):
         v.i===u.order[b.recalled.length]&&bellScenes[v.i]?.[3]===v.name));
 }

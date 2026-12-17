@@ -867,6 +867,15 @@ export function mount(scene, model, light, stage) {
       if(e.model==='SiltWarden'&&e.targetable===false)continue;
       const item = getActor(e);
       let pose = gesture(e);
+      const live=e.model==='Anchorite'&&s.fight?.bellScore?.live;
+      const note=live?.name==='chain'&&s.fight.strokes?.find(q=>q.id===live.mark);
+      if(note){
+        const chamber=clamp(note.t/note.wind),rise=ease(chamber);
+        const fall=ease((note.t-note.wind)/.118);
+        pose={...pose,load:rise*(1-fall),drive:fall,release:fall,
+          twist:(note.clockBeat===1?.96:note.clockBeat===4?-1.19:note.clockBeat===2?.48:-.57)*rise,
+          cast:rise*.79,follow:fall*.71};
+      }
       if(scale&&(e.id===scale.owner.id||e.id===scale.peer.id)){
         const z=scale.mark,loaded=clamp(z.t/z.wind),drive=clamp((z.t-z.wind)*10.36);
         const coiling=e.id===scale.owner.id;

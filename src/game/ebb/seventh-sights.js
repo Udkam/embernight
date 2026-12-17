@@ -3,6 +3,34 @@
 import {activeBell,bellScenes} from './seventh-score.js';
 import {ahead,direction,dist,pathAround,TAU,PI} from '../land.js';
 const symbols={cut:'折',slip:'断',vent:'阀',shove:'灯',back:'齿',bend:'棱',echo:'借'};
+function clockTrace(d,z,project){
+ const pre=z.wind-z.t,pulse=pre<.16;
+ const shade=z.clockBeat===2?'#ffe3a0':'#ffd9c3';
+ const draw=(p,q,w=2.43)=>{
+   const a=project(p,.108),b=project(q,.108);
+   d.segment(...a,...b,'#231c2b',w+3.1);
+   d.segment(...a,...b,shade,w);
+ };
+ if(z.clockBeat===1){
+   for(const f of [.12,.32,.52,.72,.92]){
+     const p=ahead(z,z.a,z.reach*f);
+     draw(ahead(p,z.a+PI*.5,z.r*.88),ahead(p,z.a-PI*.5,z.r*.88));
+   }
+   return;
+ }
+ const n=z.clockBeat===2?4:z.clockBeat===3?8:12;
+ for(let i=0;i<n;i++){
+   const a=i*TAU/n,b=a+TAU/(n*3);
+   draw(ahead(z,a,z.r*.88),ahead(z,b,z.r*.985),pulse?3.46:2.31);
+ }
+ if(z.clockBeat===4){
+   const [x,y]=project(z,.108);
+   d.shape([[x-10,y-14],[x+10,y-14],[x+4,y+13],[x-4,y+13]],'#34202a',shade,2.6);
+   return;
+ }
+ const [x,y]=project(z,.122),spans=z.clockBeat===2?[0]:[-7,7];
+ spans.forEach(dx=>d.circle(x+dx,y,pulse?4.28:3.23,shade,'#241521',1.25));
+}
 function traceCadence(d,s,project){
  for(const z of s.fight.strokes.filter(k=>k.listen&&!k.fired)){
    const double=z.listen==='double',future=double&&z.second&&z.t<z.wind-.63;
@@ -28,6 +56,7 @@ export function bellSights(d,s,project){
   if(q.name==='listen'){traceCadence(d,s,project);return;}
   const z=s.fight.strokes?.find(k=>k.id===q.mark);
   if(!z||z.cut||z.fired)return;
+  if(q.name==='chain'){clockTrace(d,z,project);return;}
   if(q.name==='coda'){
     const p=pathAround(s.id,s.p,q.p)[0]||q.p;
     if(dist(s.p,q.p)<z.r+.18||dist(s.p,p)<.7)return;
