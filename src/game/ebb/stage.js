@@ -15,6 +15,8 @@ import {paperHomeRoom,paperRack} from './paper-home-layout.js';
 import {mountPaperHome,paperEavesGlow} from './paper-home-set.js';
 import {mountDrift} from './drift-stage.js';
 import {mountFilmSlit} from './film-aperture-set.js';
+import {mountShadeLamps} from './shade-lamp-set.js';
+import {shadeRoom,shadeLampPosts} from './shade-lamp.js';
 import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint} from './foil-layout.js';
 import {mountLedger} from './foil-stage.js';
@@ -301,6 +303,7 @@ function mountCourt(o,colors,parts,mat){
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
   const renderWake=mountWake(o,put),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put);
   let weir=null,docketPress=null,spyglass=null,paperScale=null;
+  const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of o.id===paperHomeRoom?[]:o.props){
@@ -311,9 +314,10 @@ function mountCourt(o,colors,parts,mat){
       o.id===scaleRoom&&dist({x:o.x+x,y:o.y+y},scaleFoot)<.015?(paperScale=put('CounterPaperScale',x,y,.492,.134,.015)):
       put(prop,x,y,1.137*r,.317*side);
     if(floating)floating.deck.add(solid);
+    if(o.id===shadeRoom){const i=shadeLampPosts.findIndex(b=>b.pole[0]===x&&b.pole[1]===y);if(i>=0)shadeKeepers[i]=solid;}
     lamps.push({x:o.x+x,y:o.y+y,z:1.696,w:o.book===3||o.book===5?-1.773:1.311});
   }
-  const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale);
+  const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
   const shore=banks[o.id];
   for(const q of shore.list){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
@@ -402,7 +406,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
+    renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');

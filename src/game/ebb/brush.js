@@ -8,6 +8,7 @@ import { breeze } from './breeze.js';
 import { brushTrial } from './ferry.js';
 import { projectFilm } from './filmstage.js';
 import {filmRails} from './film-aperture-sight.js';
+import {shadeLampDraw} from './shade-lamp-set.js';
 import {squadWitness,inkCover,bracedInk} from './squad.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
@@ -97,6 +98,7 @@ export function strokeLayer(d,s,view,L,opts){
   bankSights(d,s,project,scale);
   driftSights(d,s,project,L);
   filmRails(d,s,project,L,opts.reduced);
+  if(!s.panel)shadeLampDraw(d,s,project,L);
   foilSights(d,s,project,opts);
   pairSights(d,s,project);
   const reel=b.cutReel?.shadow;

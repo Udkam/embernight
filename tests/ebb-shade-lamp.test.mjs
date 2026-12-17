@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { startShade,findShade,sameThread,recoverFromLight } from './shade-lamp-replay.mjs';
+import { Crossing } from '../src/game/ebb/crossing.js';
+import { checkpoint,validCheckpoint } from '../src/game/tide/record.js';
+import { shadeBeams,shadeContains,shadeLampPosts,shadeReach,turnShade,validShadeLamp } from '../src/game/ebb/shade-lamp.js';
+import { litShadow } from '../src/game/ebb/ally-craft.js';
+import { local,ahead,clear,PI } from '../src/game/land.js';
+import {activeMoves,touchSlots} from '../src/game/tide/ribbon.js';
+
+test('a genuinely turned lamp intercepts the same troop stitch; without it the ally is physically towed, not healed',()=>{
+ const entry=startShade(),a=findShade(entry),x=sameThread(entry,a);
+ assert.ok(validCheckpoint(entry)&&validCheckpoint(x.midDark)&&validCheckpoint(x.midLight));
+ assert.equal(x.beforeLight.p[2],x.beforeDark.p[2]);
+ assert.ok(x.endDark.rig.travel>.71&&x.endLight.rig.travel===0);
+ assert.equal(x.endDark.rig.seams,0);assert.equal(x.endLight.rig.seams,1);
+ const retreat=recoverFromLight(x.midLight);
+ assert.ok(retreat&&retreat.from.p[2]===retreat.after.p[2]);
+ const bad=structuredClone(x.midLight.state);bad.fight.shadeRig.mode[0]=7;
+ assert.ok(!validCheckpoint(checkpoint(bad)));
+});
+test('light from the actual surveyed lamp cone, not an arbitrary prop, relieves a snare; away from a lever keeps both controls independent',()=>{
+ const entry=startShade(),j=new Crossing(entry.state.seed,entry);j.resume();
+ if(j.s.panel?.type==='wake')j.press('accept');
+ while(j.s.countdown)j.step({});
+ const s=j.s,b=shadeBeams(s)[0],model=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url));
+ const nodes=JSON.parse(model.subarray(20,20+model.readUInt32LE(12))).nodes;
+ for(const k of ['WingsRayLantern','WingsRayLanternHinge','WingsRayLever','WingsRayLeverArm'])assert.equal(nodes.filter(q=>q.name===k).length,1);
+ for(const b of shadeLampPosts)assert.ok(clear(local('Wings',b.handle),.48,'Wings'));
+ const edge=ahead(b.origin,b.angle,2.2),wrong=ahead(b.origin,b.angle+PI*.5,1.18);
+ Object.assign(s.p,wrong,{frost:1.3});assert.ok(!shadeContains(s,b,s.p));
+ litShadow(s);assert.equal(s.p.frost,1.3);
+ Object.assign(s.p,edge,{frost:1.3});assert.ok(shadeContains(s,b,s.p));
+ litShadow(s);assert.equal(s.p.frost,0);assert.equal(s.fight.shadeRig.clears,1);
+ assert.equal(shadeReach(s),null);
+ Object.assign(s.p,b.handle,{frost:0});
+ assert.ok(activeMoves(s).some(x=>x.label==='转灯'));
+ const touch=touchSlots(s,{w:472,h:960,portrait:true,small:true},null);
+ assert.ok(touch.some(x=>x.label==='转灯')&&touch.some(x=>x.key==='lock'));
+ s.fight.timer+=.6;assert.equal(turnShade(s),true);
+ assert.ok(validShadeLamp(s)&&s.fight.shadeRig.mode[0]===1&&!shadeBeams(s)[0].live);
+ const older=structuredClone(s);delete older.fight.shadeRig;
+ assert.ok(validShadeLamp(older)&&shadeBeams(older).length===0,'old in-progress battles keep their old rules');
+});
