@@ -22,7 +22,8 @@
     "天光入瓣",
     "一张圆桌",
     "第七声前一拍",
-    "两盘之间"
+    "两盘之间",
+    "侧台两针"
   ],
   "sources": {
     "clink1_0.wav": "0d439cd2b1f36f501b94c39661e39f91d160affe25c79f77dff7a2cd0ed7eadd",
@@ -988,6 +989,60 @@
       "tracks": 4,
       "written_cells": 16,
       "phase_signature": "7/8 (2+2+3)"
+    },
+    "hemBank": {
+      "seconds": 30.0,
+      "frames": 1440000,
+      "channels": 2,
+      "rmsDB": -24.85,
+      "peakDB": -10.43,
+      "bytes": 413712,
+      "sha256": "8dd4d44920c7c6db53915c529a7cdb73b80914f1b23a590b89a9c1f9a6cfcf22",
+      "notes": 123,
+      "tracks": 4,
+      "written_cells": 24,
+      "meter": "5/8",
+      "pace": 120,
+      "theme": "侧台两针",
+      "bpm": 120,
+      "bars": 15,
+      "phase_signature": "5/8 (2+3)"
+    },
+    "hemPly": {
+      "seconds": 30.0,
+      "frames": 1440000,
+      "channels": 2,
+      "rmsDB": -26.65,
+      "peakDB": -7.59,
+      "bytes": 444096,
+      "sha256": "1b4d07883afd92395f0737bf67bb9baf874dcd0c7c162889b7af5ae89195ae0e",
+      "notes": 143,
+      "tracks": 3,
+      "written_cells": 24,
+      "meter": "5/8",
+      "pace": 120,
+      "theme": "侧台两针",
+      "bpm": 120,
+      "bars": 15,
+      "phase_signature": "5/8 (2+3)"
+    },
+    "hemWeight": {
+      "seconds": 30.0,
+      "frames": 1440000,
+      "channels": 2,
+      "rmsDB": -25.37,
+      "peakDB": -7.52,
+      "bytes": 379440,
+      "sha256": "4baea972b48285384231f84db834482a3c67da0980fa207e8d37647e0b851eb4",
+      "notes": 59,
+      "tracks": 3,
+      "written_cells": 24,
+      "meter": "5/8",
+      "pace": 120,
+      "theme": "侧台两针",
+      "bpm": 120,
+      "bars": 15,
+      "phase_signature": "5/8 (2+3)"
     }
   },
   "ambience": {
