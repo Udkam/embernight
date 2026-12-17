@@ -1,3 +1,4 @@
+import {mirrorHint} from './silver-pane.js';
 // Guidance is world-space. It never directs a player straight through the sea.
 import { islands, isDelta, heart, last, reel, names, books, finished, emblems, keyhole, routeTo,
     hintTarget, cache } from './delta.js';
@@ -134,7 +135,7 @@ export function deepTask(s){
     const coda=seventhCue(s);if(coda)return coda;
     const theater=filmLine(s);if(theater)return theater;
     const cloth=shadeBrief(s);if(cloth)return cloth;
-    const authored=bankLine(s)||docketHint(s)||iceHint(s)||scaleClue(s);if(authored)return authored;
+    const authored=bankLine(s)||docketHint(s)||iceHint(s)||scaleClue(s)||mirrorHint(s);if(authored)return authored;
     const crossing=ferryBeat(s);
     if(crossing)return {borrow:'靠近余墨，蓄满重击再松开',held:'墨已收住，等墨线接到纸端',laying:'纸板未定，先避开墨与朱印',walk:'走过纸板两端，再攻水墨大师'}[crossing.stage];
     const wet=inkResidue(s),fan=fanCue(s);

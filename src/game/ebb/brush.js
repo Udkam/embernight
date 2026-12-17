@@ -30,6 +30,7 @@ import {drawIce} from './ice-sight.js';
 import {drawBellThreshold} from './bell-threshold-set.js';
 import {scaleSight,scaleLane} from './counter-scale-sight.js';
 import { penAngle } from './paint.js';
+import {drawMirrorPane} from './silver-pane.js';
 import { ahead,clamp,dist,cos,sin,PI,TAU } from '../land.js';
 import { primary } from '../layout.js';
 const {max,min,abs}=Math;
@@ -183,7 +184,7 @@ export function strokeLayer(d,s,view,L,opts){
     if(z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||brush)
       faces(c,s,project,scale,w,h,true);
     else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
-    if(scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
+    if(drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.shape==='lane'){
       const poly=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
       if(brush){
@@ -203,13 +204,7 @@ export function strokeLayer(d,s,view,L,opts){
       const corners=r=>[[-r,-r],[r,-r],[r,r],[-r,r]].map(([x,y])=>box(z,a,x,y));
       shape(corners(width),fill,tint,thick+1.2);shape(corners(width*.799),null,tint,1.21);
       const [x,y]=project(z);
-      if(z.kind==='pane'){
-        const glass=z.pair===1?'#97e4df':'#fec783';
-        shape([path(-width,0),path(0,-width),path(width,0),path(0,width)],ready?'#b2452389':'#49968b55',glass,2.59);
-        segment(...path(-width,-width),...path(width,width),glass,1.73);
-        segment(...path(-width,width),...path(width,-width),glass,1.73);
-        d.circle(x,y,8.11,'#c77947',glass,1.237);
-      }else text(z.kind==='syllable'?(z.side<0?'日':'月'):'印',x,y,max(17,width*scale*.943),ready?'#ffead5':'#941b13','center','serif',760,1.77*width*scale,.76);
+      text(z.kind==='syllable'?(z.side<0?'日':'月'):'印',x,y,max(17,width*scale*.943),ready?'#ffead5':'#941b13','center','serif',760,1.77*width*scale,.76);
       if(!ready)shape(corners(width*(.921+.271*(1-t))),null,'#f2c396b8',2.112);
     }else if(z.shape==='wedge'){
       const side=circular(width,a-z.reach,2*z.reach);
