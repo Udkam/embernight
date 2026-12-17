@@ -5,6 +5,7 @@ import { trailPose } from './keeper.js';
 import {activeChronicle} from './chronicle.js';
 import {bowlFrame} from '../ebb/bowl-director.js';
 import {paperFrame} from '../ebb/paper-director.js';
+import {flueArrival,flueArrivalFrame} from '../ebb/flue-director.js';
 import {paperScore} from '../ebb/paper-road.js';
 import {wakeChoice,wakeFrame} from '../ebb/farewell.js';
 import {lockShiftName,shiftFrame} from '../ebb/lock-director.js';
@@ -22,6 +23,7 @@ export function prologue(s, subject, actor, ratio, reduced) {
     w: portrait ? width*.739 : Math.max(width, ratio*width*.486),
   });
   if(c.name==='bowlDown')return bowlFrame(s,frame,subject,reduced);
+  if(c.name===flueArrival)return flueArrivalFrame(s,frame,subject,actor,reduced,portrait);
   if(c.name===lockShiftName)return shiftFrame(s,frame,subject,actor,reduced,portrait);
   if(wakeChoice(s))return wakeFrame(s,frame,subject,actor,reduced,portrait);
   if(c.name==='inkPrologue'){

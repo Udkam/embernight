@@ -392,7 +392,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderFlue(s);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
+    renderFlue(s,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
@@ -560,6 +560,7 @@ export function mountDelta(scene,kit,light,stage){
     }
     const furnace=s.id==='Flue'?s.fight?.furnace:null;
     if(furnace?.mouth!=null)lamps.unshift({...furnace,z:.39,w:1.12});
+    if(f.flueAct)lamps.unshift({...f.flueAct.mouth,z:.52,w:1.02+.71*f.flueAct.heat});
     if(!s.fight){
       const o=islands[s.id];
       lamps.push({x:o.x,y:o.y,z:1.76,w:1.14+.167*sin(t*2)});

@@ -1,3 +1,4 @@
+import {validFlue} from '../ebb/flue-director.js';
 import {validSquad} from '../ebb/squad.js';
 import {formationOK} from '../ebb/ink-formation.js';
 import {validateInk} from '../ebb/ink-borrow.js';
@@ -143,7 +144,7 @@ function validCity(s) {
 }
 function validVoyage(s) {
   const {tide:t, p, cut, fight:b, seals} = s;
-  if (cut && (!known(scenes,cut.name) || !validLockShift(s) || JSON.stringify(cut.rows) !== JSON.stringify(scenes[cut.name]) ||
+  if (cut && (!known(scenes,cut.name) || !validLockShift(s) || !validFlue(s) || JSON.stringify(cut.rows) !== JSON.stringify(scenes[cut.name]) ||
       cut.t < 0 || cut.elapsed < 0 || b)) return false;
   // The isolated crossing test predates the district ledger. Playable voyages
   // always maintain history, even before their first knock.

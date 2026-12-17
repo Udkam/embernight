@@ -1,3 +1,4 @@
+import {canShowFlue,flueArrival} from './flue-director.js';
 import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
 import {inkLanding} from './ink-borrow.js';
 import {canWake,wakeChoice,wakeChoices} from './farewell.js';
@@ -593,6 +594,9 @@ export class LowJourney extends RiverJourney {
       this.show(null);this.handlers.flush?.();
       if(key==='contest'&&canShowShift(s)){
         this.movie(lockShiftName);this.save(true);return;
+      }
+      if(key==='contest'&&canShowFlue(s)){
+        this.movie(flueArrival);this.save(true);return;
       }
       if(key==='contest'&&s.id==='Landscape'&&!s.heard.inkPrologue&&!a.attempts.undertowLandscape)return this.movie('inkPrologue');
       if(s.id===last&&key==='encore')this.restock();

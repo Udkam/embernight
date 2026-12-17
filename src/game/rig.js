@@ -13,6 +13,7 @@ import { turnToThree } from './swordsman.js';
 import { attackFacing } from './readable-motion.js';
 import {balanceWitness} from './ebb/counter-scale.js';
 import { poseLow, lowerSocket } from './ebb/kinetics.js';
+import {halfBowlPose} from './ebb/flue-performance.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
 
@@ -791,6 +792,7 @@ export function mount(scene, model, light, stage) {
           twist:loaded*(coiling?-.54:.92),release:drive,follow:drive*.6};
       }
       act(e, item, t, pose);
+      if(e.model==='KilnOx')halfBowlPose(e,item);
       if (frame.strike && e.model === 'Hound') {
         const beat = frame.strike, m = item.parts;
         const paw = (t) => Math.sin(PI*clamp((beat-t+.357)/.357))**2;

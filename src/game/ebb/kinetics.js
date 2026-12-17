@@ -88,6 +88,18 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down){
       arm.rotation.z+=i*(.264+.269*follow+load*(loop?.716:.147));
     }
   }
+  if(k==='ox'&&e.flueAct){
+    const f=e.flueAct,fore=g('ArmR'),brace=g('ArmL');
+    body.rotation.x+=.281*f.bow-.161*f.fall;
+    body.rotation.z+=.117*f.shake;
+    root.position.y-=.153*f.bow;
+    if(head){
+      head.rotation.x+=.721*f.bow-.202*f.fall;
+      head.rotation.z+=.24*f.shake;
+    }
+    if(fore)fore.rotation.x-=.394*f.bow+.168*f.shake;
+    if(brace)brace.rotation.x+=.179*f.fall;
+  }
   if(k==='ox'&&e.attack?.id==='oxrun'){
     const press=e.attack.stage==='wind'?1:0, surge=e.attack.stage==='live'?1:0;
     const rush=press*(.246+.491*load)+surge*.417;

@@ -13,16 +13,18 @@ export function mountFlueFloor(o,put){
    });
    return {warm,lids};
  });
- return s=>{
+ return (s,frame)=>{
+   const intro=s.id===o.id?frame?.flueAct:null;
    const q=s.id===o.id?s.fight?.furnace:null;
    const ox=q?s.enemies.find(e=>e.hp&&e.model==='KilnOx'):null;
    const a=ox?.attack,owned=a?.id==='oxrun';
    for(const [i,{warm,lids}] of vents.entries()){
      const live=owned&&q?.mouth===i,locked=live&&!!a.locked;
      const aimed=live&&(locked?!!a.caught:hearthHit(ox,a.a,a.reach||14.45,q)!=null);
-     const part=live?locked?(aimed?1:.217):aimed?.681:.326:0;
+     const show=intro?.mouth.mouth===i?intro.heat:0;
+     const part=live?locked?(aimed?1:.217):aimed?.681:.326:show;
      const pulse=aimed&&!locked?.051*Math.sin((1-clamp(a.left/1.673))*Math.PI):0;
-     warm.visible=!!live;
+     warm.visible=!!live||show>.33;
      for(const {mesh,y,z,d} of lids){
        mesh.position.set(mesh.position.x,y+.028*part,z+d*(.289*part+.037*pulse));
        mesh.rotation.x=d*(part*.258+pulse);

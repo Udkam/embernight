@@ -1,3 +1,4 @@
+import {flueArrival} from '../ebb/flue-director.js';
 import { TideJourney, quiesce } from './route.js';
 import { newCity, districtAction, stepCity } from './errands.js';
 import {backwashAction} from './backwash.js';
@@ -65,7 +66,7 @@ export class RiverJourney extends TideJourney {
       return;
     }
     s.cut = null;
-    s.transition = 0.261;
+    s.transition = c.name===flueArrival?0:.261;
     this.handlers.flush?.();
     if (c.name==='upline'||c.name==='downline') {
       const id=c.name==='upline' ? 'Drums' : 'Tram', to=areas[id];
@@ -76,6 +77,10 @@ export class RiverJourney extends TideJourney {
     }
     if (c.name==='silk'||c.name==='counterweight') {
       this.save(true);
+      return;
+    }
+    if(c.name===flueArrival){
+      this.encounter('undertowFlue');
       return;
     }
     if (c.name===lockShiftName) {
