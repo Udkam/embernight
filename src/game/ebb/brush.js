@@ -32,6 +32,7 @@ import {scaleSight,scaleLane} from './counter-scale-sight.js';
 import { penAngle } from './paint.js';
 import {drawMirrorPane} from './silver-pane.js';
 import {drawWhaleIntake,whaleCourt} from './whale-pressure.js';
+import {paintSharkWake} from './shark-wake.js';
 import { ahead,clamp,dist,cos,sin,PI,TAU } from '../land.js';
 import { primary } from '../layout.js';
 const {max,min,abs}=Math;
@@ -188,7 +189,7 @@ export function strokeLayer(d,s,view,L,opts){
     if(s.id===whaleCourt&&z.kind==='flux'&&z.pull===-1){
       drawWhaleIntake(d,z,path,opts.reduced);c.restore();continue;
     }
-    if(drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
+    if(paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.shape==='lane'){
       const poly=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
       if(brush){

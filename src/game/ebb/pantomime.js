@@ -31,9 +31,15 @@ export function articulate(e,root,part,time,pose,walk,move){
       b.rotation.z+=.497*drive-.163*load;
       h.rotation.x+=.294*load;h.rotation.y+=.546*twist;break;
     case 'porter':b.rotation.z+=.124*spring;root.position.y+=.139*load;break;
-    case 'shark':
-      b.rotation.x+=.227*load-.373*active;b.rotation.y+=.223*sin(7.831*t);
-      part('Tail').rotation.y+=.362*sin(t*9.234);root.position.y+=.264*load-.62*active;break;
+    case 'shark':{
+      const low=a?.id==='finBack';
+      b.rotation.x+=(low?.186:-.292)*load+(low?-.481:.326)*active;
+      b.rotation.y+=.161*sin(7.831*t);
+      b.rotation.z+=(low?-.365:.173)*load+active*.22;
+      part('Tail').rotation.y+=(low?.27:.43)*sin(t*9.234);
+      root.position.y+=(low?-.275:.346)*load+(low?-.53:.43)*active;
+      break;
+    }
     case 'whale':
       b.rotation.z+=.1*breath;b.rotation.x+=.162*sin(2.712*t)+.196*load;
       root.position.y+=.237*breath+.219*active;
