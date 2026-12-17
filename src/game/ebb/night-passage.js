@@ -2,6 +2,7 @@
 // In particular, a closed bridge is never a pin destination or a gold line.
 import {islands,heart,last,isDelta,creeks,routeTo,closedMouth,roadAllowed,keyhole} from './delta.js';
 import {canFerry} from './ferry.js';
+import {spillSlug} from './warm-tail.js';
 
 export const bridgeClues=Object.freeze({
   PaperBackWalk:'在百扇洄拓残印，并过白页渡',
@@ -10,6 +11,7 @@ export const bridgeClues=Object.freeze({
   WingWashLane:'回片廊的封幕绞柄连着侧台洗布巷',
   BehindIceWeir:'过逐雪峰，把系浮冰的红缆放过卵石',
   WeightService:'过配重塘，松开西南角的检修闩；公路照旧通行',
+  [spillSlug]:'悬壶泉量好四合、晒茶坪驱散滋扰后放低渠。未开时仍可绕行。',
   LetterReturn:'在戏院让家书随人离场',
   UnlitConstellation:'在窥管室照出暗灯，并过缺月池',
   DriftMooring:'从挂灯栈桥绞起泊绳',
@@ -49,6 +51,12 @@ export function nightPassage(s,focus){
   const near=reverse?{...reverse,from}:null;
   const starFork=direct.some(q=>q.path.slug==='UnlitConstellation');
   const paperSilk=direct.some(q=>q.path.slug==='AlbumToWings');
+  const spill=direct.find(q=>q.path.slug===spillSlug);
+  if(spill&&path.length){
+    const open=roadAllowed(s,spill.path);
+    return {...common,kind:'walk',path,closed:near,mayPin:true,tag:open?'走四合低渠':'低渠未通 · 可绕行',
+      line:open?'从低渠绕过百汤井，原有渡路照旧':bridgeClue(s,spill)};
+  }
   if(path.length)return {...common,kind:'walk',path,closed:near,mayPin:true,
     tag:near?(nearRoute?'支桥封 · 主桥仍通':'近桥封 · 可绕行'):starFork?'主路与折镜高廊皆通':paperSilk?'沿旧折廊下坡':direct.length>1?'两条木道都通':'沿木道',
     line:paperSilk?'纸侧与戏侧在中段低廊接合':'先到'+islands[path[0].to].zh+(path.length>1?' · '+path.length+' 段木道':' · 一段木道')};

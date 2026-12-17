@@ -3,6 +3,7 @@ import {inkWay} from './ink-waterways.js';
 import {backstageWay} from './backstage.js';
 import {observatoryWay} from './observatory-way.js';
 import {machineWay,serviceGate,serviceSlug,serviceOpen,serviceEnd,serviceHome} from './machine-cut.js';
+import {spillSlug,spillGate,spillEnd,spillBends,spillReady} from './warm-tail.js';
 import {potsRoom,potsProps} from './pots-layout.js';
 import {winterGate,winterOpen,winterWay} from './winter-banks.js';
 import {allowDraft,kilnDraftGate} from './kiln-spine.js';
@@ -244,6 +245,7 @@ road('Landscape','Proof',3.66,-9.32,'DrownedReturn',2);
 road(serviceEnd,serviceHome,3.81,[[247.18,35.33],[251.53,40.4],[253.49,45.17]],serviceSlug,serviceGate,[7.93,8.92]);
 road('Float','Snowdrift',4.65,[[318.91,77.16],[325.56,80.64],[328.72,86.62],[332.70,91.98]],'BehindIceWeir',winterGate);
 road('Sight','Arcade',3.31,-8.22,'UnlitConstellation',16);
+road(potsRoom,spillEnd,4.48,spillBends,spillSlug,spillGate);
 // The same physical bell room after an ending: no duplicate atlas node, no
 // extra seal. Its rematch replaces an encore of the original final boss.
 export const reel='encore'+last;
@@ -301,7 +303,7 @@ export const crossWays=s=>{
     (s.tide.chronicle?.paperHome==='return'?paperGates.returning:0)|
     (s.tide.chronicle?.paperHome==='archive'?paperGates.keeping:0)|(allowDraft(s)?kilnDraftGate:0)|
     (finished(s,'Moraine')&&winterOpen(s)?winterGate:0)|
-    (finished(s,serviceEnd)&&serviceOpen(s)?serviceGate:0);
+    (finished(s,serviceEnd)&&serviceOpen(s)?serviceGate:0)|(spillReady(s)?spillGate:0);
 };
 export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);

@@ -42,6 +42,7 @@ import {mountJury} from './jury-set.js';
 import {mountWinterWay,mountWinterControl,chapelStone} from './winter-set.js';
 import {potsRoom} from './pots-layout.js';
 import {mountPots} from './pots-set.js';
+import {mountSpillMouth,spillSlug} from './warm-tail.js';
 import {kettleRim,kettleStone,kettleSettlingBed} from './kettle-yard.js';
 import {teaPassStone,saddleBanks,saddleRim} from './tea-saddle.js';
 import {mountGlazeCourt} from './glaze-court-set.js';
@@ -394,6 +395,7 @@ function mountCourt(o,colors,parts,mat){
   const renderJury=mountJury(o,batch,mat,group);
   const renderWashCord=mountWashCord(o,batch,group,mat,s=>roadAllowed(s,crossings.WingWashLane));
   const renderWinterControl=mountWinterControl(o,group,batch,mat),renderPots=mountPots(o,group,batch,mat);
+  const spill=crossings[spillSlug],renderSpill=mountSpillMouth(o,group,batch,mat,spill,s=>roadAllowed(s,spill));
   const lock=o.id===lockCourt?lockGear.map(([x,y],i)=>put('NightSluiceWorks',x,y,.813,i?-.446:.395)):[];
   const renderLockDesk=mountLockDesk(o,put,batch,mat,group),renderLockCraft=mountLockCraft(o,put),drawLockWater=mountLockWater(o,group);
   if(lock.length){
@@ -506,7 +508,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   return {group,lamps,draw(s,t,frame){
-    renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
+    renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');

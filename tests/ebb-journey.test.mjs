@@ -21,9 +21,10 @@ test('every lower district has a walkable way in both directions; every crossing
   assert.deepEqual(routeTo(heart,'DriftDeck'),[]);
   assert.deepEqual(routeTo(heart,'DebtStall'),[]);
   assert.deepEqual(routeTo(heart,'FoldStage'),[]);
-  const open={tide:{chronicle:{paperInvite:'return',paperHome:'return'},arc:{fanImprint:true,inkFerry:true,reelCurtain:true,reelStory:'restore',openedBanks:['Sight'],winterWeir:true,weightService:true,
+  const open={tide:{chronicle:{paperInvite:'return',paperHome:'return'},arc:{fanImprint:true,inkFerry:true,reelCurtain:true,reelStory:'restore',openedBanks:['Sight'],winterWeir:true,weightService:true,workshops:['TwinPots'],
     driftRig:true,driftResult:'lights',marketOpen:true,marketReceipt:true},
     ledger:Object.fromEntries(names.map(id=>[islands[id].key,true]))}};
+  open.tide.ledger.undertowWither='won';
   const archive=structuredClone(open);archive.tide.chronicle={paperInvite:'archive',paperHome:'archive'};
   const fast=structuredClone(open);fast.tide.arc.driftResult='fast';
   for (const id of names){

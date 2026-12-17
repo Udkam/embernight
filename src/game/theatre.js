@@ -5,6 +5,7 @@ import {landscapeFrame} from './ebb/landscape-sheet.js';
 import {kettleFrame,kettleYard,kettleActor} from './ebb/kettle-yard.js';
 import {rookFrame,rookRoom,rookBoss} from './ebb/rook-yard.js';
 import {juryFrame} from './ebb/backstage.js';
+import {spillGate,spillSlug} from './ebb/warm-tail.js';
 import {serviceGate,serviceSlug} from './ebb/machine-cut.js';
 import {winterFrame} from './ebb/winter-banks.js';
 import {crossings} from './ebb/delta.js';
@@ -107,6 +108,7 @@ export async function theatre(canvas) {
   scene.add(sky);
   const waterCut=section=>section.points.map(([x,y,h,w])=>new T.Vector4(x,y,h,w));
   const trough=waterCut(crossings.DrownedReturn.ink),sump=waterCut(crossings[serviceSlug].machine);
+  const spill=crossings[spillSlug].winter,tailCut=waterCut(spill);
   const dryCut=(id,points,bounds=points.bounds,margin=.018)=>`
     if(${id}Open>.5&&v.x>${bounds[0].toFixed(3)}&&v.x<${bounds[1].toFixed(3)}&&
        v.y>${bounds[2].toFixed(3)}&&v.y<${bounds[3].toFixed(3)}){
@@ -123,14 +125,14 @@ export async function theatre(canvas) {
     new T.PlaneGeometry(1500, 1500),
     new T.ShaderMaterial({
       uniforms: { moment: seaTime, channel, rings: { value: -1 }, shallows:{value:new T.Vector4()},
-        trough:{value:trough},troughOpen:{value:0},sump:{value:sump},sumpOpen:{value:0} },
+        trough:{value:trough},troughOpen:{value:0},sump:{value:sump},sumpOpen:{value:0},tailCut:{value:tailCut},tailCutOpen:{value:0} },
       side: T.DoubleSide,
       vertexShader:
         'varying vec3 loc;void main(){vec4 p=modelMatrix*vec4(position,1.);loc=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
       fragmentShader: `
-      uniform float moment,channel,rings,troughOpen,sumpOpen;
+      uniform float moment,channel,rings,troughOpen,sumpOpen,tailCutOpen;
       uniform vec4 shallows;
-      uniform vec4 trough[${trough.length}],sump[${sump.length}];
+      uniform vec4 trough[${trough.length}],sump[${sump.length}],tailCut[${tailCut.length}];
       varying vec3 loc;
       ${reflection}
       float tex(vec2 u){
@@ -142,6 +144,7 @@ export async function theatre(canvas) {
         // Cut out only the shared walkable footprint behind a real retaining wall.
         ${dryCut('trough',crossings.DrownedReturn.ink,[320,342,-134,-110])}
         ${dryCut('sump',crossings[serviceSlug].machine,crossings[serviceSlug].machine.bounds,.108)}
+        ${dryCut('tailCut',spill,spill.bounds,.064)}
         float t=moment;
         float s=sin(v.x*.93+v.y*.25+t*.8)+sin(2.7*v.y+.13*v.x-t*.43);
         float w=sin(9.3*v.y+.81*sin(v.x*1.52+t)+.65*s+t);
@@ -787,6 +790,7 @@ export async function theatre(canvas) {
     water.material.uniforms.shallows.value.set(basin?.x||0,basin?.y||0,tideStyle,estuary&&s.fight?.duel?1:0);
     water.material.uniforms.troughOpen.value=estuary&&!!(s.p.openRoutes&2)?1:0;
     water.material.uniforms.sumpOpen.value=estuary&&!!(s.p.openRoutes&serviceGate)?1:0;
+    water.material.uniforms.tailCutOpen.value=estuary&&!!(s.p.openRoutes&spillGate)?1:0;
     water.position.y = estuary?-1.103:f.river ? -4.754 : f.ferry ? -1.941 : canal ? -4.246 : -9.26;
     water.material.uniforms.rings.value = canal ? (s.cut?.name === 'kindle' ? s.cut.elapsed : 12) : -1;
     camera.left = -w * 0.5;

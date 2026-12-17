@@ -1,4 +1,5 @@
 import {surveyWay} from './graded-path.js';
+import {spillSlug,spillCut} from './warm-tail.js';
 import {teaPass,teaCrossing} from './tea-saddle.js';
 
 export const winterGate=32768;
@@ -17,6 +18,7 @@ export const cloisterSlug='SnowdriftToCrystal';
 // midsection becomes a recessed gallery, not a new gap in either landing.
 const bands={
  [teaPass]:teaCrossing,
+ [spillSlug]:spillCut,
  [cloisterSlug]:{kind:'cloister',rise:[[0,0,0],[4.9,0,.16],[6.95,-.18,.45],[9.73,-.91,.65],
   [12.35,-1.04,.92],[13.80,-1.04,1.08],[16.88,-.02,.82],[17.03,0,.71],[22.03,0,.51],[26.72,0,.22],[31,0,0]]},
  CrustToMoraine:{kind:'ridge',rise:[[0,0,0],[6.11,0,.05],[8.95,.903,2.53],[11.28,1.47,3.61],[12.87,1.47,2.94],[16.09,0,0],[37,0,0]]},

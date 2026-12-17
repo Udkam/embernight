@@ -1,0 +1,64 @@
+import {potsRoom} from './pots-layout.js';
+const {hypot,min,max,sin,cos}=Math;
+export const spillSlug='PotWarmTail',spillGate=131072,spillEnd='Wither';
+export const spillBends=[[406.8,135.09],[400.21,129.46],[393.05,122.77],[388.44,117.15]];
+export const spillReady=s=>s.tide?.arc?.workshops?.includes(potsRoom)&&s.tide?.ledger?.undertowWither==='won';
+export const spillCut={kind:'warmTail',rise:[
+ [0,0,0],[5.12,0,.13],[9.95,-.942,.65],[13.23,-1.39,.92],
+ [20.16,-1.41,1.15],[26.50,-1.38,1.09],[31.82,-1.34,.66],
+ [33.89,-1.19,.59],[39.37,0,.14],[50,0,0],
+]};
+const incline=(x,a,b)=>min(b,max(a,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+export function spillStone(p){
+ const dry=incline((p.x-386.3)/23.12,0,1),rim=max(0,1-p.edge/1.15);
+ const pigment=dry>.65?'887256':dry>.36?'7e705a':dry>.16?'736e61':'6b746d';
+ return {colour:pigment,shade:.945-.086*rim+.033*sin(p.x*.87+p.y*1.12)-.082*max(0,Math.abs(sin(p.y*2.29-p.x*.21))-.82)};
+}
+export function spillFold(b,o,profile){
+ const pts=o.points;
+ const traverse=(i,m,h,side)=>{
+  const q=pts[i],a=pts[max(0,i-1)],z=pts[min(pts.length-1,i+1)];
+  const dx=z[0]-a[0],dy=z[1]-a[1],d=hypot(dx,dy);
+  return [q[0]+dy/d*(q[3]+m)*side,q[2]+h,q[1]-dx/d*(q[3]+m)*side];
+ };
+ for(const side of [-1,1])for(let i=2;i<pts.length;i++){
+  const a=pts[i-1],z=pts[i];
+  if(max(a[2],z[2])>-.55||hypot(a[0]-z[0],a[1]-z[1])<.48)continue;
+  const hi=k=>side>0?1.41+.51*cos(k*.7):.545+.18*cos(k);
+  const t=(k,h,n=.81)=>traverse(k,n,h,side),a0=t(i-1,-1.72),z0=t(i,-1.72);
+  const A=t(i-1,hi(i-1)),Z=t(i,hi(i));
+  if([.15,.33,.55,.75,.92].some(v=>profile(lerp(A[0],Z[0],v),lerp(A[2],Z[2],v)).edge>-.08))continue;
+  const Back=t(i-1,hi(i-1)-.08,side>0?2.73:1.45),End=t(i,hi(i)-.08,side>0?2.83:1.48);
+  b.facet([a0,z0,Z,A],'595045',false,0,.845+.071*cos(i*.79));
+  b.facet([A,Z,End,Back],side>0?'928878':'776b59',true,0,.929);
+  b.facet([Back,End,t(i,-1.72,side>0?2.83:1.48),t(i-1,-1.72,side>0?2.73:1.45)],'514843',false,0,.9);
+  // Waterline in the sheltered cut follows the bed, not the camera.
+  b.facet([t(i-1,.16,.802),t(i,.17,.802),t(i,.223,.802),t(i-1,.208,.802)],'918376',false,0,.86);
+ }
+}
+// The sluice is outside both old walkable polygons. It visually answers
+// the existing two facts that determine the surface's real passability.
+export function mountSpillMouth(o,group,batch,mat,way,isOpen){
+ const end=o.id===spillEnd;
+ if((o.id!==potsRoom&&!end)||!way)return ()=>{};
+ const pts=end?way.points.toReversed():way.points;
+ const a=pts[0],z=pts[1],dx=z[0]-a[0],dy=z[1]-a[1],d=hypot(dx,dy);
+ const u=dx/d,v=dy/d,step=end?6.05:5.56,x=a[0]+u*step-o.x,y=a[1]+v*step-o.y;
+ const m=(k,s,h)=>[x+k*u-s*v,h,y+k*v+s*u];
+ const frame=batch(),gate=batch(),r=way.width*.5+.21;
+ for(const side of [-1,1]){
+  const s=r*side,d=side*.43;
+  frame.facet([m(-.30,s,-2.81),m(-.30,s+d,-2.81),m(-.30,s+d,1.48),m(-.30,s,1.48)],'786d5c',false,0,.97);
+  frame.facet([m(-.30,s,-2.81),m(.68,s,-2.81),m(.68,s,1.46),m(-.30,s,1.46)],'7c7060',false,0,.90);
+  frame.facet([m(-.30,s,1.48),m(-.30,s+d,1.48),m(.68,s+d,1.46),m(.68,s,1.46)],'9e8d75',true,0,.94);
+ }
+ const four=[m(.092,-r,-.99),m(.092,r,-.99),m(.092,r,1.18),m(.092,-r,1.18)];
+ gate.facet(four,'4d4e45',false,0,.99);gate.facet(four.toReversed(),'4d4e45',false,0,.99);
+ for(let i=0;i<7;i++){
+  const w=(i/3-1)*r*.97,beam=[m(.084,w,-.85),m(.084,w+.068,-.85),m(.084,w+.067,1.14),m(.084,w,1.14)];
+  gate.facet(beam,'8d775b',false,0,.91);gate.facet(beam.toReversed(),'8d775b',false,0,.91);
+ }
+ const close=gate.bake(mat);group.add(frame.bake(mat),close);
+ return s=>{close.visible=!isOpen(s);};
+}
