@@ -1,3 +1,4 @@
+import {postRoom,postKey,postSeconds,postAt,prepPostFlight,flyPost} from './ebb/postflight.js';
 import {stageBossVerb,releaseBossVerb} from './ebb/boss-verb-stages.js';
 import {orreryKey,heldMooring} from './ebb/orrery-mooring.js';
 import {juryRoom,juryKey} from './ebb/jury-director.js';
@@ -259,6 +260,7 @@ export function engage(s, id, config = {}) {
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
   if(id==='Epicycle'&&[orreryKey,'encoreEpicycle'].includes(config.key))s.fight.orreryMooring=1;
   if(['Crystal','DebtStall'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
+  if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(ink)startInk(s);
   if(craft){s.fight.craftCast=true;beginShadeLamp(s);}
@@ -319,7 +321,7 @@ export function telegraph(s, e, id) {
     e.attack.charged = !!e.charged;
     e.charged = false;
   }
-  if(e.delta){stageBossVerb(s,e,e.attack);launch(s,e,e.attack);}
+  if(e.delta){prepPostFlight(s,e,e.attack);stageBossVerb(s,e,e.attack);launch(s,e,e.attack);}
   if (spec.type==='tableau'||id==='snip') announce(s,e,e.attack);
   e.next = null;
   b.attacker=max(b.attacker,e.boss?.077:e.delta&&!s.assist?(spec.type==='fan'?.341:.417):spec.type==='fan'?.416:.531);
@@ -369,6 +371,12 @@ function release(s, e, a, spec) {
   let pos = a.origin;
   if (spec.type === 'tableau') return premier(s,e,a);
   if (spec.type === 'fan') {
+    if(a.postFlight){
+      a.postAbort=dist(e,a.postFlight.o)>.62;
+      a.left=a.duration=a.postAbort?.037:postSeconds;
+      if(!a.postAbort)voice(s,'glide',.51,.79,e);
+      return;
+    }
     if(releaseBossVerb(s,e,a)){voice(s,e.model==='SnowBride'?'glide':'peg',.467,.80,e);return;}
     if (spec.second) e.darts = spec.second;
     shotFan(s, e, a.a + (spec.second ? 0.036 : 0), spec.shots, spec.angle,
@@ -489,6 +497,12 @@ export function warningStep(s, e, dt) {
     const old = a.live, duration = a.duration || spec.release;
     a.live = min(duration, a.live + dt);
     const n = a.live / duration;
+    let postSweep=null;
+    if(a.postFlight&&!a.postAbort){
+      if(dist(e,postAt(a.postFlight,old/duration))>.73||!(postSweep=flyPost(e,a,n,old/duration))){
+        a.postAbort=true;a.live=duration;
+      }
+    }
     if (spec.type === 'line') {
       const goal = ahead(a.origin, a.a, a.reach * n);
       if (e.courtInner?W.combatClear(room(s),e,goal):W.clear(goal,e.r,room(s))) {
@@ -520,6 +534,7 @@ export function warningStep(s, e, dt) {
       }
       let contact = false;
       const pad = p.r * 0.891;
+      if(postSweep)contact=W.lineDist(p,postSweep.q,postSweep.p)<=e.r+.157+pad&&onScreenLine(s,postSweep.p,p,.16);
       if (spec.type === 'line') contact = dist(e, p) <= spec.width + pad;
       if (spec.type === 'arc')
         contact = spec.cable ? hooked(s, e, a) : inArc(a.origin, a.a, spec.reach, spec.spread, p, pad) && onScreenLine(s, a.origin, p);
@@ -548,6 +563,7 @@ export function warningStep(s, e, dt) {
       a.cue = false;
       a.stage = 'recover';
       a.left = a.recovery;
+      if(a.postFlight&&!a.postAbort){effect(s,'dust',e,.303,{tone:'gold',a:e.a,r:.77});voice(s,'peg',.342,.81,e);}
       e.ai = 'recover';
       e.z = bestiary[e.model].fly ? 1.31 : 0;
     }

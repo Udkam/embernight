@@ -598,6 +598,15 @@ export async function theatre(canvas) {
           ({x,z,phi,w}=kettleFrame(court,p,left,ratio,leaf));
         }
         if(s.id==='Judges'&&target.model==='ShadowCourt')({x,z,phi,w}=juryFrame(court,p,left,ratio));
+        if(s.id==='Posthouse'&&target.attack?.postFlight&&!target.attack.postAbort){
+          const pin=target.attack.postFlight.z,points=[p,left,pin];
+          const lo=min(...points.map(q=>q.x)),hi=max(...points.map(q=>q.x)),
+             south=min(...points.map(q=>q.y)),north=max(...points.map(q=>q.y));
+          if(portrait)phi=max(phi,.936);
+          x=(lo+hi)*.5;z=(south+north)*.5-.63;
+          w=max(w,(hi-lo+(portrait?7.41:8.72))/.902,
+             (sin(phi)*(north-south)+(portrait?6.59:6.92))*ratio/.867);
+        }
         if(s.id==='Crystal'&&target.model==='SnowBride'){
           const refuge=b.strokes?.find(q=>q.kind==='refuge'&&!q.hit&&!q.cut&&q.t<q.wind&&q.t>=(q.iceAt||0));
           const preview=b.strokes?.find(q=>q.iceStep===2&&!q.cut&&q.t<q.iceAt);

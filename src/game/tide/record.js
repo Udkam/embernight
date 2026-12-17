@@ -1,3 +1,4 @@
+import {validPostFlight} from '../ebb/postflight.js';
 import {validBossVerb} from '../ebb/boss-verb-stages.js';
 import {validMooring} from '../ebb/orrery-mooring.js';
 import {netGate,netOpen} from '../ebb/mayfly-net.js';
@@ -230,7 +231,7 @@ export function validState(s) {
     const entitled=crossWays(s);
     if(!netOpen(s)||p.openRoutes!==(entitled&~netGate))return false;
   }
-  if(!validDrift(s)||!validJury(s)||!validRook(s)||!validJuryShift(s)||!validMooring(s)||!validBossVerb(s))return false;
+  if(!validDrift(s)||!validJury(s)||!validRook(s)||!validJuryShift(s)||!validMooring(s)||!validBossVerb(s)||!validPostFlight(s))return false;
   if(!validFoil(s))return false;
   if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s)||!validKilnTrace(s)||!validGlaze(s)||!validPaper(s)||!validWake(s)||!validDocket(s)||!validPaperHome(s))return false;
   if(t.arc?.kilnDraftAt!=null&&(!finite(t.arc.kilnDraftAt)||t.arc.kilnDraftAt<0||t.arc.kilnDraftAt>s.now||

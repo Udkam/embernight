@@ -1,3 +1,4 @@
+import {displayPostFlight} from './postflight-set.js';
 import {paintBossVerb} from './boss-verb-set.js';
 import {paintMooring} from './orrery-harbor-set.js';
 // Hand-brushed domain tells. All samples originate from paint.js' collision
@@ -65,6 +66,7 @@ export function strokeLayer(d,s,view,L,opts){
   const mid=project(s.p),scale=view.viewport.scaleX/u;
   const b=s.fight;
   reedTrace(d,s,project);
+  displayPostFlight(d,s,project,opts.reduced);
   exchangeSight(d,s,project,L);
   if(b?.fold?.rest>0&&b.fold.step<2){
     const r=.92, wrong=b.fold.rejected;

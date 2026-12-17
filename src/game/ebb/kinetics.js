@@ -226,6 +226,21 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
       if(head)head.rotation.z+=(a-b)*.134;
     }
   }
+  if(k==='courier'&&e.attack?.postFlight&&!e.attack.postAbort){
+    const a=e.attack,wind=a.stage==='wind',air=a.stage==='live',last=a.stage==='recover';
+    const wing=(wind?.42+.53*load:air?.95:.47*follow)*(reduced?.68:1);
+    body.rotation.x+=wind?wing*.228:air?-wing*.267:wing*.31;
+    body.rotation.z+=air?wing*.207:0;
+    if(head)head.rotation.x+=last?.35*wing:-wing*.113;
+    for(const [d,key] of [[-1,'L'],[1,'R']]){
+      for(const base of ['Arm','Wing']){
+        const q=g(base+key);if(!q)continue;
+        q.rotation.z+=d*(wing*(air?.861:.687));
+        q.rotation.y+=d*wing*(wind?.447:air?-.496:.21);
+      }
+      if(last&&g('Leg'+key))g('Leg'+key).rotation.x-=wing*.58;
+    }
+  }
   pivotPose(e,body,root,head,g);
   return true;
 }

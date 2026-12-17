@@ -146,6 +146,9 @@ export function deepTask(s){
   if(paperAside(s))return paperAside(s);
   if(s.id===driftId&&driftClue(s))return driftClue(s);
   const stage=s.fight?.strokes||[];
+  const postal=s.id==='Posthouse'&&s.enemies.find(q=>q.hp&&q.attack?.postFlight&&!q.attack.postAbort)?.attack;
+  if(postal?.stage==='wind')return '燕翼循签掠过，两条边线之外可走';
+  if(postal?.stage==='recover')return '燕足着地 · 可近身回击';
   if(stage.some(q=>q.kind==='iceSweepNet'&&!q.cut)){
     if(stage.some(q=>q.iceStep&&!q.cut&&!q.hit&&q.wind-q.t<.36&&q.t<q.life))return '暖炉余势未退；熄后再过冰网';
     return '冰绳正合，网结断处仍能过';

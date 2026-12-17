@@ -103,7 +103,7 @@ export function playOuter(s,e,a){
         drawStroke(s,e,'syllable',q,1.264,w+.324,.22,11,{shape:'box',a:d,side:i});
       }
       cable(s,e,p,d+PI/2,w+.196,3.269);break;
-    case 'snowMail':letter(s,e,p,d,1.373,w+.991,keepsake(s,0));break;
+    case 'snowMail':if(!a.postFlight)letter(s,e,p,d,1.373,w+.991,keepsake(s,0));break;
     case 'silverTail':
       lane(s,e,'tailglint',e,d+PI*.47,5.327,.57,w+.824,.576,12,{spin:-1.47});
       break;
