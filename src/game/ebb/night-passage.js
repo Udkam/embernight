@@ -48,9 +48,10 @@ export function nightPassage(s,focus){
   const nearRoute=direct.some(q=>roadAllowed(s,q.path));
   const near=reverse?{...reverse,from}:null;
   const starFork=direct.some(q=>q.path.slug==='UnlitConstellation');
+  const paperSilk=direct.some(q=>q.path.slug==='AlbumToWings');
   if(path.length)return {...common,kind:'walk',path,closed:near,mayPin:true,
-    tag:near?(nearRoute?'支桥封 · 主桥仍通':'近桥封 · 可绕行'):starFork?'主路与折镜高廊皆通':direct.length>1?'两条木道都通':'沿木道',
-    line:'先到'+islands[path[0].to].zh+(path.length>1?' · '+path.length+' 段木道':' · 一段木道')};
+    tag:near?(nearRoute?'支桥封 · 主桥仍通':'近桥封 · 可绕行'):starFork?'主路与折镜高廊皆通':paperSilk?'沿旧折廊下坡':direct.length>1?'两条木道都通':'沿木道',
+    line:paperSilk?'纸侧与戏侧在中段低廊接合':'先到'+islands[path[0].to].zh+(path.length>1?' · '+path.length+' 段木道':' · 一段木道')};
   const closed=closedMouth(from,focus,s);
   return {...common,kind:'sealed',closed,tag:boat?'木道未通 · 可摆渡':'木道未通',
     line:bridgeClue(s,closed)||'没有可以走的连接。'};

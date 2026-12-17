@@ -1,7 +1,7 @@
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 import {draftObstruction} from '../ebb/kiln-spine.js';
 import {lanternWay} from '../ebb/observatory-way.js';
-import {juryPass} from '../ebb/backstage.js';
+import {juryPass,paperSilkPass} from '../ebb/backstage.js';
 import {cloisterSlug} from '../ebb/winter-banks.js';
 import {gradedGround} from '../ebb/graded-path.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
@@ -92,10 +92,12 @@ export function legacyGradeFloor(s){
  const chapel=s.id==='Snowdrift'||s.id==='Crystal';
  const theatre=s.id==='Judges'||s.id==='Wings';
  const stars=s.id==='Sight'||s.id==='Arcade';
- if(s.p.floor!==0||s.fight||s.cut||s.death||!chapel&&!theatre&&!stars&&!['Registry','Proof','Landscape','Wick','Wings','Crust','Moraine'].includes(s.id))return null;
+ if(s.p.floor!==0||s.fight||s.cut||s.death||!chapel&&!theatre&&!stars&&!['Registry','Proof','Landscape','Wick','Wings','Album','Crust','Moraine'].includes(s.id))return null;
  const q=gradeSupport(s.p,.028,null);
  if(!q||abs(q.floor)<.023||q.depth>(q.way.width*.5+.014)**2)return null;
- if((chapel||stars||s.id==='Judges')&&(q.way.slug!==(chapel?cloisterSlug:stars?lanternWay:juryPass)||
+ const junction=q.way.slug===paperSilkPass;
+ if(s.id==='Album'&&!junction)return null;
+ if((chapel||stars||s.id==='Judges'||junction)&&(q.way.slug!==(chapel?cloisterSlug:stars?lanternWay:junction?paperSilkPass:juryPass)||
   !q.way.points.slice(1).some(([x,y],i)=>{
     const [a,b]=q.way.points[i];
     return strip(s.p.x,s.p.y,{x:a,y:b},{x,y},q.way.width*.5+.014);

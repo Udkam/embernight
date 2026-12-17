@@ -3,7 +3,10 @@ import {surveyWay} from './graded-path.js';
 // The public approach rises to the fly tower; laundry leaves by a lower
 // zig-zag off the back of the same company. No salt quay or paper bank here.
 export const juryPass='WingsToJudges';
+export const paperSilkPass='AlbumToWings';
 const walks={
+ [paperSilkPass]:{kind:'paperSilk',rise:[[0,0,0],[5.98,0,0],[7.31,-.29,.17],[9.33,-.93,.53],
+  [10.49,-1.10,.89],[11.15,-1.1,1.09],[12.43,-.82,.87],[14.27,-.18,.47],[14.78,0,0],[27,0,0]]},
  [juryPass]:{kind:'proscenium',rise:[[0,0,0],[4.65,0,0],[6.61,.49,.54],[8.74,.96,1.03],
   [10.39,.97,1.12],[11.36,.61,.93],[13.37,0,.53],[19.2,0,.24],[30,0,0]]},
  WickToWings:{kind:'rig',rise:[[0,0,0],[6.17,0,0],[8.87,.802,.22],[11.43,1.16,.87],[13.12,1.16,.69],[16.08,0,0],[32,0,0]]},
@@ -42,4 +45,10 @@ export function juryFrame(o,p,g,aspect){
  return {phi:.822,x:o.x+clip(((p.x+g.x)*.5-o.x)*.357,-2.39,2.39),
   z:o.y+clip(((p.y+g.y)*.5-o.y)*.435,-3.13,2.47)-.642,
    w:max(38.37,aspect*20.84,abs(dx)+8.92)};
+}
+
+export function paperSilkStone(x){
+ const t=Math.min(1,Math.max(0,(x-350.7)/9.1));
+ const smooth=t*t*(3-2*t),a=[.412,.514,.49],b=[.444,.238,.277];
+ return a.map((v,i)=>Math.round(255*(v+(b[i]-v)*smooth)).toString(16).padStart(2,'0')).join('');
 }
