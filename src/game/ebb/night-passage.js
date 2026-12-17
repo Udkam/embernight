@@ -1,3 +1,4 @@
+import {reedReturn} from './reed-return.js';
 import {measureReturn} from './measure-return.js';
 import {silverRoad} from './silver-return.js';
 // The night chart describes a journey without creating a parallel travel rule.
@@ -8,6 +9,7 @@ import {spillSlug} from './warm-tail.js';
 import {netWalk} from './mayfly-net.js';
 
 export const bridgeClues=Object.freeze({
+  [reedReturn]:'水密舱接合气封、过伏芦堰守汊人后见到高堤；挂灯栈桥仍能走',
   [measureReturn]:'赊账摊与量夜回廊都要先走通；回廊照旧可从十二簧进出',
   [silverRoad]:'先过千面窖、在双影井打开暗面；原碎镜坊和双影井的路都通',
   PaperBackWalk:'在百扇洄拓残印，并过白页渡',
@@ -57,6 +59,13 @@ export function nightPassage(s,focus){
   const near=reverse?{...reverse,from}:null;
   const starFork=direct.some(q=>q.path.slug==='UnlitConstellation');
   const paperSilk=direct.some(q=>q.path.slug==='AlbumToWings');
+  const levee=direct.find(q=>q.path.slug===reedReturn);
+  if(levee&&path.length){
+    const open=roadAllowed(s,levee.path);
+    return {...common,kind:'walk',path,closed:near,mayPin:true,
+      tag:open?'走接气芦堤':'芦堤未通 · 可绕挂灯栈桥',
+      line:open?'顺芦堤的高岸直去'+islands[focus].zh+'，挂灯栈路照旧':bridgeClue(s,levee)};
+  }
   const proof=direct.find(q=>q.path.slug===measureReturn);
   if(proof&&path.length){
     const open=roadAllowed(s,proof.path);

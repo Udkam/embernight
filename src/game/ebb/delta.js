@@ -1,3 +1,4 @@
+import {reedReturn,reedHeadGate,reedGateReady,reedReturnWay} from './reed-return.js';
 import {measureReturn,measureGate,measureReady,measurePass} from './measure-return.js';
 import {arcadeWay} from './lantern-arcade-way.js';
 import {silverGate,silverRoad,silverReady,silverWay} from './silver-return.js';
@@ -163,8 +164,8 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const ink=inkWay(slug,points,width);
   const silk=backstageWay(slug,points,width);
   const winter=winterWay(slug,points,width),machine=machineWay(slug,points,width),observatory=observatoryWay(slug,points,width)||netRise(slug,points,width);
-  const nursery=nurseryWay(slug,points,width),silver=silverWay(slug,points,width),lantern=arcadeWay(slug,points,width),measure=measurePass(slug,points,width);
-  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{}),...(nursery?{nursery}:{}),...(silver?{silver}:{}),...(lantern?{lantern}:{}),...(measure?{measure}:{})};
+  const nursery=nurseryWay(slug,points,width),silver=silverWay(slug,points,width),lantern=arcadeWay(slug,points,width),measure=measurePass(slug,points,width),reed=reedReturnWay(slug,points,width);
+  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{}),...(nursery?{nursery}:{}),...(silver?{silver}:{}),...(lantern?{lantern}:{}),...(measure?{measure}:{}),...(reed?{reed}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);
@@ -239,6 +240,7 @@ road('DebtStall',foldRoom,4.13,[[166.2,97.8],[164.62,102.2],[167.72,108.77],[174
 road('Bells',foldRoom,4.45,[[196.2,94.2],[194.7,107.2],[185.1,113.8]],'Rulewalk');
 ground(huntRoom,...huntAt,'伏芦堰','The Reed Weir',3,19,[[huntBoss]],
   '贴近新水痕逼他回身，或借留影引他去听；入芦后只看水。','他不守药，只守夜潮下的归渡。没握船桨的人要听脚步；熟悉的脚步他也会认错。','reedHunt');
+road('Airlock',huntRoom,4.86,[[270.1,149.5],[265.9,154.14],[257.82,161.91],[254.19,168.64],[253.77,174.55]],reedReturn,reedHeadGate);
 road(huntEntry,huntRoom,4.83,[[287.4,178.2],[277.2,181.1]],'ReedTowpath');
 ground(exchangeRoom,...exchangeAt,'错星台','The Errant Chart',5,19,[[exchangeBoss]],
   '实心星槽才落脚。脚落后才定斩向，见金缺口可弹。','早潮前有人换过两枚定星。校星人留下三个凿实的槽，第四个只画在纸上。','exchange');
@@ -312,7 +314,7 @@ export const crossWays=s=>{
     (s.tide.chronicle?.paperHome==='return'?paperGates.returning:0)|
     (s.tide.chronicle?.paperHome==='archive'?paperGates.keeping:0)|(allowDraft(s)?kilnDraftGate:0)|
     (finished(s,'Moraine')&&winterOpen(s)?winterGate:0)|
-    (finished(s,serviceEnd)&&serviceOpen(s)?serviceGate:0)|(spillReady(s)?spillGate:0)|(netOpen(s)?netGate:0)|(silverReady(s)?silverGate:0)|(measureReady(s)?measureGate:0);
+    (finished(s,serviceEnd)&&serviceOpen(s)?serviceGate:0)|(spillReady(s)?spillGate:0)|(netOpen(s)?netGate:0)|(silverReady(s)?silverGate:0)|(measureReady(s)?measureGate:0)|(reedGateReady(s)?reedHeadGate:0);
 };
 export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);
