@@ -7,6 +7,9 @@ import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {wakeChoices,wakeChoice,wakeNames,wakeRoomFor,wakeMode} from '../src/game/ebb/farewell.js';
 import {emblems,last,heart} from '../src/game/ebb/delta.js';
+import {makeMarketReturn} from './dawn-market-replay.mjs';
+import {dawnWork,dawnPlace} from '../src/game/tide/market-dawn.js';
+import {clear,lineFree} from '../src/game/land.js';
 
 const entry=(s,save)=>new Crossing(s,save,{},{});
 const exact=(key,v)=>v.images.find(([name])=>name===key)[1];
@@ -45,6 +48,9 @@ for(const ending of Object.keys(bag)){
   const corrupt=structuredClone(mid.state);corrupt.tide.arc.epilogue=ending==='letgo'?'remember':'letgo';
   assert.equal(validCheckpoint(checkpoint(corrupt)),false);
   const next=exact('returnDeep',v);
+  const later=makeMarketReturn(normal);
+  assert.equal(later.proof.open.key,ending);
+  assert.equal(later.proof.open.object,dawnWork[ending].asset);
   for(const name of keys)out(ending+'-'+name,exact(name,v));
   if(ending==='home')assert.equal(next.state.tide.arc.home,-1);
   if(ending==='letgo'||ending==='remember')assert.equal(emblems(next.state).length,4);
@@ -55,4 +61,13 @@ test('the four visual stays use different complete source props without taking g
  const doc=JSON.parse(buf.subarray(20,20+buf.readUInt32LE(12)));
  for(const name of ['WakeDesk','WakeLedger','WakeClapper','WakeSkiff','WakeLantern','WakeTable','WakeBowl6'])
   assert.equal(doc.nodes.filter(n=>n.name===name).length,1,name);
+});
+test('the market postgame furniture uses one existing shop and four unique crafted silhouettes without narrowing the entrance',()=>{
+ const buf=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url));
+ const doc=JSON.parse(buf.subarray(20,20+buf.readUInt32LE(12)));
+ for(const key of ['MarketDawnHatch','MarketDawnCorniceDoor','MarketDawnPullTray',...Object.values(dawnWork).map(x=>x.asset)])
+  assert.equal(doc.nodes.filter(n=>n.name===key).length,1,key);
+ assert.ok(clear(dawnPlace,.566,'Haven'));
+ const p={x:1.87,y:2.41};
+ assert.ok(lineFree('Haven',p,dawnPlace,.498)&&lineFree('Haven',dawnPlace,p,.498));
 });

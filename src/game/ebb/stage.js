@@ -4,6 +4,7 @@ import { names, islands, heart, last, finished, crossings, books, creeks, roadAl
 import {fitCrossing} from './parcel.js';
 import {mountLanding} from '../tide/firstbell-stage.js';
 import {mountPierWatch} from '../tide/pier-watch-stage.js';
+import {mountDawnMarket} from '../tide/market-dawn-set.js';
 import {basinNote,underLedger,basinWitness} from './under-ledger.js';
 import {mountBasinWitness} from './basin-witness-set.js';
 import {pageMark,paperPractice,paperScore} from './paper-road.js';
@@ -512,7 +513,7 @@ export function mountDelta(scene,kit,light,stage){
     if(o.isMesh){replaced.add(o.material);o.material=mat;}
   });
   for(const m of replaced)m.dispose();
-  const fittings=fitCrossing(scene,stage.parts,mat),landing=mountLanding(scene,stage.parts),pier=mountPierWatch(scene,stage.parts);
+  const fittings=fitCrossing(scene,stage.parts,mat),landing=mountLanding(scene,stage.parts),pier=mountPierWatch(scene,stage.parts),dawn=mountDawnMarket(scene,stage.parts);
   const root=new T.Group(),paths=[],built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);
   const build=(id)=>{
@@ -524,7 +525,7 @@ export function mountDelta(scene,kit,light,stage){
   stage.draw=(s,t,f)=>{
     const original=previous(s,t,f);
     fittings(s,t);
-    landing(s,t,f,original);pier(s,t,f,original);
+    landing(s,t,f,original);pier(s,t,f,original);dawn(s,t,f,original);
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     if(!root.visible)return original;
     const {x,z,w,depth}=f.center;
