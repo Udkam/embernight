@@ -1,3 +1,4 @@
+import {silverGate,silverReady} from '../ebb/silver-return.js';
 import {validPostFlight} from '../ebb/postflight.js';
 import {validBossVerb} from '../ebb/boss-verb-stages.js';
 import {validMooring} from '../ebb/orrery-mooring.js';
@@ -227,9 +228,12 @@ export function validState(s) {
       !record(s.heard) || !list(s.recorded, 4) || !list(s.fx, 180)) return false;
   const { p, fight: b, tide: t, cut } = s;
   if(p.openRoutes!=null&&p.openRoutes!==crossWays(s)){
-    // The old save may omit only the new bit awarded by its own original letter.
-    const entitled=crossWays(s);
-    if(!netOpen(s)||p.openRoutes!==(entitled&~netGate))return false;
+    // Derived additions are monotonic iff their own precise old ledger
+    // is present. No missing historic route or forged extra bit passes.
+    const entitled=crossWays(s),missing=(entitled^p.openRoutes);
+    const upgrades=(netOpen(s)?netGate:0)|(silverReady(s)?silverGate:0);
+    if(!Number.isSafeInteger(p.openRoutes)||p.openRoutes<0||p.openRoutes>entitled||(p.openRoutes&~entitled)!==0||
+       (missing&~upgrades)!==0) return false;
   }
   if(!validDrift(s)||!validJury(s)||!validRook(s)||!validJuryShift(s)||!validMooring(s)||!validBossVerb(s)||!validPostFlight(s))return false;
   if(!validFoil(s))return false;

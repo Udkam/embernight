@@ -1,3 +1,4 @@
+import {silverRoad} from './silver-return.js';
 // The night chart describes a journey without creating a parallel travel rule.
 // In particular, a closed bridge is never a pin destination or a gold line.
 import {islands,heart,last,isDelta,creeks,routeTo,closedMouth,roadAllowed,keyhole} from './delta.js';
@@ -6,6 +7,7 @@ import {spillSlug} from './warm-tail.js';
 import {netWalk} from './mayfly-net.js';
 
 export const bridgeClues=Object.freeze({
+  [silverRoad]:'先过千面窖、在双影井打开暗面；原碎镜坊和双影井的路都通',
   PaperBackWalk:'在百扇洄拓残印，并过白页渡',
   DrownedReturn:'在无边卷借纸过墨河，并过白页渡',
   UnrolledCinema:'去回片廊拧开封幕绞柄',

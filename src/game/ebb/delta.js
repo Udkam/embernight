@@ -1,3 +1,4 @@
+import {silverGate,silverRoad,silverReady,silverWay} from './silver-return.js';
 import {kilnRun} from './kiln-way.js';
 import {inkWay} from './ink-waterways.js';
 import {backstageWay} from './backstage.js';
@@ -160,8 +161,8 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const ink=inkWay(slug,points,width);
   const silk=backstageWay(slug,points,width);
   const winter=winterWay(slug,points,width),machine=machineWay(slug,points,width),observatory=observatoryWay(slug,points,width)||netRise(slug,points,width);
-  const nursery=nurseryWay(slug,points,width);
-  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{}),...(nursery?{nursery}:{})};
+  const nursery=nurseryWay(slug,points,width),silver=silverWay(slug,points,width);
+  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{}),...(nursery?{nursery}:{}),...(silver?{silver}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);
@@ -248,6 +249,7 @@ road('Landscape','Proof',3.66,-9.32,'DrownedReturn',2);
 road(serviceEnd,serviceHome,3.81,[[247.18,35.33],[251.53,40.4],[253.49,45.17]],serviceSlug,serviceGate,[7.93,8.92]);
 road('Float','Snowdrift',4.65,[[318.91,77.16],[325.56,80.64],[328.72,86.62],[332.70,91.98]],'BehindIceWeir',winterGate);
 road('Sight','Arcade',3.31,-8.22,'UnlitConstellation',16);
+road('GlassShed','Manyfaces',4.07,.012,silverRoad,silverGate);
 road('Arcade','Mayfly',3.36,netBends,netWalk,netGate,[5.20,5.04]);
 road(potsRoom,spillEnd,4.48,spillBends,spillSlug,spillGate);
 // The same physical bell room after an ending: no duplicate atlas node, no
@@ -307,7 +309,7 @@ export const crossWays=s=>{
     (s.tide.chronicle?.paperHome==='return'?paperGates.returning:0)|
     (s.tide.chronicle?.paperHome==='archive'?paperGates.keeping:0)|(allowDraft(s)?kilnDraftGate:0)|
     (finished(s,'Moraine')&&winterOpen(s)?winterGate:0)|
-    (finished(s,serviceEnd)&&serviceOpen(s)?serviceGate:0)|(spillReady(s)?spillGate:0)|(netOpen(s)?netGate:0);
+    (finished(s,serviceEnd)&&serviceOpen(s)?serviceGate:0)|(spillReady(s)?spillGate:0)|(netOpen(s)?netGate:0)|(silverReady(s)?silverGate:0);
 };
 export const roadAllowed=(s,way)=>!way.gate||!!(s&&crossWays(s)&way.gate);
 export const cache=(s,b)=>s.tide.arc?.secrets.includes(books[b]?.id);

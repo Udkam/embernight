@@ -21,10 +21,10 @@ test('every lower district has a walkable way in both directions; every crossing
   assert.deepEqual(routeTo(heart,'DriftDeck'),[]);
   assert.deepEqual(routeTo(heart,'DebtStall'),[]);
   assert.deepEqual(routeTo(heart,'FoldStage'),[]);
-  const open={tide:{chronicle:{paperInvite:'return',paperHome:'return'},arc:{fanImprint:true,inkFerry:true,reelCurtain:true,reelStory:'restore',openedBanks:['Sight'],winterWeir:true,weightService:true,workshops:['TwinPots'],readings:['Mayfly'],
+  const open={tide:{chronicle:{paperInvite:'return',paperHome:'return'},arc:{fanImprint:true,inkFerry:true,reelCurtain:true,reelStory:'restore',openedBanks:['Sight'],winterWeir:true,weightService:true,workshops:['TwinPots','Lightwell'],readings:['Mayfly'],
     driftRig:true,driftResult:'lights',marketOpen:true,marketReceipt:true},
     ledger:Object.fromEntries(names.map(id=>[islands[id].key,true]))}};
-  for(const id of ['Wither','Arcade','Mayfly'])open.tide.ledger[islands[id].key]='won';
+  for(const id of ['Wither','Arcade','Mayfly','Manyfaces'])open.tide.ledger[islands[id].key]='won';
   const archive=structuredClone(open);archive.tide.chronicle={paperInvite:'archive',paperHome:'archive'};
   const fast=structuredClone(open);fast.tide.arc.driftResult='fast';
   for (const id of names){
@@ -47,6 +47,7 @@ test('every lower district has a walkable way in both directions; every crossing
       }
       assert.equal(floor,0,path.slug+' returns to the original landing');
       if(path.winter?.kind==='teaSaddle')assert.ok(excursion>.126&&excursion<.19,path.slug+' has a low, traversable frost crease, not a ramp');
+      else if(path.silver)assert.ok(excursion>2.4,path.slug+' grades above the old lower walkway');
       else if(path.nursery)assert.ok(excursion>(path.slug==='PaperInDawn'?.385:path.slug==='PetalsToAurora'?1.05:.695),path.slug+' still reaches a real grade from either side');
       else if(path.kiln||path.ink||path.silk||path.winter||path.machine||path.observatory)assert.ok(excursion>(path.silk?.kind==='cloth'||path.winter?.kind==='lee'?.63:path.observatory?.kind==='lanternNet'?.81:.92),path.slug+' has real grade, even reversed');
       else assert.equal(excursion,0,path.slug+' remains as surveyed');
