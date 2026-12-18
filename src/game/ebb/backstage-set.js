@@ -110,17 +110,77 @@ function flyLoft(b,o){
  }
 }
 
+// The return lift carries wet film, not another curtain arch. Its wooden
+// gantry is on the far side of the landing; the pedestrian shoulder is free.
+function returnCarriageInlay(b,o){
+ const rows=o.points;
+ let walked=0;
+ for(let i=1;i<rows.length;i++){
+  const a=rows[i-1],z=rows[i],dx=z[0]-a[0],dy=z[1]-a[1],n=hypot(dx,dy);
+  if(n<.015)continue;
+  const base=walked;walked+=n;
+  const count=Math.ceil(n/.215);
+  const at=(t,v)=>{
+   const x=a[0]+dx*t-dy*v/n,y=a[1]+dy*t+dx*v/n,q=gradeProfile(o,x,y);
+   return [x,q.floor+.038,y];
+  };
+  for(let k=1;k<=count;k++){
+   const from=(k-1)/count,to=k/count,d=base+n*(from+to)*.5;
+   if(d<8.81||d>36.14)continue;
+   for(const v of [-.946,.946]){
+    const face=[at(from,v-.039),at(to,v-.039),at(to,v+.039),at(from,v+.039)];
+    b.facet(face,'98754f',true,0,.96-abs(sin(d*.61))*.15);
+   }
+   if(abs(sin(d*.79))<.143)b.facet([at(from,-1.09),at(to,-1.09),at(to,1.09),at(from,1.09)],'6c5854',true,0,.86);
+  }
+ }
+}
+function returnDryer(b,o){
+ const rows=o.points,i=rows.findIndex(p=>p[2]>1.42),q=rows[i],next=rows[i+1];
+ if(i<1||!next)return;
+ const n=hypot(next[0]-q[0],next[1]-q[1]),dx=(next[0]-q[0])/n,dy=(next[1]-q[1])/n;
+ const pos=(u,v)=>[q[0]+u*dx+v*dy,q[1]+u*dy-v*dx];
+ const maxW=max(q[3],next[3]);
+ let w=maxW+.47;
+ while(w<maxW+2.7&&[-2.2,0,2.2,4.4,6.6].some(x=>gradeProfile(o,...pos(x,-w)).edge>-.43))w+=.10;
+ const side=-w;
+ const put=(u,v,h)=>{const [x,y]=pos(u,v);return [x,q[2]+h,y];};
+ const xa=-2.23,xb=6.38;
+ for(const u of [xa,1.71,xb]){
+  const a=pos(u,side),z=pos(u+.31,side);
+  beam(b,a,z,.161,q[2]-1.7,q[2]+2.75,'423544');
+  const A=put(u-.29,side-.37,2.63),B=put(u+.59,side-.37,2.63),C=put(u+.59,side+.20,2.63),D=put(u-.29,side+.20,2.63);
+  b.facet([A,B,C,D],'9b765a',true,0,.92);
+ }
+ beam(b,pos(xa-.32,side),pos(xb+.54,side),.13,q[2]+2.54,q[2]+2.72,'976e53');
+ beam(b,pos(xa-.30,side-.13),pos(xb+.51,side-.13),.18,q[2]-.43,q[2]-.25,'524c48');
+ const straps=[[xa+.30,.99],[2.08,3.55],[4.03,xb-.22]];
+ for(const [from,to] of straps){
+  for(let k=0;k<8;k++){
+   const u=from+(to-from)*k/8,v=from+(to-from)*(k+1)/8;
+   const w0=.075*sin(k*.65),w1=.075*sin((k+1)*.65);
+   const a=put(u,side-w0-.032,2.55),z=put(v,side-w1-.032,2.55);
+   const lo=.49+.073*cos(k*.85);
+   const patch=[a,z,put(v,side-w1-.032,lo+.025),put(u,side-w0-.032,lo)];
+   const c=k<2?'636a79':k>5?'726775':'516176';
+   b.facet(patch,c,false,0,.92);b.facet(patch.toReversed(),c,false,0,.91);
+   const r=put(u,side-w0-.035,2.41),s=put(v,side-w1-.035,2.41);
+   b.facet([a,z,s,r],'b9a16d',false,0,.80);
+  }
+ }
+}
+
 export function buildBackstage(b,way){
- const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft';
- contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:cloth?'513a35':'563e28',drop:cloth?1.27:2.16,
+ const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry';
+ contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:cloth?'513a35':returning?'463f43':'563e28',drop:cloth?1.27:2.16,
   sample(x,y){const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.032};},
   paint(q){
    const p=q[0],outer=min(1,max(0,1-p.edge/1.21));
    const row=abs(sin((.52*p.x+.41*p.y)*4.348));
-   return {colour:loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
+   return {colour:returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
   },
  });
- if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
+ if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
 }
 export function mountBackstageWay(way,batch,light){
  const root=new T.Group(),b=batch(),mat=light.material();
