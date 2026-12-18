@@ -96,12 +96,44 @@ function shaftFrame(b,o){
   }
  }
 }
+// The turbine's tailrace runs under the old banks. One wet iron line
+// retains the cut; the opposite ledge stays open for people to pass.
+function tailraceWall(b,o){
+ for(let i=1;i<o.points.length;i++){
+  const a=o.points[i-1],q=o.points[i],dx=q[0]-a[0],dy=q[1]-a[1],n=hypot(dx,dy);
+  if(n<.02||min(a[2],q[2])>-.20)continue;
+  const at=(p,z,h)=>[p[0]+dy/n*(p[3]+z),p[2]+h,p[1]-dx/n*(p[3]+z)];
+  const outside=(p,z,h)=>{
+   let shift=z;
+   for(let i=0;i<9;i++){
+    const v=at(p,shift,h);
+    if(gradeProfile(o,v[0],v[2]).edge<-.18)return v;
+    shift+=.095;
+   }
+   return null;
+  };
+  const ledge=p=>.24+Math.min(.96,-p[2]*1.62);
+  const strips=[[-1.10,-.04,'485c58'],[-.04,.28,'6e6b50'],[.28,1,'72624e']];
+  for(const [lo,hi,tone] of strips){
+   const face=[outside(a,.22,lo),outside(q,.22,lo),
+    outside(q,.22,hi===1?ledge(q):hi),outside(a,.22,hi===1?ledge(a):hi)];
+   if(face.some(v=>!v))continue;
+   b.facet(face,tone,false);b.facet(face.toReversed(),tone,false);
+  }
+  const rim=[outside(a,.22,ledge(a)),outside(q,.22,ledge(q)),outside(q,.63,ledge(q)-.13),outside(a,.63,ledge(a)-.13)];
+  if(rim.every(Boolean))b.facet(rim,'8c7757',true,0,.88);
+ }
+}
 export function buildMachineWay(b,way){
- const o=way.machine,[x,u,y,z]=o.bounds,shaft=o.kind==='starShaft';
+ const o=way.machine,[x,u,y,z]=o.bounds,shaft=o.kind==='starShaft',tail=o.kind==='rookTailrace';
  contourSkin(b,{bounds:[x-.17,u+.17,y-.17,z+.17],pitch:shaft?.177:.167,footer:'435154',drop:2.86,
   sample(x,y){const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.031};},
   paint(rows){
    const p=rows[0],edge=p.edge<.61,work=p.floor<-.54&&abs(sin(p.x*1.79+p.y*.96))<.168;
+   if(tail){
+    const steel=min(1,Math.max(0,(96-p.y)/8.9)),at=Math.round(steel*16);
+    return {colour:shaftTones[edge?0:2][16-at],shade:.94+.028*cos(p.x*1.04+p.y*.83)};
+   }
    if(shaft){
     const star=min(1,Math.max(0,(7.642-p.y)/12.89)),groove=abs(sin(p.x*1.42+p.y*1.84))<.18;
     return {colour:shaftTones[edge?0:groove?1:2][Math.round(star*16)],shade:.93+.035*cos(p.x*1.437-p.y*.651)};
@@ -109,11 +141,11 @@ export function buildMachineWay(b,way){
    return {colour:edge?'657474':work?'8d7658':'657265',shade:.92+.051*cos(p.x*1.438-p.y*.657)+.043*sin(p.x*.74+p.y*.16)};
   }
  });
- if(shaft){shaftFrame(b,o);shaftStonework(b,o);}else frame(b,o);
+ if(shaft){shaftFrame(b,o);shaftStonework(b,o);}else if(tail)tailraceWall(b,o);else frame(b,o);
 }
 export function mountMachineWay(way,batch,light){
  const root=new T.Group(),b=batch(),m=light.material();buildMachineWay(b,way);
- root.add(b.bake(m));root.name=way.machine.kind==='starShaft'?'CounterToSightShaft':'WeightServiceTread';root.userData.drawMachine=()=>[];
+ root.add(b.bake(m));root.name=way.machine.kind==='starShaft'?'CounterToSightShaft':way.machine.kind==='rookTailrace'?'RookTailrace':'WeightServiceTread';root.userData.drawMachine=()=>[];
  return root;
 }
 export function mountWeightYard(o,group,put,batch,mat){

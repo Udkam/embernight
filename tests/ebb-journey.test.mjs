@@ -65,6 +65,7 @@ test('every lower district has a walkable way in both directions; every crossing
       else if(path.silk?.kind==='dyePress')assert.ok(excursion>.61&&excursion<.71,path.slug+' rises over the dry press then returns to both old zero landings');
       else if(path.silk?.kind==='rigSill')assert.ok(excursion>.74&&excursion<.80,path.slug+' is low above real water but returns to both original stages');
       else if(path.silk?.kind==='audienceUnderwalk')assert.ok(excursion>.6&&excursion<.66,path.slug+' has a true under-seat descent but steps onto the old banks');
+      else if(path.machine?.kind==='rookTailrace')assert.ok(low<-.57&&low>-.61&&high===0,path.slug+' follows the shallow service bed between both enlarged courts');
       else if(path.kiln||path.ink||path.silk||path.winter||path.machine||path.observatory)assert.ok(excursion>(path.silk?.kind==='cloth'||path.winter?.kind==='lee'?.63:path.observatory?.kind==='lanternNet'?.81:.92),path.slug+' has real grade, even reversed');
       else if(path.supply?.kind==='glass freight landing')assert.ok(excursion>.415&&excursion<.45,path.slug+' has a low loading shoulder before the original flat kiln bank');
       else if(path.supply)assert.ok(excursion>(path.slug==='ShardgateToTeaBarges'?1.30:.93),path.slug+' retains its actual surveyed level');
