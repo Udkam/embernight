@@ -277,6 +277,19 @@ export function strokeLayer(d,s,view,L,opts){
       const [x,y]=project(z);
       text(z.kind==='syllable'?(z.side<0?'日':'月'):'印',x,y,max(17,width*scale*.943),ready?'#ffead5':'#941b13','center','serif',760,1.77*width*scale,.76);
       if(!ready)shape(corners(width*(.921+.271*(1-t))),null,'#f2c396b8',2.112);
+    }else if(s.id==='Umbra'&&z.kind==='umbra'&&z.shape==='wedge'){
+      // The dark side, bright cut and contracting fringe all follow the locked hit sector.
+      const origin=project(z),start=a-z.reach,span=2*z.reach;
+      const edge=circular(width,start,span),outline=[origin,...edge];
+      shape(outline,ready?'#090c21b9':'#0d132b89','#0a0d24e8',5.4);
+      shape(outline,null,ready?'#fff1ca':'#e2e6ff',ready?3.3:2.15);
+      const inside=width*(opts.reduced?.72:.83-.21*t);
+      polyline(circular(inside,start,span),ready?'#eecd9ca8':'#c0c8fca8',1.65);
+      // Small radial strokes stay inside the shadow, even when its far arc is off camera.
+      for(const angle of [start+span*.23,a,start+span*.77]){
+        const from=project(ahead(z,angle,width*.12)),to=project(ahead(z,angle,width*.29));
+        segment(...from,...to,'#cad5f8ab',1.7);
+      }
     }else if(z.shape==='wedge'){
       const side=circular(width,a-z.reach,2*z.reach);
       shape([project(z),...side],fill,tint,thick);
