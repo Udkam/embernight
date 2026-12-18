@@ -3,14 +3,17 @@
 export function pauseLayout(d,m,L,opts){
  const {w,h,mx,portrait}=L,{min,max,ceil}=Math;
  const stacked=portrait||w<794;
- const two=!stacked&&(h<525||opts.touch&&h<755);
- const width=stacked?min(w-42,456):min(w*(two?.58:.326),two?778:472);
+ // A narrow but short landscape window still fits two Chinese labels
+ // across. Keep the compact background, but do not stack eight tiny hits.
+ const compact=stacked&&!portrait&&w>=420&&h<475;
+ const two=compact||!stacked&&(h<525||opts.touch&&h<755);
+ const width=stacked?min(w-42,compact?550:456):min(w*(two?.58:.326),two?778:472);
  const x=stacked?mx:w*(two?.307:.234);
  const count=m.items.length,lines=two?ceil(count/2):count;
  const font=max(28,min(54,h*.073));
  const rowText=max(19,min(26,h*.044));
  const copy=max(15.3,min(17.7,h*.029));
- const gutter=max(17,min(62,h*.062));
+ const gutter=max(compact?13:17,min(62,h*(compact?.047:.062)));
  const save=m.text||'';
  const make=(message,weight)=>d.lines(message,width*.909,copy,'body',weight).map(str=>{
   const m=d.metrics(str,copy,'body',weight);

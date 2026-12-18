@@ -35,3 +35,23 @@ test('pause layout reserves a footer for actual button counts and wrapped saving
   }
  }
 });
+
+test('short landscape uses readable columns without crossing labels or adding control text',()=>{
+ for(const shape of [[320,165,true],[390,180,true],[390,220,true],[430,280,true]]){
+  const [L,opts]=caseOf(...shape), scale=shape[0]/L.w;
+  const titles=['继续','暂退本场','夜图与行囊','行旅志录','按键与刀谱','设置','导出进度','返回题名'];
+  const m={text:'临时游玩，关闭前请导出进度。',title:'歇一会儿',items:titles.map(title=>({title}))};
+  const a=pauseLayout(d,m,L,opts);
+  assert.ok(a.stacked&&a.two,String(shape));
+  assert.ok(a.items.every(q=>q.h*scale>=20&&d.metrics(q.it.title,q.n).width<q.w*.73));
+  const end=a.items.at(-1),footer=a.status.at(-1);
+  assert.ok(footer.y+footer.below<L.h);
+  assert.ok(end.y+end.h*.5+5<a.status[0].y-a.status[0].above);
+  assert.deepEqual(a.items.map(x=>x.it.title),titles);
+  assert.ok(a.items[0].x+a.items[0].w*.47<a.items[4].x-a.items[4].w*.47);
+  assert.equal(Object.hasOwn(a,'instructions'),false);
+ }
+ const m={text:'已记下此刻',title:'歇一会儿',items:names.slice(0,8).map(title=>({title}))};
+ const [L,opts]=caseOf(390,844,true);
+ assert.equal(pauseLayout(d,m,L,opts).two,false,'portrait stays normally stacked');
+});
