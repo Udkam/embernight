@@ -1,3 +1,4 @@
+import {moonStation,moonMeridianModel} from './moon-meridian-set.js';
 import {mountSwallowLetter} from './swallow-letter-set.js';
 import {swallowLetterRoom,swallowLetterRack} from './swallow-letter.js';
 import {watchGong,watchGongModel} from './watchgong-set.js';
@@ -434,12 +435,14 @@ function mountCourt(o,colors,parts,mat){
   if(debt)group.add(debt.group);
   const localGong=o.id===lionCourt?watchGongModel(batch,mat):null;
   if(localGong)group.add(localGong.group);
+  if(o.id===moonStation.id)group.add(moonMeridianModel(batch,mat));
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of [paperHomeRoom,potsRoom].includes(o.id)?[]:o.props){
     if(debt&&dist({x:o.x+x,y:o.y+y},debtReceipt)<.02)continue;
     if(localGong&&x===watchGong.x&&y===watchGong.y)continue;
+    if(o.id===moonStation.id&&x===moonStation.x&&y===moonStation.y)continue;
     if(o.id===swallowLetterRoom&&x===swallowLetterRack[0]&&y===swallowLetterRack[1])continue;
     if(o.id==='Shardgate'&&x===fittingProp[0]&&y===fittingProp[1])continue;
     if(o.id==='Wings'&&x===canvasBench[0]&&y===canvasBench[1])continue;

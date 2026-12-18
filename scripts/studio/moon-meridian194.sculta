@@ -1,0 +1,26 @@
+units("m")
+# Moonpool surveyor's wet meridian. No glowing crystal or floating assembly.
+# The feet and circular sweep stay inside the original .811m obstacle.
+def mark(r,a,h) = (r*cos(a),r*sin(a),h)
+foundation = revolve([(0,.018),(.55,.018),(.68,.047),(.67,.145),(.60,.202),(.49,.231),(.46,.474),(.42,.539),(0,.539)],segs=36)
+plinth = revolve([(0,.54),(.425,.54),(.433,.578),(.38,.615),(.362,.692),(.334,.729),(0,.729)],segs=36)
+feet = [tube([mark(.57,a,.21),mark(.38,a,.55),mark(.30,a,.741)],r=.037) for a in [0,2*pi/3,4*pi/3]]
+shaft = tube([(0,0,.636),(0,0,1.223)],r=.088)
+rail = [tube([mark(.47,.02+i*pi/24, .74+.19*sin(.02+i*pi/24)) for i in range(24)],r=.031),tube([(-.466,0,.74),(-.38,-.06,.75),(.38,-.06,.75),(.466,0,.74)],r=.029)]
+ticks = [tube([mark(.437,a,.752+.19*sin(a)),mark(.50,a,.752+.19*sin(a))],r=.014) for a in [i*pi/13 for i in range(1,13)]]
+truss = [tube([(x,0,.727),(x,.084,.956),(x*.52,.059,1.208),(0,0,1.223)],r=.037) for x in [-.30,.30]]
+scope = tube([(0,-.44,1.17),(0,-.265,1.189),(0,.24,1.249),(0,.45,1.273)],r=.109)
+scope_ring = [tube([(0,-.487,1.165),(0,-.438,1.17)],r=.143),tube([(0,.405,1.268),(0,.478,1.277)],r=.157)]
+scope_lens = [tube([(0,-.491,1.165),(0,-.487,1.165)],r=.106),tube([(0,.480,1.277),(0,.485,1.278)],r=.119)]
+handle = tube([(.027,.0,1.196),(.32,.0,1.196),(.33,-.02,1.323),(.401,-.025,1.331)],r=.029)
+foundation = foundation | mat("wet split bluestone",color=(.225,.280,.310)) | group("moonpool/base")
+plinth = plinth | mat("aged fired pearl porcelain",color=(.549,.573,.523)) | group("moonpool/base")
+feet = feet | mat("drained brass",color=(.333,.256,.141)) | group("moonpool/base")
+shaft = shaft | mat("blackened axis",color=(.216,.188,.137)) | group("moonpool/base")
+rail = rail | mat("patinated brass",color=(.528,.408,.241)) | group("moonpool/base")
+ticks = ticks | mat("polished scale ticks",color=(.687,.586,.359)) | group("moonpool/base")
+truss = truss | mat("riveted bronze",color=(.398,.311,.179)) | group("moonpool/base")
+scope = scope | mat("blue black baked scope",color=(.266,.325,.359)) | group("moonpool/optic")
+scope_ring = scope_ring | mat("dull brass collimators",color=(.597,.463,.266)) | group("moonpool/optic")
+scope_lens = scope_lens | mat("lagoon glass, not emissive",color=(.235,.391,.468)) | group("moonpool/optic")
+handle = handle | mat("worn handle",color=(.483,.359,.213)) | group("moonpool/optic")
