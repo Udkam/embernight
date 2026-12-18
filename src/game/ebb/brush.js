@@ -1,4 +1,5 @@
 import {sightOptic,paintSightOptic} from './sight-optics.js';
+import {watchStroke,paintWatchStroke} from './bell-watch-sight.js';
 import {paintLionRail} from './lion-rail.js';
 import {paintLionFuse} from './lion-fuse-sight.js';
 import {paintTypeBlock} from './typeblock-sight.js';
@@ -323,6 +324,7 @@ export function strokeLayer(d,s,view,L,opts){
       const angle=width*(ready?.914:.657);
       diamond(...project(ahead(z,a,angle)),7.892,'#682628',tint,1.74);
     }else if(z.shape==='ring'){
+      if(watchStroke(s.id,z)){paintWatchStroke(d,z,a,project,circular,ready);c.restore();continue;}
       const start=a+z.gap,len=TAU-2*z.gap;
       if(z.kind==='bellglass'){
         const count=b.coda?.notes||4;
