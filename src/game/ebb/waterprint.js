@@ -79,15 +79,18 @@ export function harvest(b){
   rect(0,0,1024,1024,spot(518,512,411,['#001b253b','#1e454124','#1d211a0f']));
 }
 
-export function blueprint(b){
-  const {rect,group,line,fill,oval,round,strokes,spot}=b;
-  const sea='#0c354d',pale='#c6ebd8',edge='#71b2be',bay='#17516a',copper='#dd974f';
+const shipwrightInk=Object.freeze({sea:'#0c354d',pale:'#c6ebd8',edge:'#71b2be',bay:'#17516a',copper:'#dd974f'});
+export function shipwrightGrid(b,quiet=false){
+  const {rect,line,spot}=b;
   rect(0,0,1024,1024,spot(574,501,602,['#0b2941','#0b3452','#135071','#0a213d']));
   for(let i=0;i<33;i++){
-    const lineColor=i%4?'#83b8c429':'#8dcada66';
+    const lineColor=quiet?(i%4?'#83b8c417':'#8dcada2e'):(i%4?'#83b8c429':'#8dcada66');
     line([[32*i,0],[32*i,1024]],lineColor,1);line([[0,32*i],[1024,32*i]],lineColor,1);
   }
-  function compass(x,y,r){
+}
+export function shipwrightCompass(b,x,y,r){
+  const {group,line,fill,oval,round}=b;
+  const {pale,edge,bay,copper}=shipwrightInk;
     group(x,y,0,r/118,()=>{
       for(const w of [83,91,102,109])round(0,0,w,1.8,edge);
       for(let k=0;k<64;k++)line([at(0,0,k%4?95:87,k*tau/64),at(0,0,102,k*tau/64)],k%4?edge:pale,1.5);
@@ -99,7 +102,12 @@ export function blueprint(b){
       oval(0,0,14,14,bay);round(0,0,13,3,pale);
     });
   }
-  compass(741,747,83);compass(250,559,48);compass(302,255,89);
+
+export function blueprint(b){
+  const {rect,group,line,fill,oval,round,strokes}=b;
+  const {sea,pale,edge,bay,copper}=shipwrightInk;
+  shipwrightGrid(b);
+  shipwrightCompass(b,741,747,83);shipwrightCompass(b,250,559,48);shipwrightCompass(b,302,255,89);
   // Flattened ventral section. The mandible encloses the first row of ribs.
   group(505,332,-.152,1,()=>{
     const spinal=bez([-231,6],[-51,-93],[213,-48],[342,67],33);
@@ -140,4 +148,3 @@ export function blueprint(b){
   for(let i=0;i<5;i++)line([[188,802+7*i],[337,802+7*i]],pale,1.2);
   for(let i=0;i<8;i++)round(445,597,136+4*i,.92,'#d5faff57',.26*i,.69+.31*i);
 }
-

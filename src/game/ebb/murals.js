@@ -19,11 +19,12 @@ import {sluicePrint} from './sluice-print.js';
 import {underPorcelain} from './bowl-print.js';
 import {yearWatchMat} from './year-watch-print.js';
 import {mayflyMat} from './mayfly-print.js';
+import {gillraceMat} from './gillrace-print.js';
 import {mayflyRoom} from './mayfly-plan.js';
 
 const scenes=[landscape,playhouse,porcelain,winter,escapement,observatory,drowned,
-  post,glass,harvest,blueprint,wake,daybreak,silver,unlitLedger,foldPrint,sluicePrint,underPorcelain,yearWatchMat,mayflyMat];
-export const roomPlate=id=>id===mayflyRoom?19:id==='LongWatch'?18:id==='Sounding'?17:id===lockCourt?16:id===counterRoom||id===counterEntry?14:id===doubleId?15:null;
+  post,glass,harvest,blueprint,wake,daybreak,silver,unlitLedger,foldPrint,sluicePrint,underPorcelain,yearWatchMat,mayflyMat,gillraceMat];
+export const roomPlate=id=>id==='Gills'?20:id===mayflyRoom?19:id==='LongWatch'?18:id==='Sounding'?17:id===lockCourt?16:id===counterRoom||id===counterEntry?14:id===doubleId?15:null;
 const canvases=new Map();
 export function board(plate){
   if(!scenes[plate])return null;

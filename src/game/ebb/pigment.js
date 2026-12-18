@@ -126,6 +126,9 @@ export const grounds=`
           glowInk=vec3(.143,.087,.031)*border*(salt*.781+gate*paper*.627);
           accent=vec3(.228,.109,.062);
           printedAmount=.828+.166*border;
+        }else if(plate>20.5&&plate<21.5){
+          glowInk=vec3(.025,.052,.058)*border*(.58+.42*paper);
+          accent=vec3(.015,.059,.072);
         }else{
           // A quiet shop has dry, matte ink. Only the paper cards light up.
           glowInk=vec3(.039,.03,.018)*border*(.395+.605*paper);
