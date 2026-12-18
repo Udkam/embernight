@@ -12,6 +12,7 @@ import {indexRows} from '../src/game/tide/chronicle.js';
 import {clear,dist,areas} from '../src/game/land.js';
 import {flueBowlRest} from '../src/game/ebb/flue-floor.js';
 import {halfBowlPose} from '../src/game/ebb/flue-performance.js';
+import {mountKilnTrace} from '../src/game/ebb/kiln-trace-set.js';
 import * as T from '../src/vendor/three.min.js';
 
 const paper=s=>indexRows(s,'story').find(x=>x[0]==='kilnBowl');
@@ -69,6 +70,31 @@ test('an optional recovered bowl survives a true bridge and battle, repairs once
  const saves=Object.fromEntries(game.images),repaired=saves['65-fitted'];
  assert.ok(validCheckpoint(repaired));
  const old=new Crossing(214,repaired,{},{});old.resume();assert.equal(kilnTrace(old.s),'fitted');
+ // These are the same named Object3D nodes used by the stage, driven by
+ // a replay of the completed workshop route, not a second progress flag.
+ const parts={},keys=['KilnJoinedGold65','KilnStaple65','KilnRinseMark65','KilnStapleMark65','KilnSealMark65'];
+ const draw=mountKilnTrace(areas.Shardgate,name=>{
+   const o=new T.Group();
+   if(name==='KilnFittingStand65')for(const k of keys){
+     const n=new T.Group();n.name=k;parts[k]=n;o.add(n);
+     if(k==='KilnStaple65')n.position.set(0,.987,.502);
+   }
+   return o;
+ });
+ const stepper=new Crossing(214,saves['65-signed'],{});stepper.resume();const times={};
+ for(let i=0;i<370&&stepper.s.cut;i++){
+   draw(stepper.s,{reduced:false});const ms=stepper.s.cut.elapsed;
+   for(const k of keys)if(k!=='KilnStaple65'&&parts[k].visible&&!(k in times))times[k]=ms;
+   const clamp=parts.KilnStaple65.position;
+   if(ms<1.69)assert.equal(clamp.z,.502);
+   if(ms>=1.917&&ms<2.04)assert.ok(Math.abs(clamp.z-.073)<.0001);
+   stepper.step({});
+ }
+ assert.ok(times.KilnRinseMark65<times.KilnStapleMark65&&times.KilnStapleMark65<times.KilnJoinedGold65&&times.KilnJoinedGold65<times.KilnSealMark65);
+ draw(stepper.s,{reduced:false});
+ assert.ok(parts.KilnJoinedGold65.visible&&!parts.KilnSealMark65.visible&&parts.KilnStaple65.position.z===.502);
+ const reduced=new Crossing(214,saves['65-signed'],{});reduced.resume();draw(reduced.s,{reduced:true});
+ assert.ok(parts.KilnJoinedGold65.visible&&parts.KilnSealMark65.visible&&!parts.KilnRinseMark65.visible&&!parts.KilnStapleMark65.visible);
  const view=s=>[s.id,s.p.x,s.p.y,s.p.hp,s.p.focus,...pocket(s),s.tide.arc.pledges,kilnTrace(s)];
  for(const name of ['65-signed','65-close-held']){
     const replay=new Crossing(214,saves[name],{},{});replay.resume();assert.equal(replay.s.cut.name,'kilnJoin');
