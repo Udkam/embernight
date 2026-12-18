@@ -4,6 +4,7 @@ import {handed} from './postmark.js';
 import {dockPrompt} from './ferry.js';
 import {crossingKind,bankWind} from './bank-layout.js';
 import {lionCourt,lionMusic} from './lion-watch.js';
+import {graftKind,rootRoom} from './grafted-bud.js';
 
 // Companion to scripts/studio/river_scores.py. The three recordings stay on
 // one musical clock. The held breath is a mix, never a fourth copy on disk.
@@ -40,6 +41,12 @@ export const nocturnes=voices.map(([key,title,place,dry,lead,weight])=>{
   fadeIn[lane]=.963;fadeIn[hit]=.306;fadeIn[turn]=.253;fadeIn[hush]=.107;fadeIn[rain]=.117;fadeIn[last]=.413;fadeIn[out]=.614;
   return {title,place,mixes:[lane,hit,rain]};
 });
+// The orchard's existing crack has room to speak without killing the
+// phrase: all three stems keep their place on the same transport.
+suites.seedRoot={seedBank:.58,seedOars:.38,seedFlood:.40};
+nextIn.seedRoot=[];fadeIn.seedRoot=.121;
+export const seedRootBreath=(s)=>s.id===rootRoom&&!s.fight?.waiting&&s.fight?.strokes?.some(z=>
+ z.kind===graftKind&&!z.cut&&z.t<z.life&&z.wind-z.t<=.49&&z.wind-z.t>=-.265)===true;
 // The prologue's bass pedal and moving water survive under the new folk song.
 // The two lengths divide the same 120 BPM phrase exactly.
 Object.assign(suites.fordWay,{canal:.391});
@@ -274,6 +281,7 @@ export function waterMusic(s){
   if(s.fight.drift?.floodMark>0&&s.fight.drift.floodMark<.33)return key+'Still';
   if(s.fight.counterfoil?.order&&s.fight.timer-s.fight.counterfoil.order.at>.866)return key+'Still';
   if(boss?.phaseTime)return key+'Still';
+  if(key==='seed'&&seedRootBreath(s))return 'seedRoot';
   if(key==='vow'&&s.fight.bellScore&&s.fight.coda&&!s.fight.coda.done)return 'vowQuiet';
   if(key==='vow'&&s.fight.strokes?.some(q=>q.coda&&q.t<q.life))return 'vowCoda';
   if(boss&&boss.phase>1&&boss.hp>0&&boss.maxHp>0&&boss.hp/boss.maxHp<=.238)return key+'Last';
