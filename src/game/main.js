@@ -874,6 +874,7 @@ async function open() {
       stream: () => music.stream?.stream,
       lionJoints:()=>stage.lionJoints(),
       petalScene:()=>journey.s.id==='Petals'?stage.petalScene():null,
+      juryLamps:()=>journey.s.id==='Judges'?stage.juryLamps():null,
       dewCopyScene:()=>journey.s.id==='Dewfall'?stage.dewCopyScene():null,
       mayflyScene:()=>journey.s.id==='Mayfly'?stage.mayflyScene():null,
       project: (x, y, h = 0) => stage.project(x, y, h),

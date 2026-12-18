@@ -1,3 +1,4 @@
+import {mountProjectedLamp} from './jury-lamp-set.js';
 import * as T from '../../vendor/three.min.js';
 import {juryRoom,juryLights,tribunalBeat} from './jury-director.js';
 import {ahead,PI} from '../land.js';
@@ -39,17 +40,18 @@ export function mountJury(o,batch,mat,group){
  const beam=new T.Mesh(beams,new T.MeshBasicMaterial({color:0xf0a876,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));
  beam.frustumCulled=false;group.add(beam);
  for(const [x,y] of juryLights){
-  const lamp=batch();
-  // One blade above each old light, not another independent prop.
-  lamp.cap([[-.38,-.40],[.34,-.4],[.55,.28],[-.51,.28]],0,'dcab78',.43,.96);
-  const glow=lamp.bake(mat);glow.position.set(x,1.33,y);group.add(glow);rails.push(glow);
+  const lamp=mountProjectedLamp(x,y,Math.atan2(-x,-y),batch,mat);
+  rails.push(lamp);group.add(lamp.root);
  }
  return (s,frame)=>{
   const active=s.id===juryRoom,q=frame.juryTheatre||tribunalBeat(s,frame.reduced),after=active&&jurySwitchoff(s);
-  for(const [i,glow] of rails.entries()){
+  for(const [i,lamp] of rails.entries()){
    const lit=active&&(after?after.index===i:q.lamp===i);
-   glow.visible=active&&lit;
-   glow.scale.setScalar(lit?(after?1.24:(q.stageLight?.72:.54)+.71*q.light):.41);
+   const [x,y]=juryLights[i];
+   const bearing=q.activeLine&&lit?q.activeLine.a:after&&lit?
+    Math.atan2((after.left.y+after.right.y)*.5-o.y-y,(after.left.x+after.right.x)*.5-o.x-x):
+    q.projection&&lit?Math.atan2(-5.62-y,-1.68+3.47*q.pull-x):null;
+   lamp.set(bearing,lit?(after?.55:q.activeLine?.40+.60*Math.min(1,q.activeLine.t/q.activeLine.wind):q.projection?q.light:q.light>.65?.66*q.light:0):0,frame.reduced);
   }
   const film=active&&q.projection;
   screen.visible=support.visible=film;beam.visible=film||active&&!!(q.activeLine||after);

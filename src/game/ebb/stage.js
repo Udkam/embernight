@@ -1,3 +1,4 @@
+import {juryRoom,juryLights} from './jury-director.js';
 import {turnQuay} from './observatory-way.js';
 import {gradeProfile as quayGrade} from './graded-path.js';
 import {moonStation,moonMeridianModel} from './moon-meridian-set.js';
@@ -452,6 +453,7 @@ function mountCourt(o,colors,parts,mat){
     if(o.id===swallowLetterRoom&&x===swallowLetterRack[0]&&y===swallowLetterRack[1])continue;
     if(o.id==='Shardgate'&&x===fittingProp[0]&&y===fittingProp[1])continue;
     if(o.id==='Wings'&&x===canvasBench[0]&&y===canvasBench[1])continue;
+    if(o.id===juryRoom&&juryLights.some(([u,v])=>x===u&&y===v))continue;
     if(o.id==='Washbank'&&x<-14){const vat=batch();washVat(vat,x,y);group.add(vat.bake(mat));continue;}
     const special=o.id==='Landscape'&&x<-9&&y<0;
     const solid=special?(weir=put('RiverPaperWeir',x,y,.619,-.53)):
@@ -693,6 +695,7 @@ export function mountDelta(scene,kit,light,stage){
   });
   let bridgeCount=0,visibleBridges=0;
   stage.locality=()=>({bridgeCount,visibleBridges,bridgeTotal:paths.length,courtCount:built.size});
+  stage.juryLamps=()=>built.get(juryRoom)?.group.children.filter(o=>o.name==='JuryHood209').map(o=>o.userData.juryLamp)||[];
   stage.answerScene=()=>built.get(last)?.group.getObjectByName("AnswerAssembly157")?.userData.answer||null;
   stage.kilnScene=()=>paths.filter(q=>q.way.kiln&&q.v?.visible)
     .map(q=>({id:q.way.slug,...q.v.userData.receipt}));

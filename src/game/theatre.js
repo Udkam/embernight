@@ -11,6 +11,7 @@ import {kettleFrame,kettleYard,kettleActor} from './ebb/kettle-yard.js';
 import {rookFrame,rookRoom,rookBoss} from './ebb/rook-yard.js';
 import {orreryRoom,orreryBoss,orreryView} from './ebb/orrery-harbor.js';
 import {juryFrame} from './ebb/backstage.js';
+import {juryLights} from './ebb/jury-director.js';
 import {spillGate,spillSlug} from './ebb/warm-tail.js';
 import {serviceGate,serviceSlug} from './ebb/machine-cut.js';
 import {winterFrame} from './ebb/winter-banks.js';
@@ -602,7 +603,11 @@ export async function theatre(canvas) {
           const leaf=looming?.leaves?.map(q=>({x:court.x+q.u,y:court.y+q.v})).sort((a,b)=>dist(p,a)-dist(p,b))[0];
           ({x,z,phi,w}=kettleFrame(court,p,left,ratio,leaf));
         }
-        if(s.id==='Judges'&&target.model==='ShadowCourt')({x,z,phi,w}=juryFrame(court,p,left,ratio));
+        if(s.id==='Judges'&&target.model==='ShadowCourt'){
+          const stripe=portrait&&b.strokes?.find(z=>z.juryLamp!=null&&!z.cut&&!z.hit&&z.t<z.wind+.14);
+          const lens=stripe&&juryLights[stripe.juryLamp];
+          ({x,z,phi,w}=juryFrame(court,p,left,ratio,lens?{x:court.x+lens[0],y:court.y+lens[1]}:null));
+        }
         if(s.id===prismRoom){
           const prism=b.strokes?.find(v=>v.kind===prismKind&&!v.cut);
           if(prism){
@@ -936,6 +941,7 @@ export async function theatre(canvas) {
     watchGong:stage.watchGong,
     swallowLetter:stage.swallowLetter,
     petalScene:stage.petalScene,
+    juryLamps:stage.juryLamps,
     dewCopyScene:stage.dewCopyScene,
     mayflyScene:stage.mayflyScene,
     answerScene:stage.answerScene,

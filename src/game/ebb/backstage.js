@@ -46,11 +46,22 @@ export const wickRoster=Object.freeze({name:'末排座下的班牌',body:
 
 const {min,max,abs}=Math;
 const clip=(v,a,b)=>min(b,max(a,v));
-export function juryFrame(o,p,g,aspect){
+export function juryFrame(o,p,g,aspect,beacon=null){
  const dx=g.x-p.x,dy=g.y-p.y;
  if(aspect<.928){
-  return {phi:.982,x:p.x+clip(dx*.447,-6.7,6.7),z:p.y+clip(dy*.399,-5.9,5.9)-.43,
-   w:clip(max(18.91,abs(dx)+6.47,(abs(dy)+7.17)*aspect),18.91,29.47)};
+  let x=p.x+clip(dx*.447,-6.7,6.7),z=p.y+clip(dy*.399,-5.9,5.9)-.43;
+  let w=clip(max(18.91,abs(dx)+6.47,(abs(dy)+7.17)*aspect),18.91,29.47);
+  if(beacon){
+   const l=min(p.x-2.45,g.x-2.08,beacon.x-2.61),r=max(p.x+2.45,g.x+2.08,beacon.x+2.61);
+   // Recenter only as far as the bright source needs; the player keeps a
+   // side margin to read and step out instead of inviting a zoom.
+   w=max(w,(r-l)/.865);
+   x=clip(x,r-.444*w,l+.444*w);
+   const low=min(p.y-3.3,g.y-2.8,beacon.y-1.6),high=max(p.y+3.3,g.y+2.8,beacon.y+1.6);
+   const depth=w/(aspect*1.69);
+   z=clip(z,high-depth,low+depth);
+  }
+  return {phi:.982,x,z,w};
  }
  // The benches make a box beyond the footlights, not a perspective zoom
  // to squeeze a photograph of the empty back of the model into the view.
