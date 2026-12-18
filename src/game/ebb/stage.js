@@ -47,6 +47,7 @@ import {mountKilnTrace} from './kiln-trace-set.js';
 import {scrollHem} from './landscape-sheet.js';
 import {mountInkWaterway} from './ink-waterway-set.js';
 import {mountBackstageWay,paintWickRoster} from './backstage-set.js';
+import {putPropRoomPiece,loosePropGate} from './prop-room-set.js';
 import {paperSilkStone} from './backstage.js';
 import {layRookFloor,mountRook} from './rook-set.js';
 import {mountSilverReturn} from './silver-return-set.js';
@@ -447,6 +448,7 @@ function mountCourt(o,colors,parts,mat){
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of [paperHomeRoom,potsRoom].includes(o.id)?[]:o.props){
+    if(putPropRoomPiece(o,[x,y,r],batch,group,mat))continue;
     if(debt&&dist({x:o.x+x,y:o.y+y},debtReceipt)<.02)continue;
     if(localGong&&x===watchGong.x&&y===watchGong.y)continue;
     if(o.id===moonStation.id&&x===moonStation.x&&y===moonStation.y)continue;
@@ -481,6 +483,7 @@ function mountCourt(o,colors,parts,mat){
   if(!shore.list.length&&!kilnWorks(o)&&![huntRoom,exchangeRoom].includes(o.id)){
     // The crowded hub uses narrow pylons in the gaps between its six bridges.
     for(const q of shore.shelf.filter(u=>u.ny<=.142&&(o.id!==mayflyRoom||u.nx>=-.84))){
+      if(loosePropGate(o,q))continue;
       const x=q.cx+2.426*q.nx,y=q.cy+2.426*q.ny;
       // The old decorative fallback stands on no foundation beside this
       // real landing. Keep the other shore markers outside its approach.
