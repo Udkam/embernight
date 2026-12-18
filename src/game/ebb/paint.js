@@ -1,3 +1,4 @@
+import {crosswash,washTouch} from './whale-crosswash.js';
 import {traceKind,traceTouch} from './borrowed-ink-trace.js';
 import {reedVoice,reedHits} from './carillon-reeds.js';
 import {gutterTouch,heldVerb,netTouch} from './boss-verb-stages.js';
@@ -51,6 +52,7 @@ export function touched(z,p,pad=.092){
   if(z.shape===graftKind)return graftTouch(z,x,y,pad);
   if(z.shape===traceKind)return traceTouch(z,p,pad);
   if(z.shape===reedVoice)return reedHits(z,x,y,pad);
+  if(z.shape===crosswash)return washTouch(z,x,y,pad);
   if(z.shape===rookRackKind)return rookRackHits(z,x,y,pad);
   if(z.shape===glazeDrawKind)return glazeDrawTouch(z,p,pad);
   if(z.shape==='teaGutter')return gutterTouch(z,x,y,pad);
@@ -660,6 +662,7 @@ export function ruleStep(s,dt){
       if(z.kind==='prismRebound')voice(s,'plate',.56,1.381,z);
       if(z.kind===traceKind)voice(s,'glide',.45,.92,z);
       if(z.kind===reedVoice)voice(s,'peg',.47,z.verbStep===1?.822:1.164,z);
+      if(z.kind===crosswash)voice(s,'glide',.62,.74,z);
       if(z.kind===rookRackKind)voice(s,'peg',.52,z.verbStep===1?.79:.63,z);
       if(z.kind===glazeDrawKind)voice(s,'plate',.49,.75,z);
       if(z.kind==='iceSweepNet')voice(s,'plate',.449,.829,z);

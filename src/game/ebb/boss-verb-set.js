@@ -1,3 +1,4 @@
+import {crosswash,washWidth,washEnds} from './whale-crosswash.js';
 import {traceKind,tracePoint,tracePulse} from './borrowed-ink-trace.js';
 import {reedVoice,reedFront} from './carillon-reeds.js';
 import {rookRackKind,rookRackIndices,rookRackHold,toothX,toothHalf} from './rook-ratchet.js';
@@ -7,6 +8,40 @@ import {glazeDrawKind,glazeRadius,glazeDrawInner,glazeDrawOuter,glazeDrawTime} f
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
 export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
+ if(z.kind===crosswash){
+  const dark='#12343a',rim='#fff4d4',metal='#9cdbcb';
+  const c=Math.cos(z.a),s=Math.sin(z.a),at=(u,v,h=.07)=>project({x:z.x+u*c-v*s,y:z.y+u*s+v*c},h);
+  const [lo,hi]=ready?washEnds(z):[0,z.reach];
+  if(hi<=lo)return true;
+  const us=Array.from({length:13},(_,i)=>lo+(hi-lo)*i/12);
+  const rail=side=>us.map(u=>at(u,side*washWidth(u)));
+  d.shape([...rail(-1),...rail(1).reverse()],ready?'#4dc1b17c':'#2c716fa9',dark,3.3);
+  if(!ready){
+   for(const side of [-1,1]){
+    d.shape(rail(side),null,'#142b39',5.4,false);
+    d.shape(rail(side),null,'#b3e4d8',2.5,false);
+   }
+   for(const u of [.78,4.33,8.28]){
+    const v=washWidth(u)*.61;
+    d.shape([at(u-.53,-v),at(u+.41,0),at(u-.53,v)],null,dark,4.15,false);
+    d.shape([at(u-.53,-v),at(u+.25,0),at(u-.53,v)],null,rim,1.62,false);
+   }
+   return true;
+  }
+  // Visible rolling ridge; neither the pale spray nor the foam behind it
+  // extends to a point outside the damage width.
+  const height=reduced?.65:.83,lead=washWidth(hi),wake=washWidth(lo);
+  const tip=[at(hi,-lead),at(hi,-lead*.76,height*.71),at(hi,-lead*.31,height),
+    at(hi,lead*.31,height),at(hi,lead*.76,height*.71),at(hi,lead)];
+  const middle=lo+(hi-lo)*.57;
+  d.shape([at(lo,-wake),at(middle,-washWidth(middle)*.84,.24),...tip,
+    at(middle,washWidth(middle)*.84,.24),at(lo,wake)],'#438983bc',dark,2.25);
+  d.shape(tip,null,rim,3.46,false);
+  d.shape([at(hi,-lead*.84,.1),at(hi,-lead*.24,.08),at(hi,lead*.24,.08),at(hi,lead*.84,.1)],null,'#c8eedc',1.55,false);
+  for(const f of [-.64,-.23,.26,.66])d.shape([at(lo,wake*f,.10),
+   at(middle,washWidth(middle)*f,.29),at(hi,lead*f,height*.71)],null,metal,1.35,false);
+  return true;
+ }
  if(z.kind===rookRackKind){
   const ink='#2d2528',metal=z.verbStep===1?'#f6d7a7':'#aeb7a5',v=z.r;
   const c=Math.cos(z.a),s=Math.sin(z.a),at=(u,w,h=.024)=>project({x:z.x+u*c-w*s,y:z.y+u*s+w*c},h);

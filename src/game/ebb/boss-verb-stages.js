@@ -1,3 +1,5 @@
+import {whaleCourt} from './whale-pressure.js';
+import {crosswash,washPlan,washOuter,washSpan,washTime,washPower,validWash} from './whale-crosswash.js';
 import {traceRoom,traceKind,traceRadius,traceTravel,tracePlan,validTrace} from './borrowed-ink-trace.js';
 import {reedRoom,reedVoice,reedScore,reedTravel,reedWidth,validReed} from './carillon-reeds.js';
 import {ahead,clear,direction,dist,PI,clamp} from '../land.js';
@@ -8,9 +10,9 @@ import {rookRoom} from './rook-yard.js';
 import {rookRackPlan,rookRackKind,rookRackWidth,rookRackReach,rookRackDelay,rookRackHold,validRookRack} from './rook-ratchet.js';
 import {glazeDrawRoom,glazeDrawKind,glazeDrawOuter,glazeDrawTime,glazeDrawWidth,glazeDrawGap,glazeDrawPlan,validGlazeDraw} from './glaze-draw.js';
 
-export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom,Shanshui:traceRoom,Glazier:glazeDrawRoom,GearRook:rookRoom});
+export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom,Shanshui:traceRoom,Glazier:glazeDrawRoom,GearRook:rookRoom,BrassWhale:whaleCourt});
 const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead',Brewer:'teaGutter',Orchardist:graftKind,MirrorMoth:prismKind,Carillon:reedVoice,Shanshui:traceKind};
-const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall',Shanshui:'flyingInk',Glazier:'glazeSpill',GearRook:'turretShot'};
+const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall',Shanshui:'flyingInk',Glazier:'glazeSpill',GearRook:'turretShot',BrassWhale:'bubbles'};
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 const point=(o,a,u,v)=>ahead(ahead(o,a,u),a+PI*.5,v);
 const clock=(s,t)=>t/(s.assist?1.17:1);
@@ -67,12 +69,18 @@ function gutterPlan(s,e,p){
 export const pendingWetVerse=s=>s.fight?.strokes?.some(z=>!z.cut&&z.life>z.t&&["ink","seal"].includes(z.kind));
 export function stageBossVerb(s,e,a){
  if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||moves[e.model]!==a.id||e.phase<2)return false;
- const rook=e.model==='GearRook',glaze=e.model==='Glazier',sketch=e.model==='Shanshui',music=e.model==='Carillon',snow=e.model==='SnowBride',tea=e.model==='Brewer',seed=e.model==='Orchardist',prism=e.model==='MirrorMoth',plan=rook?rookRackPlan(s,e,s.p):glaze?glazeDrawPlan(s,e,s.p):sketch?(pendingWetVerse(s)?null:tracePlan(s,e,s.p)):music?reedScore(s,e,s.p):snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):seed?graftPlan(s,e,s.p):prism?prismPlan(s,e,s.p):beadPlan(s,e,s.p);
+ const whale=e.model==='BrassWhale',rook=e.model==='GearRook',glaze=e.model==='Glazier',sketch=e.model==='Shanshui',music=e.model==='Carillon',snow=e.model==='SnowBride',tea=e.model==='Brewer',seed=e.model==='Orchardist',prism=e.model==='MirrorMoth',plan=whale?washPlan(s,e,s.p):rook?rookRackPlan(s,e,s.p):glaze?glazeDrawPlan(s,e,s.p):sketch?(pendingWetVerse(s)?null:tracePlan(s,e,s.p)):music?reedScore(s,e,s.p):snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):seed?graftPlan(s,e,s.p):prism?prismPlan(s,e,s.p):beadPlan(s,e,s.p);
  if(!plan)return false;
  // Put the tell and its future release on the same saved attack. If the
  // body is staggered before the throw, the unthrown tell disappears.
  a.verbBeat=++s.serial;
- if(rook){
+ if(whale){
+  a.locked=true;a.red=true;a.a=e.a=plan.a;
+  s.fight.special=Math.max(s.fight.special,a.wind+washTime+1.01);
+  drawStroke(s,e,crosswash,plan.o,washOuter,clock(s,a.wind),washTime+.03,washPower,{
+    shape:crosswash,a:plan.a,reach:washSpan,tone:'mint',verbBeat:a.verbBeat,verbStep:1
+  });
+ }else if(rook){
   a.locked=true;a.red=true;a.a=e.a=plan.a;
   s.fight.special=Math.max(s.fight.special,a.wind+rookRackDelay+rookRackHold+.82);
   for(let step=1;step<=2;step++)
@@ -126,7 +134,7 @@ export function stageBossVerb(s,e,a){
    });
   }
  }
- a.recovery=Math.max(a.recovery,rook?1.72:glaze?1.68:sketch?1.64:music?2.24:tea?1.31:prism?1.47:seed?1.43:1.085);
+ a.recovery=Math.max(a.recovery,whale?1.74:rook?1.72:glaze?1.68:sketch?1.64:music?2.24:tea?1.31:prism?1.47:seed?1.43:1.085);
  return true;
 }
 export const heldVerb=(a,z)=>!!a?.verbBeat&&a.verbBeat===z.verbBeat;
@@ -161,6 +169,7 @@ export function validBossVerb(s){
      s.id==='Aurora'?validGraft(z):
      s.id===glazeDrawRoom?validGlazeDraw(z):
      s.id===rookRoom?validRookRack(z):
+     s.id===whaleCourt?validWash(z):
      s.id==='Simmer'?z.kind===kinds.Brewer&&z.shape==='teaGutter'&&z.verbStep===1&&z.r===1.5&&
        [ -.74,.74 ].includes(z.gutterBend)&&z.reach>=4.59&&z.reach<=10.9&&z.power===14&&
        Number.isFinite(z.x)&&Number.isFinite(z.y)&&Number.isFinite(z.a):
