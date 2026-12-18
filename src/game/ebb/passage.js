@@ -49,10 +49,11 @@ import {kilnTraceSignal} from './kiln-trace.js';
 import {serviceEnd,serviceHandle,serviceNote,serviceOpen} from './machine-cut.js';
 import {audienceSeat,wickRoster,rigSill,sceneCarrier} from './backstage.js';
 import {gradeProfile} from './graded-path.js';
+import {postSortingWay} from './ink-waterways.js';
 import {winterControl,winterLedger,winterOpen} from './winter-banks.js';
 import {puzzle,rites} from './lantern-rite.js';
 import {pendulaRoom,reversePoint,reverseSignal,reverseLine} from './pendula-rite.js';
-import { areas, dist, nearestSafe, lineDist, pathAround, inside, local } from '../land.js';
+import { areas, dist, nearestSafe, lineDist, pathAround, inside, local, tideLand } from '../land.js';
 
 export {puzzle,patterns,titles,inks,rites} from './lantern-rite.js';
 export function letter(id) {
@@ -284,13 +285,13 @@ function kilnGuide(s,goal,clue){
   while(line.length>1&&dist(p,line[0])<.78)line.shift();
   return {goal,to,label:islands[to].zh,local:false,line,pos:line[0],road:null,clue};
 }
-function backstageGuide(s,goal,clue){
-  const p=s.p;
-  if(!['Judges','Props','Apron'].includes(s.id))return null;
+function gradedShoreGuide(s,goal,clue){
+  const p=s.p,postal=['Cutcloud','Posthouse'].includes(s.id);
+  if(!postal&&!['Judges','Props','Apron'].includes(s.id))return null;
   if(inside(areas[s.id],p,.04)&&Math.abs(p.floor)<.092)return null;
   const on=gradeSupport(p,.048,p.floor),w=on?.way;
-  if(!on||Math.abs(on.floor-p.floor)>.046||![rigSill,sceneCarrier].includes(w.slug))return null;
-  const points=w.silk.points,i=on.branch,a=points[i-1],b=points[i];
+  if(!on||Math.abs(on.floor-p.floor)>.046||!(postal?w.slug===postSortingWay:[rigSill,sceneCarrier].includes(w.slug)))return null;
+  const bed=postal?w.ink:w.silk,points=bed.points,i=on.branch,a=points[i-1],b=points[i];
   const dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy)));
   const cut=[a[0]+dx*u,a[1]+dy*u];
   const length=points=>points.reduce((sum,p,k)=>k?sum+Math.hypot(p[0]-points[k-1][0],p[1]-points[k-1][1]):sum,0);
@@ -309,11 +310,20 @@ function backstageGuide(s,goal,clue){
     const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.64));
     for(let k=1;k<=n;k++){
       const x=a[0]+(b[0]-a[0])*k/n,y=a[1]+(b[1]-a[1])*k/n;
-      line.push({x,y,floor:gradeProfile(w.silk,x,y).floor});
+      if(postal){
+        // Use real body support in order so a lower side bay cannot select a
+        // distant point that is only valid from the height of the old court.
+        const previous=line.at(-1)||p,q={x,y};
+        if(!tideLand.support(q,p.r,{...p,floor:previous.floor}))return null;
+        line.push(q);
+      }else line.push({x,y,floor:gradeProfile(bed,x,y).floor});
     }
   }
   const shore=islands[to];
-  line.push({x:shore.x,y:shore.y,floor:0});
+  if(postal){
+    const at=line.at(-1)||p;
+    for(const q of pathAround(to,at,shore,false))line.push({...q,floor:0});
+  }else line.push({x:shore.x,y:shore.y,floor:0});
   while(line.length>1&&dist(p,line[0])<.39)line.shift();
   return {goal,to,label:shore.zh,local:to===s.id,line,pos:line[0],road:w.slug,clue};
 }
@@ -335,7 +345,7 @@ export function deepGuide(s){
   const target=islands[goal];if(!target)return null;
   const clue=delivery?delivery.gate+' · 再去'+islands[delivery.court].zh:!s.pin?qgoal?.clue:null;
   const terrace=seedhouseRoad(s);if(terrace)return seedhouseSignal(s)?null:terrace;
-  const grade=kilnGuide(s,goal,clue)||backstageGuide(s,goal,clue);if(grade)return grade;
+  const grade=kilnGuide(s,goal,clue)||gradedShoreGuide(s,goal,clue);if(grade)return grade;
   const line=[];
   const child=bells(s).find(q=>q.now);
   if(child){

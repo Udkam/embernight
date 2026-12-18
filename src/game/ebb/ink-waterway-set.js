@@ -13,6 +13,21 @@ export function buildInkWaterway(b,way){
    sample:(x,y)=>{const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.033};},
    paint(arr){
     const p=arr[0],warm=min(1,max(0,(p.edge-.32)/1.28));
+    if(post){
+      // A worn transfer surface runs up both ramps from the widened floor.
+      // Fade to older material at the two thresholds; no painted direction.
+      const deck=o.points,k=max(1,p.branch),a=deck[k-1],z=deck[k],dx=z[0]-a[0],dy=z[1]-a[1];
+      const side=Math.abs((p.x-a[0])*dy-(p.y-a[1])*dx)/hypot(dx,dy);
+      const tread=min(1,max(0,(1.83-side)/1.17));
+      const south=min(1,max(0,(-105-p.y)/14.05));
+      const fade=min(1,max(0,(Math.abs(p.floor-.033)-.035)/.48));
+      const rough=.021*sin(p.x*.81+p.y*.43)+.009*cos(p.y*1.335);
+      const stone=[104,111,104].map((c,i)=>{
+        const ash=[31,19,12][i]*south+[16,10,5][i]*tread;
+        return Math.round(c+ash+[8,4,1][i]*fade).toString(16).padStart(2,'0');
+      }).join('');
+      return {colour:stone,shade:.89+.048*tread+rough};
+    }
     return {colour:warm>.35?pal[2]:pal[1],shade:.9+.078*warm+.025*sin(p.x*.348+p.y*.697)+.019*cos(p.x*.876-p.y*.392)};
    },
  });
