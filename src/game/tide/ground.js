@@ -1,3 +1,4 @@
+import {lungRooms} from '../ebb/iron-lung-way.js';
 import {teaPass} from '../ebb/tea-saddle.js';
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 import {draftObstruction} from '../ebb/kiln-spine.js';
@@ -95,11 +96,11 @@ export function legacyGradeFloor(s){
  const lantern=['Firetrail','HourDrum','Clappers','LongWatch'].includes(s.id);
  const chapel=s.id==='Snowdrift'||s.id==='Crystal';
  const theatre=s.id==='Judges'||s.id==='Wings',tea=s.id==='Wither';
- const stars=s.id==='Sight'||s.id==='Arcade';
- if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
+ const stars=s.id==='Sight'||s.id==='Arcade',lung=lungRooms.includes(s.id);
+ if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
  const q=gradeSupport(s.p,.028,null);
  if(!q||abs(q.floor)<.023||q.depth>(q.way.width*.5+.014)**2)return null;
- if((nursery||lantern||supply)&&(!(nursery?q.way.nursery:lantern?q.way.lantern:q.way.supply)||q.way.street!==s.id&&q.way.end!==s.id||
+ if((nursery||lantern||supply||lung)&&(!(nursery?q.way.nursery:lantern?q.way.lantern:lung?q.way.lung:q.way.supply)||q.way.street!==s.id&&q.way.end!==s.id||
    !q.way.points.slice(1).some(([x,y],i)=>{
      const [u,v]=q.way.points[i];
      return strip(s.p.x,s.p.y,{x:u,y:v},{x,y},q.way.width*.5+.015);

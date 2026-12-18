@@ -3,6 +3,7 @@ import {measureReturn,measureGate,measureReady,measurePass} from './measure-retu
 import {arcadeWay} from './lantern-arcade-way.js';
 import {silverGate,silverRoad,silverReady,silverWay} from './silver-return.js';
 import {kilnRun} from './kiln-way.js';
+import {lungWay} from './iron-lung-way.js';
 import {teaKilnWay} from './tea-kiln-way.js';
 import {clockBackchannel,clockBackGate,clockBackReady,clockBackWay} from './clock-backchannel.js';
 import {inkWay} from './ink-waterways.js';
@@ -162,12 +163,12 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const bends=Array.isArray(offset)?offset:[pt(l/2,offset)];
   const points=[pt(7.6,landings[0]),...bends,pt(l-7.6,landings[1])];
   const slug=alias||A+'To'+B;
-  const kiln=kilnRun(slug,points,width),supply=teaKilnWay(slug,points,width),clock=clockBackWay(slug,points,width);
+  const kiln=kilnRun(slug,points,width),supply=teaKilnWay(slug,points,width),clock=clockBackWay(slug,points,width),lung=lungWay(slug,points,width);
   const ink=inkWay(slug,points,width);
   const silk=backstageWay(slug,points,width);
   const winter=winterWay(slug,points,width),machine=machineWay(slug,points,width),observatory=observatoryWay(slug,points,width)||netRise(slug,points,width);
   const nursery=nurseryWay(slug,points,width),silver=silverWay(slug,points,width),lantern=arcadeWay(slug,points,width),measure=measurePass(slug,points,width),reed=reedReturnWay(slug,points,width);
-  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{}),...(nursery?{nursery}:{}),...(silver?{silver}:{}),...(lantern?{lantern}:{}),...(measure?{measure}:{}),...(reed?{reed}:{}),...(supply?{supply}:{}),...(clock?{clock}:{})};
+  const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{}),...(nursery?{nursery}:{}),...(silver?{silver}:{}),...(lantern?{lantern}:{}),...(measure?{measure}:{}),...(reed?{reed}:{}),...(supply?{supply}:{}),...(clock?{clock}:{}),...(lung?{lung}:{})};
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);
