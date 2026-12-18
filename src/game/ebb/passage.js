@@ -226,6 +226,7 @@ export function deepTask(s){
   if(q&&!s.pin)return s.id===pendulaRoom?reverseLine(s):rites[q.type]+'  '+q.step+'/3';
   const quest=journeyGoal(s);
   if(s.id===last)return bellGoal(s);
+  if(!s.pin&&uncollected(s,s.id)&&s.id==='Umbra')return '月相刻台还有一封寄笺';
   if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':
     charmProgress(s).available?'捡起寄笺 · 已收 '+a.readings.length+' / 48':'捡起寄笺 · 可收入航簿重读';
   if(s.pin&&isDelta(s.pin)&&s.id!==s.pin){

@@ -62,6 +62,7 @@ import {orreryRoom} from './orrery-harbor.js';
 import {mooringPoints} from './orrery-mooring.js';
 import {paintOrrery,orreryColor} from './orrery-harbor-set.js';
 import {mountStarRoad} from './star-road-set.js';
+import {mountEclipseLeaf} from './eclipse-leaf-set.js';
 import {mountApronPleats} from './working-curtain.js';
 import {mountWinterWay,mountWinterControl,chapelStone} from './winter-set.js';
 import {potsRoom} from './pots-layout.js';
@@ -556,13 +557,14 @@ function mountCourt(o,colors,parts,mat){
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
   const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);
   const swallowLetter=mountSwallowLetter(o,c,batch,mat,group);
-  if(c&&o.id!==stitchRoom&&o.id!==dewCopyRoom&&o.id!==mayflyRoom&&o.id!==swallowLetterRoom){
+  const drawEclipseLeaf=mountEclipseLeaf(o,c,batch,mat,group);
+  if(c&&o.id!=='Umbra'&&o.id!==stitchRoom&&o.id!==dewCopyRoom&&o.id!==mayflyRoom&&o.id!==swallowLetterRoom){
     const note=put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
   }
   const renderApronPleats=mountApronPleats(o,group),renderStarRoad=mountStarRoad(o,batch,mat,group);
   return {group,lamps,gong:localGong?.inspect,swallowLetter:swallowLetter.inspect,draw(s,t,frame){
-    renderApronPleats(s,frame);renderStarRoad(s);
+    renderApronPleats(s,frame);renderStarRoad(s);drawEclipseLeaf(s);
     renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
