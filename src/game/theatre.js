@@ -1,3 +1,4 @@
+import {ebbEstuarySurface} from './ebb/depth.js';
 import {pierLead} from './tide/pier-read.js';
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
 import {seedbedFrame,seedhouseLook} from './ebb/seedhouse.js';
@@ -833,7 +834,7 @@ export async function theatre(canvas) {
     water.material.uniforms.troughOpen.value=estuary&&!!(s.p.openRoutes&2)?1:0;
     water.material.uniforms.sumpOpen.value=estuary&&!!(s.p.openRoutes&serviceGate)?1:0;
     water.material.uniforms.tailCutOpen.value=estuary&&!!(s.p.openRoutes&spillGate)?1:0;
-    water.position.y = estuary?-1.103:f.river ? -4.754 : f.ferry ? -1.941 : canal ? -4.246 : -9.26;
+    water.position.y = estuary?ebbEstuarySurface:f.river ? -4.754 : f.ferry ? -1.941 : canal ? -4.246 : -9.26;
     water.material.uniforms.rings.value = canal ? (s.cut?.name === 'kindle' ? s.cut.elapsed : 12) : -1;
     camera.left = -w * 0.5;
     camera.right = w * 0.5;

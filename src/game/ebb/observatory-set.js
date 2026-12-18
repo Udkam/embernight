@@ -3,7 +3,7 @@ import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {mountSkyBridge} from './sky-sight-set.js';
 import {skyMarker} from './sky-survey.js';
-import {moonCrest} from './observatory-way.js';
+import {moonCrest,umbraCut} from './observatory-way.js';
 import {netWalk,netOpen} from './mayfly-net.js';
 const {sin,cos,abs,PI,hypot}=Math;
 function gallery(b,o){
@@ -59,17 +59,41 @@ function moonMeridian(b,o){
   if(p.every(q=>q.g.edge>.53))b.facet(p.map(q=>q.v),'a3a097',true,0,.91);
  }
 }
+function eclipseWall(b,o){
+ // Dressed retaining shoulders rise from the lip of the real scored
+ // descent. Open overhead: neither the player nor the camera enters brick.
+ const q=o.points,side=1;
+ for(let j=1;j<q.length-1;j++){
+  const a=q[j],z=q[j+1],ux=z[0]-a[0],uy=z[1]-a[1],len=hypot(ux,uy);
+  if(len<.32||a[2]>-.30||z[2]>-.29)continue;
+  const mix=(x,y,t)=>x+(y-x)*t;
+  const at=(t,d,h)=>{
+   const w=(mix(a[3],z[3],t)+d)*side;
+   return [mix(a[0],z[0],t)+uy/len*w,mix(a[2],z[2],t)+h,mix(a[1],z[1],t)-ux/len*w];
+  };
+  let d=.20;
+  while(d<1.2&&[0,.21,.48,.72,1].some(t=>{const p=at(t,d,0);return gradeProfile(o,p[0],p[2]).edge>-.09;}))d+=.12;
+  if(d>=1.2)continue;
+  const top=t=>.29+.94*Math.min(1,Math.abs(mix(a[2],z[2],t)));
+  const mud='474b59',stone='686470';
+  b.facet([at(0,d-.40,-.44),at(1,d-.40,-.44),at(1,d+.29,-.44),at(0,d+.29,-.44)],mud,true,0,.80);
+  b.facet([at(0,d,-.59),at(1,d,-.59),at(1,d,top(1)),at(0,d,top(0))],mud,false,0,.91);
+  b.facet([at(0,d,top(0)),at(1,d,top(1)),at(1,d+.31,top(1)+.08),at(0,d+.31,top(0)+.08)],stone,true,0,.95);
+  const cut=.28+.11*cos(j*1.65);
+  b.facet([at(.04,d-.012,cut),at(.96,d-.012,cut),at(.96,d-.012,cut+.035),at(.04,d-.012,cut+.035)],'737080',false,0,.84);
+ }
+}
 export function buildObservatory(b,way){
- const o=way.observatory,[a,c,d,e]=o.bounds,net=way.slug===netWalk,moon=way.slug===moonCrest;
- contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:net?'4e5b56':moon?'535969':'4c4961',drop:net?1.11:moon?2.34:3.18,
+ const o=way.observatory,[a,c,d,e]=o.bounds,net=way.slug===netWalk,moon=way.slug===moonCrest,cut=way.slug===umbraCut;
+ contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:net?'4e5b56':moon?'535969':cut?'424651':'4c4961',drop:net?1.11:moon?2.34:3.18,
   sample:(x,y)=>{const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.033};},
   paint(tri){
    const p=tri[0],seam=abs(sin((p.x*.782+p.y*.62)*3.481));
-   return {colour:net?(p.edge<.53?'4c6259':'566452'):moon?(p.edge<.54?'727888':p.floor>.74?'777984':'666e81'):p.edge<.58?'827666':p.floor>1.15?'756d73':'726e67',
+   return {colour:net?(p.edge<.53?'4c6259':'566452'):moon?(p.edge<.54?'727888':p.floor>.74?'777984':'666e81'):cut?(p.edge<.64?'626171':p.floor<-.8?'565964':'656a70'):p.edge<.58?'827666':p.floor>1.15?'756d73':'726e67',
       shade:.92+.054*cos(p.x*1.17+p.y*.85)-(seam<.028?.094:0)};
   }
  });
- if(net)reedEdge(b,o);else if(moon)moonMeridian(b,o);else gallery(b,o);
+ if(net)reedEdge(b,o);else if(moon)moonMeridian(b,o);else if(cut)eclipseWall(b,o);else gallery(b,o);
 }
 export function mountObservatory(way,batch,light,parts,mat){
  const root=new T.Group(),b=batch();root.name=way.slug;
