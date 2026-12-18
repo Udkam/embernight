@@ -155,8 +155,16 @@ export function reedHuntStep(s,e,dt){
  e.targetable=true;e.a=direction(e,p);
  if(action==='strike'){
    // The body surfaces first. The aiming line stays fixed for the whole tell.
-   const toward=direction(e,p);
-   lane(s,e,'reedLunge',e,toward,min(8.9,dist(e,p)+2.1),.87,.833,.146,23);
+   const toward=direction(e,p),width=.87,range=min(8.9,dist(e,p)+2.1);
+   // Treat the whole printed stroke (plus the contact margin) as a solid
+   // sweep. The old stone on the bank is actual cover, not a visual prop.
+   // Pick the endpoint once, so the warning and impact stop in the same place.
+   let reach=range;
+   for(let d=.066;d<range+.066;d+=.066){
+     if(clear(ahead(e,toward,min(d,range)),width+.101,b.id))continue;
+     reach=max(0,d-.089);break;
+   }
+   if(reach>.26)lane(s,e,'reedLunge',e,toward,reach,width,.833,.146,23);
    e.stun=1.3;e.windCD=1.49;
  }else{
    e.stun=action==='lure'?1.52:1.04;e.windCD=e.stun+.12;
