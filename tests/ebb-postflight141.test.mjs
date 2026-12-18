@@ -5,7 +5,7 @@ import {passage} from './ebb-pilot.mjs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {validCheckpoint,checkpoint} from '../src/game/tide/record.js';
 import {postAt,postSeconds} from '../src/game/ebb/postflight.js';
-import {areas,clear,direction,ahead,dist,lineDist,PI} from '../src/game/land.js';
+import {areas,clear,lineFree,direction,ahead,dist,lineDist,PI} from '../src/game/land.js';
 const opts={seed:214,order:[0],slots:[0,1,2,3,4,5],rim:true,finish:false,collect:false,stop:'Posthouse-won',snap:['Posthouse-start','Posthouse-world']};
 const go=(cp)=>{
  const j=new Crossing(214,cp,{},{});j.resume();if(j.s.panel?.type==='wake')j.press('accept');
@@ -51,4 +51,38 @@ test('real mailroom flight follows its sweeping body, instead of spawning anothe
  assert.ok(lineDist(hand,f.o,f.z)>1.15,'distinct curvature, not a renamed straight lunge');
  const corrupt=structuredClone(cp.state);corrupt.enemies[0].attack.postFlight.z.x+=30;
  assert.ok(!validCheckpoint(checkpoint(corrupt)));
+});
+
+test('a natural delayed crease keeps a through route around the letter stand without saving a stationary player',()=>{
+ let cp=null;
+ const v=passage({...opts,inspect(s){
+  if(cp||s.id!=='Posthouse'||s.enemies[0]?.phase!==2)return;
+  const fold=s.fight.strokes?.find(z=>z.shape==='pleat'&&z.wind===2.843&&
+    Math.hypot(z.x-420.725,z.y+124.257)<.015);
+  if(fold)cp=checkpoint(s);
+ }});
+ assert.ok(v.bouts.some(x=>x.id==='Posthouse'&&x.won));
+ assert.ok(validCheckpoint(cp),'naturally signaled second fold');
+ const replay=go(cp),s=replay.s,ox=s.p.x,oy=s.p.y;
+ const fold=s.fight.strokes.find(z=>z.shape==='pleat'&&z.wind===2.843&&Math.hypot(z.x-420.725,z.y+124.257)<.015);
+ assert.equal(fold.gap,2.036);
+ assert.ok(Math.abs(fold.door-2.222)<.001);
+ const blocked=ahead(fold,PI*.75,3.062),mid=ahead(fold,fold.a,fold.door),radius=s.p.r+.11;
+ assert.ok(!clear(blocked,radius,s.id),'old printed center lies inside the letter stand');
+ const point=(n,w=0)=>ahead(ahead(mid,fold.a,w),fold.a+PI/2,n);
+ assert.ok(lineFree(s.id,s.p,mid,radius));
+ for(const offset of [0,-.42])assert.ok(lineFree(s.id,point(-fold.r-.44,offset),point(fold.r+.44,offset),radius));
+ const walk=(j,target,n)=>{
+  for(let i=0;i<n;i++){
+   const p=j.s.p,dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
+   j.step(d>.24?{x:dx/d,y:dy/d}:{});
+  }
+ };
+ const start={x:ox,y:oy},exit=point(fold.r+.52),wrong=ahead(fold,fold.a,-fold.door);
+ walk(replay,mid,185);walk(replay,exit,245);
+ assert.equal(s.p.hp,92,'a separate swing still hits; the fold itself is avoidable');
+ assert.ok(dist(s.p,exit)<.26,'the player can traverse beyond the opposite edge');
+ assert.ok(validCheckpoint(checkpoint(s)));
+ const still=go(cp);walk(still,start,430);assert.equal(still.s.p.hp,71);
+ const opposite=go(cp);walk(opposite,wrong,430);assert.equal(opposite.s.p.hp,71);
 });

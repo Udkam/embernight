@@ -1,18 +1,40 @@
 // Six court scores. These produce ordinary, serializable physical marks:
 // cancellation, slow motion, enemy death, damage and saves remain shared.
-import {copy,dist,areas,nearestSafe,direction,ahead,sin,cos,PI,TAU,clamp,move,wrap} from '../land.js';
+import {copy,dist,areas,nearestSafe,clear,lineFree,direction,ahead,sin,cos,PI,TAU,clamp,move,wrap} from '../land.js';
 import {voice,ring,word,answerTone} from '../contact.js';
 import {drawStroke,lane,lineAcross,halo,echoFoot,cable,ash} from './strokes.js';
 import {keepsake} from './delta.js';
 import {beginSharkWake} from './shark-wake.js';
 const {min,max,abs,hypot}=Math;
 const aim=(s,q,r=.56)=>nearestSafe(s.id,q,r);
-function letter(s,e,p,a,r,wind,spare){
+function letter(s,e,p,a,r,wind,spare,second=false){
   // Opening faces the room, even if the player tried to hide in a corner.
   const side=cos(a-direction(p,areas[s.id]))>=0?1:-1;
-  drawStroke(s,e,'letterfold',p,r,wind,.498,21,{
-    shape:'pleat',a,reach:12.462,door:side*3.062,gap:spare?2.036:1.427
-  });
+  const reach=12.462,gap=spare?2.036:1.427,door=side*3.062;
+  const hero=s.p,pad=hero.r*.226,dx=hero.x-p.x,dy=hero.y-p.y;
+  const hit=(angle,d)=>{
+    const x=dx*cos(angle)+dy*sin(angle),y=dy*cos(angle)-dx*sin(angle);
+    return abs(x)<=reach+pad&&abs(y)<=r+pad&&abs(x-d)>=gap-pad;
+  };
+  const clearway=(angle,d,w=0)=>{
+    const q=ahead(p,angle,d+w),normal=angle+PI*.5;
+    const start=ahead(q,normal,-r-.44),end=ahead(q,normal,r+.44),size=hero.r+.11;
+    return clear(start,size,s.id)&&clear(end,size,s.id)&&lineFree(s.id,start,end,size);
+  };
+  // Only the delayed second crease can pass across the letter-stand. Lock
+  // a true crossing before displaying the ink, not while the player moves.
+  let slot=door,angle=a;
+  if(second&&!clearway(a,door)){
+    settle:for(const tilt of [0,-.157,.157])for(const step of [.28,.56,.84]){
+      for(const d of [door-side*step,door+side*step]){
+        const v=a+tilt;
+        if(hit(v,d)!==hit(a,door)||!clearway(v,d)||!lineFree(s.id,hero,ahead(p,v,d),hero.r+.11)||
+          ![-.42,.42].some(w=>clearway(v,d,w)))continue;
+        slot=d;angle=v;break settle;
+      }
+    }
+  }
+  drawStroke(s,e,'letterfold',p,r,wind,.498,21,{shape:'pleat',a:angle,reach,door:slot,gap});
 }
 function lobes(s,e,p,a,n,r,wind,spin,hole){
   drawStroke(s,e,'flower',p,r,wind,1.121,e.boss?20:12,{shape:'petal',a,lobes:n,hole,spin});
@@ -29,7 +51,7 @@ export function court(s,e,n){
   if(e.model==='Postmistress'){
     const a=[0,PI/4,-PI*.5,-PI*.25][n%4];
     letter(s,e,p,a,late?2.091:1.841,1.436,spare);
-    if(late)letter(s,e,ahead(p,a,.632),a+PI*.5,1.578,2.843,spare);
+    if(late)letter(s,e,ahead(p,a,.632),a+PI*.5,1.578,2.843,spare,true);
     return late?5.236:4.699;
   }
   if(e.model==='MirrorMoth'){
