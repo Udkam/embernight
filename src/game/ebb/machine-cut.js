@@ -1,5 +1,7 @@
 import {surveyWay} from './graded-path.js';
 
+export const starShaft='CounterToSight';
+export const shaftRooms=Object.freeze(['Counter','Sight']);
 export const serviceSlug='WeightService',serviceGate=65536;
 export const serviceHome='Winder',serviceEnd='Counter';
 export const serviceHandle=Object.freeze({x:245.34,y:28.34,floor:0});
@@ -11,6 +13,10 @@ export const serviceNote=Object.freeze({
 });
 export const serviceOpen=s=>s.tide.arc?.weightService===true;
 export function machineWay(slug,points,width){
+ if(slug===starShaft)return surveyWay({kind:'starShaft',rise:[
+  [0,0,0],[2.32,0,0],[5.27,-.26,.33],[8.8,-.936,.64],[10.87,-.969,.721],
+  [12.65,-.936,.69],[16.43,-.27,.43],[18.02,0,.16],[23,0,0],
+ ]},points,width);
  if(slug!==serviceSlug)return null;
  return surveyWay({kind:'countercut',rise:[
   [0,0,0],[5.44,0,.36],[8.05,-.81,.32],[10.38,-1.24,.49],[12.76,-1.24,.39],

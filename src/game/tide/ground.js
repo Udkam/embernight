@@ -1,3 +1,4 @@
+import {starShaft,shaftRooms} from '../ebb/machine-cut.js';
 import {starSeedCourse} from '../ebb/nursery-way.js';
 import {lungRooms} from '../ebb/iron-lung-way.js';
 import {teaPass} from '../ebb/tea-saddle.js';
@@ -100,8 +101,9 @@ export function legacyGradeFloor(s){
  const stars=s.id==='Sight'||s.id==='Arcade'||s.id==='Moonpool'||s.id==='Umbra'||s.id==='Epicycle',lung=lungRooms.includes(s.id);
  const returned=['LampCinema','Cutcloud'].includes(s.id),cinema=['LampCinema','ReelFoyer'].includes(s.id);
  const postalBank=s.id==='Eaves'||s.id==='Cutcloud';
+ const machineBank=shaftRooms.includes(s.id);
  const crewBank=s.id==='Props'||s.id==='Apron'||s.id==='Judges';
- if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!returned&&!cinema&&!postalBank&&!crewBank&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
+ if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!returned&&!cinema&&!postalBank&&!crewBank&&!machineBank&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
  const q=gradeSupport(s.p,.028,null);
  const insideOldBank=id=>{
   const {edge,x,y}=islands[id],u=s.p.x-x,v=s.p.y-y;
@@ -109,6 +111,12 @@ export function legacyGradeFloor(s){
    const [c,d]=edge[(i+1)%edge.length];return (c-a)*(v-b)-(d-b)*(u-a)>=.02*hypot(c-a,d-b)-.0001;
   });
  };
+ if(q?.way.slug===starShaft){
+  if(!machineBank||(s.id!==q.way.street&&s.id!==q.way.end)||
+   abs(q.floor)<.023||q.depth>(q.way.width*.5+.014)**2||[q.way.street,q.way.end].some(insideOldBank))return null;
+  return q.floor;
+ }
+ if(s.id==='Counter')return null;
  if(q&&[rigSill,sceneCarrier].includes(q.way.slug)) {
   // These are the same old two service crossings, not a license to move a
   // saved position on any other quay, roof, shortcut, or stage.

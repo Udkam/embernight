@@ -24,20 +24,96 @@ function frame(b,o){
   }
  }
 }
+const shaftTones=[
+ [[96,90,75],[88,106,115]],[[119,103,86],[107,124,133]],[[122,113,93],[100,116,129]],
+].map(([a,b])=>Array.from({length:17},(_,index)=>a.map((q,i)=>Math.round(q+(b[i]-q)*index/16).toString(16).padStart(2,'0')).join('')));
+function shaftStonework(b,o){
+ let walked=0;
+ for(let i=1;i<o.points.length;i++){
+  const a=o.points[i-1],z=o.points[i],dx=z[0]-a[0],dy=z[1]-a[1],len=hypot(dx,dy);
+  if(len<.016)continue;
+  const base=walked;walked+=len;
+  const at=(d,k)=>{
+   const x=a[0]+(dx*d-dy*k)/len,y=a[1]+(dy*d+dx*k)/len,grade=gradeProfile(o,x,y);
+   return grade.edge>.30?[x,grade.floor+.005,y]:null;
+  };
+  const strip=(a,c,l,r,tone,shade)=>{
+   const q=[at(a,l),at(a,r),at(c,r),at(c,l)];
+   if(q.every(Boolean))b.facet(q,tone,true,0,shade);
+  };
+  const low=Math.max(base,2.64),hi=Math.min(walked,18.4);
+  for(let d=Math.ceil(low*.86)/.86;d<hi-.09;d+=1/.86){
+   const cut=d-base,iron=d<10.28;
+   const tone=iron?'6e7168':'5c7381';
+   for(let k=-1.55;k<1.5;k+=.38){
+    const seam=cut+(Math.trunc(d*.86)%2?.31:0)*(k>0?1:0);
+    if(seam+.052<len)strip(seam,seam+.052,k,k+.383,tone,.94);
+   }
+  }
+  // Narrow worn gutter follows the chamber wall, without a lip or obstacle.
+  for(let d=low;d<hi-.24;d+=.25)strip(d-base,d-base+.25,1.51,1.637,d<10.28?'716957':'526676',.92);
+ }
+}
+function shaftFrame(b,o){
+ const mark=[3.2,6.08,9.42,12.18,14.77],side=-1,rows=[];
+ let travelled=0;
+ for(let i=1;i<o.points.length;i++){
+  const a=o.points[i-1],z=o.points[i],dx=z[0]-a[0],dy=z[1]-a[1],n=hypot(dx,dy);
+  if(n<.02)continue;
+  const list=[...mark.filter(q=>q>=travelled&&q<travelled+n)];
+  for(let j=0;j<Math.ceil(n/.48);j++)list.push(travelled+j*n/Math.ceil(n/.48));
+  for(const d of list.sort((a,b)=>a-b)){
+   if(d<3.15||d>15.76)continue;
+   const t=(d-travelled)/n,x=a[0]+t*dx,y=a[1]+t*dy,w=a[3]+t*(z[3]-a[3]);
+   let e=.165;
+   const q=(k,h)=>[x+dy/n*side*(w+k),h,y-dx/n*side*(w+k)];
+   while(e<=1.15&&gradeProfile(o,q(e,0)[0],q(e,0)[2]).edge>-.14)e+=.086;
+   if(e>1.15)continue;
+   const ground=a[2]+t*(z[2]-a[2]),rise=Math.min(1.48,(15.78-d)*.43,(d-3.13)*.69);
+   rows.push({d,l:q(e,-1.87),toe:q(e,ground-.21),belt:q(e+.12,ground+.19),
+     cleat:q(e+.38,ground+.244),rib:q(e+.22,ground+rise),rim:q(e+.46,ground+rise+.06),
+     far:q(e+.73,ground-.05),riser:mark.includes(d)});
+  }
+  travelled+=n;
+ }
+ for(let i=1;i<rows.length;i++){
+  const p=rows[i-1],q=rows[i];if(q.d-p.d<.002||q.d-p.d>.81)continue;
+  for(const [quad,shade] of [
+   [[p.l,q.l,q.toe,p.toe],'3c484a'],[[p.toe,q.toe,q.belt,p.belt],'635c52'],
+   [[p.belt,q.belt,q.cleat,p.cleat],'8a775f'],[[p.cleat,q.cleat,q.rim,p.rim],'47595e']
+  ])b.facet(quad,shade,shade==='8a775f',0,.90);
+  if(q.riser){
+   const rib=[q.toe,q.belt,q.rib,q.rim,q.far];
+   b.facet(rib,'67625b',false,0,.91);b.facet(rib.toReversed(),'4a5558',false,0,.88);
+  }
+  if(p.d<10.77){
+   const diagonal=[p.cleat,q.rib,q.rim,p.far];
+   b.facet(diagonal,'6a6656',false,0,.93);b.facet(diagonal.toReversed(),'535951',false,0,.88);
+  }else{
+   // The metal duct gives way to actual pressed-glass ribs before the
+   // crossing enters the neighboring sky chapter; nothing over the tread.
+   b.facet([p.cleat,q.cleat,q.rib,p.rib],'50646a',false,0,.94);
+  }
+ }
+}
 export function buildMachineWay(b,way){
- const o=way.machine,[x,u,y,z]=o.bounds;
- contourSkin(b,{bounds:[x-.17,u+.17,y-.17,z+.17],pitch:.167,footer:'435154',drop:2.86,
+ const o=way.machine,[x,u,y,z]=o.bounds,shaft=o.kind==='starShaft';
+ contourSkin(b,{bounds:[x-.17,u+.17,y-.17,z+.17],pitch:shaft?.177:.167,footer:'435154',drop:2.86,
   sample(x,y){const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.031};},
   paint(rows){
    const p=rows[0],edge=p.edge<.61,work=p.floor<-.54&&abs(sin(p.x*1.79+p.y*.96))<.168;
+   if(shaft){
+    const star=min(1,Math.max(0,(7.642-p.y)/12.89)),groove=abs(sin(p.x*1.42+p.y*1.84))<.18;
+    return {colour:shaftTones[edge?0:groove?1:2][Math.round(star*16)],shade:.93+.035*cos(p.x*1.437-p.y*.651)};
+   }
    return {colour:edge?'657474':work?'8d7658':'657265',shade:.92+.051*cos(p.x*1.438-p.y*.657)+.043*sin(p.x*.74+p.y*.16)};
   }
  });
- frame(b,o);
+ if(shaft){shaftFrame(b,o);shaftStonework(b,o);}else frame(b,o);
 }
 export function mountMachineWay(way,batch,light){
  const root=new T.Group(),b=batch(),m=light.material();buildMachineWay(b,way);
- root.add(b.bake(m));root.name='WeightServiceTread';root.userData.drawMachine=()=>[];
+ root.add(b.bake(m));root.name=way.machine.kind==='starShaft'?'CounterToSightShaft':'WeightServiceTread';root.userData.drawMachine=()=>[];
  return root;
 }
 export function mountWeightYard(o,group,put,batch,mat){
