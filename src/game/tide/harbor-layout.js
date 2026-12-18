@@ -13,33 +13,36 @@ export const harborSupports=[
  {x:3.70,y:74.56,r:.27,h:-1.28}, {x:9.75,y:74.44,r:.29,h:-1.26},
 ];
 const {hypot,min,max,abs}=Math,clamp=x=>min(1,max(0,x));
-const length=(p,a,b)=>{
- const dx=b[0]-a[0],dy=b[1]-a[1];
- const t=clamp(((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy));
- return {t,d:hypot(p.x-a[0]-t*dx,p.y-a[1]-t*dy)};
+const edge=(a,b)=>{
+ const [x,y]=a,dx=b[0]-x,dy=b[1]-y;
+ return {x,y,endY:b[1],dx,dy,d2:dx*dx+dy*dy,z:a[2],dz:b[2]-a[2]};
 };
+const shoreEdges=harborYard.map((a,i)=>edge(a,harborYard[(i+1)%harborYard.length]));
+const deck=avenues.Deck,freightEdges=deck.points.slice(1).map((b,i)=>edge(deck.points[i],b));
+const lowerEdges=harborLower.slice(1).map((b,i)=>edge(harborLower[i],b));
+const along=(p,e)=>clamp(((p.x-e.x)*e.dx+(p.y-e.y)*e.dy)/e.d2);
+const away=(p,e,t)=>hypot(p.x-e.x-t*e.dx,p.y-e.y-t*e.dy);
 export function harborEdge(p){
  let right=false,margin=Infinity;
- for(let i=0;i<harborYard.length;i++){
-  const a=harborYard[i],b=harborYard[(i+1)%harborYard.length];
-  if((a[1]>p.y)!==(b[1]>p.y)&&p.x<(b[0]-a[0])*(p.y-a[1])/(b[1]-a[1])+a[0])right=!right;
-  margin=min(margin,length(p,a,b).d);
+ for(const e of shoreEdges){
+  if((e.y>p.y)!==(e.endY>p.y)&&p.x<e.dx*(p.y-e.y)/e.dy+e.x)right=!right;
+  margin=min(margin,away(p,e,along(p,e)));
  }
  return right?margin:-margin;
 }
 export function harborGrade(p){
- const shore=harborEdge(p),distances=[];
- // The School's old street passes along this bank. At the existing
- // freight-road landing it owns zero grade, never the sloped berth.
- const deck=avenues.Deck, road=deck.width/2-min(...deck.points.slice(1).map((b,i)=>length(p,deck.points[i],b).d));
- const yard=max(shore,road);
+ const shore=harborEdge(p);
+ // The old freight road always owns its flat landing.
+ let roadDistance=Infinity;
+ for(const e of freightEdges)roadDistance=min(roadDistance,away(p,e,along(p,e)));
+ const road=deck.width/2-roadDistance,yard=max(shore,road),distance=[],grade=[];
  let near=Infinity;
- for(let i=1;i<harborLower.length;i++){
-  const a=harborLower[i-1],b=harborLower[i],{t,d}=length(p,a,b);
-  near=min(near,d);distances.push([d,a[2]+t*(b[2]-a[2])]);
+ for(const e of lowerEdges){
+  const t=along(p,e),d=away(p,e,t);
+  near=min(near,d);distance.push(d);grade.push(e.z+t*e.dz);
  }
  let total=0,w=0;
- for(const [d,v] of distances){const t=max(0,1-(d-near)/.68)**2;total+=t*v;w+=t;}
+ for(let i=0;i<distance.length;i++){const t=max(0,1-(distance[i]-near)/.68)**2;total+=t*grade[i];w+=t;}
  const reach=harborLowerHalf-near,low=total/w;
  const mix=min(1,max(0,reach/.39)),weight=min(1,max(0,yard/.48));
  const blend=(mix+weight)===0?0:mix/(mix+weight)*clamp(-road/1.10);

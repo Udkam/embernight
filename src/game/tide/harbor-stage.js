@@ -7,7 +7,9 @@ import {harborGrade} from './harbor-layout.js';
 const {min,max,abs,sin,cos,hypot}=Math,deck=areas.Docks;
 const boundary=deck.bounds;
 function deckEdge(x,y){
- return min(...boundary.map(w=>(x-w.x)*w.nx+(y-w.y)*w.ny));
+ let edge=Infinity;
+ for(const w of boundary)edge=min(edge,(x-w.x)*w.nx+(y-w.y)*w.ny);
+ return edge;
 }
 export function harborSkin(x,y){
  const old=deckEdge(x,y),local=harborGrade({x,y});
