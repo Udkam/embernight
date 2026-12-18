@@ -1,6 +1,10 @@
 import {dawnWork,dawnMount,dawnState} from './market-dawn.js';
 import {dist,sin,PI,mix} from '../land.js';
 
+// The four original prop bottoms are not coplanar. Seat each on the
+// original pull tray, not at a common display pivot beyond its lip.
+const seats={letgo:[-.3537,.567],remember:[-.3235,.574],answer:[-.367,.597],home:[-.3298,.588]};
+
 export function mountDawnMarket(scene,parts){
  const frame=parts.MarketDawnHatch.clone(true),leaf=frame.getObjectByName('MarketDawnCorniceDoor');
  const tray=frame.getObjectByName('MarketDawnPullTray');
@@ -23,8 +27,9 @@ export function mountDawnMarket(scene,parts){
    for(const {id,p} of marks){
      p.visible=id===d.key&&m>.083;
      if(!p.visible)continue;
-     p.position.y=mix(.219,-.337,m)+.098*sin(PI*m);
-     p.position.z=mix(-.162,.711,m);
+     const [height,depth]=seats[id];
+     p.position.y=mix(.219,height,m)+.098*sin(PI*m);
+     p.position.z=tray.position.z+mix(-.352,depth-.584,m);
      p.rotation.x=id==='home'?PI*(1-m):id==='remember'?-.983*(1-m):-.351*(1-m);
      p.rotation.z=id==='letgo'?-.473*(1-m):id==='answer'?.27*(sin(PI*m)):0;
    }
