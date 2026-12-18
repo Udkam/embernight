@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {passage} from './ebb-pilot.mjs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
-import {juryRoom,juryArrival,juryKey,tribunalBeat} from '../src/game/ebb/jury-director.js';
+import {juryRoom,juryArrival,juryKey,tribunalBeat,juryArrivalFrame,jurySpawnSpot} from '../src/game/ebb/jury-director.js';
 import {juryPass} from '../src/game/ebb/backstage.js';
 import {jurySwitchoff} from '../src/game/ebb/jury-coda.js';
 import {creeks,crossings,roadAllowed} from '../src/game/ebb/delta.js';
@@ -32,6 +32,24 @@ test('one legal theatre cue precedes combat; playing, skipping and restoring arr
  const mid=tribunalBeat(middle.s);assert.ok(mid.light>.6&&mid.pull>0);
  const saved=checkpoint(middle.s);assert.ok(validCheckpoint(saved));
  const copy=fork(saved);assert.ok(Math.abs(tribunalBeat(copy.s).pull-mid.pull)<.015);
+ const frame=(...camera)=>({camera,actors:[]}),actor=(model,x,y)=>({model,x,y});
+ const picture=(state,small,calm)=>juryArrivalFrame(state,frame,{},actor,calm,small);
+ assert.equal(picture(fork(q).s,false,false).actors.length,0,'projection before the live performer');
+ const calm=picture(copy.s,true,true);assert.equal(calm.juryTheatre.light,0);
+ const honest=jurySpawnSpot(areas.Judges);
+ let previous=null,visible=0,pose=null;
+ for(let i=0;i<530&&normal.s.cut;i++){
+  const a=picture(normal.s,false,false),p=a.actors[0];
+  if(p){
+   assert.ok(clear(p,1.05,juryRoom));
+   if(previous)assert.ok(dist(previous,p)<.055);
+   previous=pose=p;visible++;
+  }
+  normal.step({});
+ }
+ const live=normal.s.enemies[0];
+ assert.ok(visible>38&&pose&&dist(pose,live)<.015&&dist(calm.actors[0],honest)<.015);
+ assert.ok(Math.abs(pose.a-live.a)<.015&&Math.abs(calm.actors[0].a-live.a)<.015);
  skip.press('skip');
  assert.deepEqual(play(normal),play(skip));assert.deepEqual(play(copy),play(skip));
  assert.ok(!roadAllowed(skip.s,crossings.WingWashLane),'contest does not grant optional backstage shortcut');

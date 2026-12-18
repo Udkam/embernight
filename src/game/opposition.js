@@ -10,7 +10,7 @@ import {ventPlan,ventHits} from './tide/hound-vent.js';
 import {lampPosts} from './tide/foes.js';
 import {stageBossVerb,releaseBossVerb,pendingWetVerse} from './ebb/boss-verb-stages.js';
 import {orreryKey,heldMooring} from './ebb/orrery-mooring.js';
-import {juryRoom,juryKey} from './ebb/jury-director.js';
+import {juryRoom,juryKey,jurySpawnSpot} from './ebb/jury-director.js';
 import {
   riverSpawn, riverPattern, riverBrain, windSound, connectLamp, hooked, snag,
   collision, darken, devour,
@@ -165,6 +165,7 @@ function birthplace(s, id, model, index, count) {
   if (s.tide?.voyage && model === 'Hound' && id === 'Hunt') return local(id,[0,-8.46]);
   if(id===doubleId&&spec.boss)return duetSpot(id,index,spec.r);
   if(id===lockCourt&&spec.boss)return lockSpawn(id,index,spec.r);
+  if(id===juryRoom&&model==='ShadowCourt')return jurySpawnSpot(o);
   if(id==='Flue'&&model==='KilnOx')return flueSpawnSpot(o);
   if (spec.boss) return local(id, [0, spec.inlet || spec.delta ? -6.61 : -1.73]);
   const front = direction(o, p),

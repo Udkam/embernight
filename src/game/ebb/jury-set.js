@@ -80,7 +80,8 @@ export function mountJury(o,batch,mat,group){
   if(film){
    actor.position.x=-1.68+3.47*q.pull;
    actor.scale.set(.72+.42*q.light,1-.17*q.pull,1);
-   screen.position.y=.11*q.pull;
+   screen.position.y=.11*q.pull+3.91*q.lift;
+   screen.scale.y=1-.97*q.lift;
    const x=actor.position.x;
    coords.set([-6.23,1.38,-4.59,x-.93,3.24,-5.62,x-.93,.95,-5.62,
     -6.23,1.38,-4.59,x+1.12,.95,-5.62,x+1.12,3.24,-5.62]);
