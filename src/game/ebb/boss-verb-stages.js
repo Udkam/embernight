@@ -1,3 +1,4 @@
+import {glazeRunKind,glazeRunPlan,glazeRunWidth,glazeRunTravel,validGlazeRun} from './glaze-run.js';
 import {lionCourt} from './lion-watch.js';
 import {juryRoom} from './jury-director.js';
 import {juryFold,juryFoldPlan,foldWidth,foldPower,foldTravel,foldHold,validJuryFold} from './jury-fold.js';
@@ -89,6 +90,16 @@ export function stageBossVerb(s,e,a){
   a.recovery=Math.max(a.recovery,1.19);
   drawStroke(s,e,juryFold,plan.base,foldWidth,clock(s,a.wind),foldTravel+foldHold,foldPower,
    {shape:juryFold,a:plan.a,reach:plan.reach,tone:'mauve',verbBeat:a.verbBeat,verbStep:1});
+  return true;
+ }
+ if(e.phase===1&&e.model==='Glazier'&&s.fight.glazeCourt&&s.fight.glazeRun===1){
+  const plan=glazeRunPlan(s,e,s.p);
+  if(!plan)return false;
+  a.verbBeat=++s.serial;a.locked=true;a.a=e.a=plan.aim;
+  a.recovery=Math.max(a.recovery,1.11);
+  drawStroke(s,e,glazeRunKind,plan.base,glazeRunWidth,clock(s,a.wind),glazeRunTravel+.02,13,{
+   shape:glazeRunKind,a:plan.a,reach:plan.reach,tone:'ceramic',verbStep:1,verbBeat:a.verbBeat
+  });
   return true;
  }
  if(e.phase<2)return false;
@@ -192,7 +203,7 @@ export const heldVerb=(a,z)=>!!a?.verbBeat&&a.verbBeat===z.verbBeat;
 export function releaseBossVerb(s,e,a){
  if(!a.verbBeat)return false;
  const marks=(s.fight?.strokes||[]).filter(z=>z.owner===e.id&&heldVerb(a,z)&&!z.cut);
- for(const z of marks)z.verbThrown=true;
+ for(const z of marks){z.verbThrown=true;if(z.kind===glazeRunKind)s.fight.glazeRun=2;}
  return true;
 }
 export function netRail(z){
@@ -205,6 +216,7 @@ export function netTouch(z,u,v,pad){
 export function validBossVerb(s){
  const b=s.fight,shows=b?.strokes?.filter(z=>z.verbBeat!=null)||[];
  const attacks=s.enemies.filter(e=>e.attack?.verbBeat!=null);
+ if(b?.glazeRun!=null&&(![1,2].includes(b.glazeRun)||s.id!==glazeDrawRoom||!['undertowVitrify','encoreVitrify'].includes(b.key)))return false;
  if(b?.signatureVerbs==null)return !shows.length&&!attacks.length;
  if(!(b.signatureVerbs===1&&Object.values(scoreRooms).includes(s.id)&&[('undertow'+s.id),('encore'+s.id)].includes(b.key)))return false;
  const positive=n=>Number.isSafeInteger(n)&&n>0;
@@ -221,7 +233,7 @@ export function validBossVerb(s){
      s.id===reedRoom?validReed(z):
      s.id==='Manyfaces'?validPrism(z):
      s.id==='Aurora'?validGraft(z):
-     s.id===glazeDrawRoom?validGlazeDraw(z):
+     s.id===glazeDrawRoom?(validGlazeDraw(z)||(b.glazeRun!=null&&validGlazeRun(z))):
      s.id===rookRoom?validRookRack(z):
      s.id===whaleCourt?validWash(z):
      s.id===plateRoom?validSilverPlate(z):

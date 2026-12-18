@@ -5,6 +5,7 @@ import {reedVoice,reedFront} from './carillon-reeds.js';
 import {rookRackKind,rookRackIndices,rookRackHold,toothX,toothHalf} from './rook-ratchet.js';
 import {prismKind} from './silver-prism.js';
 import {graftCenter,graftKind,graftTip} from './grafted-bud.js';
+import {glazeRunKind,glazeRunHead,glazeRunWidth,glazeRunOffset} from './glaze-run.js';
 import {glazeDrawKind,glazeRadius,glazeDrawInner,glazeDrawOuter,glazeDrawTime} from './glaze-draw.js';
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
@@ -115,6 +116,25 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
    const x=z.verbStep===1?.044:z.reach-.112;
    const p=bar(x,-v),q=bar(x,v);
    line([p,q],ink,5.6);line([p,q],metal,2.36);
+  }
+  return true;
+ }
+ if(z.kind===glazeRunKind){
+  const [start,end]=glazeRunHead(z);
+  for(const sign of [-1,1]){
+   const lo=sign*glazeRunOffset-glazeRunWidth,hi=lo+2*glazeRunWidth;
+   const band=(a,b)=>[path(a,lo),path(b,lo),path(b,hi),path(a,hi)];
+   d.shape(band(0,z.reach),null,'#8a6758',1.24);
+   d.segment(...path(0,lo-.17),...path(0,hi+.17),'#edd3a1',2.65);
+   if(end>start){
+    d.shape(band(start,end),'#ad5934d9','#623e32',2.15);
+    d.segment(...path(end,lo),...path(end,hi),'#fff2c7',2.48);
+   }else{
+    for(const n of [.21,.46,.73]){
+     const u=z.reach*n,v=(hi+lo)*.5;
+     d.shape([path(u-.23,v-.21),path(u+.14,v),path(u-.23,v+.21)],null,'#ead1a0',1.18,false);
+    }
+   }
   }
   return true;
  }

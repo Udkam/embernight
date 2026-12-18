@@ -3,6 +3,7 @@ import {silverPlate,insidePlate,plateTrace} from './silver-plate.js';
 import {crosswash,washTouch} from './whale-crosswash.js';
 import {traceKind,traceTouch} from './borrowed-ink-trace.js';
 import {reedVoice,reedHits} from './carillon-reeds.js';
+import {glazeRunKind,glazeRunTouch} from './glaze-run.js';
 import {gutterTouch,heldVerb,netTouch} from './boss-verb-stages.js';
 import {graftKind,graftTouch} from './grafted-bud.js';
 import {rookRackKind,rookRackHits} from './rook-ratchet.js';
@@ -61,6 +62,7 @@ export function touched(z,p,pad=.092){
   if(z.shape===silverPlate)return insidePlate(x,y,pad);
   if(z.shape===crosswash)return washTouch(z,x,y,pad);
   if(z.shape===rookRackKind)return rookRackHits(z,x,y,pad);
+  if(z.shape===glazeRunKind)return glazeRunTouch(z,x,y,pad);
   if(z.shape===glazeDrawKind)return glazeDrawTouch(z,p,pad);
   if(z.shape==='teaGutter')return gutterTouch(z,x,y,pad);
   if(z.shape==='iceSweepNet')return netTouch(z,x,y,pad);
