@@ -49,7 +49,8 @@ test('named river variations follow height, lever, pressure, fight and second wa
   s.fight.index=1;assert.equal(movement(s),'fordStorm');
   assert.deepEqual(new Set(['fordWay','fordRun','fordStorm','fordShallows','fordTurning'].map(tempo)),new Set([120]));
   assert.equal(loopOffset(11.33,1.33,32),10);
-  assert.equal(nocturnes.length,22);
+  assert.equal(nocturnes.length,23);
+  assert.deepEqual(nocturnes.find(x=>x.title==='两封散场信').mixes,['filmAfter','filmLetterLift','filmSeatReturn']);
   assert.deepEqual(nocturnes.find(x=>x.title==='六盏低灯').mixes,['bankOpen','bankChoose','bankListen']);
   assert.deepEqual(nocturnes.find(x=>x.title==='第七声前一拍').mixes,['washPaperWay','washPaperRun','washPaperStorm']);
   assert.deepEqual(nocturnes.find(x=>x.title==='两盘之间').mixes,['scaleWay','scaleRun','scaleStorm']);

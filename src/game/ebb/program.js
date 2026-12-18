@@ -1,3 +1,4 @@
+import {reelSounding,filmSilverBreath} from './reel-sounding.js';
 import {islands,books,ribbons,heart,last,reel} from './delta.js';
 import {handed} from './postmark.js';
 import {dockPrompt} from './ferry.js';
@@ -81,6 +82,12 @@ for(const [suffix,strings,drums,bass,time] of [
   suites[k]={veilBank:strings,...(drums?{veilOars:drums}:{}),...(bass?{veilFlood:bass}:{})};
   nextIn[k]=!drums?['veilOars']:!bass?['veilFlood']:[];fadeIn[k]=time;
 }
+// Separate acoustic answers cross the *real* two elevated routes. Keep the
+// old 150 BPM reed transport; the score never grants permission to walk.
+suites.filmLetterLift={veilBank:.707,filmLetter:.901,veilOars:.161};
+suites.filmSeatReturn={veilBank:.567,filmSeat:.993};
+nextIn.filmLetterLift=[];nextIn.filmSeatReturn=[];
+fadeIn.filmLetterLift=.61;fadeIn.filmSeatReturn=.94;
 suites.fordShallows={fordBank:.432,canal:.749,lamplit:.233};
 suites.fordTurning={fordBank:.627,fordOars:.853,current:.481};
 nextIn.fordTurning=['fordFlood'];nextIn.fordShallows=['fordOars'];
@@ -156,6 +163,7 @@ for(const [phase,bank,tread,answer,time,next] of [
 }
 nocturnes.push({title:'锣止一息',place:'守岁市 · 十二时集',mixes:['lionWatchWay','lionWatchStep','lionWatchStorm'],
  takes:['街前','狮步','合鼓']});
+nocturnes.push({title:'两封散场信',place:'灯戏 · 散场岔路',mixes:['filmAfter','filmLetterLift','filmSeatReturn'],takes:['合幕','还信','留座']});
 const riverKey={reed:'wash',silk:'veil',fire:'clay',ice:'rope',cog:'cog',sky:'sky',
   airmail:'post',kaleidoscope:'pane',harvest:'tea',ribcage:'lung',lastfair:'lion',seedbed:'seed'};
 const cinema=o=>o.annex==='lobby'||o.annex==='cinema';
@@ -181,6 +189,7 @@ function roundTable(a){
 export function waterMusic(s){
   const t=s.tide,a=t?.arc,o=islands[s.id];
   if(!a)return null;
+  const crossReel=reelSounding(s);if(crossReel)return crossReel;
   if(!s.fight&&(s.id===heart&&a.chorus!=null||
       (s.id===heart||s.id==='Haven')&&a.epilogue==='home'))return roundTable(a);
   if(!o){
@@ -239,7 +248,7 @@ export function waterMusic(s){
     if(!b)return a.reelStory?'filmAfter':'filmWay';
     const boss=s.enemies.find(q=>q.boss&&q.hp>0);
     if(b.waiting)return 'filmAfter';
-    if(boss?.phaseTime||b.strokes?.some(z=>!z.cut&&z.filmFrame&&z.wind>z.t&&z.wind-z.t<.29))return 'filmStill';
+    if(boss?.phaseTime||filmSilverBreath(b)||b.strokes?.some(z=>!z.cut&&z.filmFrame&&z.wind>z.t&&z.wind-z.t<.29))return 'filmStill';
     return boss?.phase>1?'filmStorm':boss?'filmRise':'filmRun';
   }
   if(!s.fight)return s.id==='Landscape'&&a.inkFerry?'washPaperWay':key+'Way';

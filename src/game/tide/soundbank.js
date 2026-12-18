@@ -22,6 +22,8 @@ Object.assign(paces,{bookBank:72,bookInk:72});
 // Year Watch acoustic battle arrangement: studio loops share the original note grid.
 Object.assign(cycles,{lionTread:32,lionAnswer:32});
 Object.assign(paces,{lionTread:180,lionAnswer:180});
+Object.assign(cycles,{filmLetter:32,filmSeat:32});
+Object.assign(paces,{filmLetter:150,filmSeat:150});
 export const estuary = 24.0;
 export const ironwork = {
   "crock": [

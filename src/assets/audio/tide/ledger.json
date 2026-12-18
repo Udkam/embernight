@@ -27,7 +27,8 @@
     "纸翼逆行",
     "六盏低灯",
     "一行迟到",
-    "锣止一息"
+    "锣止一息",
+    "两封散场信"
   ],
   "sources": {
     "clink1_0.wav": "0d439cd2b1f36f501b94c39661e39f91d160affe25c79f77dff7a2cd0ed7eadd",
@@ -1247,6 +1248,52 @@
       "theme": "锣止一息",
       "bpm": 180,
       "tracks": 3
+    },
+    "filmLetter": {
+      "seconds": 32,
+      "frames": 1536000,
+      "channels": 2,
+      "rmsDB": -28.53,
+      "peakDB": -8.63,
+      "bytes": 361992,
+      "sha256": "28a78e900ece74f666381e6f787526b666f4a4ae97344f1a723efa75a7fe1a73",
+      "notes": 129,
+      "tracks": 3,
+      "written_cells": 20,
+      "meter": "4/4",
+      "pace": 150,
+      "theme": "两封散场信",
+      "bpm": 150,
+      "bars": 20,
+      "instruments": [
+        "Harp.sfz",
+        "FluteSusNV.sfz",
+        "GM-StylePerc.sfz"
+      ],
+      "samplesLicense": "VSCO-2-CE 1.1.0 / CC0"
+    },
+    "filmSeat": {
+      "seconds": 32,
+      "frames": 1536000,
+      "channels": 2,
+      "rmsDB": -31.02,
+      "peakDB": -12.85,
+      "bytes": 310800,
+      "sha256": "eb4d394738ca4242bf360cf35611a987ebfb5cbac008e2e6977144885c9436b3",
+      "notes": 47,
+      "tracks": 3,
+      "written_cells": 20,
+      "meter": "4/4",
+      "pace": 150,
+      "theme": "两封散场信",
+      "bpm": 150,
+      "bars": 20,
+      "instruments": [
+        "UprightPiano.sfz",
+        "ViolaEnsSusVib-Quiet.sfz",
+        "CelloEnsPizz.sfz"
+      ],
+      "samplesLicense": "VSCO-2-CE 1.1.0 / CC0"
     }
   },
   "ambience": {
