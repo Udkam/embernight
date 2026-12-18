@@ -9,6 +9,7 @@ import {beastCrossing,beastNeckLive,beastCrownObstructs} from './tide/beast-apro
 import {section} from './tide/town-layout.js';
 import {retreatDykeGrove} from './tide/dyke-grove-stand.js';
 import {firstPerformance,courierWeight,openingMoth,bootSoleY,settleBoots} from './tide/first-motion.js';
+import {groundLatch,holdPlantedFoot} from './tide/stride-plant.js';
 import {readStride,strideContact,stanceFractions} from './tide/stride-contact.js';
 import {spoonLip} from './ebb/seventh-seat.js';
 import * as T from '../vendor/three.min.js';
@@ -769,6 +770,7 @@ export function mount(scene, model, light, stage) {
   }
   const dock=rigDock(make);
   let phantom,groveWellTuning=null;
+  const plant=groundLatch();
   function draw(s, t, frame) {
     const { center, mode, subject } = frame,
       x = center.x,
@@ -866,9 +868,40 @@ export function mount(scene, model, light, stage) {
         }
         contact=strideContact(p,legs.map(v=>v.matrixWorld.elements));
       }
+      const targets=plant(s,p,contact.boots),thighs=[hero.parts.ThighL,hero.parts.ThighR];
+      const baseline=contact;
+      const slide=targets.map((a,i)=>a?{...holdPlantedFoot(thighs[i],legs[i],a),anchor:[a.x,a.y],weight:a.weight}:null);
+      if(slide.some(q=>q?.moved)){
+        const check=()=>strideContact(p,legs.map(v=>v.matrixWorld.elements));
+        const gap=q=>abs(min(...q.boots.map(v=>v.error))+q.lift-.014);
+        const limit=max(.021,gap(baseline)+.012);
+        contact=check();
+        if(gap(contact)>limit){
+          // A horizontal correction must not bring back airborne feet.
+          // Retract only the new angle, against the same actual grade.
+          const before=thighs.map((o,i)=>[o.rotation.x-(slide[i]?.pitch||0),o.rotation.z-(slide[i]?.roll||0)]);
+          let strength=1;
+          for(const k of [.56,.26,0]){
+            for(let j=0;j<2;j++){
+              if(!slide[j]?.moved)continue;
+              const q=slide[j],rot=thighs[j].rotation;
+              rot.x=before[j][0]+k*q.pitch;rot.z=before[j][1]+k*q.roll;
+              legs[j].updateWorldMatrix(true,false);
+            }
+            contact=check();strength=k;
+            if(gap(contact)<=limit)break;
+          }
+          for(const [i,q] of slide.entries()){
+            if(!q?.moved)continue;
+            q.pitch*=strength;q.roll*=strength;q.moved=strength>0;
+            q.after=Math.hypot(q.anchor[0]-contact.boots[i].x,q.anchor[1]-contact.boots[i].y);
+          }
+        }
+      }
       hero.root.position.y+=contact.lift;
-      hero.stride={...contact,rawErrors:raw.boots.map(b=>b.error),floor:p.floor||0,velocity:p.speed};
-    }
+      hero.stride={...contact,rawErrors:raw.boots.map(b=>b.error),unplanted:raw.boots.map(b=>[b.x,b.y]),
+        slide,phase:p.walk,floor:p.floor||0,velocity:p.speed};
+    }else plant(s,p,null);
     hero.root.visible = !frame.hide && (!s.tide?.relaying || !!frame.wardrobe);
     hero.parts.Moonblade.visible = !(
       frame.home || frame.wake?.meal ||
