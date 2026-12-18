@@ -1,3 +1,4 @@
+import {rigSill} from '../ebb/backstage.js';
 import {starSeedCourse} from '../ebb/nursery-way.js';
 import {gradeSupport} from './ground.js';
 import {teaKilnLow} from '../ebb/tea-kiln-way.js';
@@ -9,10 +10,15 @@ const snap=(x,k=1000)=>Math.round(x*k)/k;
 export function acousticShelter(s){
  const p=s.p;
  if(!p||p.floor>-.112||s.fight||s.cut||s.death||s.tide?.relaying||
-   !['Vitrify','TeaBarges','Pendula','Clappers','Epicycle','Petals'].includes(s.id))return empty;
+   !['Vitrify','TeaBarges','Pendula','Clappers','Epicycle','Petals','Judges','Props'].includes(s.id))return empty;
  const q=gradeSupport(p,.053,p.floor);
  if(!q||Math.abs(q.floor-p.floor)>.029)return empty;
  const sluice=q.way.slug===clockBackchannel;
+ if(q.way.slug===rigSill&&['Judges','Props'].includes(s.id)){
+  const depth=snap(clamp((-p.floor-.112)/.673),16);
+  return {place:'dry-rig-sill',depth,water:snap(.095+.061*depth),
+   wind:Math.round((6855-depth*1865)/90)*90,score:1};
+ }
  if(q.way.slug===starSeedCourse&&['Epicycle','Petals'].includes(s.id)){
   const depth=snap(clamp((-p.floor-.112)/.669),16);
   return {place:'dry-star-sill',depth,water:snap(.095+.093*depth),

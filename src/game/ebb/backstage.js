@@ -8,7 +8,13 @@ export const letterGantry='LetterReturn';
 export const audienceUnderwalk='UnrolledCinema';
 export const flyPass='ApronToReelFoyer';
 export const postalCut='EavesToCutcloud';
+export const rigSill='JudgesToProps',sceneCarrier='PropsToApron';
 const walks={
+ [rigSill]:{kind:'rigSill',rise:[[0,0,0],[7.1,0,.18],[9.8,-.25,.43],[12.9,-.70,.89],
+  [15.63,-.785,1.14],[18.23,-.781,1.27],[20.83,-.63,1.19],[23.03,-.14,.46],[24.35,0,.27],[30,0,0]]},
+ [sceneCarrier]:{kind:'sceneCarrier',rise:[[0,0,0],[6.7,0,.22],[9.0,.14,.51],[13.3,.67,1.19],
+  [17.44,1.13,1.47],[20.52,1.22,1.74],[24.46,1.22,1.82],[29.26,.97,1.67],[33.53,.41,.84],
+  [36.19,0,.32],[43.8,0,0]]},
  [postalCut]:{kind:'postalCut',rise:[[0,0,0],[5.2,0,0],[7.6,-.19,.45],[10.3,-.74,1.08],
   [12.8,-.97,1.43],[16.2,-.97,1.66],[19.1,-.82,1.52],[21.5,-.43,.98],[24.4,0,.30],[27.3,0,0],[32,0,0]]},
  [audienceUnderwalk]:{kind:'audienceUnderwalk',rise:[[0,0,0],[3.39,0,0],[5.21,-.38,.74],[6.88,-.62,1.32],

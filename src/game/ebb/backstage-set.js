@@ -234,17 +234,112 @@ function postalFlume(b,o){
  }
 }
 
+function carrierDeck(b,o){
+ // The high way once took heavy scenery. Two worn flush iron guides
+ // follow the load, with staggered plank ends between and outside them.
+ const guide=1.18,spacing=.84;
+ let base=0;
+ for(let i=1;i<o.points.length;i++){
+  const a=o.points[i-1],z=o.points[i],dx=z[0]-a[0],dy=z[1]-a[1],span=hypot(dx,dy);
+  if(span<.01)continue;
+  const u=dx/span,v=dy/span;
+  const place=(d,w)=>{
+   const x=a[0]+u*d-v*w,y=a[1]+v*d+u*w,q=gradeProfile(o,x,y);
+   return q.edge>.23?[x,q.floor+.009,y]:null;
+  };
+  const stripe=(d,e,k,l,tone,shade)=>{
+   const face=[place(d,k),place(d,l),place(e,l),place(e,k)];
+   if(face.every(Boolean))b.facet(face,tone,true,0,shade);
+  };
+  const from=Math.max(0,8.0-base),to=Math.min(span,34.4-base);
+  // Short segments follow the surveyed slope instead of cutting over it.
+  for(let d=from;d<to-.02;d+=.26){
+   const e=min(to,d+.26);
+   for(const r of [-guide,guide]){
+    stripe(d,e,r-.077,r-.025,'544b47',.90);
+    stripe(d,e,r-.025,r+.039,'938178',.94);
+    stripe(d,e,r+.039,r+.077,'544b47',.90);
+   }
+  }
+  const fields=[[-2.58,-1.26,.39],[-1.093,1.093,0],[1.26,2.58,.54]];
+  for(const [l,h,shift] of fields){
+   let d=Math.ceil((base+from-shift)/spacing)*spacing+shift-base;
+   for(;d<to-.11;d+=spacing){
+    for(let k=l;k<h-.04;k+=.41)stripe(d,d+.047,k,min(k+.41,h),'634e42',.92);
+   }
+  }
+  base+=span;
+ }
+}
+function scenerySide(b,o,low){
+ // Cloth hangs from a single working jamb; high carriers have a timber
+ // truss below their tread. The upper volume never sits in the walk plane.
+ const rows=[],sign=low?-1:1,points=o.points;
+ let travelled=0;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],dx=b[0]-a[0],dy=b[1]-a[1],d=hypot(dx,dy);
+  if(d<.21)continue;
+  const n=Math.ceil(d/.72);
+  for(let j=0;j<n;j++){
+   const u=j/n,s=travelled+u*d;
+   if(s<(low?10.25:12.4)||s>(low?19.4:30.33))continue;
+   const x=a[0]+dx*u,y=a[1]+dy*u,base=a[2]+(b[2]-a[2])*u,w=a[3]+(b[3]-a[3])*u;
+   const fade=Math.min(1,(s-(low?10.25:12.4))*.73,((low?19.4:30.33)-s)*.62);
+   const fixed=(g,h)=>{
+    const nx=x+dy/d*sign*(w+g),ny=y-dx/d*sign*(w+g);
+    return [nx,base+h,ny];
+   };
+   let edge=.19;
+   while(edge<1.45){
+    const p=fixed(edge,0);
+    if(gradeProfile(o,p[0],p[2]).edge<-.115)break;
+    edge+=.104;
+   }
+   if(edge>=1.45)continue;
+   const fold=.123*(.52+.48*cos(s*3.27))**2;
+   rows.push({s,fade,
+     foot:fixed(edge+.28,-1.06),a:fixed(edge,-.64),b:fixed(edge+.16,-.18),
+     lip:fixed(edge,-.086),hem:fixed(edge+fold,.19+fade*.12),
+     tie:fixed(edge+.12+fold,low?.24+fade*1.06:.11),
+     bar:fixed(edge+.28,low?.20+fade*1.26:.142),
+     outer:fixed(edge+.46,low?.19+fade*1.275:.082)});
+  }
+  travelled+=d;
+ }
+ for(let i=1;i<rows.length;i++){
+  const p=rows[i-1],q=rows[i];if(q.s-p.s>1.07)continue;
+  b.facet([p.a,q.a,q.b,p.b],low?'4a3836':'604b41',false,0,.93);
+  b.facet([p.b,q.b,q.lip,p.lip],low?'735862':'765c48',true,0,.88);
+  if(low){
+   const panel=[p.hem,q.hem,q.tie,p.tie];
+   b.facet(panel,'463742',false,0,.79+.125*cos(q.s*2.5)**2);
+   b.facet(panel.toReversed(),'3e353f',false,0,.84);
+   b.facet([p.tie,q.tie,q.bar,p.bar],'8b6558',false,0,.93);
+   b.facet([p.bar,q.bar,q.outer,p.outer],'674d47',true,0,.9);
+   if(i%5===1){
+    b.facet([p.a,q.foot,q.tie,p.bar],'76594d',false,0,.88);
+   }
+  }else{
+   b.facet([p.lip,q.lip,q.bar,p.bar],'8f7359',false,0,.93);
+   b.facet([p.bar,q.bar,q.outer,p.outer],'977953',true,0,.86);
+   if(i%4===1){
+    const truss=[p.foot,q.a,q.b,p.lip,p.b];
+    b.facet(truss,'543e37',false,0,.92);b.facet(truss.toReversed(),'655044',false,0,.86);
+   }
+  }
+ }
+}
 export function buildBackstage(b,way){
- const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry',audience=o.kind==='audienceUnderwalk',postal=o.kind==='postalCut';
- contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:postal?'524c47':audience?'414658':cloth?'513a35':returning?'463f43':'563e28',drop:cloth||audience||postal?1.27:2.16,
+ const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry',audience=o.kind==='audienceUnderwalk',postal=o.kind==='postalCut',rig=o.kind==='rigSill',carrier=o.kind==='sceneCarrier';
+ contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:rig||carrier?.208:.177,footer:rig?'47343e':carrier?'534738':postal?'524c47':audience?'414658':cloth?'513a35':returning?'463f43':'563e28',drop:cloth||audience||postal||rig?1.27:2.16,
   sample(x,y){const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.032};},
   paint(q){
    const p=q[0],outer=min(1,max(0,1-p.edge/1.21));
    const row=abs(sin((.52*p.x+.41*p.y)*4.348));
-   return {colour:postal?(p.edge<.48?'62574a':row<.133?'735e4e':'8e8270'):audience?(p.edge<.48?'4c5062':row<.105?'495875':'68758a'):returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
+   return {colour:rig?(p.edge<.5?'63525b':row<.145?'624b4d':'795b60'):carrier?(p.edge<.59?'6f5c50':row<.13?'735744':'927557'):postal?(p.edge<.48?'62574a':row<.133?'735e4e':'8e8270'):audience?(p.edge<.48?'4c5062':row<.105?'495875':'68758a'):returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
   },
  });
- if(postal)postalFlume(b,o);else if(audience)audienceSoffit(b,o);else if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
+ if(rig||carrier){scenerySide(b,o,rig);if(carrier)carrierDeck(b,o);}else if(postal)postalFlume(b,o);else if(audience)audienceSoffit(b,o);else if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
 }
 export function mountBackstageWay(way,batch,light){
  const root=new T.Group(),b=batch(),mat=light.material();

@@ -4,7 +4,7 @@ import {teaPass} from '../ebb/tea-saddle.js';
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 import {draftObstruction} from '../ebb/kiln-spine.js';
 import {lanternWay,moonCrest,umbraCut,turnQuay} from '../ebb/observatory-way.js';
-import {juryPass,paperSilkPass,flyPass,letterGantry,audienceUnderwalk,postalCut} from '../ebb/backstage.js';
+import {juryPass,paperSilkPass,flyPass,letterGantry,audienceUnderwalk,postalCut,rigSill,sceneCarrier} from '../ebb/backstage.js';
 import {cloisterSlug} from '../ebb/winter-banks.js';
 import {gradedGround,gradePlan} from '../ebb/graded-path.js';
 import {teaKilnRooms} from '../ebb/tea-kiln-way.js';
@@ -100,9 +100,23 @@ export function legacyGradeFloor(s){
  const stars=s.id==='Sight'||s.id==='Arcade'||s.id==='Moonpool'||s.id==='Umbra'||s.id==='Epicycle',lung=lungRooms.includes(s.id);
  const returned=['LampCinema','Cutcloud'].includes(s.id),cinema=['LampCinema','ReelFoyer'].includes(s.id);
  const postalBank=s.id==='Eaves'||s.id==='Cutcloud';
- if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!returned&&!cinema&&!postalBank&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
+ const crewBank=s.id==='Props'||s.id==='Apron'||s.id==='Judges';
+ if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!returned&&!cinema&&!postalBank&&!crewBank&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
  const q=gradeSupport(s.p,.028,null);
- if(!q||abs(q.floor)<.023||(q.way.slug!==turnQuay&&q.depth>(q.way.width*.5+.014)**2))return null;
+ const insideOldBank=id=>{
+  const {edge,x,y}=islands[id],u=s.p.x-x,v=s.p.y-y;
+  return edge.every(([a,b],i)=>{
+   const [c,d]=edge[(i+1)%edge.length];return (c-a)*(v-b)-(d-b)*(u-a)>=.02*hypot(c-a,d-b)-.0001;
+  });
+ };
+ if(q&&[rigSill,sceneCarrier].includes(q.way.slug)) {
+  // These are the same old two service crossings, not a license to move a
+  // saved position on any other quay, roof, shortcut, or stage.
+  if(!crewBank||(s.id!==q.way.street&&s.id!==q.way.end)||
+   abs(q.floor)<.023||q.depth>(q.way.width*.5+.014)**2||[q.way.street,q.way.end].some(insideOldBank))return null;
+  return q.floor;
+ }
+ if(s.id==='Props'||!q||abs(q.floor)<.023||(q.way.slug!==turnQuay&&q.depth>(q.way.width*.5+.014)**2))return null;
  if((nursery||lantern||supply||lung)&&(!(nursery?q.way.nursery:lantern?q.way.lantern:lung?q.way.lung:q.way.supply)||q.way.street!==s.id&&q.way.end!==s.id||
    !q.way.points.slice(1).some(([x,y],i)=>{
      const [u,v]=q.way.points[i];
@@ -127,12 +141,7 @@ export function legacyGradeFloor(s){
   })))return null;
  // A road may pass beneath the chart's old flat courtyard at an end.
  // An old save standing on that courtyard is not a displaced road save.
- for(const id of [q.way.street,q.way.end]){
-  const {edge,x,y}=islands[id],u=s.p.x-x,v=s.p.y-y;
-  if(edge.every(([a,b],i)=>{
-    const [c,d]=edge[(i+1)%edge.length];return (c-a)*(v-b)-(d-b)*(u-a)>=.02*hypot(c-a,d-b)-.0001;
-  }))return null;
- }
+ if([q.way.street,q.way.end].some(insideOldBank))return null;
  return q.floor;
 }
 // On the old save format the two main roads were both flat. Read them at the
