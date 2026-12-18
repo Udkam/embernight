@@ -176,6 +176,12 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
       if(right){right.rotation.x+=.826*lift-1.07*drive;right.rotation.z+=.512*lift+.271*load;}
       if(left)left.rotation.z-=.339*lift+.443*follow;
       if(part)part.rotation.z=.623*lift-.673*drive+.239*follow;
+      const loose=e.lockJamPose||0;
+      // A slipping rope pulls the upper body down and drops the guarding
+      // elbow. Keep the actual foot contact and hit shape where they were.
+      body.rotation.x+=.32*loose;body.rotation.z-=.14*loose;
+      if(right){right.rotation.x-=.42*loose;right.rotation.z-=.29*loose;}
+      if(head)head.rotation.x-=.16*loose;
     }else{
       body.rotation.z+=e.flank*(.311*lift+.291*drive);
       if(head)head.rotation.y+=.341*lift+.729*twist;

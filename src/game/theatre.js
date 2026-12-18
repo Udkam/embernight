@@ -11,6 +11,7 @@ import {flueFrame} from './ebb/flue-yard.js';
 import {landscapeFrame} from './ebb/landscape-sheet.js';
 import {kettleFrame,kettleYard,kettleActor} from './ebb/kettle-yard.js';
 import {rookFrame,rookRoom,rookBoss} from './ebb/rook-yard.js';
+import {lockExposed} from './ebb/lock-watch.js';
 import {orreryRoom,orreryBoss,orreryView} from './ebb/orrery-harbor.js';
 import {juryFrame} from './ebb/backstage.js';
 import {juryLights} from './ebb/jury-director.js';
@@ -830,7 +831,10 @@ export async function theatre(canvas) {
     };
     const accounts=ledgerReading(s.fight);
     const artwork=deckFrame?{...s,p:lift(s.p),enemies:s.enemies.map(deckEnemy),jars:s.jars.map(lift),fx:s.fx.map(lift)}:accounts?{...s,enemies:s.enemies.map(e=>e.model==='DebtGuest'?{...e,accounts}:e)}:s;
-    const env = cast.draw(artwork, t, f);
+    const exposed=lockExposed(artwork);
+    const posed=exposed?{...artwork,enemies:artwork.enemies.map(e=>e===exposed.e?
+      {...e,lockJamPose:view.reduced?.88:clamp(exposed.remaining/.102)}:e)}:artwork;
+    const env = cast.draw(posed, t, f);
     seaTime.value = t;
     channel.value = Number(!!f.river);
     sky.visible = !!(f.river || f.ferry);

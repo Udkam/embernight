@@ -5,7 +5,8 @@ import {ahead,copy,clear,dist,direction,clamp,nearestSafe,lineFree,lineDist} fro
 import {ring,voice,word,inSwing,onScreenLine} from '../contact.js';
 import {drawStroke} from './strokes.js';
 
-const {abs,max}=Math, isAlive=e=>!!e&&e.hp>0;
+const {abs,max,min}=Math, isAlive=e=>!!e&&e.hp>0;
+const jamHold=1.136;
 const actors=s=>watch.map(name=>s.enemies.find(e=>e.model===name));
 const other=k=>1-k, isField=z=>!!z.nightField;
 const lockBattle=k=>[lockKey,'encore'+lockCourt].includes(k);
@@ -77,7 +78,7 @@ function catchPlummet(s,q,m,e){
  const field=s.fight.strokes?.find(z=>z.nightField===q.seq&&z.kind==='riseWater');
  if(catchesPlummet(s,q,m,e,field)){
   m.jammedAt=s.fight.timer;
-  e.stun=max(e.stun||0,1.136);
+  e.stun=max(e.stun||0,jamHold);
   e.lockAct=.93;
   voice(s,'peg',.43,.66,m.p);
   word(s,m.p,'回潮锁砣','mint',1.38,.42);
@@ -122,7 +123,12 @@ export function lockClock(s,view){
      m.stepped=true;q.pads++;ring(s,s.p,1.383,'mint',.3);
    }
    if(m.stage===2&&age>4.036&&!sceneLive(s,q)){
-     q.last={counter:m.counter,row:m.row,shot:!m.stepped};q.scene=null;
+     q.last={counter:m.counter,row:m.row,shot:!m.stepped};
+     // The water ends before its victim can stand. Keep only the original
+     // physical recovery deadline, never the expired hazard or a new stun.
+     const until=m.jammedAt==null?0:min(m.jammedAt+jamHold,t+weight.stun);
+     if(until>t)q.last.exposedUntil=until;
+     q.scene=null;
      q.at=t+3.3;q.lead=other(q.lead);q.swap=t+1.303;
    }
    return;
@@ -175,11 +181,19 @@ export function hitCounterweight(s,g,d){
     lineFree(s.id,w.p,s.p,.22)&&dist(g.started,s.p)>.52;
  return (active||passed)&&counter(s,w,'brake');
 }
+export function lockExposed(s){
+ const q=watchState(s),t=s.fight?.timer;
+ if(!q||q.first||s.death||s.cut||s.countdown)return null;
+ const m=q.scene,till=m?(m.jammedAt==null?0:m.jammedAt+jamHold):q.last?.exposedUntil;
+ const e=s.enemies.find(e=>e.model===watch[0]);
+ if(!isAlive(e)||e.phaseTime||e.transform||!(till>t)||!(e.stun>0))return null;
+ return {e,remaining:min(e.stun,till-t)};
+}
 export function lockHint(s){
  const q=watchState(s);if(!q)return '';
  if(q.first==='gauge')return '测潮人已退 · 更夫用闸臂横扫，从枢后过';
  if(q.first==='weight')return '更夫已退 · 浮标沿一条航迹走，先离开尖端';
- if(q.scene?.jammedAt!=null)return '倒流水锁住了砣 · 更夫正在收绳';
+ if(lockExposed(s))return q.scene?.jammedAt!=null?'倒流水锁住了砣 · 砣声失衡':'水退了 · 砣声还没站稳';
  if(q.scene?.counter==='divert')return '闸水改道 · 踏白石，留意新水线';
  if(q.scene?.counter==='brake')return '砣已卡住 · 仍有低水，从白石上过';
  if(q.scene?.stage===0)return '砣先下，水后到：重击卡砣，或转白轮改流';
@@ -198,7 +212,8 @@ export function validateWatch(s){
    [null,'weight','gauge','both'].includes(q.first)&&finite(q.at)&&q.at>=0&&q.at<=b.timer+4.15&&
    finite(q.swap)&&q.swap>=0&&q.swap<=b.timer+3.104&&nat(q.n,4096)&&nat(q.seq,q.n+1)&&nat(q.shots,q.n)&&
    nat(q.braked,q.n)&&nat(q.diverted,q.n)&&nat(q.cancels,q.n)&&nat(q.pads,q.n)&&nat(q.solo,4096)&&
-   (!q.last||branch.includes(q.last.counter)&&[-1,1].includes(q.last.row)&&typeof q.last.shot==='boolean')&&
+   (!q.last||branch.includes(q.last.counter)&&[-1,1].includes(q.last.row)&&typeof q.last.shot==='boolean'&&(q.last.exposedUntil==null||q.last.counter==='divert'&&q.reverseCatch===1&&
+     finite(q.last.exposedUntil)&&q.last.exposedUntil>=0&&q.last.exposedUntil<=b.timer+jamHold+.0001))&&
    (!m||!q.first&&p(m.p)&&p(m.wheel)&&p(m.gate)&&finite(m.since)&&m.since<=b.timer&&m.since>=0&&
      nat(m.stage,2)&&[-1,1].includes(m.row)&&branch.includes(m.counter)&&typeof m.stepped==='boolean'&&
      (m.sample==null||nat(m.sample,s.next))&&
