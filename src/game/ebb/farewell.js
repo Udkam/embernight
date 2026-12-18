@@ -1,5 +1,5 @@
 import {answerPose,answerBell,answerWorld,answerLatch} from './answer-score.js';
-import {seatScore} from './seventh-seat.js';
+import {seatScore,seatTable} from './seventh-seat.js';
 // Choices come from the existing verdict ledger. This score never grants a seal.
 import {areas,clamp,mix,direction,local} from '../land.js';
 import {heart,last,finished} from './delta.js';
@@ -24,7 +24,7 @@ export const wakeRoomFor=k=>k==='home'?heart:last;
 const endOf=Object.fromEntries(Object.entries(wakeChoices).map(([k,v])=>[v,k]));
 export const wakeChoice=s=>endOf[s.cut?.name]||null;
 export const wakeMode=s=>s.tide?.chronicle?.modern&&s.tide.arc?.epilogue;
-export const wakeHome=Object.freeze(local(heart,[-3.67,-3.01]));
+export const wakeHome=Object.freeze(local(heart,[seatTable.x,seatTable.z]));
 export const wakeDesk=Object.freeze(local(last,[2.078,-1.68]));
 
 export function canWake(s,k){

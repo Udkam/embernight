@@ -1,7 +1,7 @@
 import {clamp,mix,PI} from '../land.js';
 
-// Table pivot and shaped bowls are the original WakeTable assets.
-export const seatTable=Object.freeze({yaw:.321,scale:.997,h:.027});
+import {seatTable} from './seat-foot.js';
+export {seatTable} from './seat-foot.js';
 export const ordinaryBowls=Object.freeze([
  [-1.32,.24],[-.77,-.28],[-.74,.31],[.9,-.36],[.92,.24],[1.46,-.12]
 ]);

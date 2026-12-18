@@ -4,6 +4,9 @@ import {readFileSync} from 'node:fs';
 import {wakeHome,wakeScenes,wakeCues,wakeMode} from '../src/game/ebb/farewell.js';
 import {bowlMotion,ordinaryBowls,seatPoint,seatTable,seatScore,spoonLip,potPivot,potFoot} from '../src/game/ebb/seventh-seat.js';
 import {Crossing} from '../src/game/ebb/crossing.js';
+import {applySeatFoot,seatBlocked} from '../src/game/ebb/seat-foot.js';
+import {islands,heart} from '../src/game/ebb/delta.js';
+import {tideLand,move} from '../src/game/land.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 const {hypot,cos,sin}=Math;
 const top=[[-1.899,.475],[-1.589,.852],[.356,.809],[1.578,.661],[1.947,.328],[1.866,-.389],[1.442,-.682],[-1.438,-.71],[-1.793,-.482]];
@@ -53,4 +56,23 @@ test('real old seventh-bowl scene resumes or skips into the same irreversible st
   return [s.id,s.p.x,s.p.y,s.p.hp,s.cash,s.stats.coins,s.tide.arc.epilogue,s.heard.finalSeat];
  }
  assert.deepEqual(play(false),play(true));
+});
+
+test('only the settled seventh table is solid, including an old save inside it',()=>{
+ const room=islands[heart],v=seatPoint(wakeHome,[1.66,0,.16]),enter=seatPoint(wakeHome,[3.2,0,.1]);
+ const initial={x:enter.x,y:enter.y,r:.393,bridge:'ew',floor:0,hp:140};
+ const s={run:true,id:heart,p:initial,tide:{chronicle:{modern:true},arc:{epilogue:'home'}}};
+ const sample=()=>tideLand.support({x:v.x,y:v.y},s.p.r,s.p);
+ assert.equal(sample(),true);
+ applySeatFoot(s,room,tideLand.support);
+ assert.equal(sample(),false);
+ move(s.p,v.x-enter.x,v.y-enter.y);
+ assert.ok(!seatBlocked(s.p,s.p.r,wakeHome));
+ const around=seatPoint(wakeHome,[2.75,0,1.66]);
+ assert.ok(tideLand.support({x:around.x,y:around.y},s.p.r,s.p));
+ s.p={...initial,x:wakeHome.x,y:wakeHome.y};
+ applySeatFoot(s,room,tideLand.support);
+ assert.ok(!seatBlocked(s.p,s.p.r,wakeHome));assert.equal(s.p.floor,0);assert.equal(s.p.hp,140);
+ s.tide.arc.epilogue='letgo';
+ applySeatFoot(s,room,tideLand.support);assert.equal(sample(),true);
 });

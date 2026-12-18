@@ -12,6 +12,7 @@ import {fitKilnTrace,kilnTraceLine} from './kiln-trace.js';
 import {nextErrand,prerequisite,charmProgress,journeyGoal} from './pursuit.js';
 import {inkLanding} from './ink-borrow.js';
 import {canWake,wakeChoice,wakeChoices} from './farewell.js';
+import {applySeatFoot} from './seat-foot.js';
 import {crossedPaper,unfoldPaper} from './paper-road.js';
 import {docketMemo,setDocket} from './docket.js';
 import {paperHomeRoom} from './paper-home-layout.js';
@@ -74,6 +75,7 @@ const verdict={
 export class LowJourney extends RiverJourney {
   resume(){
     const result=super.resume();applyGroveAccess(this.s);
+    applySeatFoot(this.s,islands[heart],tideLand.support);
     if(this.s.tide?.arc)this.s.p.openRoutes=crossWays(this.s);
     return result;
   }
@@ -83,6 +85,7 @@ export class LowJourney extends RiverJourney {
     return super.save(critical);
   }
   step(input){
+    applySeatFoot(this.s,islands[heart],tideLand.support);
     applyGroveAccess(this.s);
     if(this.s.tide.arc)this.s.p.openRoutes=crossWays(this.s);
     const s=this.s,prev={id:s.id,x:s.p.x,y:s.p.y};
