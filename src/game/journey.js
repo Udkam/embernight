@@ -1530,6 +1530,7 @@ export function describe(s) {
         phase: e.phase,
         attack: e.attack && {
           kind: e.attack.id,
+          ...(e.attack.keel?{haul:true}:{}),
           angle: e.attack.a,
           locked: e.attack.locked,
           gold: e.attack.cue,

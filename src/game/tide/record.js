@@ -5,6 +5,7 @@ import {measureGate,measureReady} from '../ebb/measure-return.js';
 import {silverGate,silverReady} from '../ebb/silver-return.js';
 import {validPostFlight} from '../ebb/postflight.js';
 import {validBossVerb} from '../ebb/boss-verb-stages.js';
+import {validKeel} from '../ebb/keel-haul.js';
 import {validMooring} from '../ebb/orrery-mooring.js';
 import {netGate,netOpen} from '../ebb/mayfly-net.js';
 import {validJuryShift} from '../ebb/jury-shift.js';
@@ -240,7 +241,7 @@ export function validState(s) {
        (missing&~upgrades)!==0) return false;
   }
   if(!validDrift(s)||!validJury(s)||!validRook(s)||!validJuryShift(s)||!validMooring(s)||!validBossVerb(s)||!validPostFlight(s))return false;
-  if(!validFoil(s))return false;
+  if(!validFoil(s)||!validKeel(s))return false;
   if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s)||!validKilnTrace(s)||!validGlaze(s)||!validPaper(s)||!validWake(s)||!validDocket(s)||!validPaperHome(s))return false;
   if(t.arc?.kilnDraftAt!=null&&(!finite(t.arc.kilnDraftAt)||t.arc.kilnDraftAt<0||t.arc.kilnDraftAt>s.now||
       !s.seen.Flue||!finished(s,'Flue')))return false;

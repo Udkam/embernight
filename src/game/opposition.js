@@ -37,6 +37,7 @@ import {scaleStep} from './ebb/counter-scale.js';
 import {inkPlan,freshInkWaves,startInk,inkSlot,putInkRole,inkPending,inkAdmission,stepFan} from './ebb/ink-formation.js';
 import {stepBank,clearBank} from './ebb/bank-cues.js';
 import {craftWatch,craftArmy,litShadow} from './ebb/ally-craft.js';
+import {haulPlan,haulWitness,dropKeel,stillKeel,keelKey,keelMove} from './ebb/keel-haul.js';
 import {beginShadeLamp,shadePullStep} from './ebb/shade-lamp.js';
 import {
   impact,
@@ -269,6 +270,7 @@ export function engage(s, id, config = {}) {
   if(['Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus',plateRoom,'LongWatch','Epicycle','Apron'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
   if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
+  if(id==='Keelbone'&&config.key===keelKey&&config.authored!==false)s.fight.keelHaul=1;
   if(ink)startInk(s);
   if(id===swallowPairRoom&&config.key==='undertow'+id&&!practice)s.fight.swallowDuo=1;
   if(craft){s.fight.craftCast=true;beginShadeLamp(s);}
@@ -1060,6 +1062,40 @@ export function admitInk(s){
     putInkRole(s,spawn(s,model,q,.61,false,role),role,false);
   }
 }
+function keelCrew(s){
+ const b=s.fight;
+ let job=haulWitness(s);
+ if(!job){
+  const plan=haulPlan(s);
+  if(!plan){
+   // Give crew only a short approach beat. They still pursue and can be
+   // attacked; if a brace falls or no lane fits, ordinary combat resumes.
+   if(b.keelHaul===1&&b.index===1&&b.clock<=2.31&&stillKeel(s)&&
+      s.enemies.filter(e=>e.hp&&e.model==='CaseCrab').length===2)
+      b.attacker=max(b.attacker,.063);
+   return null;
+  }
+  const {otter,a}=plan;
+  otter.a=a;telegraph(s,otter,keelMove);
+  lock(s,otter,otter.attack,patterns[keelMove]);
+  if(otter.attack.reach<dist(otter,s.p)-.1){otter.attack=null;return null;}
+  b.keelHaul=2;otter.attack.keel=true;
+  voice(s,'hatch',.53,.727,otter);
+  job=plan;
+ }
+ const {otter,braces}=job;
+ if(otter.attack.stage!=='wind')return null;
+ // Hitting one brace out of its stance early folds the attack; once the
+ // runner lets go, the locked direction and charge are ordinary gameplay.
+ if(otter.attack.left>.235&&(braces.length!==2||braces.some(e=>e.stun>.08||e.stagger||e.air))){
+  dropKeel(job);
+  voice(s,'peg',.42,.71,otter);
+  return null;
+ }
+ b.attacker=max(b.attacker,otter.attack.left+.44);
+ for(const e of braces)e.a=direction(e,otter);
+ return braces.map(e=>e.id);
+}
 export function foesStep(s, dt, view) {
   const b = s.fight;
   if (!b) return;
@@ -1081,7 +1117,7 @@ export function foesStep(s, dt, view) {
       b.heat = b.id === 'Spire' ? 3.141 : 2.303;
     }
   }
-  const support=squadStep(s)||craftWatch(s),loaded=support?null:scaleStep(s,dt);
+  const support=keelCrew(s)||squadStep(s)||craftWatch(s),loaded=support?null:scaleStep(s,dt);
   const dragged=shadePullStep(s),caller=support||loaded||dragged,fan=stepFan(s)||stepBank(s,dt,view);
   duetClock(s,view);
   lockClock(s,view);

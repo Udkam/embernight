@@ -32,6 +32,7 @@ import {pairSights} from './pair-sight.js';
 import {bellSights} from './seventh-sights.js';
 import {lockMarks,drawLockField} from './lock-sight.js';
 import {craftThread} from './ally-craft.js';
+import {haulWitness} from './keel-haul.js';
 import {bankCache} from './bank-cues.js';
 import { contours } from './contours.js';
 import { stageWeight,paintWeight } from './stage-weights.js';
@@ -101,6 +102,39 @@ export function strokeLayer(d,s,view,L,opts){
   }
   const mid=project(s.p),scale=view.viewport.scaleX/u;
   const b=s.fight;
+  const haul=haulWitness(s);
+  if(haul?.otter.attack.stage==='wind'){
+    const {a,origin,reach,width,left}=haul.otter.attack;
+    // The bright double rail is the existing lunge's own locked path.
+    // Draw from the start of the tell, rather than waiting for its gold cue.
+    for(const k of [-1,1]){
+      const base=ahead(origin,a+k*PI*.5,width);
+      const rail=[base,ahead(base,a,reach)].map(q=>project(q,.083));
+      shape(rail,null,'#291f29cc',4.1,false);
+      shape(rail,null,left<.241?'#ffd0a9':'#eb956e',left<.241?2.61:1.78,false);
+    }
+    for(let n=1.07;n<reach-.18;n+=1.38){
+      const q=ahead(origin,a,n),tail=ahead(q,a,-.37);
+      const tip=[ahead(tail,a+PI*.5,width*.58),q,ahead(tail,a-PI*.5,width*.58)].map(x=>project(x,.087));
+      shape(tip,null,'#2c212bcc',4.2,false);
+      shape(tip,null,'#efae86',1.84,false);
+    }
+    // Bone-coloured brace cords are dashed and end before the runner.
+    // Only the runner's existing solid floor lane deals a hit.
+    for(const crab of haul.braces){
+      const a=crab.a,span=dist(crab,haul.otter);
+      for(const k of [-1,1]){
+        const edge=ahead(crab,a+k*PI*.5,.76),toe=ahead(edge,a,.41);
+        const outer=ahead(toe,a+k*PI*.5,.17);
+        const y=[edge,toe,outer].map(q=>project(q,.11));
+        shape(y,null,'#23242a',5,false);shape(y,null,'#ead8a8',2.5,false);
+      }
+      for(let n=.85;n<span-.74;n+=.63){
+        const y=[ahead(crab,a,n),ahead(crab,a,min(n+.34,span-.57))].map(q=>project(q,.34));
+        shape(y,null,'#242736a8',3.8,false);shape(y,null,'#e6cb9db8',1.6,false);
+      }
+    }
+  }
   reedTrace(d,s,project);
   displayPostFlight(d,s,project,opts.reduced);
   exchangeSight(d,s,project,L);
