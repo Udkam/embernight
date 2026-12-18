@@ -1,3 +1,4 @@
+import {sightOptic,paintSightOptic} from './sight-optics.js';
 import {paintLionRail} from './lion-rail.js';
 import {paintLionFuse} from './lion-fuse-sight.js';
 import {paintTypeBlock} from './typeblock-sight.js';
@@ -218,6 +219,7 @@ export function strokeLayer(d,s,view,L,opts){
   }
   drawReversedRails(d,s,project,opts.reduced);
   const layers=b.strokes||[],front=lunarFront(s.id,layers);
+  const opticOwners=s.id==='Sight'?new Map(s.enemies.map(e=>[e.id,e.model])):null;
   const list=layers.some(z=>z.kind==='curtain')?[...layers.filter(z=>!z.cuttable),...layers.filter(z=>z.cuttable)]:layers;
   const box=(z,a,x,y)=>project(point(z,a,x,y));
   for(const z of list) {
@@ -240,6 +242,8 @@ export function strokeLayer(d,s,view,L,opts){
     if(z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||brush)
       faces(c,s,project,scale,w,h,true);
     else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
+    const optic=opticOwners&&sightOptic(s,z,layers,opticOwners);
+    if(optic&&paintSightOptic(d,optic,z,path,t,ready)){c.restore();continue;}
     if(s.id===whaleCourt&&z.kind==='flux'&&z.pull===-1){
       drawWhaleIntake(d,z,path,opts.reduced);c.restore();continue;
     }
