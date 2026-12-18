@@ -112,6 +112,35 @@ function flyLoft(b,o){
 
 // The return lift carries wet film, not another curtain arch. Its wooden
 // gantry is on the far side of the landing; the pedestrian shoulder is free.
+function audienceSoffit(b,o){
+ const r=o.points;
+ for(let i=1;i<r.length;i++){
+  const a=r[i-1],z=r[i],dx=z[0]-a[0],dy=z[1]-a[1],n=hypot(dx,dy);
+  if(n<.04||min(a[2],z[2])>-.24)continue;
+  const count=Math.ceil(n/.31);
+  const at=(t,v)=>[a[0]+t*dx-v*dy/n,a[1]+t*dy+v*dx/n];
+  function pt(t,ext,h,side=-1){
+   let v=a[3]+(z[3]-a[3])*t;
+   for(let j=0;j<35&&gradeProfile(o,...at(t,v*side)).edge>-.08;j++)v+=.040;
+   const [x,y]=at(t,(v+ext)*side),y0=a[2]+(z[2]-a[2])*t;
+   return [x,y0+h,y];
+  }
+  for(let k=1;k<=count;k++){
+   const f=(k-1)/count,t=k/count;
+   const height=min(1.41,.91+abs((a[2]+z[2])*.5)*.86);
+   const low=.46;
+   const off=.11,H0=.14,H1=.47,H2=.94;
+   b.facet([pt(f,off,-.22),pt(t,off,-.22),pt(t,off,low),pt(f,off,low)],'455261',false,0,.92);
+   b.facet([pt(f,off,low),pt(t,off,low),pt(t,off+.22,low+.057),pt(f,off+.22,low+.057)],'9b7775',true,0,.94);
+   b.facet([pt(f,H1,low+.057),pt(t,H1,low+.057),pt(t,H1,height),pt(f,H1,height)],'514354',false,0,.89);
+   b.facet([pt(f,H1,height),pt(t,H1,height),pt(t,H2,height+.12),pt(f,H2,height+.12)],'876365',true,0,.91);
+   // The lower audience aisle has a minimal hand rail on the open side.
+   b.facet([pt(f,.07,0,1),pt(t,.07,0,1),pt(t,H0,.50,1),pt(f,H0,.50,1)],'544954',false,0,.88);
+   b.facet([pt(f,H0,.50,1),pt(t,H0,.50,1),pt(t,.27,.54,1),pt(f,.27,.54,1)],'9b7775',true,0,.90);
+  }
+ }
+}
+
 function returnCarriageInlay(b,o){
  const rows=o.points;
  let walked=0;
@@ -171,20 +200,20 @@ function returnDryer(b,o){
 }
 
 export function buildBackstage(b,way){
- const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry';
- contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:cloth?'513a35':returning?'463f43':'563e28',drop:cloth?1.27:2.16,
+ const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry',audience=o.kind==='audienceUnderwalk';
+ contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:audience?'414658':cloth?'513a35':returning?'463f43':'563e28',drop:cloth||audience?1.27:2.16,
   sample(x,y){const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.032};},
   paint(q){
    const p=q[0],outer=min(1,max(0,1-p.edge/1.21));
    const row=abs(sin((.52*p.x+.41*p.y)*4.348));
-   return {colour:returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
+   return {colour:audience?(p.edge<.48?'4c5062':row<.105?'495875':'68758a'):returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
   },
  });
- if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
+ if(audience)audienceSoffit(b,o);else if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
 }
 export function mountBackstageWay(way,batch,light){
  const root=new T.Group(),b=batch(),mat=light.material();
- mat.uniforms.bakedClay.value=['paperSilk','flyloft'].includes(way.silk.kind)?0:.53;mat.uniforms.quay.value=way.silk.kind==='paperSilk'?1:1.14;
+ mat.uniforms.bakedClay.value=['paperSilk','flyloft','audienceUnderwalk'].includes(way.silk.kind)?0:.53;mat.uniforms.quay.value=way.silk.kind==='paperSilk'?1:1.14;
  buildBackstage(b,way);root.add(b.bake(mat));
  root.name='Backstage_'+way.slug;root.userData.drawBackstage=()=>[];
  return root;

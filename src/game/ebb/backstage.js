@@ -5,8 +5,11 @@ import {surveyWay} from './graded-path.js';
 export const juryPass='WingsToJudges';
 export const paperSilkPass='AlbumToWings';
 export const letterGantry='LetterReturn';
+export const audienceUnderwalk='UnrolledCinema';
 export const flyPass='ApronToReelFoyer';
 const walks={
+ [audienceUnderwalk]:{kind:'audienceUnderwalk',rise:[[0,0,0],[3.39,0,0],[5.21,-.38,.74],[6.88,-.62,1.32],
+  [9.75,-.62,1.56],[11.62,-.39,.91],[13.61,0,.21],[15.33,0,0],[22,0,0]]},
  [letterGantry]:{kind:'returnGantry',rise:[[0,0,0],[9.8,0,0],[13.14,.59,.63],[16.42,1.33,1.56],
   [20.22,1.43,2.01],[24.26,1.43,2.16],[28.05,1.39,1.77],[32.82,.53,1.12],[36.45,0,.22],[40.35,0,0],[49,0,0]]},
  [flyPass]:{kind:'flyloft',rise:[[0,0,0],[5.36,0,.49],[8.95,0,1.19],[10.34,.12,1.42],

@@ -3,7 +3,7 @@ import {teaPass} from '../ebb/tea-saddle.js';
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 import {draftObstruction} from '../ebb/kiln-spine.js';
 import {lanternWay} from '../ebb/observatory-way.js';
-import {juryPass,paperSilkPass,flyPass,letterGantry} from '../ebb/backstage.js';
+import {juryPass,paperSilkPass,flyPass,letterGantry,audienceUnderwalk} from '../ebb/backstage.js';
 import {cloisterSlug} from '../ebb/winter-banks.js';
 import {gradedGround,gradePlan} from '../ebb/graded-path.js';
 import {teaKilnRooms} from '../ebb/tea-kiln-way.js';
@@ -97,8 +97,8 @@ export function legacyGradeFloor(s){
  const chapel=s.id==='Snowdrift'||s.id==='Crystal';
  const theatre=s.id==='Judges'||s.id==='Wings',tea=s.id==='Wither';
  const stars=s.id==='Sight'||s.id==='Arcade',lung=lungRooms.includes(s.id);
- const returned=['LampCinema','Cutcloud'].includes(s.id);
- if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!returned&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
+ const returned=['LampCinema','Cutcloud'].includes(s.id),cinema=['LampCinema','ReelFoyer'].includes(s.id);
+ if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!returned&&!cinema&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
  const q=gradeSupport(s.p,.028,null);
  if(!q||abs(q.floor)<.023||q.depth>(q.way.width*.5+.014)**2)return null;
  if((nursery||lantern||supply||lung)&&(!(nursery?q.way.nursery:lantern?q.way.lantern:lung?q.way.lung:q.way.supply)||q.way.street!==s.id&&q.way.end!==s.id||
@@ -106,9 +106,10 @@ export function legacyGradeFloor(s){
      const [u,v]=q.way.points[i];
      return strip(s.p.x,s.p.y,{x:u,y:v},{x,y},q.way.width*.5+.015);
    })))return null;
- if(returned!== (q.way.slug===letterGantry))return null;
+ const seats=q.way.slug===audienceUnderwalk;
+ if(seats?!cinema:returned!==(q.way.slug===letterGantry))return null;
  const junction=q.way.slug===paperSilkPass,saddle=q.way.slug===teaPass,fly=q.way.slug===flyPass;
- if(['Apron','ReelFoyer'].includes(s.id)!==fly)return null;
+ if(!seats&&['Apron','ReelFoyer'].includes(s.id)!==fly)return null;
  if(tea&&!saddle||saddle&&!tea&&s.id!=='Snowdrift')return null;
  if(s.id==='Album'&&!junction)return null;
  if((chapel||stars||s.id==='Judges'||junction||saddle)&&(q.way.slug!==(saddle?teaPass:chapel?cloisterSlug:stars?lanternWay:junction?paperSilkPass:juryPass)||

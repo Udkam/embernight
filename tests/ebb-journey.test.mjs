@@ -52,6 +52,7 @@ test('every lower district has a walkable way in both directions; every crossing
       else if(path.measure)assert.ok(excursion>.60,path.slug+' passes through the actual recessed gallery');
       else if(path.lantern)assert.ok(excursion>(path.lantern.kind==="fire awning"?1.03:.685),path.slug+" traverses an actual market grade");
       else if(path.nursery)assert.ok(excursion>(path.slug==='PaperInDawn'?.385:path.slug==='PetalsToAurora'?1.05:.695),path.slug+' still reaches a real grade from either side');
+      else if(path.silk?.kind==='audienceUnderwalk')assert.ok(excursion>.6&&excursion<.66,path.slug+' has a true under-seat descent but steps onto the old banks');
       else if(path.kiln||path.ink||path.silk||path.winter||path.machine||path.observatory)assert.ok(excursion>(path.silk?.kind==='cloth'||path.winter?.kind==='lee'?.63:path.observatory?.kind==='lanternNet'?.81:.92),path.slug+' has real grade, even reversed');
       else if(path.supply)assert.ok(excursion>(path.slug==='ShardgateToTeaBarges'?1.30:.93),path.slug+' retains its actual surveyed level');
       else if(path.lung)assert.ok(path.lung.kind==='iron air duct'?excursion>.61&&excursion<.67:excursion>1.16&&excursion<1.27,path.slug+' has a distinct supported level in both directions');
