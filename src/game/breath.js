@@ -16,6 +16,7 @@ const lerp = (a, b, u) => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: mix(a.
 
 // All points are measured in metres. Even short sparks depth-test against
 // the moving bodies and pillars, independent of the screen aspect ratio.
+export const lunarFlight=(q,model)=>!q.ally&&q.back&&model==='Lune';
 export function breathe({ spark, mist, glow, grain, axes }) {
   const spill = (p, r, col, k, h = 0.092) => mist.quad(p.x, p.y, h, r, r, col, k);
   function stroke(a, b, w, light, k, tail = 0, head = w) {
@@ -320,6 +321,27 @@ export function breathe({ spark, mist, glow, grain, axes }) {
       glow(at, at.z, 0.169, orange, 0.649 * sin(PI * u));
     }
   }
+  function silverCrescent(q) {
+    const turn=q.turned, r=q.r, heat=q.cue;
+    const edge=heat?[.98,.83,.46]:turn?[.66,.84,1]:[.94,.68,.36];
+    const metal=turn?[.38,.66,1]:[1,.45,.22];
+    const plane=(l,w,z=.86)=>dot(ahead(ahead(q,q.a,l),q.a+PI*.5,w),z);
+    const lobe=(u,out)=>plane((.77-1.25*u*u-(out?0:.61*(1-u*u)))*r,u*r*2.01);
+    // The open side and two points of the crescent are physical geometry.
+    // Travel direction is exact even on the reversal frame.
+    for(let i=0;i<10;i++){
+      const u=i*.2-1,v=u+.2;
+      const vertex=(p,c,k)=>[p.x,p.y,p.z,c,k];
+      spark.ribbon(vertex(lobe(u,true),edge,1.14),vertex(lobe(u,false),metal,.47),
+        vertex(lobe(v,true),edge,1.14),vertex(lobe(v,false),metal,.47));
+    }
+    if(turn){
+      for(const w of [-.152,.152])
+        sparkAt(plane(-r*.67,w,.84),plane(-1.13,w*.53,.82),.039,edge,heat?.82:.56);
+    }else sparkAt(plane(-r*.54,0,.84),plane(-1.13,0,.82),.081,metal,.64);
+    spill(q,r*2.4,edge,.233);
+    glow(q,.87,r*1.33,heat?white:edge,.79);
+  }
   function shot(q, time) {
     const cue = q.cue && !q.ally;
     const c = q.ally ? blue : cue ? gold : scarlet;
@@ -374,7 +396,10 @@ export function breathe({ spark, mist, glow, grain, axes }) {
       if ((f.kind === 'jet' || f.kind === 'meteor') && f.t < f.delay)
         fissures(f, f.r, f.t / f.delay, t, f.serial, f.kind === 'meteor');
     }
-    for (const q of s.shots) shot(q, t);
+    for (const q of s.shots) {
+      if(q.back&&!q.ally&&lunarFlight(q,s.enemies.find(e=>e.id===q.owner)?.model))silverCrescent(q);
+      else shot(q,t);
+    }
     const king = s.enemies.find((e) => e.boss && e.hp);
     if (king) for (const b of bells(s)) bond(b, king, t);
   };
