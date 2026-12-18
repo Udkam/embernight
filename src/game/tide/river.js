@@ -97,9 +97,10 @@ export class RiverJourney extends TideJourney {
       return;
     }
     s.p.a = -Math.PI/2;
-    super.opening();
+    this.landAfterFilm();
     this.save(true);
   }
+  landAfterFilm() { super.opening(); }
   resume() {
     super.resume();
     if (this.s.run && !this.s.tide.history) initialize(this.s);

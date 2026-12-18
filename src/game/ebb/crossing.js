@@ -64,16 +64,12 @@ export class Crossing extends LowJourney {
     this.s.tide.arc=newArc();
     this.s.p.focus=27;
   }
-  closeCut(single=false) {
-    const s=this.s, key=s.cut?.name;
-    super.closeCut(single);
-    if (!s.tide?.arc || s.cut) return;
-    if (key==='kindle') {
-      hint(s,'阿釜在桥下。先听，再还一声。',6);
-      // On the empty landing, teach the one input the player needs now.
-      // Attack reminders belong to the first encounter, not the film edit.
-      s.toast.tip='shore';
-    }
+  landAfterFilm() {
+    const s=this.s;
+    if(!s.tide?.arc)return super.landAfterFilm();
+    hint(s,'阿釜在桥下。先听，再还一声。',6);
+    // Save the same landing cue the first-time player sees live.
+    s.toast.tip='shore';
   }
   explore(){
     const s=this.s;

@@ -68,3 +68,33 @@ test('the same cable tightens between marked objects, then gives way only as the
  s.tide.turn=239;assert.equal(mooringPose(s),null);
  s.tide.route=null;s.tide.chronicle.modern=false;assert.equal(mooringPose(s),null);
 });
+
+test('after the first film, the immediate durable checkpoint and the live landing teach the same first action',()=>{
+ for(const finish of ['natural','skip','mid-film reload']){
+  const saved=[];
+  let j=new Crossing(214,null,{}, {save:q=>saved.push(q)});
+  j.press('accept');
+  if(finish==='mid-film reload'){
+   play(j,583);
+   const mid=checkpoint(j.s);
+   assert.ok(mid.state.cut&&validCheckpoint(mid));
+   j=new Crossing(214,mid,{}, {save:q=>saved.push(q)});
+   j.resume();
+   assert.equal(j.s.cut.index,mid.state.cut.index);
+  }
+  if(finish==='skip')j.press('skip');else play(j,1442);
+  const q=saved.at(-1);
+  assert.ok(validCheckpoint(q)&&!q.state.cut,finish);
+  const other=new Crossing(214,q,{},{});other.resume();
+  assert.deepEqual(keep(other),keep(j));
+  assert.equal(q.state.toast?.tip,'shore',finish);
+  for(const device of [0,1,2])
+   assert.deepEqual(openingTips(other.s,device)?.map(c=>c.icon),['arrow'],finish);
+  assert.equal(q.state.tide.letter,false);
+  play(other,118,{x:1});play(other,45,{y:-1});
+  assert.equal(openingTips(other.s,0),null);
+  other.press('interact');
+  assert.equal(other.s.panel?.title,'半枚印');
+  assert.ok(other.s.tide.letter);
+ }
+});
