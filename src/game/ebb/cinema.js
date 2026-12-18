@@ -3,6 +3,7 @@
 import {areas,ahead,copy,direction,dist,local,nearestSafe,lineFree,PI} from '../land.js';
 import {effect,voice} from '../contact.js';
 import {drawStroke,lane} from './strokes.js';
+import {silverPlate} from './silver-plate.js';
 import {filmFrameSize,framePlan,filmAperture} from './film-aperture.js';
 
 export const curtainPoint=s=>s.id==='ReelFoyer'?
@@ -52,6 +53,7 @@ export function filmCut(s,z){
   return true;
 }
 export function filmLine(s){
+  if(s.fight?.strokes?.some(z=>z.kind===silverPlate&&!z.cut&&z.t<z.wind))return '银版只显移动的人；站定，或在合光前走出框';
   const t=s.fight?.cutReel;
   if(!t)return null;
   const frame=filmAperture(s);

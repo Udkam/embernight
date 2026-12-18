@@ -1,3 +1,4 @@
+import {latestRehearsal} from './ebb/brush.js';
 import {apronPleats} from './ebb/working-curtain.js';
 import {pendulaRoom,reverseFrame} from './ebb/pendula-rite.js';
 import {reversedTrace} from './ebb/reversed-rails.js';
@@ -898,6 +899,7 @@ async function open() {
         const L=ink.view();
         return {unit:L.u,cue:driftCueFrame(journey.s,(p,h)=>{const z=stage.project(p.x,p.y,h);return [z.x/L.u,z.y/L.u];},L)};
       },
+      rehearsalScene:latestRehearsal,
       gillScene:()=>stage.gillScene?.()||null,
       frame: () => paint(),
       locality: () => stage.locality(),

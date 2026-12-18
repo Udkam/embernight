@@ -1,3 +1,4 @@
+import {rehearsalClock,rehearsalRoom,rehearsalLens,rehearsalPoint} from './rehearsal-plate.js';
 import {displayPostFlight} from './postflight-set.js';
 import {paintBossVerb} from './boss-verb-set.js';
 import {paintMooring} from './orrery-harbor-set.js';
@@ -59,10 +60,28 @@ function faces(c,s,project,scale,w,h,both){
     c.moveTo(x+rx,y);c.ellipse(x,y,rx,ry,0,0,TAU,true);c.clip();
   }
 }
+const rehearsalFrame=rehearsalClock();
+let previewPlate=null;
+export const latestRehearsal=()=>previewPlate?{
+  t:previewPlate.t,wind:previewPlate.wind,started:!!previewPlate.pose,print:!!previewPlate.shade,fixed:!!previewPlate.fixed
+}:null;
 export function strokeLayer(d,s,view,L,opts){
-  if(!isDelta(s.id))return;
+  if(!isDelta(s.id)){previewPlate=null;rehearsalFrame(s);return;}
   const {group,c,shape,text,segment,shade,diamond}=d,{u,w,h,portrait}=L,room=islands[s.id];
   const project=(q,z=.067)=>{const v=view.project(q.x,q.y,z);return [v.x/u,v.y/u];};
+  previewPlate=rehearsalFrame(s);
+  if(previewPlate&&s.id===rehearsalRoom){
+    const q=previewPlate,freeze=opts.reduced&&q.t>=q.wind,flash=q.t>=q.wind&&q.t<q.wind+.32;
+    const path=(u,v)=>project(rehearsalPoint(u,v),.078);
+    const show=q.t<q.wind||flash||freeze;
+    group(()=>{
+      const lens=project(rehearsalLens,.71),l=path(-2.39,-1.84),r=path(-2.39,1.84);
+      shape([lens,l,r],flash?'#e2c7aa21':'#aabbc818',null);
+      if(show)paintBossVerb(d,q,path,project,q.t,flash||freeze,opts.reduced);
+      else shape([path(-3.18,0),path(-2.64,-2.41),path(2.64,-2.41),path(3.18,0),path(2.64,2.41),path(-2.64,2.41)],
+        '#778d9d2a','#d1c99079',1.22);
+    },0,0,0,flash||freeze?.75:.53);
+  }
   const mid=project(s.p),scale=view.viewport.scaleX/u;
   const b=s.fight;
   reedTrace(d,s,project);
