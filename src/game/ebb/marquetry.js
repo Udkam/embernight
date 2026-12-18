@@ -1,27 +1,11 @@
 // World-space diagrams; no mouse-only buttons. The small symbols sit on
 // the exact docking points the interaction checks. Every puzzle works muted.
-import {table,tether,twin,beatAt} from './workshops.js';
+import {table,twin,beatAt} from './workshops.js';
 import {PI,TAU,cos,sin,dist} from '../land.js';
 import {airCell,airGoal} from './airlock-layout.js';
 import {potsRoom,onTankSide,jugTanks} from './pots-layout.js';
 import {petalRoom,petalReadySignal,petalsAt} from './petal-workbench.js';
 const ink='#10212d',gold='#f7c66f',mint='#9bf8de',light='#fdf0ce',red='#e37161';
-function kite(d,s,h){
-  const {line,at,m:v}=h,wire=tether(v.v);
-  line([-8,3],[-8,4],gold,4);
-  line([3.14,7.72],[4.87,7.72],red,6.2);
-  for(const x of [3.14,4.87])line([x,6.79],[x,8.07],red,3.8);
-  for(let i=1;i<wire.length;i++){
-    const a=wire[i-1],b=wire[i],q=(s.now*.697)%1;
-    line(a,b,ink,6.711);line(a,b,light,3.153);
-    d.diamond(...at(a[0]*(1-q)+b[0]*q,a[1]*(1-q)+b[1]*q),4.21,gold);
-  }
-  for(const [i,q] of v.b.docks.entries()){
-    const r=(v.v&(1<<i))?-1:1;
-    line([q.x-.944,q.y-.944*r],[q.x+.944,q.y+.944*r],ink,10);
-    line([q.x-.944,q.y-.944*r],[q.x+.944,q.y+.944*r],gold,5.19);
-  }
-}
 function theatre(d,s,h){
   const {at,line,m}=h,a=m.v*PI/4;
   const dx=7.397*cos(a),dy=7.397*sin(a);
@@ -116,13 +100,13 @@ function garden(d,s,h){
   }
 }
 
-const craft=[kite,theatre,pots,freight,drum,garden];
+const craft=[null,theatre,pots,freight,drum,garden];
 export function inlay(d,s,project){
   const m=table(s);if(!m)return;
   const at=(x,y)=>project({x:m.o.x+x,y:m.o.y+y},.082);
   const line=(a,b,col,w)=>d.segment(...at(...a),...at(...b),col,w);
   const tankSide=m.o.id===potsRoom&&onTankSide(s.p,m.o);
-  craft[m.o.book](d,s,{m,at,line,tankSide,project});
+  craft[m.o.book]?.(d,s,{m,at,line,tankSide,project});
   for(const q of m.docks){
     if(m.o.id===potsRoom&&q.k>=0&&onTankSide(q,m.o)!==tankSide)continue;
     const [x,y]=project(q),near=dist(s.p,q)<1.595,restore=q.k<0;
