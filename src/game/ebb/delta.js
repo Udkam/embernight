@@ -160,7 +160,10 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const a=islands[A],b=islands[B],dx=b.x-a.x,dy=b.y-a.y,l=hypot(dx,dy);
   const uv=[dx/l,dy/l],pt=(dist,k)=>[round(a.x+uv[0]*dist-uv[1]*k),round(a.y+uv[1]*dist+uv[0]*k)];
   // Centre lines extend a few metres onto land to avoid a hole at the seam.
-  const bends=Array.isArray(offset)?offset:[pt(l/2,offset)];
+  // The turning quay follows the old crossings at both banks but arcs out to
+  // a load-bearing landing instead of dividing the approaches into planks.
+  const turnQuay=(A==='Umbra'&&B==='Epicycle')||(A==='Epicycle'&&B==='Umbra');
+  const bends=turnQuay?[pt(l*.32,-.57),pt(l*.44,-1.28),pt(l*.56,-1.25),pt(l*.69,-.55)]:Array.isArray(offset)?offset:[pt(l/2,offset)];
   const points=[pt(7.6,landings[0]),...bends,pt(l-7.6,landings[1])];
   const slug=alias||A+'To'+B;
   const kiln=kilnRun(slug,points,width),supply=teaKilnWay(slug,points,width),clock=clockBackWay(slug,points,width),lung=lungWay(slug,points,width);

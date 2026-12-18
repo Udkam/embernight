@@ -1,3 +1,5 @@
+import {turnQuay} from './observatory-way.js';
+import {gradeProfile as quayGrade} from './graded-path.js';
 import {moonStation,moonMeridianModel} from './moon-meridian-set.js';
 import {mountSwallowLetter} from './swallow-letter-set.js';
 import {swallowLetterRoom,swallowLetterRack} from './swallow-letter.js';
@@ -228,6 +230,8 @@ function court(o,mat,colors){
   const [,,,floor,side,trim,gilt,lamp]=colors;
   const b=batch(),edge=o.edge,seed=rnd(379+o.book*71+o.slot*23);
   const sheet=o.id==='Landscape',puppet=o.id==='Apron',orrery=o.id===orreryRoom;
+  const quay=(o.id==='Umbra'||orrery)?creeks[o.id].find(({path})=>path.slug===turnQuay)?.path.observatory:null;
+  const onQuay=p=>quay&&quayGrade(quay,o.x+p[0],o.y+p[1]).edge>.14;
   b.cap(edge,-.035,side);
   edge.forEach((p,i)=>{
     const q=edge[(i+1)%edge.length],n=ceil(hypot(p[0]-q[0],p[1]-q[1])/2.39);
@@ -237,11 +241,11 @@ function court(o,mat,colors){
       b.side(a,v,-2.4,-.327,side,.71+seed()*.41);
       b.side(a,v,-.327,-.156,trim,.746);
       b.side(a,v,-.156,0,floor,.91);
-      b.line(a,v,.129,.014,trim,.08);
+      if(!onQuay(mix(a,v,.5)))b.line(a,v,.129,.014,trim,.08);
       if(j===0&&o.id!==foldRoom&&!sheet&&!kilnWorks(o)){
         const u={x:o.x+p[0],y:o.y+p[1]};
         if(!creeks[o.id].some(({path})=>lineDist(u,...path.points.slice(0,2).map(([x,y])=>({x,y})))<path.width*.5+1))
-          b.stone(p,.197,.34+seed()*.564,trim,true,side);
+          {const h=.34+seed()*.564;if(!onQuay(p))b.stone(p,.197,h,trim,true,side);}
       }
     }
   });

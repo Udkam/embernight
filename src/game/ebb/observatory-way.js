@@ -1,9 +1,13 @@
 import {ebbEstuarySurface} from './depth.js';
 import {surveyWay} from './graded-path.js';
 
-export const lanternWay='UnlitConstellation',moonCrest='MoonpoolToArcade',umbraCut='UmbraToArcade';
+export const lanternWay='UnlitConstellation',moonCrest='MoonpoolToArcade',umbraCut='UmbraToArcade',turnQuay='UmbraToEpicycle';
 export const umbraCutFloor=ebbEstuarySurface+.101;
 export function observatoryWay(slug,points,width){
+ if(slug===turnQuay)return surveyWay({kind:'orrery quay',rise:[
+  [0,0,0],[6.15,0,.73],[7.7,0,1.0],[8.7,.17,1.16],[10.8,.57,1.41],[12.75,.95,1.57],
+  [14.75,.97,1.59],[16.63,.62,1.37],[18.62,.19,1.02],[19.75,0,.85],[21.30,0,.66],[23.7,0,.38],[28.5,0,0],
+ ]},points,width);
  if(slug===umbraCut)return surveyWay({kind:'eclipse cut',rise:[
   [0,0,0],[5.9,0,0],[8.5,-.38,.16],[11.7,-.93,.60],[13.45,umbraCutFloor,.83],
   [14.60,-.96,.72],[17.15,-.29,.48],[18.25,0,.12],[22.3,0,0],[26,0,0],
