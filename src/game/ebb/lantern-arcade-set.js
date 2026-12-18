@@ -2,20 +2,50 @@ import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 const {abs,cos,sin,hypot,min,max}=Math;
+function processionPigment(o,p,rim){
+ const a=o.points[0],b=o.points.at(-1),u=b[0]-a[0],v=b[1]-a[1];
+ const t=min(1,max(0,((p.x-a[0])*u+(p.y-a[1])*v)/(u*u+v*v)));
+ const x=t*t*(3-2*t),start=rim?[76,80,80]:[107,108,103],end=rim?[70,64,75]:[93,78,90];
+ return start.map((c,i)=>Math.round(c+(end[i]-c)*x).toString(16).padStart(2,'0')).join('');
+}
 
 export function lanternArcadeMesh(ground,structure,canopy,way){
- const o=way.lantern,market=o.kind==='fire awning';
+ const o=way.lantern,market=o.kind==='fire awning',procession=o.kind==='procession threshold';
  const [a,c,d,e]=o.bounds;
  contourSkin(ground,{bounds:[a-.17,c+.17,d-.17,e+.17],pitch:.168,drop:market?.6:.23,
-  footer:market?'695549':'4e5957',
+  footer:procession?'685457':market?'695549':'4e5957',
   sample(x,y){const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.031};},
   paint(tri){
    const p=tri[0],apron=p.edge<.35,s=p.x*.83+p.y*.56,w=p.y*.83-p.x*.56;
    const stone=sin(s*(market?3.68:4.92)),seam=sin((w+(Math.floor(s*1.18)%2)*.21)*(market?1.91:6.19));
-   return {colour:market?(apron?'644638':seam<.06?'866245':'79533a'):(apron?'4c4a40':seam<.035?'696351':'625b46'),
+   return {colour:procession?processionPigment(o,p,apron):market?(apron?'644638':seam<.06?'866245':'79533a'):(apron?'4c4a40':seam<.035?'696351':'625b46'),
     shade:.88+.057*cos(p.x*.71+p.y*.46)-(abs(stone)<.18?.23:0)-(abs(seam)<.095?.14:0)+.012*cos(p.x*11.53+p.y*3.17)};
   }
  });
+ if(procession){
+  const a=o.points[0],b=o.points.at(-1),l=hypot(b[0]-a[0],b[1]-a[1]),u=(b[0]-a[0])/l,v=(b[1]-a[1])/l;
+  const at=(x,w,h=.044)=>[a[0]+u*x+v*w,h,a[1]+v*x-u*w];
+  // Recessed procession bands, not overhead roof and no posts in either route.
+  for(const side of [-1,1]){
+   const lead=side*1.39;
+   ground.facet([at(1.33,lead),at(l-1.33,lead),at(l-1.33,lead+side*.10),at(1.33,lead+side*.10)],'bc957a',true,0,.9);
+   const outside=(t,k)=>{
+    let w=2;
+    while(w<6&&gradeProfile(o,at(t,side*w)[0],at(t,side*w)[2]).edge>-.33)w+=.055;
+    return side*(w+k);
+   };
+   // The timber skin follows the apron edge rather than floating posts.
+   const span=side<0?[2.01,l-1.82]:[3.07,l-3.13];
+   const n=Math.ceil((span[1]-span[0])/.41);
+   for(let i=0;i<n;i++){
+    const u=span[0]+(span[1]-span[0])*i/n,v=span[0]+(span[1]-span[0])*(i+1)/n;
+    const z=outside(u,.07),q=outside(v,.07),h=side<0?.39:.25;
+    structure.facet([at(u,z,-.25),at(v,q,-.25),at(v,q,h),at(u,z,h)],i%4===0?'534451':'685861',true,0,.92);
+    structure.facet([at(u,z,h),at(v,q,h),at(v,q+side*.212,h+.03),at(u,z+side*.212,h+.03)],'524346',false,0,.82);
+   }
+  }
+  return {rows:[],supports:[]};
+ }
  const rows=[],supports=[];
  let run=0;
  for(let j=1;j<o.points.length;j++){
