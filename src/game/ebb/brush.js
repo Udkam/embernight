@@ -1,3 +1,4 @@
+import {paintTypeBlock} from './typeblock-sight.js';
 import {rehearsalClock,rehearsalRoom,rehearsalLens,rehearsalPoint} from './rehearsal-plate.js';
 import {displayPostFlight} from './postflight-set.js';
 import {paintBossVerb} from './boss-verb-set.js';
@@ -229,6 +230,7 @@ export function strokeLayer(d,s,view,L,opts){
     if(s.id===whaleCourt&&z.kind==='flux'&&z.pull===-1){
       drawWhaleIntake(d,z,path,opts.reduced);c.restore();continue;
     }
+    if(s.id==='Cutcloud'&&paintTypeBlock(d,z,path,project,scale,t,ready,opts.reduced)){c.restore();continue;}
     if(z.bankPetal){dewFlowerSight(d,z,project,t,ready?'open':'bud');c.restore();continue;}
     if(s.id===orchardRoom){
       if(paintOrchard(d,z,path,t,ready,thick)){c.restore();continue;}
