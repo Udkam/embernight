@@ -1,4 +1,5 @@
 import {proofNote} from './receipt.js';
+import {mailWaypoint} from './postmark.js';
 import {traceKind} from './borrowed-ink-trace.js';
 import {seedhouseRoad,seedhouseSignal} from './seedhouse.js';
 import {canvasSlip,canvasMemo} from './canvas-yard.js';
@@ -234,6 +235,8 @@ export function deepTask(s){
   if(!s.pin&&uncollected(s,s.id)&&s.id==='Umbra')return '月相刻台还有一封寄笺';
   if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':
     charmProgress(s).available?'捡起寄笺 · 已收 '+a.readings.length+' / 48':'捡起寄笺 · 可收入航簿重读';
+  const delivery=mailWaypoint(s,s.pin);
+  if(delivery)return delivery.gate+' · 再去'+islands[delivery.court].zh;
   if(s.pin&&isDelta(s.pin)&&s.id!==s.pin){
     const trail=nightPassage(s,s.pin);
     if(trail.kind==='walk')return '沿金线去'+islands[s.pin].zh;
@@ -292,9 +295,10 @@ export function deepGuide(s){
   if(qgoal?.done&&!s.pin)return null;
   const relay=qgoal?.id===last&&id!==last?heart:qgoal?.id;
   const chosen=a.chartRoute&&qgoal?.id==='Pendula'&&a.ferries?.includes('cog')&&!cache(s,4);
-  const goal=s.pin||((chosen||a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||hintTarget(s);
+  const delivery=mailWaypoint(s,s.pin);
+  const goal=delivery?.id||s.pin||((chosen||a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||hintTarget(s);
   const target=islands[goal];if(!target)return null;
-  const clue=!s.pin?qgoal?.clue:null;
+  const clue=delivery?delivery.gate+' · 再去'+islands[delivery.court].zh:!s.pin?qgoal?.clue:null;
   const terrace=seedhouseRoad(s);if(terrace)return seedhouseSignal(s)?null:terrace;
   const grade=kilnGuide(s,goal,clue);if(grade)return grade;
   const line=[];

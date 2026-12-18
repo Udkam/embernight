@@ -42,7 +42,7 @@ import {forge} from './forge.js';
 import {rackOf,tickets} from './armory.js';
 import {openPassage} from './oath.js';
 import {addDesk,recognition,collect,workshopPost,handleMail,ringHome,showHomeVerdict} from './postdesk.js';
-import {invite,envelopes} from './postmark.js';
+import {invite,envelopes,mailWaypoint} from './postmark.js';
 import {closing} from './testimony.js';
 import {practice} from './workshops.js';
 import {petalRoom,petalSeat} from './petal-workbench.js';
@@ -143,7 +143,7 @@ export class LowJourney extends RiverJourney {
     const s=this.s,t=s.tide,a=t.arc,o=islands[id];
     const first=!s.seen[id];
     s.id=id;s.seen[id]=true;
-    if(s.pin===id)s.pin=null;
+    if(s.pin===id&&!mailWaypoint(s,id))s.pin=null;
     if(id===heart)s.done[id]=true;
     if(first)s.banner={id,t:0,duration:2.47};
     if(first&&o.slot===0)hint(s,books[o.book].clue,5.22);
@@ -612,7 +612,13 @@ export class LowJourney extends RiverJourney {
     }
     if(q.id==='challenge'){
       const gate=keyhole(s,s.id);
-      if(gate){hint(s,gate,4.25);s.pin=prerequisite(s,s.id);this.sound('crock',.38,.742);return;}
+      if(gate){
+        hint(s,gate,4.25);
+        // A delivery pin remains the long goal if the courier visits the
+        // locked door first, then takes either of its legitimate side paths.
+        if(s.pin!==s.id||!mailWaypoint(s,s.id))s.pin=prerequisite(s,s.id);
+        this.sound('crock',.38,.742);return;
+      }
       if(!o.boss)return this.encounter(o.key);
       const text=o.id===last?'木门上刻着七个名字。你的名字排在末尾。':
         o.outer?ribbons[o.book].introduction:o.slot===5?book.clue:'门背后传来一声轻敲。'+book.scion+'的信正压在门缝下。';

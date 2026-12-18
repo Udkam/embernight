@@ -3,7 +3,7 @@ import {books,ribbons,heart,last,islands,finished} from './delta.js';
 import {voice,ring,hint,word} from '../contact.js';
 import {testimony,dispatches,memory,familiar,closing} from './testimony.js';
 import {canWake,wakeChoices} from './farewell.js';
-import {addressee,canPost,envelopes,complete,invite,redirect,stampCount,handed,bells} from './postmark.js';
+import {addressee,canPost,envelopes,complete,invite,redirect,stampCount,handed,bells,postSeek} from './postmark.js';
 
 const back=()=>option('resume','收好信');
 const stamp=k=>books[k].scion;
@@ -44,8 +44,10 @@ export function collect(j,progress){
 }
 export function workshopPost(s,items){
   const k=islands[s.id].book,run=ribbons[k];
-  const key=canPost(s,k)?ready(k):'mail/seek/'+run.id;
-  items.push(option(key,canPost(s,k)?'替他们投信':'找信：'+run.rows[2][1],canPost(s,k)?stillWaiting(s.tide.arc):'庭主身后的寄笺还等着被带回来。'));
+  const readyToPost=canPost(s,k),step=postSeek(s,k);
+  const key=readyToPost?ready(k):'mail/seek/'+run.id;
+  const tip=step.kind==='entry'?step.gate+'，再到'+islands[step.court].zh+'取信。':'庭主身后的寄笺还等着被带回来。';
+  items.push(option(key,readyToPost?'替他们投信':'找信：'+run.rows[2][1],readyToPost?stillWaiting(s.tide.arc):tip));
   return items;
 }
 function readAgain(j,i){
@@ -66,8 +68,10 @@ function addressBook(j,k=0){
   const s=j.s,a=s.tide.arc,idx=(k+6)%6,run=ribbons[idx],sent=a.posts[run.id];
   const room=run.rows[2][0],desk=run.rows[1][0];
   const received=canPost(s,idx);
-  const id=finished(s,desk)?room:desk;
-  const msg=received?run.after:(id===desk?'修好'+islands[desk].zh+'，就能借到一枚印。':'取走'+islands[room].zh+'里庭主守着的信。')+run.introduction;
+  const step=postSeek(s,idx),id=step.id;
+  const instruction=step.kind==='desk'?'修好'+islands[desk].zh+'，就能借到一枚印。':
+    step.kind==='entry'?step.gate+'，再去'+islands[room].zh+'取信。':'取走'+islands[room].zh+'里庭主守着的信。';
+  const msg=received?run.after:instruction+run.introduction;
   const options=[option('mail/index/'+(idx+1),'下一岸',ribbons[(idx+1)%6].name),
     option('mail/index/'+(idx-1),'上一岸',ribbons[(idx+5)%6].name)];
   if(received)options.unshift(option(ready(idx),sent==null?'写上名字':'已寄给'+stamp(addressee(idx,sent))+' · 改投',stillWaiting(a)));
@@ -145,9 +149,10 @@ export function handleMail(j,key){
   }
   const k=ribbons.findIndex(q=>q.id===arg);if(k<0)return;
   if(cmd==='seek'){
-    const [desk,court]=ribbons[k].rows.slice(1,3);
-    const dest=finished(s,desk[0])?court:desk;
-    s.pin=dest[0];j.show(null);hint(s,'沿金线去'+dest[1]+'。',4.787);j.save(true);return;
+    const step=postSeek(s,k);
+    s.pin=step.kind==='desk'?step.id:step.court;
+    j.show(null);hint(s,step.kind==='entry'?step.gate+'，然后到'+islands[step.court].zh+'取信。':
+      '沿金线去'+islands[step.id].zh+'。',4.787);j.save(true);return;
   }
   if(!canPost(s,k))return;
   if(cmd==='address')return address(j,k);

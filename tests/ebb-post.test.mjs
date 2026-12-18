@@ -2,9 +2,11 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {Crossing} from '../src/game/ebb/crossing.js';
-import {ribbons,heart,islands,names} from '../src/game/ebb/delta.js';
-import {envelopes,bells,invite,validDelivery} from '../src/game/ebb/postmark.js';
+import {ribbons,heart,islands,names,creeks,keyhole,finished} from '../src/game/ebb/delta.js';
+import {envelopes,bells,invite,validDelivery,delivered} from '../src/game/ebb/postmark.js';
 import {atlasFrame} from '../src/game/ebb/projection.js';
+import {deepGuide,deepSignal,letter} from '../src/game/ebb/passage.js';
+import {nearestSafe} from '../src/game/land.js';
 import {touched} from '../src/game/ebb/paint.js';
 import {passage} from './ebb-pilot.mjs';
 import {validCheckpoint,checkpoint} from '../src/game/tide/record.js';
@@ -132,4 +134,39 @@ test('no selected district or local neighbour is clipped even by a narrow map',(
       assert.ok(x>0&&y>0&&x<w&&y<h,id+' '+near+' '+point.id+' '+x+','+y);
     }
   }
+});
+
+test('courier routing from a genuine back entrance opens either side and does not lose the intended letter',{skip:!process.env.EAVES_FIXTURE},()=>{
+ const old=JSON.parse(readFileSync(process.env.EAVES_FIXTURE+'/143-archive-middle-0.json','utf8').replace(/^\uFEFF/,''));
+ assert.ok(validCheckpoint(old));
+ for(const lane of ['Eaves','Cutcloud'])passage({fromCheckpoint:old,collect:false,counterplay:true,
+  sideTrip({s,j,battle,roam,walk,command}){
+   const edge=id=>{
+    const from=s.id,{path}=creeks[from].find(q=>q.to===id);
+    for(const [i,[x,y]] of path.points.entries())walk(i===0||i===path.points.length-1?nearestSafe(i?id:from,{x,y},.59):{x,y},.45);
+    walk(islands[id],1.64);assert.equal(s.id,id);
+   };
+   roam('KiteYard');battle('KiteYard');
+   assert.ok(finished(s,'KiteYard')&&!finished(s,'Eaves')&&!finished(s,'Cutcloud'));
+   walk(islands.KiteYard,.94);command('interact');click(j,'mail/seek/airmail');
+   assert.equal(s.pin,'Posthouse');assert.equal(deepGuide(s).goal,'Eaves');
+   if(lane==='Cutcloud'){
+    edge('Posthouse');walk(islands.Posthouse,1.20);command('interact');
+    assert.ok(!s.fight&&!s.cut&&keyhole(s,'Posthouse'));
+    assert.equal(s.pin,'Posthouse');assert.equal(deepGuide(s).goal,'Cutcloud');
+   }
+   edge(lane);battle(lane);assert.ok(finished(s,lane)&&!keyhole(s,'Posthouse'));
+   assert.equal(deepGuide(s).goal,'Posthouse');
+   if(lane==='Eaves')edge('KiteYard');edge('Posthouse');battle('Posthouse');
+   walk(letter('Posthouse'),.49);assert.equal(deepSignal(s)?.id,'letter');command('interact');
+   const a=s.tide.arc,previous=s.cash,side=lane==='Eaves'?0:1;
+   assert.equal(a.posts.airmail,undefined);
+   click(j,'mail/address/airmail');click(j,'mail/send/airmail/'+side);
+   assert.equal(delivered(a,side),1);assert.equal(delivered(a,1-side),0);
+   click(j,'resume');edge('KiteYard');
+   walk(islands.KiteYard,.94);command('interact');click(j,'mail/address/airmail');
+   click(j,'mail/send/airmail/'+(1-side));
+   assert.equal(delivered(a,side),0);assert.equal(delivered(a,1-side),1);
+   assert.equal(s.cash,previous);assert.ok(validCheckpoint(checkpoint(s)));
+  }});
 });

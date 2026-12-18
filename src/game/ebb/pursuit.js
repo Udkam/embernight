@@ -4,7 +4,7 @@
 import {books,ribbons,islands,names,heart,last,finished,keyhole,cache,emblems} from './delta.js';
 import {routeStatus,travelClue} from './spurs.js';
 import {openPassage} from './oath.js';
-import {canPost,complete,envelopes} from './postmark.js';
+import {canPost,complete,envelopes,postSeek} from './postmark.js';
 import {mooringId,driftId} from './drift-layout.js';
 import {counterEntry,counterRoom} from './foil-layout.js';
 import {doubleId} from './pair-layout.js';
@@ -115,8 +115,8 @@ export function nextErrand(s) {
     const run=ribbons[k],[,desk,court]=run.rows.map(q=>q[0]);
     if(!finished(s,desk))return walk(desk,'借到一枚「'+run.stamp+'」');
     if(!finished(s,court)){
-      const id=prerequisite(s,court);
-      return walk(id,id===court?'庭主身后藏着信':'先从这里进入外庭');
+      const step=postSeek(s,k);
+      return walk(step.id,step.kind==='entry'?step.gate+'，再去'+islands[court].zh:'庭主身后藏着信');
     }
     if(!canPost(s,k))return walk(court,'取回庭主身后的信');
     if(a.posts?.[run.id]==null)return index(k,'翻开'+run.name+'的信，选一个收信人。');
