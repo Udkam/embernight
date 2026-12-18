@@ -50,6 +50,11 @@ test('every lower district has a walkable way in both directions; every crossing
       else if(path.silver)assert.ok(excursion>2.4,path.slug+' grades above the old lower walkway');
       else if(path.reed)assert.ok(excursion>1.05,path.slug+" crosses the actual crested bank");
       else if(path.measure)assert.ok(excursion>.60,path.slug+' passes through the actual recessed gallery');
+      else if(path.slug==='HourDrumToLongWatch'){
+        assert.equal(path.lantern.kind,'procession threshold');
+        assert.equal(excursion,0,'the procession moves across level paving');
+        assert.ok(path.lantern.points.some(x=>x[3]>3.6),'the level area is actually widened');
+      }
       else if(path.lantern)assert.ok(excursion>(path.lantern.kind==="fire awning"?1.03:.685),path.slug+" traverses an actual market grade");
       else if(path.nursery)assert.ok(excursion>(path.slug==='PaperInDawn'?.385:path.slug==='PetalsToAurora'?1.05:.695),path.slug+' still reaches a real grade from either side');
       else if(path.silk?.kind==='audienceUnderwalk')assert.ok(excursion>.6&&excursion<.66,path.slug+' has a true under-seat descent but steps onto the old banks');
