@@ -10,3 +10,5 @@ export function mouthPoint(room,i){
  const [x,y]=flueMouths[i];
  return {x:room.x+x,y:room.y+y,r:mouthR,mouth:i};
 }
+
+export const flueSpawnSpot=room=>({x:room.x,y:room.y-6.61});

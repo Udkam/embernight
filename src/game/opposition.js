@@ -17,6 +17,7 @@ import {
 } from './tide/foes.js';
 import { announce, secondAct, repertory, orbit, premier, rehearsing, meet, echoes } from './tide/encore.js';
 import { call } from './ebb/cast.js';
+import {flueSpawnSpot} from './ebb/flue-floor.js';
 import { clipCharge } from './ebb/duet.js';
 import { launch, moveActor, ruleStep, dissolve, landing, measureStep, reedHuntStep,exchangeStep } from './ebb/paint.js';
 import {measuring,foldBoss} from './ebb/folded-measure.js';
@@ -164,6 +165,7 @@ function birthplace(s, id, model, index, count) {
   if (s.tide?.voyage && model === 'Hound' && id === 'Hunt') return local(id,[0,-8.46]);
   if(id===doubleId&&spec.boss)return duetSpot(id,index,spec.r);
   if(id===lockCourt&&spec.boss)return lockSpawn(id,index,spec.r);
+  if(id==='Flue'&&model==='KilnOx')return flueSpawnSpot(o);
   if (spec.boss) return local(id, [0, spec.inlet || spec.delta ? -6.61 : -1.73]);
   const front = direction(o, p),
     target = clamp(dist(o, p) - 5.671, -3, 4.1);

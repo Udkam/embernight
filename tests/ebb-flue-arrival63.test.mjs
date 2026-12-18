@@ -35,7 +35,22 @@ test('the real kiln knock can be watched, skipped or resumed without changing th
  half.press('accept');for(let i=0;i<55;i++)half.step({});
  assert.equal(half.s.cut.index,1);const mid=checkpoint(half.s);assert.ok(validCheckpoint(mid));
  const again=make(mid);assert.equal(again.s.cut.index,1);again.press('skip');
- skip.press('skip');for(let i=0;i<505&&watch.s.cut;i++)watch.step({});
+ skip.press('skip');
+ const frame=(x,z,y,w,theta,phi,hide)=>({x,z,y,w,theta,phi,hide,actors:[]});
+ const actor=(model,x,y,t,a,phase)=>({model,x,y,t,a,phase});
+ const shown=(state,reduced,portrait=false)=>flueArrivalFrame(state,frame,{},actor,reduced,portrait).actors[0];
+ const compact=shown(half.s,true,true);
+ let final,last;
+ for(let i=0;i<505&&watch.s.cut;i++){
+   last=final;final=shown(watch.s,false);watch.step({});
+ }
+ const live=watch.s.enemies[0];
+ for(const pose of [final,compact]){
+   assert.ok(Math.hypot(live.x-pose.x,live.y-pose.y)<.011,'played animation or static reduced pose ends at the real horn anchor');
+   assert.ok(Math.abs(live.a-pose.a)<.015);
+ }
+ assert.ok(Math.hypot(final.x-last.x,final.y-last.y)<.012);
+
  assert.equal(watch.s.cut,null);assert.deepEqual(spawn(watch.s),spawn(skip.s));assert.deepEqual(spawn(again.s),spawn(skip.s));
  assert.equal(skip.s.fight.key,'undertowFlue');assert.equal(skip.s.enemies[0].hp,1633);
  assert.equal(skip.s.tide.arc.attempts.undertowFlue,1);assert.equal(skip.s.done.Flue,undefined);

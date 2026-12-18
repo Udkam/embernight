@@ -1,5 +1,5 @@
 import {areas,clamp,direction,mix,wrap} from '../land.js';
-import {mouthPoint} from './flue-floor.js';
+import {flueSpawnSpot,mouthPoint} from './flue-floor.js';
 
 export const flueArrival='flueArrival';
 export const flueRows=[
@@ -23,10 +23,12 @@ export function flueBeat(t,first,reduced){
 export function flueArrivalFrame(s,frame,subject,actor,reduced,portrait){
  const t=s.cut.elapsed,first=s.cut.index===0,b=flueBeat(t,first,reduced),room=areas.Flue,p=s.p;
  const q=mouthPoint(room,0);
- const ox=actor('KilnOx',room.x-.64+.589*b.step,room.y-4.683-1.39*b.step,t,0,1);
+ const spot=flueSpawnSpot(room),settle=reduced?(first?0:1):span(t,2.93,.80);
+ const ox=actor('KilnOx',mix(room.x-.64+.589*b.step,spot.x,settle),
+  mix(room.y-4.683-1.39*b.step,spot.y,settle),t,0,1);
  const look=direction(ox,q);
- ox.a=look+wrap(direction(ox,p)-look)*.94*b.gaze+.098*b.shake;
- Object.assign(ox,{delta:true,book:2,posture:'ox',flank:1,phase:1,phaseTime:0,flueAct:{...b,mouth:q},walk:b.step*7.61,speedNow:reduced?0:.71*span(t,.2,.5)*(1-span(t,1.115,.55))});
+ ox.a=look+wrap(direction(ox,p)-look)*mix(.94*b.gaze,1,settle)+.098*b.shake*(1-settle);
+ Object.assign(ox,{delta:true,book:2,posture:'ox',flank:1,phase:1,phaseTime:0,flueAct:{...b,mouth:q},walk:b.step*7.61+settle*1.48,speedNow:reduced?0:.71*span(t,.2,.5)*(1-span(t,1.115,.55))+.68*Math.sin(Math.PI*settle)});
  Object.assign(subject,{x:p.x,y:p.y,a:direction(p,ox),pose:'idle'});
  const n=portrait?1.08:1;
  const shot=first?frame(room.x+.916,room.y-7.29,1.268,(8.48+.388*b.bow)*n,1.921,.442,true):
