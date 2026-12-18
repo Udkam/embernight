@@ -22,7 +22,7 @@ export function inkHit(z,x,y,pad){
   if(x< -pad||x>z.reach+pad||dryAt(z,x,pad))return false;
   const {c,r}=profile(z,x);return abs(c-y)<=r+pad;
 }
-export function hairline(d,z,path,scale,t,fired){
+export function hairline(d,z,path,scale,t,fired,reduced=false){
   const {circle,shape,segment,diamond}=d;
   const advance=z.reach*min(1,t*1.483),at=(x,f)=>{
     const q=profile(z,x);return path(x,q.c+q.r*f);
@@ -74,19 +74,30 @@ export function hairline(d,z,path,scale,t,fired){
     }
   }
   for(const [m,w] of channel(z)){
-    const plank=z.bridgeAt===m;
-    if(plank)for(let i=0;i<7;i++){
+    const plank=z.bridgeAt===m,live=plank&&!z.hit&&!z.cut&&z.t<z.life;
+    if(live&&fired)for(let i=0;i<7;i++){
       const x=m-.84*w+i*w*.277;
       segment(...at(x,-1.34),...at(x,1.34),'#173b3ddf',7.9);
       segment(...at(x,-1.34),...at(x,1.34),'#f4e0b8',4.65);
+    }
+    if(live&&!fired){
+      // Two open paper lips leave the centre visibly unattached. A fully
+      // connected tread appears only on the real, already-signed beat.
+      const tip=reduced?.79:.99-.48*t;
+      for(const side of [-1,1]){
+        shape([at(m-w*.83,side*1.34),at(m+w*.83,side*1.34),
+          at(m+w*.53,side*tip),at(m-w*.53,side*tip)],'#e2c69b51','#52442a',1.67);
+        segment(...at(m-w*.52,side*tip),...at(m+w*.52,side*tip),'#f8e2be',2.49);
+      }
     }
     for(const sign of [-1,1]){
       const x=m+w*sign;
       const edge=at(x,0);
       segment(...at(x,-1),...at(x,1),'#62311d',3.881);
-      segment(...at(x,-1),...at(x,1),plank?'#7ef3de':'#f0c978',1.824);
+      segment(...at(x,-1),...at(x,1),live&&fired?'#7ef3de':'#f0c978',1.824);
       diamond(...edge,max(3.94,min(6.82,scale*.109)),'#ffe4a7','#511a12',1.58);
     }
+    if(plank)continue; // Leave the folding gap open; these marks describe the natural aperture.
     const bear=.172+.313*t;
     for(const sign of [-1,1]){
       shape([at(m-w*.32,sign*(bear+.48)),at(m,sign*bear),at(m+w*.32,sign*(bear+.48))],

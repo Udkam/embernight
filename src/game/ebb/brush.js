@@ -316,7 +316,7 @@ export function strokeLayer(d,s,view,L,opts){
     if(z.shape==='lane'){
       const poly=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
       if(brush){
-        hairline(d,z,path,scale,t,ready);
+        hairline(d,z,path,scale,t,ready,opts.reduced);
       }else{
         shape(poly,fill,tint,thick);
         segment(...path(0,0),...path(z.reach,0),wire?'#112737':color,wire?4.81:1.18);
