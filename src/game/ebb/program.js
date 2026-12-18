@@ -5,6 +5,7 @@ import {dockPrompt} from './ferry.js';
 import {crossingKind,bankWind} from './bank-layout.js';
 import {lionCourt,lionMusic} from './lion-watch.js';
 import {graftKind,rootRoom} from './grafted-bud.js';
+import {juryRoom} from './jury-director.js';
 
 // Companion to scripts/studio/river_scores.py. The three recordings stay on
 // one musical clock. The held breath is a mix, never a fourth copy on disk.
@@ -78,6 +79,13 @@ suites.flueArrival={clayBank:.431};nextIn.flueArrival=['clayOars'];fadeIn.flueAr
 // Clank, peg and tide front have space above a single existing bowed layer.
 suites.lockShift={lungBank:.46};nextIn.lockShift=['lungOars'];fadeIn.lockShift=.292;
 suites.juryArrival={veilBank:.39};nextIn.juryArrival=['veilOars'];fadeIn.juryArrival=.32;
+// Keep the original 150 BPM transport and all audible stems in phase.
+// Lower only the musical backing over the live shutter's strike window.
+suites.veilShutter={veilBank:.605,veilOars:.432,veilFlood:.395};
+nextIn.veilShutter=[];fadeIn.veilShutter=.086;
+export const shutterBreath=s=>s.id===juryRoom&&!s.fight?.waiting&&s.fight?.strokes?.some(q=>
+ q.kind==='judgment'&&q.shape==='lane'&&(q.juryLamp===0||q.juryLamp===1)&&
+ !q.cut&&q.t<q.life&&q.wind-q.t<=.405&&q.t-q.wind<.205)===true;
 nocturnes.push({title:'第七声前一拍',place:'墨坊 · 新演',mixes:['washPaperWay','washPaperRun','washPaperStorm']});
 // The cinema arranges the familiar shadow-play tune as a chamber reprise.
 // Keep the strings moving through a dropped frame; only the drums fall out.
@@ -281,6 +289,7 @@ export function waterMusic(s){
   if(s.fight.drift?.floodMark>0&&s.fight.drift.floodMark<.33)return key+'Still';
   if(s.fight.counterfoil?.order&&s.fight.timer-s.fight.counterfoil.order.at>.866)return key+'Still';
   if(boss?.phaseTime)return key+'Still';
+  if(key==='veil'&&shutterBreath(s))return 'veilShutter';
   if(key==='seed'&&seedRootBreath(s))return 'seedRoot';
   if(key==='vow'&&s.fight.bellScore&&s.fight.coda&&!s.fight.coda.done)return 'vowQuiet';
   if(key==='vow'&&s.fight.strokes?.some(q=>q.coda&&q.t<q.life))return 'vowCoda';
