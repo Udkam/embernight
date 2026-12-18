@@ -24,6 +24,18 @@ export function lionRailPlan(s,e,p){
  }
  return null;
 }
+// The second cloth operator answers the first; take the time from the
+// actual second lane so saves and irregular draw rates cannot drift it.
+export function lionRailReply(s,e,reduced=false){
+ if(e.model!=='YearLion'||!e.hp||s.id!==lionCourt)return null;
+ const z=s.fight?.strokes?.find(q=>q.kind===lionRail&&q.owner===e.id&&
+   q.verbStep===2&&q.verbThrown&&!q.cut&&q.t<q.life);
+ if(!z)return null;
+ const left=z.wind-z.t;
+ if(left>.274||left< -railHold)return null;
+ if(left>0)return {load:reduced?.89:1-left/.274,strike:0};
+ return {load:0,strike:reduced?1:1+left/railHold};
+}
 export function validLionRail(z){
  return z.kind===lionRail&&z.shape==='lane'&&z.r===railWidth&&z.reach===railReach&&z.power===railPower&&[1,2].includes(z.verbStep);
 }

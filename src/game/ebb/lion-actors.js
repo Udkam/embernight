@@ -53,15 +53,18 @@ export function performLion(e,root,part,t,pose,walk,move,reduced){
  const v=lionAct(e,t,walk,move,reduced);
  const body=part('Body'),head=part('Head'),jaw=part('Jaw'),tail=part('Tail');
  const fore=part('FrontCloth86'),rear=part('RearCloth86');
+ const cue=e.lionRailReply;
+ // A separate rear-cloth fold, not another body lunge or a changed hurtbox.
+ const rearPitch=v.rear+(cue?.load||0)*.391-(cue?.strike||0)*.626;
  body.rotation.x=pose.drive*.098+v.shoulder*.289;
  body.rotation.y=v.roll*.151;
  body.rotation.z=v.roll*.093;
  head.rotation.set(v.head,v.roll*.239,v.roll,'YXZ');
  jaw.rotation.x=v.jaw;
  root.position.y+=v.lift;
- tail.rotation.set(v.rear*.86,v.roll*.279,-v.roll*.329);
+ tail.rotation.set(rearPitch*.86,v.roll*.279,-v.roll*.329);
  if(fore)fore.rotation.set(v.shoulder,-v.roll*.372,v.roll*.157,'YXZ');
- if(rear)rear.rotation.set(v.rear,v.roll*.439,-v.roll*.261,'YXZ');
+ if(rear)rear.rotation.set(rearPitch,v.roll*.439,-v.roll*.261,'YXZ');
  const side=e.flank>0;
  for(const [left,k] of [[true,'L'],[false,'R']]){
    const leg=part('Leg'+k),arm=part('Arm'+k),pin=left===side;

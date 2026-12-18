@@ -13,6 +13,7 @@ import {kettleFrame,kettleYard,kettleActor} from './ebb/kettle-yard.js';
 import {rookFrame,rookRoom,rookBoss} from './ebb/rook-yard.js';
 import {lockExposed,watchState} from './ebb/lock-watch.js';
 import {lockWorkPose} from './ebb/lock-craft.js';
+import {lionRail,lionRailReply} from './ebb/lion-rail.js';
 import {orreryRoom,orreryBoss,orreryView} from './ebb/orrery-harbor.js';
 import {juryFrame} from './ebb/backstage.js';
 import {juryLights} from './ebb/jury-director.js';
@@ -833,10 +834,11 @@ export async function theatre(canvas) {
     const accounts=ledgerReading(s.fight);
     const artwork=deckFrame?{...s,p:lift(s.p),enemies:s.enemies.map(deckEnemy),jars:s.jars.map(lift),fx:s.fx.map(lift)}:accounts?{...s,enemies:s.enemies.map(e=>e.model==='DebtGuest'?{...e,accounts}:e)}:s;
     const exposed=lockExposed(artwork);
-    const posed=exposed||watchState(artwork)?.scene?{...artwork,enemies:artwork.enemies.map(e=>{
-      const work=lockWorkPose(artwork,e,view.reduced);
+    const lionAnswer=artwork.fight?.strokes?.some(z=>z.kind===lionRail&&z.verbStep===2&&z.verbThrown);
+    const posed=exposed||watchState(artwork)?.scene||lionAnswer?{...artwork,enemies:artwork.enemies.map(e=>{
+      const work=lockWorkPose(artwork,e,view.reduced),reply=lionAnswer&&lionRailReply(artwork,e,view.reduced);
       return e===exposed?.e?{...e,lockJamPose:view.reduced?.88:clamp(exposed.remaining/.102)}:
-        work?{...e,lockWork:work}:e;
+        work?{...e,lockWork:work}:reply?{...e,lionRailReply:reply}:e;
     })}:artwork;
     const env = cast.draw(posed, t, f);
     seaTime.value = t;
