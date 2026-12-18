@@ -826,13 +826,14 @@ function state() {
     field:journey.s.fight?.strokes?{
       exposures:journey.s.fight.prints||0,
       passes:journey.s.fight.whiteSteps||0, edition:journey.s.fight.domain??null,
-      marks:journey.s.fight.strokes.map(({kind,book,t,wind,life,brush,aperture,bridgeAt,bridged,hit,take,rested,veiled,shape,bankPetal,docketGap,docketTurn,iceStep,iceAt,iceThawed,iceKnot,glazeTrack,glazeHalf,reach,r,x,y,beat,lionWick,a,spin,lobes,hole})=>({
+      marks:journey.s.fight.strokes.map(({kind,book,t,wind,life,brush,aperture,bridgeAt,bridged,hit,take,rested,veiled,shape,bankPetal,docketGap,docketTurn,iceStep,iceAt,iceThawed,iceKnot,glazeTrack,glazeHalf,reach,r,x,y,beat,lionWick,a,spin,lobes,hole,leaves})=>({
         kind,book,phase:t<wind?'draw':'set',remaining:+(wind-t).toFixed(2),life:+(life-t).toFixed(2),
         brush,aperture,bridgeAt,bridged,hit,take,rested,shape,docketGap,docketTurn,visible:!(t<veiled),
         ...(iceStep?{iceStep,x,y,iceKnot,iceThawed:!!iceThawed,icePreview:iceStep===2&&t<iceAt}:{}),
         ...(qa&&glazeTrack!=null?{glazeTrack,glazeHalf,r,reach,x,y}:{}),
         ...(qa&&kind==='fuse'?{beat,wickCue:!!lionWick,r,x,y}:{}),
         ...(qa&&shape==='petal'?{a,spin,lobes,hole,r,x,y}:{}),
+        ...(qa&&shape==='saucer'&&!(t<veiled)?{a,x,y,leaves}:{}),
         ...(qa&&kind==='dew'?{r,x,y}:{}),
         ...(qa&&bankPetal?{bankPetal,r,x,y}:{})
       }))

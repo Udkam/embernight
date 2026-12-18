@@ -35,6 +35,7 @@ import {craftThread} from './ally-craft.js';
 import {haulWitness} from './keel-haul.js';
 import {bankCache} from './bank-cues.js';
 import { contours } from './contours.js';
+import {drawWellSteam,foremostSteam} from './well-steam-sight.js';
 import { stageWeight,paintWeight } from './stage-weights.js';
 import { revealStage,kilnMouth } from './duetstage.js';
 import { hairline } from './quill.js';
@@ -255,6 +256,7 @@ export function strokeLayer(d,s,view,L,opts){
   }
   drawReversedRails(d,s,project,opts.reduced);
   const layers=b.strokes||[],front=lunarFront(s.id,layers);
+  const well=s.id==='Simmer'?foremostSteam(layers):null;
   const opticOwners=s.id==='Sight'?new Map(s.enemies.map(e=>[e.id,e.model])):null;
   const list=layers.some(z=>z.kind==='curtain')?[...layers.filter(z=>!z.cuttable),...layers.filter(z=>z.cuttable)]:layers;
   const box=(z,a,x,y)=>project(point(z,a,x,y));
@@ -292,6 +294,7 @@ export function strokeLayer(d,s,view,L,opts){
       if(paintOrchard(d,z,path,t,ready,thick)){c.restore();continue;}
       if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}
     }
+    if(s.id==='Simmer'&&z.kind==='steam'&&drawWellSteam(d,z,path,room.edge.map(([x,y])=>project({x:room.x+x,y:room.y+y})),z===well,ready,t)){c.restore();continue;}
     if(z.kind===stageWeight&&paintWeight(d,z,path,t,ready,opts.reduced)||paintBossVerb(d,z,path,project,t,ready,opts.reduced)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.juryLamp!=null&&z.shape==='lane'){
       const edge=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
