@@ -67,6 +67,7 @@ import {paintOrrery,orreryColor} from './orrery-harbor-set.js';
 import {mountStarRoad} from './star-road-set.js';
 import {mountEclipseLeaf} from './eclipse-leaf-set.js';
 import {mountApronPleats} from './working-curtain.js';
+import {apronHandlingFixture,apronAnswerBoard} from './apron-workboards.js';
 import {mountWinterWay,mountWinterControl,chapelStone} from './winter-set.js';
 import {mountSaltRite,mountSaltObstruction,saltRiteRoom} from './salt-rite-set.js';
 import {mountKiteYard,kiteYard} from './kite-yard-set.js';
@@ -299,6 +300,7 @@ function court(o,mat,colors,axleRails=null){
     }
   }
   chapelStone(o,b);layRookFloor(o,b);paintOrrery(b,o);
+  if(puppet)apronAnswerBoard(b);
   if(o.id==='Wick')paintWickRoster(b);
   if(o.id==='Washbank')paintWashRunnels(b);
   if(o.id==='Wings')canvasApron(b);
@@ -476,6 +478,9 @@ function mountCourt(o,colors,parts,mat){
   for(const [x,y,r] of [paperHomeRoom,potsRoom].includes(o.id)?[]:o.props){
     if(o.id===saltRiteRoom){mountSaltObstruction(group,batch,mat,x,y,r);continue;}
     if(putPropRoomPiece(o,[x,y,r],batch,group,mat))continue;
+    if(o.id==='Apron'&&y>0){
+      const rig=batch();apronHandlingFixture(rig,x,y,r);group.add(rig.bake(mat));continue;
+    }
     if(debt&&dist({x:o.x+x,y:o.y+y},debtReceipt)<.02)continue;
     if(localGong&&x===watchGong.x&&y===watchGong.y)continue;
     if(o.id===moonStation.id&&x===moonStation.x&&y===moonStation.y)continue;
@@ -575,7 +580,7 @@ function mountCourt(o,colors,parts,mat){
   const basin=o.id===heart?put('UnderBasin',0,0,1.097,.181,.037):null;
   const witness=mountBasinWitness(o,put);
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
-  const central=[lockCourt,airlockRoom,huntRoom,exchangeRoom,potsRoom,saltRiteRoom,kiteYard].includes(o.id)||kilnWorks(o)?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
+  const central=[lockCourt,airlockRoom,huntRoom,exchangeRoom,potsRoom,saltRiteRoom,kiteYard,'Apron'].includes(o.id)||kilnWorks(o)?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   const rookHubCog=o.id===rookRoom?central?.getObjectByName('BronzeHubCog3'):null;
   if(floating&&central)floating.deck.add(central);
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
