@@ -8,6 +8,8 @@ import {lanternWay,moonCrest,umbraCut,turnQuay} from '../ebb/observatory-way.js'
 import {juryPass,paperSilkPass,flyPass,letterGantry,audienceUnderwalk,postalCut,rigSill,sceneCarrier} from '../ebb/backstage.js';
 import {cloisterSlug} from '../ebb/winter-banks.js';
 import {gradedGround,gradePlan} from '../ebb/graded-path.js';
+import {ticketQuay} from '../ebb/lantern-arcade-way.js';
+import {counterEntry,counterRoom} from '../ebb/foil-layout.js';
 import {teaKilnRooms} from '../ebb/tea-kiln-way.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
 // Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
@@ -95,7 +97,8 @@ export const kilnSupport=(p,r=.02,h=p.floor)=>kilnFloor(kilnWays,p,r,h);
 export const gradeSupport=(p,r=.02,h=p.floor)=>gradedGround(gradedWays,p,r,h);
 export function legacyGradeFloor(s){
  const nursery=['NameEaves','Aurora','Dewfall','Petals'].includes(s.id),supply=teaKilnRooms.includes(s.id);
- const lantern=['Firetrail','HourDrum','Clappers','LongWatch'].includes(s.id);
+ const ticket=s.id===counterEntry||s.id===counterRoom;
+ const lantern=ticket||['Firetrail','HourDrum','Clappers','LongWatch'].includes(s.id);
  const chapel=s.id==='Snowdrift'||s.id==='Crystal';
  const theatre=s.id==='Judges'||s.id==='Wings',tea=s.id==='Wither';
  const stars=s.id==='Sight'||s.id==='Arcade'||s.id==='Moonpool'||s.id==='Umbra'||s.id==='Epicycle',lung=lungRooms.includes(s.id);
@@ -135,6 +138,7 @@ export function legacyGradeFloor(s){
   return q.floor;
  }
  if(s.id==='Props'||!q||abs(q.floor)<.023||(q.way.slug!==turnQuay&&q.depth>(q.way.width*.5+.014)**2))return null;
+ if(ticket&&q.way.slug!==ticketQuay)return null;
  if((nursery||lantern||supply||lung)&&(!(nursery?q.way.nursery:lantern?q.way.lantern:lung?q.way.lung:q.way.supply)||q.way.street!==s.id&&q.way.end!==s.id||
    !q.way.points.slice(1).some(([x,y],i)=>{
      const [u,v]=q.way.points[i];

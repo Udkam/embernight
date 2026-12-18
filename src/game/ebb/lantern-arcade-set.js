@@ -10,18 +10,29 @@ function processionPigment(o,p,rim){
 }
 
 export function lanternArcadeMesh(ground,structure,canopy,way){
- const o=way.lantern,market=o.kind==='fire awning',procession=o.kind==='procession threshold';
+ const o=way.lantern,market=o.kind==='fire awning',procession=o.kind==='procession threshold',ticket=o.kind==='ticket quay';
  const [a,c,d,e]=o.bounds;
- contourSkin(ground,{bounds:[a-.17,c+.17,d-.17,e+.17],pitch:.168,drop:market?.6:.23,
-  footer:procession?'685457':market?'695549':'4e5957',
+ contourSkin(ground,{bounds:[a-.17,c+.17,d-.17,e+.17],pitch:.168,drop:ticket?.68:market?.6:.23,
+  footer:ticket?'514945':procession?'685457':market?'695549':'4e5957',
   sample(x,y){const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.031};},
   paint(tri){
    const p=tri[0],apron=p.edge<.35,s=p.x*.83+p.y*.56,w=p.y*.83-p.x*.56;
    const stone=sin(s*(market?3.68:4.92)),seam=sin((w+(Math.floor(s*1.18)%2)*.21)*(market?1.91:6.19));
+   if(ticket){
+    // Raised tally landing in long, warm stone courses; the old narrow
+    // tail stays sober so the actual receipt road still reads separately.
+    const t=min(1,max(0,(p.floor-.08)/.60)), grain=cos(p.x*.71+p.y*.36);
+    const row=(p.y-42.7)/.98, joint=(p.x-p.y*.22+(Math.floor(row)%2)*1.04)/2.09;
+    const course=row-Math.floor(row)<.13, head=joint-Math.floor(joint)<.085;
+    const col=[104+Math.round(24*t),85+Math.round(14*t),73+Math.round(12*t)];
+    return {colour:(apron?'6c594d':col.map(c=>c.toString(16).padStart(2,'0')).join('')),
+     shade:.90+.035*grain-(course?.27:0)-(head?.22:0)};
+   }
    return {colour:procession?processionPigment(o,p,apron):market?(apron?'644638':seam<.06?'866245':'79533a'):(apron?'4c4a40':seam<.035?'696351':'625b46'),
     shade:.88+.057*cos(p.x*.71+p.y*.46)-(abs(stone)<.18?.23:0)-(abs(seam)<.095?.14:0)+.012*cos(p.x*11.53+p.y*3.17)};
   }
  });
+ if(ticket)return {rows:[],supports:[]};
  if(procession){
   const a=o.points[0],b=o.points.at(-1),l=hypot(b[0]-a[0],b[1]-a[1]),u=(b[0]-a[0])/l,v=(b[1]-a[1])/l;
   const at=(x,w,h=.044)=>[a[0]+u*x+v*w,h,a[1]+v*x-u*w];
