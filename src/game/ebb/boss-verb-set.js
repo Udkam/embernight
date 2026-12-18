@@ -121,19 +121,29 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
  }
  if(z.kind===glazeRunKind){
   const [start,end]=glazeRunHead(z);
+  const rail=(a,b,highlight,width)=>{
+   d.segment(...a,...b,'#22202bf5',width+2.2);
+   d.segment(...a,...b,highlight,width);
+  };
   for(const sign of [-1,1]){
    const lo=sign*glazeRunOffset-glazeRunWidth,hi=lo+2*glazeRunWidth;
+   const inner=sign>0?lo:hi,outer=sign>0?hi:lo,mid=(hi+lo)*.5;
    const band=(a,b)=>[path(a,lo),path(b,lo),path(b,hi),path(a,hi)];
-   d.shape(band(0,z.reach),null,'#8a6758',1.24);
-   d.segment(...path(0,lo-.17),...path(0,hi+.17),'#edd3a1',2.65);
-   if(end>start){
-    d.shape(band(start,end),'#ad5934d9','#623e32',2.15);
-    d.segment(...path(end,lo),...path(end,hi),'#fff2c7',2.48);
-   }else{
+   // Only outline the two hot lanes. The blue-and-white dry seam is never
+   // filled: this remains a gap in the danger, not a third painted object.
+   if(end<=start){
+    rail(path(0,inner),path(z.reach,inner),'#f0bf82',1.62);
+    rail(path(0,outer),path(z.reach,outer),'#d78a57',1.18);
+    rail(path(0,lo-.16),path(0,hi+.16),'#fff1be',2.28);
     for(const n of [.21,.46,.73]){
-     const u=z.reach*n,v=(hi+lo)*.5;
-     d.shape([path(u-.23,v-.21),path(u+.14,v),path(u-.23,v+.21)],null,'#ead1a0',1.18,false);
+     const u=z.reach*n,chevron=[path(u-.288,mid-.245),path(u+.204,mid),path(u-.288,mid+.245)];
+     d.shape(chevron,null,'#22202bf5',4.15,false);
+     d.shape(chevron,null,'#ffe4ad',1.71,false);
     }
+   }else{
+    d.shape(band(start,end),'#ad5934d9','#623e32',2.15);
+    rail(path(start,inner),path(end,inner),'#ffe2ab',1.58);
+    rail(path(end,lo),path(end,hi),'#fff2c7',2.64);
    }
   }
   return true;

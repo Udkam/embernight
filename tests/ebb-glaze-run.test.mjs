@@ -45,3 +45,20 @@ test('the first eligible potter spill is a moving paired cast with a usable dry 
   }});
  }
 });
+
+test('paired glaze gives a silent directional outline without covering the dry middle',async()=>{
+ const {paintBossVerb}=await import('../src/game/ebb/boss-verb-set.js');
+ const z={kind:glazeRunKind,shape:glazeRunKind,reach:3.84,r:glazeRunWidth,a:0,t:.31,wind:1};
+ const lines=[],fills=[];
+ const d={segment:(...v)=>lines.push(v),shape:(points,fill)=>{if(fill)fills.push(points);}};
+ const path=(x,y)=>[x,y];
+ assert.equal(paintBossVerb(d,z,path,q=>[q.x,q.y],0,false,true),true);
+ assert.equal(fills.length,0);
+ assert.equal(lines.filter(l=>l[4]==='#22202bf5').length,6);
+ assert.ok(lines.every(l=>l[1]*l[3]>0),'the foretell never crosses the safe centre');
+ const active={...z,t:1.27};
+ assert.equal(paintBossVerb(d,active,path,q=>[q.x,q.y],.5,true,true),true);
+ assert.equal(fills.length,2);
+ assert.ok(fills.every(q=>q.every(([,y])=>Math.sign(y)===Math.sign(q[0][1])&&Math.abs(y)>=glazeRunOffset-glazeRunWidth-1e-9)));
+ assert.equal(glazeRunTouch(active,1,0,.22),false);
+});
