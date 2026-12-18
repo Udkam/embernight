@@ -12,6 +12,8 @@ import {docketBench} from '../src/game/ebb/docket.js';
 import {deepSignal,deepGuide} from '../src/game/ebb/passage.js';
 import {indexRows} from '../src/game/tide/chronicle.js';
 import {clear} from '../src/game/land.js';
+import * as T from '../src/vendor/three.min.js';
+import {mountPaperHome} from '../src/game/ebb/paper-home-set.js';
 
 const base={seed:214,order:[0],slots:[0,1,2,3],finish:false,collect:false};
 const save=(s,n)=>{
@@ -91,4 +93,48 @@ test('authored gameplay room has unique name, editable compound roots and three 
  const raw=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url)),nodes=JSON.parse(raw.subarray(20,20+raw.readUInt32LE(12))).nodes;
  for(const name of ['NameEavesArch','NameEavesRack','NameEavesMarker','PaperRackFlap','HangingName','EavesLowCradle','EavesTallWindow','EavesCarriedSlip'])
    assert.equal(nodes.filter(x=>x.name===name).length,1,name);
+});
+
+const paperLayers=(room)=>{
+ const pieces=[];
+ const draw=mountPaperHome(islands[room],(name)=>{
+  const node=new T.Group();node.name=name;pieces.push(node);return node;
+ });
+ return {draw,sheets:()=>pieces.filter(q=>q.name==='EavesCarriedSlip'&&q.visible)};
+};
+
+test('each old folded-paper route transfers one visible sheet only at its own receiver, once',{skip:!process.env.EAVES_FIXTURE},()=>{
+ for(const mode of ['archive','return']){
+  const q=paperRoutes[mode],other=paperRoutes[mode==='archive'?'return':'archive'];
+  const old=JSON.parse(readFileSync(resolve(process.env.EAVES_FIXTURE,'46-placed-'+mode+'.json'),'utf8'));
+  assert.ok(validCheckpoint(old));
+  const from=paperLayers(paperHomeRoom),to=paperLayers(q.to),wrong=paperLayers(other.to);
+  passage({fromCheckpoint:old,collect:false,sideTrip({s,walk,command,menu,roam,wait}){
+   const paint=(reduced=false)=>{for(const a of [from,to,wrong])a.draw(s,s.now,{reduced});};
+   const count=(f,t)=>assert.deepEqual([from.sheets().length,to.sheets().length,wrong.sheets().length],[f,t,0]);
+   paint();count(1,0);assert.equal(paperHanded(s),undefined);
+   roam(q.to,[link(paperHomeRoom,q.to)]);
+   const box=paperReceiver(s);walk(box.pos,.56);
+   paint();count(1,0);assert.ok(!box.done);
+   const original=[s.cash,s.stats.coins,s.p.hp,s.tide.arc.readings.length];
+   command('interact');paint();count(0,0);
+   assert.equal(paperHanded(s),mode);
+   menu('resume');paint();count(0,1);
+   const raised=to.sheets()[0].position.clone();
+   wait(65);paint();count(0,1);
+   const final=to.sheets()[0].position.clone();
+   assert.ok(Math.abs(raised.y-final.y-.16)<.0001);assert.ok(raised.distanceTo(final)>.34);
+   const saved=checkpoint(s);assert.ok(validCheckpoint(saved));
+   const restart=new Crossing(saved.state.seed,saved,{},{});restart.resume();
+   for(const reduced of [true,false]){
+    const room=paperLayers(q.to);room.draw(restart.s,0,{reduced});
+    assert.equal(room.sheets().length,1);assert.ok(room.sheets()[0].position.distanceTo(final)<1e-6);
+   }
+   command('interact');menu('resume');wait(30);paint();
+   assert.ok(to.sheets()[0].position.distanceTo(final)<1e-6);
+   assert.deepEqual([s.cash,s.stats.coins,s.p.hp,s.tide.arc.readings.length],original);
+   roam(paperHomeRoom,[link(q.to,paperHomeRoom)]);paint();count(0,1);
+   assert.ok(!roadAllowed(s,link(paperHomeRoom,other.to).path));
+  }});
+ }
 });

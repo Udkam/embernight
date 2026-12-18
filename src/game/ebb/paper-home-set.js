@@ -37,11 +37,25 @@ export function mountPaperHome(o,put){
    if(!kind)return ()=>{};
    const item=install(kind,put,paperStations[kind].recipient,.89,paperStations[kind].yaw-.372);
    const {box,slip}=item;
-   return s=>{
-     const chosen=paperLand(s)===kind,handed=paperHanded(s)===kind;
+   let observed=false,prior=false,start=-Infinity;
+   return (s,t,f)=>{
+     const chosen=paperLand(s)===kind,handed=chosen&&paperHanded(s)===kind;
+     const here=s.id===o.id&&!f.wardrobe&&!s.cut;
+     if(!here)observed=false;
+     else if(!observed){prior=handed;start=-Infinity;observed=true;}
+     else if(handed!==prior&&!s.panel){prior=handed;start=handed?s.now:-Infinity;}
+     const accepted=handed&&(!here||!s.panel||prior);
+     const slide=accepted&&here&&!f.reduced&&!s.panel?smooth(clamp(1-(s.now-start)/.48)):0;
      box.visible=chosen;
-     animate(item,handed?1:chosen?.47:0,chosen?kind:null,chosen);
-     if(chosen&&handed)slip.rotation.z+=.203;
+     animate(item,accepted?1-slide*.29:chosen?.47:0,chosen?kind:null,accepted);
+     if(accepted){
+       // Seat this same sheet on the lip and let it settle into the existing
+       // cradle/window once. A reload shows the completed pose, not a replay.
+       slip.position.x-=sin(item.yaw)*.34*slide;
+       slip.position.y+=.16*slide;
+       slip.position.z+=Math.cos(item.yaw)*.34*slide;
+       slip.rotation.z+=.203-.203*slide;
+     }
    };
  }
  const beam=put('NameEavesArch',.191,-4.781,1.049,-.134,.021);
@@ -57,12 +71,13 @@ export function mountPaperHome(o,put){
    if(!here)observed=false;
    else if(!observed){prior=k;start=-Infinity;observed=true;}
    else if(k!==prior&&!s.panel){start=s.now;prior=k;}
-   const sending=!!(k&&here&&!f.reduced&&!s.panel&&s.now-start<duration);
+   const sent=paperHanded(s)===k;
+   const sending=!!(k&&!sent&&here&&!f.reduced&&!s.panel&&s.now-start<duration);
    const progress=sending?clamp((s.now-start)/duration):1;
    const phase=smooth(progress),active=branches[k];
    for(const [key,item] of Object.entries(branches)){
      const chosen=k===key;
-     animate(item,chosen?Math.max(.12,phase):0,k,chosen&&!sending&&(!s.panel||prior===k));
+     animate(item,chosen?Math.max(.12,phase):0,k,chosen&&!sent&&!sending&&(!s.panel||prior===k));
    }
    if(flap){flap.visible=!k||s.panel&&prior!==k;flap.rotation.x=-.351;}
    if(strap)strap.rotation.x=f.reduced?0:.078*sin(t*1.751);
