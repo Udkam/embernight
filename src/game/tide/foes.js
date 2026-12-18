@@ -43,6 +43,7 @@ export function riverSpawn(s, e) {
     e.relay = -2;
     s.tide.stageSeen = 1;
     s.fight.brokenLamp = -1;
+    if(s.fight.key==='hunt'&&s.id==='Hunt'&&s.tide.chronicle?.modern)s.fight.houndVent=1;
     s.fight.lamps = [1, 1];
   }
 }

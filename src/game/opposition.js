@@ -6,6 +6,8 @@ import {graftPlan,pendingGraftField,rootRoom} from './ebb/grafted-bud.js';
 import {postRoom,postKey,postSeconds,postAt,prepPostFlight,flyPost} from './ebb/postflight.js';
 import {plateRoom,plateWait,silverPlan} from './ebb/silver-plate.js';
 import {washPlan,washWait} from './ebb/whale-crosswash.js';
+import {ventPlan,ventHits} from './tide/hound-vent.js';
+import {lampPosts} from './tide/foes.js';
 import {stageBossVerb,releaseBossVerb,pendingWetVerse} from './ebb/boss-verb-stages.js';
 import {orreryKey,heldMooring} from './ebb/orrery-mooring.js';
 import {juryRoom,juryKey} from './ebb/jury-director.js';
@@ -352,6 +354,12 @@ export function telegraph(s, e, id) {
     aim: copy(p),
     recovery: spec.recovery,
   };
+  const houndVent=ventPlan(s,e,e.attack,lampPosts);
+  if(houndVent){
+    e.attack.ventGap=houndVent.gap;e.attack.ventOpen=houndVent.open;
+    e.attack.recovery=Math.max(e.attack.recovery,1.04);
+    lock(s,e,e.attack,spec);
+  }
   if(b.rookRails&&e.model===rookBoss&&id==='turretMarch'){
     e.a=rookMarch(e,p);lock(s,e,e.attack,spec);
   }
@@ -410,6 +418,12 @@ function release(s, e, a, spec) {
   e.ai = 'swing';
   let pos = a.origin;
   if (spec.type === 'tableau') return premier(s,e,a);
+  if(a.ventOpen){
+    s.fight.ventSpent=true;
+    voice(s,'roar',.61,.81,a.origin);
+    effect(s,'smash',a.origin,.41,{tone:'gold',r:2.11});
+    return;
+  }
   if(releaseBossVerb(s,e,a)){voice(s,e.model==='YearLion'?'gong':e.model==='Lampcutter'?'hatch':e.model==='SnowBride'?'glide':e.model==='Brewer'||e.model==='BrassWhale'?'keel':'peg',.467,.80,e);return;}
   if (spec.type === 'fan') {
     if(a.postFlight){
@@ -579,7 +593,9 @@ export function warningStep(s, e, dt) {
       if (spec.type === 'line') contact = dist(e, p) <= spec.width + pad;
       if (spec.type === 'arc')
         contact = spec.cable ? hooked(s, e, a) : inArc(a.origin, a.a, spec.reach, spec.spread, p, pad) && onScreenLine(s, a.origin, p);
-      if (spec.type === 'burst'&&!a.verbBeat) contact = dist(a.origin, p) < spec.reach + pad * 0.67;
+      if (spec.type === 'burst'&&!a.verbBeat) contact = a.ventOpen?
+        ventHits(a,p,duration,pad*.67)&&onScreenLine(s,a.origin,p,.13):
+        dist(a.origin, p) < spec.reach + pad * 0.67;
       if (contact) {
         a.contact = true;
         a.cue = false;

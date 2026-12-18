@@ -1,5 +1,6 @@
 import { ahead, clamp, PI, TAU, sin, cos, min, max, mix, dist, direction } from './land.js';
-import { bells, attackCue } from './contact.js';
+import { bells, attackCue, onScreenLine } from './contact.js';
+import {ventArc,ventRadius,ventMin,ventMax,ventThick} from './tide/hound-vent.js';
 const ember = [1, 0.202, 0.047],
   scarlet = [1, 0.042, 0.019],
   orange = [1, 0.482, 0.126];
@@ -245,6 +246,29 @@ export function breathe({ spark, mist, glow, grain, axes }) {
     }
   }
 
+  function collarVent(s,a,spec) {
+    if(a.stage==='recover')return;
+    const ready=a.stage==='live',front=ready?ventRadius(a,a.duration||spec.release):ventMin;
+    const o=a.origin,n=58,bright=ready?.94:.56;
+    const point=(r,t,h=.079)=>dot(ahead(o,t,r),h);
+    for(let i=0;i<n;i++){
+      const p=ventArc(a,i,n),q=ventArc(a,i+1,n);
+      const free=r=>[p,q].every(t=>onScreenLine(s,o,point(r,t),.13));
+      if(ready){
+        const vertex=(x,col,k)=>[x.x,x.y,x.z,col,k];
+        const low=front-ventThick,high=front+ventThick;
+        if(!free(front))continue;
+        spark.ribbon(vertex(point(low,p),scarlet,.26),vertex(point(high,p,.17),orange,.91),
+          vertex(point(low,q),scarlet,.26),vertex(point(high,q,.17),orange,.91));
+        sparkAt(point(high,p,.18),point(high,q,.18),.048,gold,bright);
+      }else if(i%3!==2){
+        for(const r of [ventMin-ventThick,ventMax+ventThick])if(free(r))
+          sparkAt(point(r,p),point(r,q),i<2||i>n-4?.060:.032,gold,bright);
+      }
+    }
+    if(!ready)for(const h of [ventArc(a,0,n),ventArc(a,n,n)])if(onScreenLine(s,o,point(ventMax,h),.13))
+      sparkAt(point(ventMin-ventThick,h),point(ventMax+ventThick,h),.047,white,.79);
+  }
   function wave(f, time, p) {
     const k = clamp(f.t / f.delay),
       at = (f.t - f.delay) * f.speed;
@@ -432,6 +456,7 @@ export function breathe({ spark, mist, glow, grain, axes }) {
         if(h.a.stage==='wind')opticalWind(h);
         continue;
       }
+      if(h.a.ventOpen){collarVent(s,h.a,h.spec);continue;}
       heat(h, t, threshold);
       if (h.spec.type === 'line') rush(h, t);
       else if (h.spec.type === 'fan' && !h.a.verbBeat && !h.a.postFlight) plumes(h, t);

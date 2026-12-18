@@ -9,6 +9,7 @@ import {validKeel} from '../ebb/keel-haul.js';
 import {validMooring} from '../ebb/orrery-mooring.js';
 import {netGate,netOpen} from '../ebb/mayfly-net.js';
 import {validJuryShift} from '../ebb/jury-shift.js';
+import {validHoundVent} from './hound-vent.js';
 import {validFlue} from '../ebb/flue-director.js';
 import {validMeasure} from '../ebb/folded-measure.js';
 import {validHunt} from '../ebb/reed-hunt.js';
@@ -242,7 +243,7 @@ export function validState(s) {
     if(!Number.isSafeInteger(p.openRoutes)||p.openRoutes<0||p.openRoutes>entitled||(p.openRoutes&~entitled)!==0||
        (missing&~upgrades)!==0) return false;
   }
-  if(!validDrift(s)||!validJury(s)||!validRook(s)||!validJuryShift(s)||!validMooring(s)||!validBossVerb(s)||!validPostFlight(s))return false;
+  if(!validHoundVent(s)||!validDrift(s)||!validJury(s)||!validRook(s)||!validJuryShift(s)||!validMooring(s)||!validBossVerb(s)||!validPostFlight(s))return false;
   if(!validFoil(s)||!validKeel(s))return false;
   if(!validDuet(s)||!validBell(s)||!validateWatch(s)||!validChronicle(s)||!validUnder(s)||!validKilnTrace(s)||!validGlaze(s)||!validPaper(s)||!validWake(s)||!validDocket(s)||!validPaperHome(s))return false;
   if(t.arc?.kilnDraftAt!=null&&(!finite(t.arc.kilnDraftAt)||t.arc.kilnDraftAt<0||t.arc.kilnDraftAt>s.now||
