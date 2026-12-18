@@ -13,6 +13,8 @@ import {legacyGradeFloor} from '../src/game/tide/ground.js';
 import {gradeProfile} from '../src/game/ebb/graded-path.js';
 import {nightPassage} from '../src/game/ebb/night-passage.js';
 import {bankReceiver} from '../src/game/ebb/bank-cues.js';
+import {mountSkySight,mountSkyBridge,sightOpticalTarget} from '../src/game/ebb/sky-sight-set.js';
+import * as T from '../src/vendor/three.min.js';
 import {leaveInk} from '../src/game/ebb/ink-borrow.js';
 import {local,dist,direction,ahead,clear,lineFree,lineDist,PI,tideLand} from '../src/game/land.js';
 
@@ -111,4 +113,53 @@ test('authored glass, inspection sill, folding sign on the branch and contrast c
    assert.equal(nodes.filter(x=>x.name===key).length,1,key);
  assert.ok(dist(skyMarker,skyVane)<1.4);
  assert.ok(roadAllowed(null,creeks.Sight.find(q=>q.to==='Arcade'&&!q.path.gate).path));
+});
+
+test('actual borrowed-light wins point the original optical axis first to its pan and then to the measured raised light',{skip:!process.env.EAVES_FIXTURE},async()=>{
+ const fixture=name=>JSON.parse(readFileSync(resolve(process.env.EAVES_FIXTURE,name+'.json'),'utf8').replace(/^﻿/,''));
+ const raw=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url));
+ const model=(await new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder)
+  .parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),'')).scene;
+ const o=islands.Sight,hall=new T.Group(),span=new T.Group();hall.position.set(o.x,0,o.y);
+ function put(name,x,z,size,yaw,y=0){
+  const p=model.getObjectByName(name).clone(true);
+  p.position.set(x,y,z);p.rotation.y=yaw;p.scale.setScalar(size);hall.add(p);return p;
+ }
+ function center(mesh){
+  const q=mesh.geometry.getAttribute('position');
+  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<q.count;i++){
+   const p=[q.getX(i),q.getY(i),q.getZ(i)];
+   for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k]);}
+  }
+  return mesh.localToWorld(new T.Vector3(...lo.map((x,k)=>(x+hi[k])*.5)));
+ }
+ const crown=put('SpyglassCrown',6,-4,1.04,-.387);
+ const draw=mountSkySight(o,put,crown);
+ const bridge=mountSkyBridge(skyBridge,span,{StarTallyStand:model.getObjectByName('StarTallyStand')},null);
+ const lens=crown.getObjectByName('SpyglassPivot'),front=crown.getObjectByName('SpyglassLamp');
+ const closed=fixture('220-pilot-Sight-won');assert.ok(validCheckpoint(closed));
+ draw(closed.state);bridge(closed.state);
+ assert.equal(front.visible,false);assert.equal(crown.rotation.y,-.387);
+ assert.equal(span.getObjectByName('StarTallyFlame').visible,false);
+ const earned=fixture('283-sight-earned-naturally');assert.ok(validCheckpoint(earned)&&earned.state.fight.inkSet.bank.opening);
+ draw(earned.state);assert.equal(front.visible,false);assert.equal(lens.rotation.x,0);
+ for(const [n,source] of [[1,'283-sight-receiver-natural'],[2,'283-sight-open-natural']]){
+  const save=fixture(source);
+  assert.ok(validCheckpoint(save));
+  const j=new Crossing(save.state.seed,save,{},{});j.resume();const s=j.s;
+  assert.equal(glowStep(s),n);
+  assert.equal(skyOpen(s),n===2);
+  const before=checkpoint(s).state;
+  draw(s);bridge(s);
+  const pan=hall.getObjectByName('SightSillEmber'),vane=span.getObjectByName('StarTallyFlame');
+  const aim=center(n===1?pan:vane),target=sightOpticalTarget(n);
+  assert.ok(aim.distanceTo(new T.Vector3(target.x,target.y,target.z))<.006);
+  const pivot=lens.getWorldPosition(new T.Vector3()),beam=center(front).sub(pivot).normalize(),delta=aim.sub(pivot);
+  const sideways=delta.clone().addScaledVector(beam,-delta.dot(beam)).length();
+  assert.ok(delta.dot(beam)>0&&sideways<.056,JSON.stringify({n,sideways}));
+  assert.equal(front.visible,true);
+  assert.equal(vane.visible,false,'the observed plate does not relight after being read');
+  assert.deepEqual(checkpoint(s).state,before);
+ }
 });
