@@ -84,7 +84,7 @@ function difference(tri,masks){
  return current;
 }
 const point=new T.Vector3();
-export function trimTownCanopy(mesh,masks){
+export function* prepareTownCanopy(mesh,masks){
  const old=mesh.geometry,attrs=Object.entries(old.attributes);
  if(!attrs.length)return false;
  const pos=old.attributes.position;old.computeBoundingBox();
@@ -93,8 +93,11 @@ export function trimTownCanopy(mesh,masks){
  masks=masks.filter(x=>overlap(x.bounds,bounds));if(!masks.length)return false;
  // Inspect positions first. Most triangles in the merged town mesh are
  // nowhere near a gallery mouth; do not allocate their full vertex records.
- const world=new Float64Array(pos.count*3);
- for(let i=0;i<pos.count;i++)point.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld).toArray(world,i*3);
+ const matrix=mesh.matrixWorld.clone(),world=new Float64Array(pos.count*3);
+ for(let i=0;i<pos.count;i++){
+   point.fromBufferAttribute(pos,i).applyMatrix4(matrix).toArray(world,i*3);
+   if((i&4095)===4095)yield;
+ }
  const index=old.index,n=index?.count??pos.count;
  const at=i=>index?index.getX(i):i;
  const read=i=>[
@@ -104,6 +107,7 @@ export function trimTownCanopy(mesh,masks){
  const changed=new Map();
  let count=n;
  for(let i=0;i<n;i+=3){
+   if(i&&i%6144===0)yield;
    const a=at(i)*3,b=at(i+1)*3,c=at(i+2)*3;
    const x=world[a],y=world[a+1],z=world[a+2],u=world[b],v=world[b+1],w=world[b+2],j=world[c],k=world[c+1],l=world[c+2];
    const x0=min(x,u,j),y0=min(y,v,k),z0=min(z,w,l),x1=max(x,u,j),y1=max(y,v,k),z1=max(z,w,l);
@@ -129,6 +133,7 @@ export function trimTownCanopy(mesh,masks){
    const data=new Float32Array(count*a.itemSize);
    let offset=0;
    for(let i=0;i<n;i+=3){
+     if(i&&i%12288===0)yield;
      const made=changed.get(i);
      if(made){
        for(const p of made)for(let k=0;k<a.itemSize;k++)data[offset++]=p[start+k];
@@ -140,7 +145,14 @@ export function trimTownCanopy(mesh,masks){
    raw.setAttribute(name,new T.BufferAttribute(data,a.itemSize));start+=a.itemSize;
  }
  raw.computeBoundingBox();raw.computeBoundingSphere();
- mesh.geometry=raw;
+ return raw;
+}
+export function trimTownCanopy(mesh,masks){
+ const work=prepareTownCanopy(mesh,masks);
+ let next;
+ do next=work.next();while(!next.done);
+ if(!next.value)return false;
+ mesh.geometry=next.value;
  return true;
 }
 export function mountTownClearance(parts,light){

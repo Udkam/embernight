@@ -1,6 +1,6 @@
 import {wharfSurface} from './wharf-survey.js';
 import {mountHarbor} from './harbor-stage.js';
-import {formerWestBerth,oldRopeworkTrim,trimTownCanopy} from './town-clearance.js';
+import {formerWestBerth,oldRopeworkTrim,prepareTownCanopy,trimTownCanopy} from './town-clearance.js';
 export const wharfLook=(s,f)=>!!s.tide&&s.run&&!f.wardrobe&&f.mode!=='title'&&!s.cut;
 export function mountWharf(scene,parts,light,batch){
  const floor=parts.WharfDeck97.clone(true),hall=parts.WharfHall97.clone(true);
@@ -10,26 +10,48 @@ export function mountWharf(scene,parts,light,batch){
  const objects=[floor,hall,roof,terrace],matte=floor.getObjectByName('WharfQuietRefuge97');
  const finishHarbor=mountHarbor(scene,parts,light,batch);
  const raw=floor.getObjectByName('WharfStoneFoundation97');
- let berth=null,last=false;
+ let berth=null,last=false,job=null,idle=null,harborReady=false;
+ // Prepare the one static replacement without changing the mesh shown
+ // by the movie. The skip path can always finish precisely the same job.
+ function* traceBerth(){
+  const partsToCut=[];
+  parts.Houseboats?.updateWorldMatrix(true,true);
+  parts.Houseboats?.traverse(o=>{if(o.isMesh)partsToCut.push(o);});
+  const result=[];
+  for(const o of partsToCut){
+    const old=o.geometry,cleared=yield* prepareTownCanopy(o,formerWestBerth);
+    if(cleared)result.push({o,old,cleared});
+  }
+  return result;
+ }
+ function advance(){
+  job??=traceBerth();
+  const next=job.next();
+  if(next.done){berth=next.value;job=null;}
+ }
+ function warm(){
+  if(berth&&harborReady||idle!==null||typeof globalThis.requestIdleCallback!=='function')return;
+  idle=globalThis.requestIdleCallback(deadline=>{
+   idle=null;
+   const start=performance.now();
+   do { if(!berth)advance(); else harborReady=finishHarbor.warm(); }
+   while((!berth||!harborReady)&&deadline.timeRemaining()>1.5&&performance.now()-start<6);
+   if(!berth||!harborReady)warm();
+  },{timeout:260});
+ }
  const material=light.material();material.transparent=true;material.depthWrite=false;
  roof.traverse(m=>{if(m.isMesh)m.material=material;});
  for(const x of [...objects,ropeworks]){x.visible=false;scene.add(x);}
  return (s,t,f,pool)=>{
+  if(s.cut?.name==='kindle'&&s.tide?.voyage)warm();
   const c=f.center,p=s.p,show=wharfLook(s,f)&&Math.abs(c.x)<37+c.w*.5&&Math.abs(c.z-57)<27+c.depth;
   for(const x of objects)x.visible=show;
   const rebuild=show&&s.tide.voyage;
   terrace.visible=show&&!rebuild;ropeworks.visible=rebuild;
   if(!!rebuild!==last){
    last=!!rebuild;
-   if(last&&!berth){
-    berth=[];
-    parts.Houseboats?.updateWorldMatrix(true,true);
-    parts.Houseboats?.traverse(o=>{
-      if(!o.isMesh)return;
-      const old=o.geometry;
-      if(trimTownCanopy(o,formerWestBerth))berth.push({o,old,cleared:o.geometry});
-    });
-   }
+   if(last&&idle!==null){globalThis.cancelIdleCallback(idle);idle=null;}
+   if(last)while(!berth)advance();
    for(const q of berth??[])q.o.geometry=last?q.cleared:q.old;
   }
   if(raw)raw.visible=!rebuild;

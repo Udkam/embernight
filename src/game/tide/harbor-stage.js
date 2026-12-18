@@ -1,7 +1,7 @@
 import {pierRead} from './pier-read.js';
 import * as T from '../../vendor/three.min.js';
 import {areas} from '../land.js';
-import {contourSkin} from '../terrain-skin.js';
+import {contourSkinSteps} from '../terrain-skin.js';
 import {harborGrade} from './harbor-layout.js';
 
 const {min,max,abs,sin,cos,hypot}=Math,deck=areas.Docks;
@@ -16,8 +16,8 @@ export function harborSkin(x,y){
  if(old>=0)return {edge:max(old,local.edge),floor:0,id:'original'};
  return {edge:max(old,local.edge),floor:local.floor,id:local.edge>old?local.id:'original'};
 }
-export function buildHarborSkin(batch){
- contourSkin(batch,{
+function* harborSkinSteps(batch){
+ yield* contourSkinSteps(batch,{
   bounds:[-16,25,45,76.5],pitch:.25,footer:'4e4a40',drop:1.65,
   sample:harborSkin,
   paint(v){
@@ -32,29 +32,40 @@ export function buildHarborSkin(batch){
   },
  });
 }
+export function buildHarborSkin(batch){for(const _ of harborSkinSteps(batch)){} }
 export function mountHarbor(scene,parts,light,batch){
  const group=new T.Group(),mat=light.material();
  group.name='WorkingHarbor101';group.visible=false;scene.add(group);
  mat.uniforms.bakedClay.value=.183;
- let built=false,line=null;
+ let built=false,line=null,job=null;
  function attach(id){
   const obj=parts[id].clone(true);
   obj.visible=true;obj.traverse(q=>{if(q.isMesh)q.material=mat;});group.add(obj);return obj;
  }
- return (s,t,f,show,pool)=>{
-  group.visible=show;
-  if(!show)return;
-  if(!built){
+ function* prepare(){
    const batches=batch();
-   buildHarborSkin(batches);group.add(batches.bake(mat));
+   yield* harborSkinSteps(batches);
+   group.add(batches.bake(mat));
    line=attach('HarborDerrick101').getObjectByName('HarborLoadLine101');
    attach('HarborTally101');
    attach('HarborPunt101');
    built=true;
-  }
+ }
+ function advance(){
+  if(built)return true;
+  job??=prepare();
+  if(job.next().done)job=null;
+  return built;
+ }
+ function draw(s,t,f,show,pool){
+  group.visible=show;
+  if(!show)return;
+  while(!advance()){}
   // A hung wire swings from the block; the crane's bearing never drifts.
   if(line)line.rotation.x=f.reduced?0:sin(t*1.46)*.043;
   const p=s.p;
   if(hypot(p.x-3.45,p.y-73.1)<11)pool.push({x:3.45,y:73.1,z:.88,w:.47});
  };
+ draw.warm=advance;
+ return draw;
 }

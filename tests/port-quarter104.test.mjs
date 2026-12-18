@@ -11,7 +11,7 @@ import {goodsGrade,goodsLatch,westHouses,housePoint,westernReturn} from '../src/
 import {townThresholds,thresholdFoot} from '../src/game/tide/town-layout.js';
 import {buildGoodsFloor} from '../src/game/tide/port-quarter-stage.js';
 import {buildForecourt} from '../src/game/tide/town-threshold-stage.js';
-import {formerWestBerth,trimTownCanopy} from '../src/game/tide/town-clearance.js';
+import {formerWestBerth,prepareTownCanopy,trimTownCanopy} from '../src/game/tide/town-clearance.js';
 import {clearanceMesh} from './surface-clearance.mjs';
 
 const out=[[-5.12,59.42],[-12.92,58.72],[-17.40,58.69],[-22.90,58.92],[-26.90,60.25],[-28.85,60.94],[-30.34,62.17],[-31.58,64.05],[-34.12,64.75]];
@@ -103,4 +103,21 @@ test('the shipped old boats cannot protrude through the new shed, whose near ber
  const clear=surfaces(node);assert.equal(clear.heights(...a).length,0);
  const retained=clear.heights(...broad);assert.equal(retained.length,elsewhere.length);
  assert.ok(retained.every((y,i)=>Math.abs(y-elsewhere[i])<.000005));
+});
+
+test('preparing the old berth during the film is sliced and leaves the visible original until commit',async()=>{
+ const b=readFileSync(new URL('../src/game/tide/tide.glb',import.meta.url));
+ const {scene}=await new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const root=scene.getObjectByName('Houseboats');
+ let mesh;root.traverse(o=>{if(o.isMesh&&!mesh)mesh=o;});
+ assert.ok(mesh);
+ const old=mesh.geometry,work=prepareTownCanopy(mesh,formerWestBerth);
+ let step,count=0;
+ do{step=work.next();count++;assert.equal(mesh.geometry,old);}while(!step.done);
+ assert.ok(count>10&&step.value);
+ const clone=mesh.clone(false);clone.matrixWorld.copy(mesh.matrixWorld);
+ assert.equal(trimTownCanopy(clone,formerWestBerth),true);
+ for(const key of Object.keys(clone.geometry.attributes))
+  assert.deepEqual(clone.geometry.attributes[key].array,step.value.attributes[key].array);
 });
