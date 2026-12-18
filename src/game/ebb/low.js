@@ -1,3 +1,4 @@
+import {swallowLetterRoom,swallowLetterTime} from './swallow-letter.js';
 import {proofReceiptCopy} from './receipt.js';
 import {applyGroveAccess} from '../tide/grove-bank.js';
 import {canvasMemo} from './canvas-yard.js';
@@ -574,11 +575,14 @@ export class LowJourney extends RiverJourney {
       if(s.id===stitchRoom){
         this.roomReply={state:s,room:s.id,after:s.now+stitchReply,result:progress,point:q.pos};
         this.sound('latch',.384,.972);
+      }else if(s.id===swallowLetterRoom){
+        this.roomReply={state:s,room:s.id,after:s.now+swallowLetterTime,result:progress,point:q.pos};
       }else if(s.id===dewCopyRoom){
         this.roomReply={state:s,room:s.id,after:s.now+dewCopyReply,result:progress,point:q.pos};
         this.sound('plume',.427,.855);
       }else collect(this,progress);
-      ring(s,q.pos,2,'mint',.593);this.sound('pipe',.42,1.334);this.save(true);return;
+      if(s.id!==swallowLetterRoom)ring(s,q.pos,2,'mint',.593);
+      this.sound('pipe',.42,1.334);this.save(true);return;
     }
     if(q.id==='reverseWheel'){turnReverse(s);return;}
     if(q.id==='rune'){

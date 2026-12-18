@@ -1,3 +1,5 @@
+import {mountSwallowLetter} from './swallow-letter-set.js';
+import {swallowLetterRoom,swallowLetterRack} from './swallow-letter.js';
 import {watchGong,watchGongModel} from './watchgong-set.js';
 import {mountRehearsalFixture} from './rehearsal-plate.js';
 import {mountGillWheel} from './gillwheel-set.js';
@@ -438,6 +440,7 @@ function mountCourt(o,colors,parts,mat){
   for(const [x,y,r] of [paperHomeRoom,potsRoom].includes(o.id)?[]:o.props){
     if(debt&&dist({x:o.x+x,y:o.y+y},debtReceipt)<.02)continue;
     if(localGong&&x===watchGong.x&&y===watchGong.y)continue;
+    if(o.id===swallowLetterRoom&&x===swallowLetterRack[0]&&y===swallowLetterRack[1])continue;
     if(o.id==='Shardgate'&&x===fittingProp[0]&&y===fittingProp[1])continue;
     if(o.id==='Wings'&&x===canvasBench[0]&&y===canvasBench[1])continue;
     if(o.id==='Washbank'&&x<-14){const vat=batch();washVat(vat,x,y);group.add(vat.bake(mat));continue;}
@@ -526,12 +529,13 @@ function mountCourt(o,colors,parts,mat){
   if(floating&&central)floating.deck.add(central);
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
   const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);
-  if(c&&o.id!==stitchRoom&&o.id!==dewCopyRoom&&o.id!==mayflyRoom){
+  const swallowLetter=mountSwallowLetter(o,c,batch,mat,group);
+  if(c&&o.id!==stitchRoom&&o.id!==dewCopyRoom&&o.id!==mayflyRoom&&o.id!==swallowLetterRoom){
     const note=put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
   }
   const renderApronPleats=mountApronPleats(o,group),renderStarRoad=mountStarRoad(o,batch,mat,group);
-  return {group,lamps,gong:localGong?.inspect,draw(s,t,frame){
+  return {group,lamps,gong:localGong?.inspect,swallowLetter:swallowLetter.inspect,draw(s,t,frame){
     renderApronPleats(s,frame);renderStarRoad(s);
     renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
@@ -626,6 +630,7 @@ function mountCourt(o,colors,parts,mat){
     }
     if(debt)debt.draw(s,t);
     if(localGong)localGong.draw(s,frame.reduced);
+    swallowLetter.draw(s,frame);
     if(central?.visible)central.rotation.y=.231*sin(t*.76);
     for(const {part} of ornaments)part.visible=!combat&&finished(s,o.id)&&!s.tide.arc.readings.includes(o.id);
     for(const q of anim){
@@ -665,6 +670,7 @@ export function mountDelta(scene,kit,light,stage){
   const root=new T.Group(),built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);
   const gillwheel=mountGillWheel(root,batch,light);stage.gillScene=gillwheel.inspect;
+  stage.swallowLetter=()=>{const o=built.get(swallowLetterRoom);return o?.group.visible?o.swallowLetter?.()||null:null;};
   stage.watchGong=()=>{const o=built.get(lionCourt);return o?.group.visible?o.gong?.()||null:null;};
   // Descriptor-only until a surveyed, reachable bridge enters the existing
   // view envelope. Do not bake the whole lower town during the first descent.

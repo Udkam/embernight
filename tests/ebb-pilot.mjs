@@ -1,3 +1,4 @@
+import {swallowLetterRoom,swallowLetterTime} from '../src/game/ebb/swallow-letter.js';
 import {paperHomeRoom} from '../src/game/ebb/paper-home-layout.js';
 import {paperAt} from '../src/game/ebb/paper-home.js';
 import {docketBench} from '../src/game/ebb/docket.js';
@@ -331,6 +332,7 @@ export function passage(opts={}){
         command('interact');mark(id+'-letter',false);
         if(id==='Bronchus'&&!s.panel)wait(103);
         if(id==='Dewfall'&&!s.panel)wait(118);
+        if(id===swallowLetterRoom&&!s.panel)wait(Math.ceil(swallowLetterTime*120)+2);
         if(o.slot===8&&opts.send!=null){
           const run=ribbons[o.book],side=Array.isArray(opts.send)?opts.send[o.book]:opts.send;
           menu('mail/address/'+run.id);mark(id+'-address');
