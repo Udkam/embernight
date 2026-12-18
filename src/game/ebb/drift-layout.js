@@ -3,6 +3,8 @@
 export const mooringId='WharfTrestle',driftId='DriftDeck',turtleKey='undertow'+driftId;
 export const mooringPos=[302,170],driftPos=[337,188];
 export const crankLocal={x:3.19,y:-4.09};
+// Below the house eave, still within reach of the original read spot.
+export const driftNoteLocal={x:4.95,y:7.39};
 export const driftGates={rig:32,lights:64,fast:128};
 export const cables=[
   {x:-8.56,y:4.12,side:-1,name:'第一根 · 灯房'},

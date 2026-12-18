@@ -1,4 +1,4 @@
-import {mooringId,driftId,turtleKey,mooringPos,driftPos,cables,axle,roofLocal,roofUnder,turtleLoad,unforcedRoll,crankLocal} from './drift-layout.js';
+import {mooringId,driftId,turtleKey,mooringPos,driftPos,cables,axle,roofLocal,roofUnder,turtleLoad,unforcedRoll,crankLocal,driftNoteLocal} from './drift-layout.js';
 import {areas,inside,copy,dist,lineFree,lineDist,sin,cos,PI} from '../land.js';
 import {effect,voice,ring,word,inSwing,hint,strikePlayer,impact} from '../contact.js';
 import {drawStroke,lane} from './strokes.js';
@@ -9,7 +9,7 @@ const [dx,dy]=driftPos;
 const pole=q=>({x:dx+q.x,y:dy+q.y});
 const slot=(s)=>s.fight?.drift;
 export const trestleCrank=s=>s.id===mooringId?{x:mooringPos[0]+crankLocal.x,y:mooringPos[1]+crankLocal.y}:null;
-export const driftStory=s=>s.id===driftId?{x:dx+4.95,y:dy+6.12}:null;
+export const driftStory=s=>s.id===driftId?pole(driftNoteLocal):null;
 const enabled=s=>s.id===driftId&&[turtleKey,'encore'+driftId].includes(s.fight?.key);
 const shell=s=>s.enemies.find(e=>e.model==='BackCityTurtle'&&e.hp>0);
 const start=s=>s.fight.drift??={roll:0,lift:0,phase:1,side:-1,tilt:0,casts:0,cords:0,axle:false,water:-1.7,floodMark:0,cool:0,steps:0,keel:true};

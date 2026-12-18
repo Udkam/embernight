@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.min.js';
 import {paintOnlyLayer} from '../lacquer.js';
-import {mooringId,driftId,deckBoundary,roofs,roofSurvey,cables,axle,crankLocal} from './drift-layout.js';
+import {mooringId,driftId,deckBoundary,roofs,roofSurvey,cables,axle,crankLocal,driftNoteLocal} from './drift-layout.js';
 import {deckPose,driftActions} from './drift.js';
 import {clamp} from '../land.js';
 
@@ -75,11 +75,34 @@ export function mountTrestleRig(o,group,put,mat,batch,way,isOpen){
  };
 }
 
-export function mountDrift(o,group,put,mat){
+export function driftNoteMode(s){
+ const outcome=s.tide?.arc?.driftResult;
+ if(s.id!==driftId||s.fight||!s.done?.[driftId]||!outcome)return null;
+ return {outcome,paper:!s.tide.arc.driftMail};
+}
+function mountBerthNote(batch,mat){
+ const tray=batch(),sheet=batch(),{x,y}=driftNoteLocal;
+ // Clip it to the existing stern rail outside the walking line. This shared
+ // reach point stays inboard; the cloth-backed paper isn't a floor decal.
+ const at=(u,v,k)=>[x+u+.16*v,.925+v*.67,y+1.88-v*.48+k];
+ function leaf(b,u,v,w,h,k,c,lit=0){
+  const q=[at(u-w,v-h,k),at(u+w,v-h,k),at(u+w,v+h,k),at(u-w,v+h,k)];
+  b.facet(q,c,false,lit);b.facet(q.toReversed(),c,false,lit);
+ }
+ leaf(tray,0,0,.71,.48,0,'4e3530');leaf(tray,0,0,.635,.409,.017,'715847');
+ leaf(tray,0,.397,.54,.037,.061,'b48858',.21);
+ leaf(sheet,0,-.02,.553,.342,.043,'e1b47a',.34);
+ leaf(sheet,.012,-.016,.493,.285,.047,'f0cf98',.32);
+ for(let i=0;i<4;i++)leaf(sheet,-.019,-.182+i*.091,.335-.045*(i&1),.016,.053,'6b5348');
+ leaf(sheet,.346,.173,.098,.064,.058,'a15c4e',.06);
+ return {base:tray.bake(mat),paper:sheet.bake(mat)};
+}
+export function mountDrift(o,group,put,mat,batch){
   if(o.id!==driftId)return null;
   const deck=new T.Group();group.add(deck);
   deck.add(put('DriftDeckSolid',0,0,1,0));
   const housetops=roofs.map(r=>ridge(r,mat));deck.add(...housetops);
+  const tally=mountBerthNote(batch,mat);deck.add(tally.base,tally.paper);
   // Use the convex survey itself. The lightweight Three bundle deliberately
   // omits ShapeGeometry and its curve helpers.
   const fan=deckBoundary.flatMap(([x,z],i)=>{
@@ -103,6 +126,7 @@ export function mountDrift(o,group,put,mat){
     deck.position.y=pose?.lift||0;deck.rotation.z=pose?.angle||0;
     water.visible=!!pose&&pose.water>-.813;
     water.position.y=pose?.water||-1.37;
+    const mark=driftNoteMode(s);tally.base.visible=!!mark;tally.paper.visible=!!mark?.paper;
     const ready=driftActions(s);
     for(const [i,{p:k,lever,vane}] of knots.entries()){
       k.visible=i<3?!(q?.cords&(1<<i))&&!(!q&&s.tide?.arc?.driftResult==='lights'):!q?.axle&&!(!q&&s.tide?.arc?.driftResult==='fast');

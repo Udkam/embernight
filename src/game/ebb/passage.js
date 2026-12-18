@@ -211,7 +211,11 @@ export function deepTask(s){
   const bridge=courseText(s);if(bridge)return bridge;
   if(s.id==='ReelFoyer')return keyhole(s,s.id)||(a.reelCurtain?'沿板道去丢帧戏院':'拧东侧绞柄，放开封幕');
   if(s.id===mooringId)return keyhole(s,s.id)||(a.driftRig?'沿绷紧的泊绳登上夜航浮坞':'转动东边的泊船绞柄');
-  if(s.id===driftId&&finished(s,s.id)&&!a.driftMail)return '舱尾有泊船单，能看见哪条路已经升起';
+  if(s.id===driftId&&finished(s,s.id)&&!a.driftMail){
+    if(a.driftResult==='lights')return '舱尾有泊船单，三盏灯照向葬雪礼堂';
+    if(a.driftResult==='fast')return '舱尾有泊船单，轴侧接岸通往百汤井';
+    if(a.driftResult==='still')return '舱尾有泊船单，船稳在原岸';
+  }
   if(s.id===counterEntry)return keyhole(s,s.id)||(a.marketOpen?'沿没点灯的板路走去未开市':'去票窗盖一记早到章');
   if(s.id===counterRoom&&finished(s,s.id)&&!a.marketReceipt)return '把柜后的收据插回灯架，亮出散路';
   if(s.id===lockCourt&&finished(s,s.id)&&!a.lockSigned)return '到南边白石签下一更';

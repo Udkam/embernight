@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {crossings,roadAllowed} from '../src/game/ebb/delta.js';
-import {berthRig} from '../src/game/ebb/drift-stage.js';
-import {mooringPos,crankLocal,driftGates} from '../src/game/ebb/drift-layout.js';
+import {berthRig,driftNoteMode} from '../src/game/ebb/drift-stage.js';
+import {mooringPos,crankLocal,driftGates,driftId,driftNoteLocal,roofLocal} from '../src/game/ebb/drift-layout.js';
 
 test('the old winch leads to the real DriftMooring rail, with a slack coil off the approach',()=>{
  const lane=crossings.DriftMooring,[x,y]=mooringPos;
@@ -17,4 +17,19 @@ test('the old winch leads to the real DriftMooring rail, with a slack coil off t
  assert.equal(lane.gate,driftGates.rig);
  assert.equal(roadAllowed(null,lane),false);
  for(const pt of [rig.grooved,rig.throat,...rig.closed.slice(3)])assert.ok(pt[1]<.05);
+});
+
+test('the berth receipt is visible outside the roof and consumed only by the established mail flag',()=>{
+ const {x,y}=driftNoteLocal;
+ assert.equal(roofLocal(x,y),0);
+ assert.ok(Math.hypot(x-(341.45-337),y-(194.25-188))<1.91);
+ const s={id:driftId,done:{[driftId]:true},tide:{arc:{}}};
+ for(const outcome of ['still','lights','fast']){
+  s.tide.arc={driftResult:outcome};
+  assert.deepEqual(driftNoteMode(s),{outcome,paper:true});
+  s.tide.arc.driftMail=true;
+  assert.deepEqual(driftNoteMode(s),{outcome,paper:false});
+ }
+ s.fight={id:driftId};assert.equal(driftNoteMode(s),null);
+ s.fight=null;s.done[driftId]=false;assert.equal(driftNoteMode(s),null);
 });

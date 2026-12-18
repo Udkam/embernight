@@ -422,7 +422,7 @@ function mountCourt(o,colors,parts,mat){
     return item;
   };
   const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':o.id===pendulaRoom?'PendulaInvertedBell71':kilnWorks(o)?'KilnAshTrough100':colors[2],side=(o.slot+o.book)%2?1:-1;
-  const floating=mountDrift(o,group,put,mat),clockGate=mountClockBank(o,group,batch,mat);
+  const floating=mountDrift(o,group,put,mat,batch),clockGate=mountClockBank(o,group,batch,mat);
   const renderTrestle=mountTrestleRig(o,group,put,mat,batch,crossings.DriftMooring,s=>roadAllowed(s,crossings.DriftMooring));
   if(o.id===counterEntry){
     put('ReceiptCounter',counterStand.x,counterStand.y,.81,-.41);
