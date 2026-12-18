@@ -898,6 +898,7 @@ async function open() {
         const L=ink.view();
         return {unit:L.u,cue:driftCueFrame(journey.s,(p,h)=>{const z=stage.project(p.x,p.y,h);return [z.x/L.u,z.y/L.u];},L)};
       },
+      gillScene:()=>stage.gillScene?.()||null,
       frame: () => paint(),
       locality: () => stage.locality(),
       realPostFlight: () => {

@@ -1,0 +1,21 @@
+units("m")
+# Wheel vertical in X-Z. The rotor roots lie around the axle origin;
+# the foundation roots use Z=0 at the axle too, so they stay static.
+def arcpipe(r,y,from,step,n) = [(r*cos(from+i*step),y,r*sin(from+i*step)) for i in range(n)]
+rings = [tube(arcpipe(1.826,y,s,pi/14,15),r=.067) for (y,s) in [(-.31,0),(-.31,pi),(.31,0),(.31,pi)]]
+spokes = [tube([(.28*cos(a),y,.28*sin(a)),(1.825*cos(a+.115),y,1.825*sin(a+.115))],r=.078) for (y,a) in [(-.31,i*pi/4) for i in range(8)]+[(.31,i*pi/4) for i in range(8)]]
+def vane(r,t,a,y) = (r*cos(a)-t*sin(a),y,r*sin(a)+t*cos(a))
+paddles = [sheet([[vane(1.49,.03,a,-.41),vane(1.72,-.048,a,-.41),vane(1.93,.096,a,-.41)], [vane(1.49,.03,a,0),vane(1.75,-.073,a,0),vane(1.96,.108,a,0)],[vane(1.49,.03,a,.41),vane(1.72,-.048,a,.41),vane(1.93,.096,a,.41)]],t=.043) for a in [i*pi/6 for i in range(12)]]
+drum = tube([(0,-.47,0),(0,.47,0)],r=.347)
+axle = tube([(0,-1.01,0),(0,1.01,0)],r=.152)
+arms = [tube([(x,side*.82,-2.08),(0,side*.81,0)],r=.145) for (x,side) in [(-.61,-1),(-.61,1),(.61,1),(.61,-1)]]
+foundation = loft([(-2.70,[(-1.47,-1.34),(1.47,-1.34),(1.47,1.34),(-1.47,1.34)]),(-2.40,[(-1.39,-1.26),(1.39,-1.26),(1.39,1.26),(-1.39,1.26)]),(-2.09,[(-1.12,-1.12),(1.12,-1.12),(1.12,1.12),(-1.12,1.12)])])
+pins = [tube([(0,y-.032,0),(0,y+.032,0)],r=.254) for y in [-.92,.92]]
+rings = rings | mat("tarnished copper hoop",color=(.422,.295,.151)) | group("gill/rotor")
+spokes = spokes | mat("stained red oak",color=(.263,.150,.091)) | group("gill/rotor")
+paddles = paddles | mat("wet angler plates",color=(.371,.414,.259)) | group("gill/rotor")
+drum = drum | mat("black clamp hub",color=(.124,.164,.153)) | group("gill/rotor")
+axle = axle | mat("brass axle",color=(.484,.315,.139)) | group("gill/bed")
+arms = arms | mat("iron supports",color=(.147,.205,.208)) | group("gill/bed")
+foundation = foundation | mat("pitted salt stone",color=(.223,.232,.196)) | group("gill/bed")
+pins = pins | mat("brass bearings",color=(.716,.425,.189)) | group("gill/bed")

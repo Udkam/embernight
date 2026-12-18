@@ -928,6 +928,7 @@ export async function theatre(canvas) {
     kilnScene:()=>stage.kilnScene?.(),
     facing: cast.facing,
     locality: stage.locality,
+    gillScene:stage.gillScene,
     petalScene:stage.petalScene,
     dewCopyScene:stage.dewCopyScene,
     mayflyScene:stage.mayflyScene,

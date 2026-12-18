@@ -1,3 +1,4 @@
+import {mountGillWheel} from './gillwheel-set.js';
 import {mountLung} from './iron-lung-set.js';
 import {mountHeadgate} from './reed-return-set.js';
 import {debtReceipt,mountReceipt} from './receipt.js';
@@ -657,6 +658,7 @@ export function mountDelta(scene,kit,light,stage){
   stage.pipeScene=echo.inspect;
   const root=new T.Group(),built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);
+  const gillwheel=mountGillWheel(root,batch,light);stage.gillScene=gillwheel.inspect;
   // Descriptor-only until a surveyed, reachable bridge enters the existing
   // view envelope. Do not bake the whole lower town during the first descent.
   // Keep already visited meshes for an immediate turn back with no re-bake.
@@ -712,6 +714,7 @@ export function mountDelta(scene,kit,light,stage){
     landing(s,t,f,original);pier(s,t,f,original);dawn(s,t,f,original);mail(s,t,f,original);drawInspection(s,f);east(s,t,f,original);renderFirstFork(s,t,f);echo.draw(s,f);showGroveSnag(s,f);drawWharf(s,t,f,original);drawTown(s,t,f,original);seeTown(s);drawGoods(s,t,f,original);drawForecourts(s,t,f);
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     visibleBridges=0;
+    gillwheel.draw(s,t,f);
     if(!root.visible)return original;
     const {x,z,w,depth}=f.center,kilnLamps=[],folded=measuring(s.fight);
     for(const q of paths){
