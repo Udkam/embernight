@@ -1,20 +1,30 @@
 import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
-import {lungTrench,ribHaul} from './iron-lung-way.js';
+import {axleRim,lungTrench,ribHaul} from './iron-lung-way.js';
 const {hypot,sin,cos,abs,min,max}=Math;
 const mix=(a,b,t)=>a+(b-a)*t;
 
 export function lungMesh(b,way){
- const o=way.lung,low=way.slug===lungTrench,cargo=way.slug===ribHaul,[x,u,y,v]=o.bounds;
+ const o=way.lung,low=way.slug===lungTrench,cargo=way.slug===ribHaul,axle=way.slug===axleRim,[x,u,y,v]=o.bounds;
  contourSkin(b,{bounds:[x-.23,u+.23,y-.23,v+.23],pitch:.192,drop:cargo?.93:low?1.3:1.9,
-  footer:cargo?'4e5359':low?'3e504d':'534d3d',
+  footer:axle?'544944':cargo?'4e5359':low?'3e504d':'534d3d',
   sample:(x,y)=>{const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.021};},
   paint([q]){
    // Ripples live in the water, not on walkable metal. The trough is made
    // of matched broad rolled plates; the high winch deck uses narrow oak.
    const join=abs(sin(low?(q.x-.12*q.y)*.81:(q.y+.125*q.x)*3.51));
    const glaze=.03*sin(q.x*4.75+q.y*1.73)+.041*cos(q.x*1.29-q.y*.73);
+   if(axle){
+    // High end: weathered flagstone leading to the tea vats. Low end:
+    // material darkens at waterline. Broad courses avoid the night-lock's
+    // fine iron hatching, which denotes its arena rather than this passage.
+    const heat=min(1,max(0,(q.x-354)/24)),border=q.edge<.27;
+    const hue=[border?58:82,border?65:89,border?60:79].map((c,j)=>
+      Math.round(c+heat*[35,15,2][j]).toString(16).padStart(2,'0')).join('');
+    const seam=abs(sin((q.y+.5*q.x)*2.63))<.074;
+    return {colour:hue,shade:.95+glaze-(seam?.23:0)};
+   }
    if(cargo){
     const f=min(1,max(0,(301.5-q.x)/20)),edge=q.edge<.31;
     const a=edge?[64,77,87]:[119,128,132],z=edge?[79,64,51]:[121,97,79];

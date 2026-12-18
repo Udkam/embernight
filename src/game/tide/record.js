@@ -46,7 +46,7 @@ import { mainCalls, wardCalls } from './bills.js';
 import { woven, below } from './traces.js';
 import { wards } from './wards.js';
 import {groveAllowed} from './grove-bank.js';
-import { streets,kilnSupport,legacyKilnFloor,gradeSupport,legacyGradeFloor } from './ground.js';
+import { streets,kilnSupport,legacyKilnFloor,gradeSupport,legacyGradeFloor,legacyAxleFoot } from './ground.js';
 import { scenes, enemyAt, roomAt } from './script.js';
 import { tideLand, inside, areas } from '../land.js';
 import { limit } from './keeper.js';
@@ -145,7 +145,9 @@ function validMotion(s) {
   } else {
     // Probe a copy. The support check resolves stair height in place.
     const q={...p,freight:townFreight(s),westWing:westFreight(s),groveRoot:groveAllowed(s)};
-    const older=legacyKilnFloor(s)??legacyGradeFloor(s);
+    const axle=legacyAxleFoot(s);
+    const older=axle?.floor??legacyKilnFloor(s)??legacyGradeFloor(s);
+    if(axle)Object.assign(q,axle);
     if(older!=null)q.floor=older;
     if (!tideLand.support(q,.02,q) || Math.abs((older??p.floor)-q.floor)>.02) return false;
   }

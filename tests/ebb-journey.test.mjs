@@ -36,7 +36,7 @@ test('every lower district has a walkable way in both directions; every crossing
       assert.ok(creeks[to].some(z=>z.to===id));
       const p=path.points,legal=[open,archive,fast].find(s=>roadAllowed(s,path));
       assert.ok(legal,path.slug+' does not open in either valid route');
-      let floor=0,excursion=0;
+      let floor=0,excursion=0,low=0,high=0;
       for(let j=1;j<p.length;j++)for(let i=0;i<=42;i++){
         const a=p[j-1],b=p[j],dx=(b[0]-a[0])/42,dy=(b[1]-a[1])/42;
         const q={x:a[0]+dx*i,y:a[1]+dy*i,floor,openRoutes:crossWays(legal)};
@@ -44,6 +44,7 @@ test('every lower district has a walkable way in both directions; every crossing
         assert.ok(tideLand.support(q,.47,q),where);
         assert.ok(Math.abs(q.floor-floor)<=Math.hypot(dx,dy)*.42+.036,where+' no abrupt step');
         floor=q.floor;excursion=Math.max(excursion,Math.abs(floor));
+        low=Math.min(low,floor);high=Math.max(high,floor);
       }
       assert.equal(floor,0,path.slug+' returns to the original landing');
       if(path.winter?.kind==='teaSaddle')assert.ok(excursion>.126&&excursion<.19,path.slug+' has a low, traversable frost crease, not a ramp');
@@ -67,6 +68,7 @@ test('every lower district has a walkable way in both directions; every crossing
       else if(path.kiln||path.ink||path.silk||path.winter||path.machine||path.observatory)assert.ok(excursion>(path.silk?.kind==='cloth'||path.winter?.kind==='lee'?.63:path.observatory?.kind==='lanternNet'?.81:.92),path.slug+' has real grade, even reversed');
       else if(path.supply)assert.ok(excursion>(path.slug==='ShardgateToTeaBarges'?1.30:.93),path.slug+' retains its actual surveyed level');
       else if(path.lung?.kind==='rib hauling sill')assert.ok(excursion>.65&&excursion<.70,path.slug+' has a low wide hauling crown that meets both old banks');
+      else if(path.lung?.kind==='axle tidal rim')assert.ok(low<-.65&&low>-.69&&high>.57&&high<.62,path.slug+' must descend and climb from either shore');
       else if(path.lung)assert.ok(path.lung.kind==='iron air duct'?excursion>.61&&excursion<.67:excursion>1.16&&excursion<1.27,path.slug+' has a distinct supported level in both directions');
       else if(path.clock)assert.ok(excursion>.75&&excursion<.88,path.slug+' stays at the surveyed recessed height');
       else assert.equal(excursion,0,path.slug+' remains as surveyed');

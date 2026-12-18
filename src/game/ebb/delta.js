@@ -3,7 +3,7 @@ import {measureReturn,measureGate,measureReady,measurePass} from './measure-retu
 import {arcadeWay} from './lantern-arcade-way.js';
 import {silverGate,silverRoad,silverReady,silverWay} from './silver-return.js';
 import {kilnRun} from './kiln-way.js';
-import {lungWay} from './iron-lung-way.js';
+import {axleBends,axleRim,lungWay} from './iron-lung-way.js';
 import {teaKilnWay} from './tea-kiln-way.js';
 import {clockBackchannel,clockBackGate,clockBackReady,clockBackWay} from './clock-backchannel.js';
 import {inkWay} from './ink-waterways.js';
@@ -221,7 +221,7 @@ ground(driftId,...driftPos,deckName,'Night-Drift Dock',3,13,[['BackCityTurtle']]
 road('Airlock',mooringId,4.316,-2.69);
 road(mooringId,driftId,4.129,2.674,'DriftMooring',driftGates.rig,[0,-2.53]);
 road(driftId,'Crystal',3.482,5.67,'RoofLanding',driftGates.lights);
-road(driftId,'Simmer',3.691,-4.513,'AxleLanding',driftGates.fast);
+road(driftId,'Simmer',3.691,axleBends,axleRim,driftGates.fast);
 ground(counterEntry,...entryAt,'封灯票亭','The Hooded Ticket Booth',4,14,[],
   '趁街灯还没亮，在票窗盖一记早到章','纸上盖了一个空圈，明天才该写时辰。','till');
 ground(counterRoom,...stallAt,'未开市','Before the Market Opens',4,15,[['DebtGuest']],

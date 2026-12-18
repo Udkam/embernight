@@ -10,7 +10,7 @@ import { relics } from '../catalog.js';
 import { checkpoint, validCheckpoint } from './record.js';
 import { newTide, titleOf, signals, task, places, stops, landmark } from './story.js';
 import { cargo, chime } from './script.js';
-import { pipe, wheel,legacyKilnFloor,legacyGradeFloor } from './ground.js';
+import { pipe, wheel,legacyKilnFloor,legacyGradeFloor,legacyAxleFoot } from './ground.js';
 import { drop, pressTick } from './pressure.js';
 import {pierTrigger,pierMeet} from './pier-watch-layout.js';
 import {strikeTube,echoTiming} from './pipe-echo.js';
@@ -103,7 +103,12 @@ export class TideJourney extends Journey {
   resume() {
     if (!validCheckpoint(this.data)) return;
     const s=this.s=structuredClone(this.data.state);
-    s.p.floor=legacyKilnFloor(s)??legacyGradeFloor(s)??s.p.floor;
+    const axle=legacyAxleFoot(s);
+    if(axle){
+      Object.assign(s.p,axle,{dodge:null,swing:null,follow:null,kx:0,ky:0});
+      if(s.id==='FloodOffice')s.id='DriftDeck';
+    }
+    else s.p.floor=legacyKilnFloor(s)??legacyGradeFloor(s)??s.p.floor;
     // Old replies can retain breadcrumbs, but a reloaded actor stays at its story post.
     if(s.tide.trail)s.tide.trail=[];
     if(westFreight(s))s.p.westWing=true;

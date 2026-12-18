@@ -1,20 +1,20 @@
 import {starShaft,shaftRooms} from '../ebb/machine-cut.js';
 import {starSeedCourse} from '../ebb/nursery-way.js';
-import {lungRooms} from '../ebb/iron-lung-way.js';
+import {axleRim,formerAxle,lungRooms} from '../ebb/iron-lung-way.js';
 import {teaPass} from '../ebb/tea-saddle.js';
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 import {draftObstruction} from '../ebb/kiln-spine.js';
 import {lanternWay,moonCrest,umbraCut,turnQuay} from '../ebb/observatory-way.js';
 import {juryPass,paperSilkPass,flyPass,letterGantry,audienceUnderwalk,postalCut,rigSill,sceneCarrier} from '../ebb/backstage.js';
 import {cloisterSlug} from '../ebb/winter-banks.js';
-import {gradedGround,gradePlan} from '../ebb/graded-path.js';
+import {gradedGround,gradePlan,gradeProfile} from '../ebb/graded-path.js';
 import {ticketQuay} from '../ebb/lantern-arcade-way.js';
 import {counterEntry,counterRoom} from '../ebb/foil-layout.js';
 import {teaKilnRooms} from '../ebb/tea-kiln-way.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
 // Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
 // change which of the two surfaces an actor is standing on.
-import { crossings, islands, names as lowerWards } from '../ebb/delta.js';
+import { crossings,crossWays,islands,names as lowerWards } from '../ebb/delta.js';
 import { quays } from './paths.js';
 import {inspectionFoot} from './dyke-inspection.js';
 import { inlets, ferries } from './inlets.js';
@@ -95,6 +95,43 @@ const kilnWays=Object.values(crossings).filter(way=>way.kiln);
 const gradedWays=Object.values(crossings).filter(gradePlan);
 export const kilnSupport=(p,r=.02,h=p.floor)=>kilnFloor(kilnWays,p,r,h);
 export const gradeSupport=(p,r=.02,h=p.floor)=>gradedGround(gradedWays,p,r,h);
+function trailLength(points){
+ return points.slice(1).reduce((d,[x,y],i)=>d+hypot(x-points[i][0],y-points[i][1]),0);
+}
+export function legacyAxleFoot(s){
+ const way=crossings[axleRim],p=s.p;
+ if(!p||p.floor!==0||s.fight||s.cut||s.death||s.tide?.relaying||s.tide?.pressure||
+    ![way.street,way.end,'FloodOffice'].includes(s.id)||!s.done?.DriftDeck||
+    s.tide?.arc?.driftResult!=='fast'||!(crossWays(s)&way.gate))return null;
+ let nearest=Infinity,along=0,run=0;
+ for(let i=1;i<formerAxle.length;i++){
+   const [x,y]=formerAxle[i-1],dx=formerAxle[i][0]-x,dy=formerAxle[i][1]-y,l=hypot(dx,dy);
+   const q=max(0,min(1,((p.x-x)*dx+(p.y-y)*dy)/(l*l))),d=hypot(p.x-x-q*dx,p.y-y-q*dy);
+   if(d<nearest){nearest=d;along=run+q*l;}
+   run+=l;
+ }
+ if(nearest>way.width*.5+.02)return null;
+ // The old segment really went through the office. An old checkpoint on
+ // that floor is already supported and never moves following this shortcut.
+ if(lowerWards.some(id=>{
+  const {x,y,edge}=islands[id],u=p.x-x,v=p.y-y;
+  return edge.every(([a,b],i)=>{
+    const [c,d]=edge[(i+1)%edge.length];return (c-a)*(v-b)-(d-b)*(u-a)>=-.008;
+  });
+ }))return null;
+ const local=gradeProfile(way.lung,p.x,p.y);
+ if(local.edge>(p.r||.38))return abs(local.floor)>.02?{x:p.x,y:p.y,floor:local.floor}:null;
+ let wanted=along/run*trailLength(way.points);
+ for(let i=1;i<way.points.length;i++){
+   const [x,y]=way.points[i-1],dx=way.points[i][0]-x,dy=way.points[i][1]-y,d=hypot(dx,dy);
+   if(wanted<=d||i===way.points.length-1){
+     const q=min(1,wanted/d),u=x+dx*q,v=y+dy*q;
+     return {x:u,y:v,floor:gradeProfile(way.lung,u,v).floor};
+   }
+   wanted-=d;
+ }
+ return null;
+}
 export function legacyGradeFloor(s){
  const nursery=['NameEaves','Aurora','Dewfall','Petals'].includes(s.id),supply=teaKilnRooms.includes(s.id);
  const ticket=s.id===counterEntry||s.id===counterRoom;
