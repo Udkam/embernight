@@ -88,3 +88,32 @@ test('the old unearned south door still redirects, without turning readership in
    assert.ok(validCheckpoint(checkpoint(s)));
  }});
 });
+
+test('a cleared manual return takes the quiet bank, while choosing the active bank still starts its real encounter',opts,()=>{
+ const cp=load('287-new-Eaves-newly-lowered-Cutcloud.json');assert.ok(validCheckpoint(cp));
+ assert.ok(cp.state.done.Posthouse&&cp.state.done.KiteYard&&cp.state.done.Eaves&&!cp.state.done.Cutcloud);
+ for(const to of ['Eaves','Cutcloud'])passage({fromCheckpoint:cp,sideTrip({s,command,wait}){
+   pin(command,to);
+   assert.equal(s.pin,to);
+   const guide=deepGuide(s),revisiting=to==='Eaves';
+   assert.equal(guide.road,postSortingWay);
+   assert.equal(guide.to,revisiting?'Posthouse':'Cutcloud');
+   const seen=new Set([s.id]);
+   let n=0;
+   for(;n<1600&&!s.fight;n++){
+     if(revisiting&&s.id===to&&dist(s.p,islands.Eaves)<5.7)break;
+     const q=deepGuide(s)?.pos;assert.ok(q);
+     const a=direction(s.p,q);wait(1,{x:Math.cos(a),y:Math.sin(a)});
+     seen.add(s.id);
+   }
+   assert.ok(n<1600);
+   assert.equal(s.id,to);
+   if(revisiting){
+     assert.ok(!s.fight&&!seen.has('Cutcloud'));
+     assert.deepEqual([...seen],['Posthouse','KiteYard','Eaves']);
+   }else assert.equal(s.fight?.key,'undertowCutcloud');
+   assert.ok(!s.done.Cutcloud);
+   assert.equal(s.cash,cp.state.cash);assert.equal(s.p.hp,cp.state.p.hp);
+   assert.ok(validCheckpoint(checkpoint(s)));
+ }});
+});

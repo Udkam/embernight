@@ -295,13 +295,23 @@ function gradedShoreGuide(s,goal,clue){
   const dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy)));
   const cut=[a[0]+dx*u,a[1]+dy*u];
   const length=points=>points.reduce((sum,p,k)=>k?sum+Math.hypot(p[0]-points[k-1][0],p[1]-points[k-1][1]):sum,0);
-  const routeCost=from=>{
-    if(from===goal)return 0;
+  const shoreRoute=from=>{
+    if(from===goal)return {distance:0,safe:true};
     const route=routeTo(from,goal,s);
-    return route.length?route.reduce((sum,q)=>sum+length(q.path.points),0):Infinity;
+    const quietRoute=postal&&s.pin===goal&&finished(s,goal);
+    const risk=id=>id!==goal&&id!==heart&&!finished(s,id)&&
+      !islands[id].boss&&!islands[id].quiet&&!keyhole(s,id);
+    return {distance:route.length?route.reduce((sum,q)=>sum+length(q.path.points),0):Infinity,
+      safe:quietRoute&&route.length>0&&!risk(from)&&!route.some(q=>risk(q.to))};
   };
   const bankA=[cut,...points.slice(0,i).reverse()],bankB=[cut,...points.slice(i)];
-  const towardEnd=goal===w.end||goal!==w.street&&length(bankB)+routeCost(w.end)<length(bankA)+routeCost(w.street);
+  const exitA=shoreRoute(w.street),exitB=shoreRoute(w.end);
+  // A manually pinned return to a cleared destination should not start an
+  // optional fight merely because its unvisited bank was the shorter exit.
+  // Directly requesting a bank and ordinary chapter guidance stay as before.
+  const quietReturn=postal&&s.pin===goal&&finished(s,goal)&&exitA.safe!==exitB.safe;
+  const towardEnd=goal===w.end||goal!==w.street&&(quietReturn?exitB.safe:
+    length(bankB)+exitB.distance<length(bankA)+exitA.distance);
   const to=towardEnd?w.end:w.street,bank=towardEnd?bankB:bankA,line=[];
   // The room label lingers beyond its bank. Lead on the actual low sill
   // or raised carrier before routing from a flat shore, never across water.
