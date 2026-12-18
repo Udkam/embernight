@@ -3,6 +3,7 @@ import {coldBench,kilnAt,kilnFloor} from './kiln-way.js';
 import {crossings,islands} from './delta.js';
 import {kilnMasks,cutKilnScenery} from './kiln-cut.js';
 import {buildKilnSkin} from './kiln-skin.js';
+import {mountColdBowlTurn} from './cold-bowl-set.js';
 import {draftDoor,draftLever,draftPhase,draftHalf,yardHalf,kilnTower} from './kiln-spine.js';
 
 const {abs,atan2,ceil,cos,sin,PI,hypot,min,max}=Math;
@@ -133,14 +134,14 @@ export function mountKilnWay(way,batch,light,parts){
   n.visible=true;n.traverse(o=>{if(o.isMesh)o.material=material;});
   group.add(n);return n;
  };
- let roof=null,veil=null,door=null,leaf=null,lever=null,dial=null;
+ let roof=null,veil=null,door=null,leaf=null,lever=null,dial=null,coldBowl=null;
  if(q.kind==='vault'){
   const mouth=kilnAt(q,12.82),end=kilnAt(q,19.08),mid=kilnAt(q,15.95);
   object('KilnPortal99',mouth.x,mouth.y,mouth.h,mouth.yaw);
   object('KilnPortal99',end.x,end.y,end.h,end.yaw,.996);
   veil=light.material();veil.uniforms.bakedClay.value=.57;veil.transparent=true;veil.depthWrite=false;
   roof=object('KilnBarrel99',mid.x,mid.y,mid.h,atan2(end.y-mouth.y,end.x-mouth.x),1,veil);
-  object('KilnColdBowl99',coldBench.x,coldBench.y,coldBench.floor,-.53);
+  coldBowl=mountColdBowlTurn(object('KilnColdBowl99',coldBench.x,coldBench.y,coldBench.floor,-.53));
   beads.push({x:mouth.x-.41,y:mouth.y+.45,z:mouth.h+2.62,w:.51},
     {x:coldBench.x,y:coldBench.y,z:-.34,w:.49});
  }else{
@@ -161,6 +162,7 @@ export function mountKilnWay(way,batch,light,parts){
    veil.depthWrite=!inside;
    roof.renderOrder=inside?2:0;
   }
+  coldBowl?.draw(s,f.reduced);
   const draft=draftPhase(s),op=draft*draft*(3-2*draft);
   if(leaf)leaf.position.y=op*2.83;
   if(dial)dial.rotation.z=-op*1.763;

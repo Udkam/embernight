@@ -3,7 +3,7 @@ import {proofReceiptCopy} from './receipt.js';
 import {applyGroveAccess} from '../tide/grove-bank.js';
 import {canvasMemo} from './canvas-yard.js';
 import {washRecord} from './wash-shelf.js';
-import {coldNote,coldSignal} from './kiln-way.js';
+import {coldBench,coldNote,coldSignal} from './kiln-way.js';
 import {draftSignal} from './kiln-spine.js';
 import {canShowJury,juryArrival} from './jury-director.js';
 import {canShowFlue,flueArrival} from './flue-director.js';
@@ -14,6 +14,7 @@ import {inkLanding} from './ink-borrow.js';
 import {canWake,wakeChoice,wakeChoices} from './farewell.js';
 import {applySeatFoot} from './seat-foot.js';
 import {applyReceiptFoot} from './reel-receipt-foot.js';
+import {startColdTurn,stepColdTurn} from './cold-bowl-turn.js';
 import {crossedPaper,unfoldPaper} from './paper-road.js';
 import {docketMemo,setDocket} from './docket.js';
 import {paperHomeRoom} from './paper-home-layout.js';
@@ -94,6 +95,13 @@ export class LowJourney extends RiverJourney {
     const s=this.s,prev={id:s.id,x:s.p.x,y:s.p.y};
     const value=super.step(input);
     reverseBeat(s);
+    const cold=stepColdTurn(s,input,prev);
+    if(cold){
+      const a=s.tide.arc,first=cold.first&&!a.coldEarBowl;
+      if(first){a.coldEarBowl=true;s.cash+=coldNote.loot;s.stats.coins+=coldNote.loot;}
+      menu(this,coldNote.title,coldNote.story,[option('resume','把碗翻回去',first?'碎金 +'+coldNote.loot:'已经记下')],'瓷窑 · 低火侧室');
+      if(first){voice(s,'crock',.392,.935,coldBench);this.save(true);}
+    }
     const pending=this.roomReply;
     if(pending&&(pending.state!==s||s.id!==pending.room||
        pending.point&&dist(s.p,pending.point)>3.5))this.roomReply=null;
@@ -353,10 +361,7 @@ export class LowJourney extends RiverJourney {
       this.save(true);return;
     }
     if(q.id==='coldEarBowl'&&coldSignal(s)){
-      const first=!a.coldEarBowl;
-      if(first){a.coldEarBowl=true;s.cash+=coldNote.loot;s.stats.coins+=coldNote.loot;}
-      menu(this,coldNote.title,coldNote.story,[option('resume','把碗翻回去',first?'碎金 +'+coldNote.loot:'已经记下')],'瓷窑 · 低火侧室');
-      if(first){voice(s,'crock',.392,.935,q.pos);this.save(true);}
+      startColdTurn(s,!a.coldEarBowl);
       return;
     }
     if(q.id==='kilnShard'||q.id==='kilnSeam'){

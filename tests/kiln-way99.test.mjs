@@ -74,10 +74,11 @@ test('same flat-bridge save preserves XY unpacking on both grades, and the physi
  assert.equal(j.s.p.floor,-.94);
  const before=j.s.cash,kills=j.s.stats.kills;
  assert.equal(deepSignal(j.s).id,'coldEarBowl');
- j.press('interact');assert.equal(j.s.panel.title,coldNote.title);
+ const look=()=>{j.press('interact');for(let i=0;i<120&&!j.s.panel;i++)j.step({});assert.equal(j.s.panel?.title,coldNote.title);};
+ look();
  assert.equal(j.s.cash,before+coldNote.loot);
  assert.equal(j.s.stats.kills,kills);
- for(let i=0;i<2;i++){j.press('accept');j.press('interact');assert.equal(j.s.cash,before+coldNote.loot);}
+ for(let i=0;i<2;i++){j.press('accept');look();assert.equal(j.s.cash,before+coldNote.loot);}
  assert.equal(indexRows(j.s,'story').filter(a=>a[0]==='coldEarBowl').length,1);
  j.press('accept');j.s.pin='Biscuit';
  const next=deepGuide(j.s);
