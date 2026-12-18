@@ -46,6 +46,7 @@ import {scaleSight,scaleLane} from './counter-scale-sight.js';
 import { penAngle } from './paint.js';
 import {drawMirrorPane} from './silver-pane.js';
 import {drawWhaleIntake,whaleCourt} from './whale-pressure.js';
+import {drawWolfTrail,wolfRoom} from './wolf-sight.js';
 import {paintSharkWake} from './shark-wake.js';
 import {lionCourt} from './lion-watch.js';
 import {orchardRoom,paintOrchard,paintOrchardDew} from './aurora-bloom.js';
@@ -248,6 +249,7 @@ export function strokeLayer(d,s,view,L,opts){
     if(s.id===whaleCourt&&z.kind==='flux'&&z.pull===-1){
       drawWhaleIntake(d,z,path,opts.reduced);c.restore();continue;
     }
+    if(s.id===wolfRoom&&drawWolfTrail(d,z,path,ready,urgent)){c.restore();continue;}
     if(s.id==='Cutcloud'&&paintTypeBlock(d,z,path,project,scale,t,ready,opts.reduced)){c.restore();continue;}
     if(s.id===lionCourt&&paintLionRail(d,z,path,t,ready,opts.reduced)){c.restore();continue;}
     if(s.id===lionCourt&&z.kind==='fuse'){paintLionFuse(d,z,project,circular(width),t,ready,opts.reduced);c.restore();continue;}
