@@ -2,7 +2,7 @@ import * as T from '../../vendor/three.min.js';
 import {gradeProfile} from './graded-path.js';
 import {seedhouseKit} from './seedhouse-geometry.js';
 import {seedTerrace} from './nursery-way.js';
-import {crossings} from './delta.js';
+import {crossings,islands} from './delta.js';
 
 const a=-.26,c=Math.cos(a),s=Math.sin(a);
 // The shed roofs the settling ledge outside of every player support cell.
@@ -16,6 +16,21 @@ export function seedhouseSignal(state){
   !state.tide?.arc?.workshops?.includes('Petals'))return null;
  return Math.hypot(state.p.x-seedBoard.x,state.p.y-seedBoard.y)<1.81?
    {id:'seedhouseNote',name:'七格留种匣',action:'翻看园丁刻词',pos:seedBoard}:null;
+}
+// While already on the raised through-road, identify its actual far bank.
+// Do not rewrite the wider journey or make the optional seed box a waypoint.
+export function seedhouseRoad(s){
+ if(s.pin||s.fight||s.cut||s.panel||s.death||!['Petals','Aurora'].includes(s.id))return null;
+ const road=crossings[seedTerrace],p=s.p;
+ if(!road?.nursery||p.floor<.52)return null;
+ const grade=gradeProfile(road.nursery,p.x,p.y);
+ if(grade.edge<.17||Math.abs(grade.floor-p.floor)>.10)return null;
+ const forward=s.id===road.street,to=forward?road.end:road.street,shore=islands[to];
+ const points=road.nursery.points,cells=forward?points.slice(grade.branch):points.slice(0,grade.branch).reverse();
+ const line=cells.map(([x,y,floor])=>({x,y,floor}));
+ line.push({x:shore.x,y:shore.y,floor:0});
+ while(line.length>1&&Math.hypot(p.x-line[0].x,p.y-line[0].y)<.95)line.shift();
+ return {goal:to,to,label:shore.zh,road:road.slug,local:false,line,pos:line[0]};
 }
 export function seedhouseLook(state,portrait){
  const p=state.p;

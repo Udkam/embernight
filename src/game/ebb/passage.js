@@ -1,6 +1,6 @@
 import {proofNote} from './receipt.js';
 import {traceKind} from './borrowed-ink-trace.js';
-import {seedhouseSignal} from './seedhouse.js';
+import {seedhouseRoad,seedhouseSignal} from './seedhouse.js';
 import {canvasSlip,canvasMemo} from './canvas-yard.js';
 import {washShelf,washRecord} from './wash-shelf.js';
 import {coldSignal} from './kiln-way.js';
@@ -217,6 +217,7 @@ export function deepTask(s){
   if(s.id===doubleId&&finished(s,s.id)&&!a.foldRead)return '南侧白幕下有合演单';
   if(s.id==='LampCinema'&&finished(s,s.id)&&!a.reelStory)return '后排还有一封家书';
   const exit=reelDirection(s);if(exit)return exit.label;
+  const terrace=seedhouseRoad(s);if(terrace)return '晒种台   ·   通'+terrace.label;
   if(o.quiet&&!finished(s,o.id))return table(s)?.goal||o.rule;
   const again=rallyTarget(s,true);
   if(again)return (again.retry?'途中暂退过，可回灯下再战':'先回退潮台整备')+' · '+battleName(again.target);
@@ -285,6 +286,7 @@ export function deepGuide(s){
   const goal=s.pin||((chosen||a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||hintTarget(s);
   const target=islands[goal];if(!target)return null;
   const clue=!s.pin?qgoal?.clue:null;
+  const terrace=seedhouseRoad(s);if(terrace)return seedhouseSignal(s)?null:terrace;
   const grade=kilnGuide(s,goal,clue);if(grade)return grade;
   const line=[];
   const child=bells(s).find(q=>q.now);
