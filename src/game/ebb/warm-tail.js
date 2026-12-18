@@ -39,26 +39,51 @@ export function spillFold(b,o,profile){
 }
 // The sluice is outside both old walkable polygons. It visually answers
 // the existing two facts that determine the surface's real passability.
+export function spillMouthLip(o,way){
+ const pts=o.id===spillEnd?way.points.toReversed():way.points;
+ const [a,z]=pts,dx=z[0]-a[0],dy=z[1]-a[1],d=hypot(dx,dy),u=dx/d,v=dy/d;
+ const edge=o.edge.map(q=>{
+   const x=(Array.isArray(q)?o.x+q[0]:q.x)-a[0],y=(Array.isArray(q)?o.y+q[1]:q.y)-a[1];
+   return [x*u+y*v,y*u-x*v];
+ });
+ const rim=s=>{
+   let at=-Infinity;
+   for(const [i,[a,b]] of edge.entries()){
+     const [u,v]=edge[(i+1)%edge.length];
+     if((s<b&&s<v)||(s>b&&s>v))continue;
+     if(Math.abs(v-b)<1e-6){at=max(at,a,u);continue;}
+     at=max(at,lerp(a,u,(s-b)/(v-b)));
+   }
+   return at;
+ };
+ const r=way.width*.5+.44;
+ // Every vertex along the lip stays on the real hull. A straight rectangle
+ // would cut across the convex stones or float ahead of the bank threshold.
+ const cleats=[-r,...edge.map(q=>q[1]).filter(s=>s>-r&&s<r),r].sort((a,b)=>a-b);
+ const m=(k,s,h)=>{
+   const t=rim(s)+k;return [a[0]+t*u-s*v-o.x,h,a[1]+t*v+s*u-o.y];
+ };
+ return {r,m,cleats,rim};
+}
 export function mountSpillMouth(o,group,batch,mat,way,isOpen){
- const end=o.id===spillEnd;
- if((o.id!==potsRoom&&!end)||!way)return ()=>{};
- const pts=end?way.points.toReversed():way.points;
- const a=pts[0],z=pts[1],dx=z[0]-a[0],dy=z[1]-a[1],d=hypot(dx,dy);
- const u=dx/d,v=dy/d,step=end?6.05:5.56,x=a[0]+u*step-o.x,y=a[1]+v*step-o.y;
- const m=(k,s,h)=>[x+k*u-s*v,h,y+k*v+s*u];
- const frame=batch(),gate=batch(),r=way.width*.5+.21;
+ if((o.id!==potsRoom&&o.id!==spillEnd)||!way)return ()=>{};
+ const {r,m,cleats}=spillMouthLip(o,way);
+ const frame=batch(),gate=batch();
  for(const side of [-1,1]){
   const s=r*side,d=side*.43;
-  frame.facet([m(-.30,s,-2.81),m(-.30,s+d,-2.81),m(-.30,s+d,1.48),m(-.30,s,1.48)],'786d5c',false,0,.97);
-  frame.facet([m(-.30,s,-2.81),m(.68,s,-2.81),m(.68,s,1.46),m(-.30,s,1.46)],'7c7060',false,0,.90);
-  frame.facet([m(-.30,s,1.48),m(-.30,s+d,1.48),m(.68,s+d,1.46),m(.68,s,1.46)],'9e8d75',true,0,.94);
+  frame.facet([m(.055,s,-2.81),m(.055,s+d,-2.81),m(.055,s+d,1.48),m(.055,s,1.48)],'786d5c',false,0,.97);
+  frame.facet([m(.055,s,-2.81),m(.71,s,-2.81),m(.71,s,1.46),m(.055,s,1.46)],'7c7060',false,0,.90);
+  frame.facet([m(.055,s,1.48),m(.055,s+d,1.48),m(.71,s+d,1.46),m(.71,s,1.46)],'9e8d75',true,0,.94);
  }
- const four=[m(.092,-r,-.99),m(.092,r,-.99),m(.092,r,1.18),m(.092,-r,1.18)];
- gate.facet(four,'4d4e45',false,0,.99);gate.facet(four.toReversed(),'4d4e45',false,0,.99);
+ for(let i=1;i<cleats.length;i++){
+   const a=cleats[i-1],b=cleats[i];
+   const four=[m(.086,a,-.99),m(.086,b,-.99),m(.086,b,1.18),m(.086,a,1.18)];
+   gate.facet(four,'4d4e45',false,0,.99);gate.facet(four.toReversed(),'4d4e45',false,0,.99);
+ }
  for(let i=0;i<7;i++){
   const w=(i/3-1)*r*.97,beam=[m(.084,w,-.85),m(.084,w+.068,-.85),m(.084,w+.067,1.14),m(.084,w,1.14)];
   gate.facet(beam,'8d775b',false,0,.91);gate.facet(beam.toReversed(),'8d775b',false,0,.91);
  }
- const close=gate.bake(mat);group.add(frame.bake(mat),close);
+ const close=gate.bake(mat);close.name='FourMeasureShutter';group.add(frame.bake(mat),close);
  return s=>{close.visible=!isOpen(s);};
 }
