@@ -329,21 +329,45 @@ function scenerySide(b,o,low){
   }
  }
 }
+const dyePressStone=p=>{
+  const x=Math.max(0,Math.min(1,(p.y+3.8)/9.4)),t=x*x*(3-2*x);
+  const dyed=[.375,.297,.352],clay=[.519,.418,.336];
+  const ribs=Math.abs(Math.sin((p.y*.88+p.x*.233)*5.17))<.088;
+  const bank=p.edge<.235?.77:p.edge<.59?.87:ribs?.92:1;
+  return dyed.map((v,i)=>Math.round((v+(clay[i]-v)*t)*bank*255).toString(16).padStart(2,'0')).join('');
+};
+function dyePressInlay(b,o){
+  for(let i=1;i<o.points.length;i++){
+    const [x,y]=o.points[i-1],[u,v]=o.points[i],n=hypot(u-x,v-y);
+    if(n<.4)continue;
+    const dx=(u-x)/n,dy=(v-y)/n;
+    for(let s=.07;s<n-.13;s+=.16){
+      for(const w of [-1.34,1.34]){
+        const at=(d,k)=>{
+          const a=x+dx*d+dy*k,c=y+dy*d-dx*k,g=gradeProfile(o,a,c);
+          return g.edge>.236&&g.floor>.023?[a,g.floor+.039,c]:null;
+        };
+        const tile=[at(s,w),at(s+.14,w),at(s+.14,w+.067),at(s,w+.067)];
+        if(tile.every(Boolean))b.facet(tile,'877966',true,0,.91);
+      }
+    }
+  }
+}
 export function buildBackstage(b,way){
- const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry',audience=o.kind==='audienceUnderwalk',postal=o.kind==='postalCut',rig=o.kind==='rigSill',carrier=o.kind==='sceneCarrier';
- contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:rig||carrier?.208:.177,footer:rig?'47343e':carrier?'534738':postal?'524c47':audience?'414658':cloth?'513a35':returning?'463f43':'563e28',drop:cloth||audience||postal||rig?1.27:2.16,
+ const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry',audience=o.kind==='audienceUnderwalk',postal=o.kind==='postalCut',rig=o.kind==='rigSill',carrier=o.kind==='sceneCarrier',dye=o.kind==='dyePress';
+ contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:rig||carrier||dye?.208:.177,footer:dye?'584d47':rig?'47343e':carrier?'534738':postal?'524c47':audience?'414658':cloth?'513a35':returning?'463f43':'563e28',drop:cloth||audience||postal||rig?1.27:2.16,
   sample(x,y){const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.032};},
   paint(q){
    const p=q[0],outer=min(1,max(0,1-p.edge/1.21));
    const row=abs(sin((.52*p.x+.41*p.y)*4.348));
-   return {colour:rig?(p.edge<.5?'63525b':row<.145?'624b4d':'795b60'):carrier?(p.edge<.59?'6f5c50':row<.13?'735744':'927557'):postal?(p.edge<.48?'62574a':row<.133?'735e4e':'8e8270'):audience?(p.edge<.48?'4c5062':row<.105?'495875':'68758a'):returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
+   return {colour:dye?dyePressStone(p):rig?(p.edge<.5?'63525b':row<.145?'624b4d':'795b60'):carrier?(p.edge<.59?'6f5c50':row<.13?'735744':'927557'):postal?(p.edge<.48?'62574a':row<.133?'735e4e':'8e8270'):audience?(p.edge<.48?'4c5062':row<.105?'495875':'68758a'):returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
   },
  });
- if(rig||carrier){scenerySide(b,o,rig);if(carrier)carrierDeck(b,o);}else if(postal)postalFlume(b,o);else if(audience)audienceSoffit(b,o);else if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
+ if(dye){dyePressInlay(b,o);}else if(rig||carrier){scenerySide(b,o,rig);if(carrier)carrierDeck(b,o);}else if(postal)postalFlume(b,o);else if(audience)audienceSoffit(b,o);else if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
 }
 export function mountBackstageWay(way,batch,light){
  const root=new T.Group(),b=batch(),mat=light.material();
- mat.uniforms.bakedClay.value=['paperSilk','flyloft','audienceUnderwalk'].includes(way.silk.kind)?0:.53;mat.uniforms.quay.value=way.silk.kind==='paperSilk'?1:1.14;
+ mat.uniforms.bakedClay.value=['paperSilk','flyloft','audienceUnderwalk','dyePress'].includes(way.silk.kind)?0:.53;mat.uniforms.quay.value=way.silk.kind==='paperSilk'?1:1.14;
  buildBackstage(b,way);root.add(b.bake(mat));
  root.name='Backstage_'+way.slug;root.userData.drawBackstage=()=>[];
  return root;

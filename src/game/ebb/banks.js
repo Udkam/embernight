@@ -106,7 +106,7 @@ for(const id of names.slice().sort((a,b)=>Number(islands[b].boss)-Number(islands
 export function shoreProps(o){
  const {list}=banks[o.id];
  return o.id==='Washbank'?list.filter(q=>q.type==='PaperQuay'):o.id==='Wings'?list.filter(q=>q.x>=-10||typeof q.type==='string'):
-  o.id==='Crystal'?list.filter(q=>q.nx<.45):o.id==='Wither'?list.filter(q=>typeof q.type==='string'):list;
+  o.id==='Tint'?list.filter(q=>q.type!=='SilkGate'):o.id==='Crystal'?list.filter(q=>q.nx<.45):o.id==='Wither'?list.filter(q=>typeof q.type==='string'):list;
 }
 export function apron(o,b,colors,thresholdTread=null){
   const [,,,floor,side,trim,gilt,lamp]=colors;

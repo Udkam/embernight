@@ -103,7 +103,8 @@ export function legacyGradeFloor(s){
  const postalBank=s.id==='Eaves'||s.id==='Cutcloud';
  const machineBank=shaftRooms.includes(s.id);
  const crewBank=s.id==='Props'||s.id==='Apron'||s.id==='Judges';
- if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!returned&&!cinema&&!postalBank&&!crewBank&&!machineBank&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
+ const pressBank=s.id==='Tint'||s.id==='Spin';
+ if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!returned&&!cinema&&!postalBank&&!crewBank&&!machineBank&&!pressBank&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
  const q=gradeSupport(s.p,.028,null);
  const insideOldBank=id=>{
   const {edge,x,y}=islands[id],u=s.p.x-x,v=s.p.y-y;
@@ -111,6 +112,15 @@ export function legacyGradeFloor(s){
    const [c,d]=edge[(i+1)%edge.length];return (c-a)*(v-b)-(d-b)*(u-a)>=.02*hypot(c-a,d-b)-.0001;
   });
  };
+ if(pressBank||q?.way.slug==='TintToSpin'){
+  // Only the old flat public bridge, never a forged flat checkpoint
+  // on the expanded shoulder, arena, cloth sluice or adjacent road.
+  if(!pressBank||q?.way.slug!=='TintToSpin'||abs(q.floor)<.023||[q.way.street,q.way.end].some(insideOldBank)||
+   !q.way.points.slice(1).some(([x,y],i)=>{
+    const [u,v]=q.way.points[i];return strip(s.p.x,s.p.y,{x:u,y:v},{x,y},q.way.width*.5+.015);
+   }))return null;
+  return q.floor;
+ }
  if(q?.way.slug===starShaft){
   if(!machineBank||(s.id!==q.way.street&&s.id!==q.way.end)||
    abs(q.floor)<.023||q.depth>(q.way.width*.5+.014)**2||[q.way.street,q.way.end].some(insideOldBank))return null;
