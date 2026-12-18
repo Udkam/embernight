@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {ahead,PI} from '../src/game/land.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {telegraph} from '../src/game/opposition.js';
+import {paintBossVerb} from '../src/game/ebb/boss-verb-set.js';
 import {whaleStart} from './whale-pressure-replay.mjs';
 import {crosswash,washPlan,washEnds,washTouch,washWidth,washTime,validWash} from '../src/game/ebb/whale-crosswash.js';
 
@@ -44,4 +45,24 @@ test('standing deliberately takes one wash; ordinary sideways movement preserves
  const [s,e]=stage(old());
  assert.equal(washPlan(s,e,s.p),null,'no second pressure sheet on top of an existing one');
  assert.equal(washPlan({fight:{}},{x:222,y:137,r:1.5},{x:220,y:144}),null,'blocked bank');
+});
+
+test('the wave warning keeps the actual full outline with light ground wash in both motion settings',()=>{
+ const [, ,z]=stage(old());
+ const trace=(ready,reduced)=>{
+  const calls=[];
+  assert.equal(paintBossVerb({shape(...a){calls.push(a);}},z,null,({x,y},h)=>[x,y,h],.53,ready,reduced),true);
+  return calls;
+ };
+ for(const reduced of [false,true]){
+  const mark=trace(false,reduced),contour=mark[0][0];
+  assert(parseInt(mark[0][1].slice(-2),16)<=0x31,'do not cover the actor with the forecast fill');
+  assert.equal(contour.length,26);
+  const u=Math.cos(z.a),v=Math.sin(z.a);
+  const local=([x,y])=>[(x-z.x)*u+(y-z.y)*v,(y-z.y)*u-(x-z.x)*v];
+  for(const [x,y] of contour.map(local))assert(Math.abs(Math.abs(y)-washWidth(x))<.000001);
+  z.t=z.wind+washTime*.46;
+  const actual=trace(true,reduced),[left,right]=washEnds(z);
+  for(const [x] of actual[0][0].map(local))assert(x>=left-.000001&&x<=right+.000001);
+ }
 });

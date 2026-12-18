@@ -42,17 +42,23 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
   if(hi<=lo)return true;
   const us=Array.from({length:13},(_,i)=>lo+(hi-lo)*i/12);
   const rail=side=>us.map(u=>at(u,side*washWidth(u)));
-  d.shape([...rail(-1),...rail(1).reverse()],ready?'#4dc1b17c':'#2c716fa9',dark,3.3);
+  d.shape([...rail(-1),...rail(1).reverse()],ready?'#4dc1b14c':'#18585c29',null);
   if(!ready){
+   // The narrow wake sides keep the shipyard drawing and the player's
+   // silhouette readable. Three paired ripples originate at the throat,
+   // point within the danger, and never mark an escape direction.
    for(const side of [-1,1]){
-    d.shape(rail(side),null,'#142b39',5.4,false);
-    d.shape(rail(side),null,'#b3e4d8',2.5,false);
+    d.shape(rail(side),null,'#12272f',4.8,false);
+    d.shape(rail(side),null,'#e5d9a0',2.35,false);
+    for(const [u,len] of [[.68,1.12],[3.85,.76],[7.61,.68]]){
+     const ribbon=i=>at(u+len*i*.26,side*washWidth(u+len*i*.26)*(.91-.063*i),.091);
+     const row=[ribbon(0),ribbon(1),ribbon(2),ribbon(3),ribbon(4)];
+     d.shape(row,null,dark,3.4,false);
+     d.shape(row,null,side<0?'#c6e6d0':'#c9e7d7',1.38,false);
+    }
    }
-   for(const u of [.78,4.33,8.28]){
-    const v=washWidth(u)*.61;
-    d.shape([at(u-.53,-v),at(u+.41,0),at(u-.53,v)],null,dark,4.15,false);
-    d.shape([at(u-.53,-v),at(u+.25,0),at(u-.53,v)],null,rim,1.62,false);
-   }
+   const throat=[at(0,-washWidth(0)),at(.28,-washWidth(.28)*.8),at(.33,0,.17),at(.28,washWidth(.28)*.8),at(0,washWidth(0))];
+   d.shape(throat,null,dark,4.1,false);d.shape(throat,null,rim,2.22,false);
    return true;
   }
   // Visible rolling ridge; neither the pale spray nor the foam behind it
@@ -62,7 +68,7 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
     at(hi,lead*.31,height),at(hi,lead*.76,height*.71),at(hi,lead)];
   const middle=lo+(hi-lo)*.57;
   d.shape([at(lo,-wake),at(middle,-washWidth(middle)*.84,.24),...tip,
-    at(middle,washWidth(middle)*.84,.24),at(lo,wake)],'#438983bc',dark,2.25);
+    at(middle,washWidth(middle)*.84,.24),at(lo,wake)],'#4e989477',dark,2.0);
   d.shape(tip,null,rim,3.46,false);
   d.shape([at(hi,-lead*.84,.1),at(hi,-lead*.24,.08),at(hi,lead*.24,.08),at(hi,lead*.84,.1)],null,'#c8eedc',1.55,false);
   for(const f of [-.64,-.23,.26,.66])d.shape([at(lo,wake*f,.10),
