@@ -1,3 +1,4 @@
+import {paintLionFuse} from './lion-fuse-sight.js';
 import {paintTypeBlock} from './typeblock-sight.js';
 import {rehearsalClock,rehearsalRoom,rehearsalLens,rehearsalPoint} from './rehearsal-plate.js';
 import {displayPostFlight} from './postflight-set.js';
@@ -42,7 +43,7 @@ import { penAngle } from './paint.js';
 import {drawMirrorPane} from './silver-pane.js';
 import {drawWhaleIntake,whaleCourt} from './whale-pressure.js';
 import {paintSharkWake} from './shark-wake.js';
-import {lionCourt,lionFuseBeat} from './lion-watch.js';
+import {lionCourt} from './lion-watch.js';
 import {orchardRoom,paintOrchard,paintOrchardDew} from './aurora-bloom.js';
 import { ahead,clamp,dist,cos,sin,PI,TAU } from '../land.js';
 import { primary } from '../layout.js';
@@ -231,6 +232,7 @@ export function strokeLayer(d,s,view,L,opts){
       drawWhaleIntake(d,z,path,opts.reduced);c.restore();continue;
     }
     if(s.id==='Cutcloud'&&paintTypeBlock(d,z,path,project,scale,t,ready,opts.reduced)){c.restore();continue;}
+    if(s.id===lionCourt&&z.kind==='fuse'){paintLionFuse(d,z,project,circular(width),t,ready,opts.reduced);c.restore();continue;}
     if(z.bankPetal){dewFlowerSight(d,z,project,t,ready?'open':'bud');c.restore();continue;}
     if(s.id===orchardRoom){
       if(paintOrchard(d,z,path,t,ready,thick)){c.restore();continue;}
@@ -301,17 +303,7 @@ export function strokeLayer(d,s,view,L,opts){
       const radius=max(.2,width*(1-t));
       polyline(circular(radius),ready?tint:color,1.81);
       if(z.kind==='fuse'){
-        const lit=s.id===lionCourt&&lionFuseBeat(z)==='wick';
-        d.circle(x,y,11.671,ready?'#f8c45d':lit?'#432322':'#ac2e1c','#fad492',1.69);
-        if(lit){
-          // Bracket the disk with a stationary, high-contrast wick:
-          // visible without colour, pulsing, sound or a line of text.
-          const forks=[[-1,-1],[1,-1],[-1,1],[1,1]];
-          for(const [dx,dy] of forks){
-            const q=[[x+dx*18,y+dy*9],[x+dx*18,y+dy*14],[x+dx*11,y+dy*18]];
-            polyline(q,'#271b20',4.4);polyline(q,'#fff1bb',2.02);
-          }
-        }
+        d.circle(x,y,11.671,ready?'#f8c45d':'#ac2e1c','#fad492',1.69);
         text(''+z.beat,x,y,14.73,ready?'#341b18':'#fff2cf','center','serif',714,18,1.296);
         if(ready)for(let n=0;n<9;n++){
           const i=n*TAU/9,ray=clamp((z.t-z.wind)*3.43);
