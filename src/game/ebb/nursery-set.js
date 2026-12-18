@@ -2,11 +2,12 @@ import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {mountSeedhouse} from './seedhouse.js';
-import {seedReturn,seedTerrace,rainTerrace} from './nursery-way.js';
+import {seedReturn,seedTerrace,rainTerrace,starSeedCourse} from './nursery-way.js';
 const {sin,cos,abs,hypot}=Math;
 
 export function nurserySurface(b,way){
  const o=way.nursery,seed=way.slug===seedTerrace,rain=way.slug===rainTerrace,low=way.slug===seedReturn||rain;
+ if(way.slug===starSeedCourse){starSeedSurface(b,o);return;}
  const [a,c,d,e]=o.bounds;
  contourSkin(b,{bounds:[a-.23,c+.23,d-.23,e+.23],pitch:.149,drop:low?1.17:2.71,
   footer:low?'4c5544':'66574e',sample:(x,y)=>{const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.032};},
@@ -70,6 +71,51 @@ export function nurserySurface(b,way){
    const r=far+.119*sin(11*t+i),h=.38+.17*cos(i*2+t*7);
    const w=[at(t-.028,r,.11),at(t+.084,r,.13),at(t+.15,r+.1,h)];
    b.facet(w,'69745b',false,0,.91);b.facet(w.toReversed(),'637455',false,0,.85);
+  }
+ }
+}
+function starSeedSurface(b,o){
+ const [a,c,d,e]=o.bounds;
+ contourSkin(b,{bounds:[a-.15,c+.15,d-.15,e+.15],pitch:.219,drop:1.75,footer:'414b4d',
+  sample:(x,y)=>{const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.032};},
+  paint(tri){
+   const q=tri[0],seed=q.y< -99.3,wet=q.floor<-.32,edge=q.edge<.63+(seed?.22:0);
+   const bed=wet?(edge?'4e5962':'5e686e'):seed?(edge?'65705b':'746a54'):(edge?'606468':'646c77');
+   const seam=abs(sin((q.x*.38+q.y*.92)*Math.PI/(wet?1.28:1.71)))<.102;
+   return {colour:bed,shade:.89+.097*cos(q.x*.82+q.y*.44)+.04*sin(q.x*2.19-q.y*.61)-(seam?.124:0)};
+  }
+ });
+ // A low, attached retaining shelf makes the water passage read as stone
+ // cut and silt, not another suspension bridge. All shelf faces are
+ // outside the walking centre and slope down from the visible stone skin.
+ const rows=[],P=o.points;
+ for(let i=1;i<P.length;i++){
+  const p=P[i-1],q=P[i],dx=q[0]-p[0],dy=q[1]-p[1],len=hypot(dx,dy);
+  if(len<.2)continue;
+  for(let j=0;j<Math.ceil(len/.641);j++){
+   const t=j/Math.ceil(len/.641),x=p[0]+dx*t,y=p[1]+dy*t;
+   if(y> -77.4||y< -106.5)continue;
+   const crown=Math.min(1,(-77.4-y)*.38,(y+106.5)*.24),w=p[3]+(q[3]-p[3])*t;
+   const at=(u,h)=>{
+    const pn={x:x+dy/len*(w+u),y:y-dx/len*(w+u)};
+    const v=gradeProfile(o,pn.x,pn.y);
+    return [pn.x,v.floor+h,pn.y];
+   };
+   rows.push({x,y,a:at(-.037,-.068),m:at(.53*crown,-.25*crown-.063),
+    b:at(1.42*crown,-.39*crown-.065),bottom:at(1.68*crown,-.91*crown-.11),crown});
+  }
+ }
+ for(let i=1;i<rows.length;i++){
+  const p=rows[i-1],q=rows[i];
+  b.facet([p.a,q.a,q.m,p.m],'59666a',true,0,.81+.13*sin(i*.71)**2);
+  b.facet([p.m,q.m,q.b,p.b],q.y< -98.13?'53614f':'434f59',true,0,.91);
+  b.facet([p.b,q.b,q.bottom,p.bottom],'46514e',false,0,.82);
+  if(q.crown<.81||q.y> -92.82||i%4!==1)continue;
+  const [x,h,y]=q.b;
+  for(let k=0;k<5;k++){
+    const u=k*.112-.238,a=[x+u,h+.044,y+u*.27],root=[x+u+.048,h+.055,y+u*.27+.077],
+      tip=[x+u+.21,h+.38+.42*cos(i*.93+k*1.83)**2,y-.142+u*.65];
+    b.facet([a,root,tip],'5b704e',false,0,.89);b.facet([tip,root,a],'597354',false,0,.82);
   }
  }
 }

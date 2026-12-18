@@ -1,3 +1,4 @@
+import {starSeedCourse} from '../ebb/nursery-way.js';
 import {lungRooms} from '../ebb/iron-lung-way.js';
 import {teaPass} from '../ebb/tea-saddle.js';
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
@@ -109,7 +110,7 @@ export function legacyGradeFloor(s){
    })))return null;
  const seats=q.way.slug===audienceUnderwalk,postal=q.way.slug===postalCut;
  if(postal?!postalBank:s.id==='Eaves'||(seats?!cinema:returned!==(q.way.slug===letterGantry)))return null;
- const crest=q.way.slug===moonCrest||q.way.slug===umbraCut||q.way.slug===turnQuay,sameShore=q.way.street===s.id||q.way.end===s.id;
+ const crest=q.way.slug===moonCrest||q.way.slug===umbraCut||q.way.slug===turnQuay||q.way.slug===starSeedCourse,sameShore=q.way.street===s.id||q.way.end===s.id;
  if(crest&&!sameShore||(s.id==='Moonpool'||s.id==='Umbra'||s.id==='Epicycle')&&!crest)return null;
  const junction=q.way.slug===paperSilkPass,saddle=q.way.slug===teaPass,fly=q.way.slug===flyPass;
  if(!seats&&['Apron','ReelFoyer'].includes(s.id)!==fly)return null;
