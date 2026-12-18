@@ -1,6 +1,7 @@
 import {ebbEstuarySurface} from './ebb/depth.js';
 import {pierLead} from './tide/pier-read.js';
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
+import {fairBridgeFrame} from './ebb/fair-bridge-frame.js';
 import {seedbedFrame,seedhouseLook} from './ebb/seedhouse.js';
 import {orchardBankLead} from './ebb/aurora-trellis.js';
 import {kiteYardLead} from './ebb/kite-yard-set.js';
@@ -669,16 +670,16 @@ export async function theatre(canvas) {
           phi += .074;
           w *= .927;
         } else if (areas[s.id].delta || areas[s.id].ward || ['Keel','Ink','Loom'].includes(s.id)) {
-          const a=areas[s.id],seedbed=seedbedFrame(s);
+          const a=areas[s.id],bridgeFrame=seedbedFrame(s)||fairBridgeFrame(s);
           const angle=q=>{
             const near=clamp((21.82-dist(p,q))/12.47);
             return near*near*(3-2*near);
           };
           let stepBack=angle(a),bias=clamp(a.x-p.x,-5,5)*stepBack;
-          if(seedbed){
-            const from=areas[seedbed.from],to=areas[seedbed.to],old=angle(from),next=angle(to);
-            stepBack=mix(old,next,seedbed.t);
-            bias=mix(clamp(from.x-p.x,-5,5)*old,clamp(to.x-p.x,-5,5)*next,seedbed.t);
+          if(bridgeFrame){
+            const from=areas[bridgeFrame.from],to=areas[bridgeFrame.to],old=angle(from),next=angle(to);
+            stepBack=mix(old,next,bridgeFrame.t);
+            bias=mix(clamp(from.x-p.x,-5,5)*old,clamp(to.x-p.x,-5,5)*next,bridgeFrame.t);
           }
           // Keep feet in view at a crossing without a shot change on the
           // surveyed terrace's stable region line.
