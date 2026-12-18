@@ -236,7 +236,7 @@ function clip(poly,axis,low,high){
   }
   return poly;
 }
-function court(o,mat,colors){
+function court(o,mat,colors,axleRails=null){
   const [,,,floor,side,trim,gilt,lamp]=colors;
   const b=batch(),edge=o.edge,seed=rnd(379+o.book*71+o.slot*23);
   const sheet=o.id==='Landscape',puppet=o.id==='Apron',orrery=o.id===orreryRoom;
@@ -369,7 +369,7 @@ function court(o,mat,colors){
     for(const j of [-1,1])b.line(q,at(.647,a+PI+j*.678,q),.086,.026,lamp,.386);
   }
   orchardTrellis(o,b);
-  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&!kilnWorks(o))apron(o,b,colors,thresholdTread);
+  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&!kilnWorks(o))apron(o,b,colors,thresholdTread,axleRails);
   return b.bake(mat);
 }
 function walkway(link,mat,colors){
@@ -408,7 +408,14 @@ function walkway(link,mat,colors){
 function mountCourt(o,colors,parts,mat){
   const group=new T.Group(), ornaments=[], anim=[],lamps=[];
   group.position.set(o.x,0,o.y);
-  if(o.id!==driftId)group.add(court(o,mat,colors));
+  const axleWay=crossings.AxleLanding;
+  const axleRails=o.id===axleWay.end?{closed:batch(),open:batch()}:null;
+  if(o.id!==driftId)group.add(court(o,mat,colors,axleRails));
+  const axleMouth=axleRails&&[axleRails.closed.bake(mat),axleRails.open.bake(mat)];
+  if(axleMouth){
+    axleMouth[0].name='AxleRimClosedRail';axleMouth[1].name='AxleRimOpenRail';
+    axleMouth[1].visible=false;group.add(...axleMouth);
+  }
   let sheet;
   if(o.boss&&o.id!==driftId&&!['Apron','Arcade',orreryRoom].includes(o.id)){
     const fine=batch();fine.cap(o.edge,.027,colors[3],0,.9);
@@ -582,6 +589,10 @@ function mountCourt(o,colors,parts,mat){
   }
   const renderApronPleats=mountApronPleats(o,group),renderStarRoad=mountStarRoad(o,batch,mat,group);
   return {group,lamps,gong:localGong?.inspect,swallowLetter:swallowLetter.inspect,draw(s,t,frame){
+    if(axleMouth){
+      const open=roadAllowed(s,axleWay);
+      axleMouth[0].visible=!open;axleMouth[1].visible=open;
+    }
     renderApronPleats(s,frame);renderStarRoad(s);drawEclipseLeaf(s);orchardBeds.forEach(draw=>draw(s));
     renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
@@ -788,7 +799,7 @@ export function mountDelta(scene,kit,light,stage){
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
-        q.v=way.lung?mountLung(way,batch,light):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
+        q.v=way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
           walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
         q.render=way.lung||way.clock?(()=>[]):way.supply?(q.v.userData.drawTea||(()=>[])):way.reed?q.v.userData.drawReedBank:way.measure?q.v.userData.drawMeasure:way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
         root.add(q.v);

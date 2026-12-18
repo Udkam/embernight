@@ -3,6 +3,8 @@
 import {islands,names,creeks,crossings,heart,last} from './delta.js';
 import {lineDist} from '../land.js';
 import {saddleRim} from './tea-saddle.js';
+import {axleRim} from './iron-lung-way.js';
+import {gradeProfile} from './graded-path.js';
 const {sin,cos,hypot,min,max,PI,atan2,abs}=Math;
 const fronts=['PaperQuay','LyricQuay','LoamQuay','NetQuay','CanalQuay','MoonQuay','SoupQuay'];
 const frontsBeyond=['SwallowPost','GlassArcade','TeaGrotto','WhaleSlip','SpringGate','DawnBower'];
@@ -108,10 +110,12 @@ export function shoreProps(o){
  return o.id==='Washbank'?list.filter(q=>q.type==='PaperQuay'):o.id==='Wings'?list.filter(q=>q.x>=-10||typeof q.type==='string'):
   o.id==='Tint'?list.filter(q=>q.type!=='SilkGate'):o.id==='Crystal'?list.filter(q=>q.nx<.45):o.id==='Wither'?list.filter(q=>typeof q.type==='string'):list;
 }
-export function apron(o,b,colors,thresholdTread=null){
+export function apron(o,b,colors,thresholdTread=null,axleRails=null){
   const [,,,floor,side,trim,gilt,lamp]=colors;
   const {list,shelf}=banks[o.id];
   const visible=shoreProps(o);
+  const foot=axleRails&&crossings[axleRim].lung;
+  const inMouth=p=>foot&&gradeProfile(foot,o.x+p[0],o.y+p[1]).edge>-.155;
   for(const q of visible){
     const along=(t,r)=>[q.cx+t*q.ny+r*q.nx,q.cy-t*q.nx+r*q.ny];
     const outline=[along(-q.span,-.136),along(q.span,-.136),along(q.span,2*q.thick+.54),along(-q.span,2*q.thick+.54)];
@@ -127,12 +131,33 @@ export function apron(o,b,colors,thresholdTread=null){
     const along=(t,r)=>[q.cx+t*q.ny+r*q.nx,q.cy-t*q.nx+r*q.ny];
     const n=min(5,Math.floor(q.l/1.528));
     if(n<=1)continue;
+    // Retain the old closed apron; in the open setting the same rail
+    // ends on its bank instead of extending into the surveyed neck.
+    const settle=point=>{
+      if(!inMouth(point))return point;
+      for(const d of [.49,.74,.98]){
+        const a=[point[0]+d*q.ny,point[1]-d*q.nx];
+        const z=[point[0]-d*q.ny,point[1]+d*q.nx];
+        const m=[a,z].find(v=>gradeProfile(foot,o.x+v[0],o.y+v[1]).edge<-.24);
+        if(m)return m;
+      }
+      return point;
+    };
     for(let k=0;k<n;k++){
       const w=min(3.07,q.l*.372),r=w*(k/(n-1)*2-1);
-      if(saddleRim(o,along(r,.305))||thresholdTread?.(along(r,.305)))continue;
-      b.stone(along(r,.305),.121,.514+.186*cos(3.14*k),k===0||k===n-1?lamp:trim,k===0||k===n-1,side,7);
-      if(k&&!saddleRim(o,along(r-w*2/(n-1),.305))&&
-        !thresholdTread?.(along(r-w/(n-1),.305))&&!thresholdTread?.(along(r-w*2/(n-1),.305)))b.line(along(r-w*2/(n-1),.305),along(r,.305),.163,.284,trim,.016);
+      const p=along(r,.305),old=along(r-w*2/(n-1),.305);
+      if(saddleRim(o,p)||thresholdTread?.(p))continue;
+      const lampOn=k===0||k===n-1;
+      const post=(batch,at)=>batch.stone(at,.121,.514+.186*cos(3.14*k),lampOn?lamp:trim,lampOn,side,7);
+      if(inMouth(p)){post(axleRails.closed,p);post(axleRails.open,settle(p));}
+      else post(b,p);
+      if(k&&!saddleRim(o,old)&&!thresholdTread?.(along(r-w/(n-1),.305))&&!thresholdTread?.(old)){
+        const rail=(batch,a,z)=>batch.line(a,z,.163,.284,trim,.016);
+        if(inMouth(old)||inMouth(p)){
+          rail(axleRails.closed,old,p);
+          rail(axleRails.open,settle(old),settle(p));
+        }else rail(b,old,p);
+      }
     }
     if(q.ny<-.311||list.some(site=>site.i===q.i))continue;
     for(let j=0;j<8;j++){

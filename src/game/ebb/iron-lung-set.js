@@ -2,10 +2,20 @@ import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {axleRim,lungTrench,ribHaul,lungRimHeight} from './iron-lung-way.js';
+import {kettleStone,kettleYard} from './kettle-yard.js';
 const {hypot,sin,cos,abs,min,max}=Math;
 const mix=(a,b,t)=>a+(b-a)*t;
 
-export function lungMesh(b,way){
+export function axleRimTread(q,landing){
+ const warm=min(1,max(0,(q.x-354)/24)),border=q.edge<.27;
+ const coast=[border?58:82,border?65:89,border?60:79].map((c,i)=>c+warm*[35,15,2][i]);
+ if(landing?.id!==kettleYard)return coast.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
+ const dx=q.x-landing.x,dy=q.y-landing.y;
+ const t=min(1,max(0,(24-dy)/9)),blend=t*t*(3-2*t);
+ const stone=kettleStone(dx,dy).match(/../g).map(x=>parseInt(x,16));
+ return coast.map((c,i)=>Math.round(mix(c,stone[i],blend)).toString(16).padStart(2,'0')).join('');
+}
+export function lungMesh(b,way,landing=null){
  const o=way.lung,low=way.slug===lungTrench,cargo=way.slug===ribHaul,axle=way.slug===axleRim,[x,u,y,v]=o.bounds;
  contourSkin(b,{bounds:[x-.23,u+.23,y-.23,v+.23],pitch:.192,drop:cargo?.93:low?1.3:1.9,
   footer:axle?'544944':cargo?'4e5359':low?'3e504d':'534d3d',
@@ -19,9 +29,7 @@ export function lungMesh(b,way){
     // High end: weathered flagstone leading to the tea vats. Low end:
     // material darkens at waterline. Broad courses avoid the night-lock's
     // fine iron hatching, which denotes its arena rather than this passage.
-    const heat=min(1,max(0,(q.x-354)/24)),border=q.edge<.27;
-    const hue=[border?58:82,border?65:89,border?60:79].map((c,j)=>
-      Math.round(c+heat*[35,15,2][j]).toString(16).padStart(2,'0')).join('');
+    const hue=axleRimTread(q,landing);
     const seam=abs(sin((q.y+.5*q.x)*2.63))<.074;
     return {colour:hue,shade:.95+glaze-(seam?.23:0)};
    }
@@ -90,7 +98,7 @@ export function lungMesh(b,way){
   }
  }
 }
-export function mountLung(way,batch,light){
+export function mountLung(way,batch,light,landing){
  const b=batch(),root=new T.Group();
- root.name=way.slug;lungMesh(b,way);root.add(b.bake(light.material()));return root;
+ root.name=way.slug;lungMesh(b,way,landing);root.add(b.bake(light.material()));return root;
 }
