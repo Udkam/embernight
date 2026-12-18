@@ -1,3 +1,4 @@
+import {silverPlate,plateCorners,insidePlate} from './silver-plate.js';
 import {crosswash,washWidth,washEnds} from './whale-crosswash.js';
 import {traceKind,tracePoint,tracePulse} from './borrowed-ink-trace.js';
 import {reedVoice,reedFront} from './carillon-reeds.js';
@@ -8,6 +9,32 @@ import {glazeDrawKind,glazeRadius,glazeDrawInner,glazeDrawOuter,glazeDrawTime} f
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
 export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
+ if(z.kind===silverPlate){
+  const border='#211f28',paper='#fff3cb',sepia='#b2a285';
+  const frame=plateCorners.map(([u,v])=>path(u,v));
+  d.shape(frame,ready?(z.shade?'#e4b27c87':'#a08d6c4c'):'#8280a741',border,4.4);
+  d.shape(frame,null,paper,ready?2.25:1.67);
+  for(const side of [-1,1])for(const x of [-2.28,-1.52,-.76,0,.76,1.52,2.28]){
+   const y=side*2.14,w=.095,h=.088;
+   d.shape([path(x-w,y-h),path(x+w,y-h),path(x+w,y+h),path(x-w,y+h)],paper,border,1.31);
+  }
+  if(z.pose){
+   const x=project(z.pose,.065);
+   const [a,b]=x;
+   d.shape([[a-10,b],[a,b-7],[a+10,b],[a,b+7]],null,border,4.2);
+   d.shape([[a-10,b],[a,b-7],[a+10,b],[a,b+7]],null,paper,1.62);
+   const face=z.printEnd,dx=(face?.x??z.x)-z.x,dy=(face?.y??z.y)-z.y,c=Math.cos(z.a),s=Math.sin(z.a);
+   if(z.shade&&face&&insidePlate(dx*c+dy*s,dy*c-dx*s)){
+    const q=project(z.printEnd,.065);
+    const dashes=[x,q];
+    d.shape(dashes,null,border,4.3,false);d.shape(dashes,null,sepia,1.54,false);
+    const h=project(z.printEnd,ready&&!reduced?1.68:1.31);
+    d.shape([[q[0]-7,q[1]],[h[0]-5,h[1]+.55],[h[0],h[1]-5],[h[0]+5,h[1]+.55],[q[0]+7,q[1]]],
+      ready?'#342a38af':'#352b435e',ready?paper:sepia,1.4);
+   }
+  }
+  return true;
+ }
  if(z.kind===crosswash){
   const dark='#12343a',rim='#fff4d4',metal='#9cdbcb';
   const c=Math.cos(z.a),s=Math.sin(z.a),at=(u,v,h=.07)=>project({x:z.x+u*c-v*s,y:z.y+u*s+v*c},h);

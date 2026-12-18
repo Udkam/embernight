@@ -2,6 +2,7 @@ import {tracePlan,traceRoom} from './ebb/borrowed-ink-trace.js';
 import {pendingPrism,prismPlan,prismRoom} from './ebb/silver-prism.js';
 import {graftPlan,pendingGraftField,rootRoom} from './ebb/grafted-bud.js';
 import {postRoom,postKey,postSeconds,postAt,prepPostFlight,flyPost} from './ebb/postflight.js';
+import {plateRoom,plateWait,silverPlan} from './ebb/silver-plate.js';
 import {washPlan,washWait} from './ebb/whale-crosswash.js';
 import {stageBossVerb,releaseBossVerb,pendingWetVerse} from './ebb/boss-verb-stages.js';
 import {orreryKey,heldMooring} from './ebb/orrery-mooring.js';
@@ -263,7 +264,7 @@ export function engage(s, id, config = {}) {
   if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
   if(id==='Epicycle'&&[orreryKey,'encoreEpicycle'].includes(config.key))s.fight.orreryMooring=1;
-  if(['Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
+  if(['Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus',plateRoom].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
   if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(ink)startInk(s);
@@ -283,6 +284,13 @@ export function telegraph(s, e, id) {
   const spec = patterns[id];
   const p = s.p,
     b = s.fight;
+  if(id==='emptyShot'&&b.signatureVerbs&&s.id===plateRoom&&e.model==='Lampcutter'&&e.phase>=2){
+    const wait=plateWait(s);
+    if(wait>0&&wait<=1.72&&silverPlan(s,e,p,true)){
+      e.next=id;e.windCD=Math.max(e.windCD,Math.min(wait+.02,.176));
+      b.special=Math.max(b.special,wait+.58);return;
+    }
+  }
   if(id==='bubbles'&&b.signatureVerbs&&s.id==='Bronchus'&&e.model==='BrassWhale'&&e.phase>=2){
     const wait=washWait(s);
     if(wait>0&&wait<=2.18&&washPlan(s,e,p,true)){
@@ -397,7 +405,7 @@ function release(s, e, a, spec) {
       if(!a.postAbort)voice(s,'glide',.51,.79,e);
       return;
     }
-    if(releaseBossVerb(s,e,a)){voice(s,e.model==='SnowBride'?'glide':e.model==='Brewer'||e.model==='BrassWhale'?'keel':'peg',.467,.80,e);return;}
+    if(releaseBossVerb(s,e,a)){voice(s,e.model==='Lampcutter'?'hatch':e.model==='SnowBride'?'glide':e.model==='Brewer'||e.model==='BrassWhale'?'keel':'peg',.467,.80,e);return;}
     if (spec.second) e.darts = spec.second;
     shotFan(s, e, a.a + (spec.second ? 0.036 : 0), spec.shots, spec.angle,
       spec.speed, spec.power + (a.charged ? 4 : 0), spec.back);

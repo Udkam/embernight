@@ -1,3 +1,4 @@
+import {silverPlate,insidePlate,plateTrace} from './silver-plate.js';
 import {crosswash,washTouch} from './whale-crosswash.js';
 import {traceKind,traceTouch} from './borrowed-ink-trace.js';
 import {reedVoice,reedHits} from './carillon-reeds.js';
@@ -52,6 +53,7 @@ export function touched(z,p,pad=.092){
   if(z.shape===graftKind)return graftTouch(z,x,y,pad);
   if(z.shape===traceKind)return traceTouch(z,p,pad);
   if(z.shape===reedVoice)return reedHits(z,x,y,pad);
+  if(z.shape===silverPlate)return insidePlate(x,y,pad);
   if(z.shape===crosswash)return washTouch(z,x,y,pad);
   if(z.shape===rookRackKind)return rookRackHits(z,x,y,pad);
   if(z.shape===glazeDrawKind)return glazeDrawTouch(z,p,pad);
@@ -596,6 +598,7 @@ export function ruleStep(s,dt){
     if(!owner?.hp&&z.kind!=='brittle'){scaleStop(s,z,true);paperMarkSettled(s,z);continue;}
     if(z.verbBeat&&!z.verbThrown&&!heldVerb(owner?.attack,z))continue;
     active.push(z);
+    if(z.shape===silverPlate)plateTrace(z,p);
     if(z.verbBeat&&!z.verbThrown)continue;
     if(z.wakeCap!=null&&owner&&sharkWakeUnlaid(z,owner))continue;
     const touching=!z.paperSafe&&touched(z,p,p.r*.226)&&(z.kind!=='starCut'||onScreenLine(s,z,p,.15));
@@ -662,6 +665,7 @@ export function ruleStep(s,dt){
       if(z.kind==='prismRebound')voice(s,'plate',.56,1.381,z);
       if(z.kind===traceKind)voice(s,'glide',.45,.92,z);
       if(z.kind===reedVoice)voice(s,'peg',.47,z.verbStep===1?.822:1.164,z);
+      if(z.kind===silverPlate)voice(s,'plate',.49,1.34,z);
       if(z.kind===crosswash)voice(s,'glide',.62,.74,z);
       if(z.kind===rookRackKind)voice(s,'peg',.52,z.verbStep===1?.79:.63,z);
       if(z.kind===glazeDrawKind)voice(s,'plate',.49,.75,z);
@@ -676,7 +680,7 @@ export function ruleStep(s,dt){
       }
       continue;
     }
-    if(!touching||z.hit)continue;
+    if(!touching||z.hit||z.shape===silverPlate&&!z.shade)continue;
     const perfect=s.stats.perfect;
     const result=strikePlayer(s,{source:owner,field:true,red:z.foilVerb!=='brace',power:z.power,dir:direction(z,p)});
     if(result==='miss')continue;
