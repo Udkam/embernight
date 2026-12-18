@@ -480,7 +480,7 @@ export class LowJourney extends RiverJourney {
       if(!a.driftRig){
         a.driftRig=true;s.done[s.id]=true;s.p.openRoutes=crossWays(s);s.pin=driftId;
         voice(s,'hatch',.488,.879,q.pos);
-        hint(s,'船靠栈桥了。沿铜杆指的方向登船。',4.38);this.save(true);
+        hint(s,'船已靠稳。沿绷紧的泊绳登船。',4.38);this.save(true);
       }else hint(s,'绳仍搭在肩头，灯在水面。',3.429);
       return;
     }

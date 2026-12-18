@@ -26,11 +26,56 @@ function ridge(r,mat){
   return new T.Mesh(g,mat);
 }
 
+// One existing control pays out a physical line toward its real gated berth.
+// Height .04 is a recessed deck groove, not a new walkable rail or obstacle.
+export function berthRig(way,x,y){
+ const local=([a,b])=>[a-x,b-y], [p,q]=way.points.map(local), dx=q[0]-p[0],dz=q[1]-p[1];
+ const l=Math.hypot(dx,dz), n=[dz/l,-dx/l];
+ const to=(u,v,h)=>[p[0]+dx*u/l+n[0]*v,h,p[1]+dz*u/l+n[1]*v];
+ const spool=[crankLocal.x+.68,.78,crankLocal.y+.26], grooved=[4.61,.048,-2.03];
+ const throat=to(-.49,1.29,.047),anchor=to(2.1,way.width*.5-.25,.18);
+ return {spool,grooved,throat,anchor,open:[spool,[4.22,.087,-2.37],grooved,[5.23,.049,-.39],throat,anchor],
+   closed:[spool,[4.18,.11,-2.32],grooved,[4.28,.027,-1.84],[4.04,.027,-1.98],
+   [4.06,.027,-2.23],[4.32,.027,-2.46],[4.58,.027,-2.37]]};
+}
+function rigLine(b,points,tint){
+ const r=.064;
+ for(let i=1;i<points.length;i++){
+   const a=points[i-1],z=points[i],dx=z[0]-a[0],dy=z[2]-a[2],d=Math.hypot(dx,dy),x=-dy/d*r,y=dx/d*r;
+   const a0=[a[0]+x,a[1],a[2]+y],a1=[a[0]-x,a[1],a[2]-y],z0=[z[0]+x,z[1],z[2]+y],z1=[z[0]-x,z[1],z[2]-y];
+   b.facet([a0,z0,z1,a1],tint,true,.08,.98);
+   b.facet([a1,z1,[z[0],z[1]-.056,z[2]],[a[0],a[1]-.056,a[2]]],'6b513e',false,0,.88);
+ }
+}
+export function mountTrestleRig(o,group,put,mat,batch,way,isOpen){
+ if(o.id!==mooringId)return ()=>{};
+ const wheel=put('TurtleCounterweight',crankLocal.x,crankLocal.y,.91,-.359).getObjectByName('TurtleCounterweightLid');
+ const at=berthRig(way,o.x,o.y), off=batch(),on=batch(),guide=batch();
+ rigLine(off,at.closed,'c9a277');rigLine(on,at.open,'ecd39d');
+ const plate=([x,h,y],r)=>{
+   guide.ring([x,y],r,.067,h-.017,'b88d62',12,.15);
+   guide.line([x-r,y],[x+r,y],.072,h-.024,'605048');
+ };
+ plate(at.grooved,.23);plate(at.throat,.26);
+ // The line ends in a low forged cleat in the already rail-side part of
+ // the landing, not in the air or across the clear walking centre.
+ const [x,h,y]=at.anchor;
+ guide.ring([x,y],.146,.062,h+.014,'a77c56',12,.07);
+ guide.ring([x,y],.146,.065,h-.082,'625143',12);
+ guide.line([x-.1,y],[x+.1,y],.084,h+.012,'d3aa73',.1);
+ const loose=off.bake(mat),taut=on.bake(mat);group.add(loose,taut,guide.bake(mat));
+ let before=null,start=0;
+ return (s,frame)=>{
+   const open=isOpen(s);if(before===false&&open)start=s.now;
+   if(!open)start=0;
+   before=open;loose.visible=!open;taut.visible=open;
+   if(wheel){const u=start&&!frame.reduced?clamp((s.now-start)/.78):1;
+     wheel.rotation.x=open?.88+(u*u*(3-2*u))*Math.PI*2:0;
+   }
+ };
+}
+
 export function mountDrift(o,group,put,mat){
-  if(o.id===mooringId){
-    put('TurtleCounterweight',crankLocal.x,crankLocal.y,.91,-.359);
-    return null;
-  }
   if(o.id!==driftId)return null;
   const deck=new T.Group();group.add(deck);
   deck.add(put('DriftDeckSolid',0,0,1,0));

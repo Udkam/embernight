@@ -82,7 +82,7 @@ import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 import {docketBench,docketChoice} from './docket.js';
 import {paperHomeRoom,paperRack} from './paper-home-layout.js';
 import {mountPaperHome,paperEavesGlow} from './paper-home-set.js';
-import {mountDrift} from './drift-stage.js';
+import {mountDrift,mountTrestleRig} from './drift-stage.js';
 import {mountFilmSlit} from './film-aperture-set.js';
 import {mountShadeLamps} from './shade-lamp-set.js';
 import {mountReelExit} from './reel-exit-set.js';
@@ -423,6 +423,7 @@ function mountCourt(o,colors,parts,mat){
   };
   const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':o.id===pendulaRoom?'PendulaInvertedBell71':kilnWorks(o)?'KilnAshTrough100':colors[2],side=(o.slot+o.book)%2?1:-1;
   const floating=mountDrift(o,group,put,mat),clockGate=mountClockBank(o,group,batch,mat);
+  const renderTrestle=mountTrestleRig(o,group,put,mat,batch,crossings.DriftMooring,s=>roadAllowed(s,crossings.DriftMooring));
   if(o.id===counterEntry){
     put('ReceiptCounter',counterStand.x,counterStand.y,.81,-.41);
     put('NightTillParcels',counterStand.x-1.43,counterStand.y+1.73,.68,.107);
@@ -604,7 +605,7 @@ function mountCourt(o,colors,parts,mat){
     }
     renderBloom(s,frame);renderPetals(s,frame);drawDewCopy(s,frame);renderMayfly(s,t,frame);
     const here=s.id===o.id,combat=here&&!!s.fight;
-    floating?.draw(s,frame);clockGate(s);
+    floating?.draw(s,frame);renderTrestle(s,frame);clockGate(s);
     for(const [i,part] of lock.entries()){
       const q=combat?s.fight.lockWatch?.scene:null,shot=here?frame.lockShift:null;
       const hinge=part.getObjectByName('NightSluiceSpool');
