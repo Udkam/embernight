@@ -267,7 +267,7 @@ export function engage(s, id, config = {}) {
   if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
   if(id==='Epicycle'&&[orreryKey,'encoreEpicycle'].includes(config.key))s.fight.orreryMooring=1;
-  if(['Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus',plateRoom,'LongWatch','Epicycle','Apron'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
+  if(['Judges','Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus',plateRoom,'LongWatch','Epicycle','Apron'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
   if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(id==='Keelbone'&&config.key===keelKey&&config.authored!==false)s.fight.keelHaul=1;

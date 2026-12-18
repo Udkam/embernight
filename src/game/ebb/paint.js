@@ -9,6 +9,7 @@ import {rookRackKind,rookRackHits} from './rook-ratchet.js';
 import {skyShutter,shutterHit} from './orrery-shutter.js';
 import {castMooring} from './orrery-mooring.js';
 import {juryShift} from './jury-shift.js';
+import {juryFold,juryFoldHit} from './jury-fold.js';
 import {stepFit} from './fitplay.js';
 import {beginFold,foldBoss,measuring,marchFold,crossFold} from './folded-measure.js';
 import {huntBoss,reeds,newHunt,huntMotion,huntAnswer} from './reed-hunt.js';
@@ -50,6 +51,7 @@ export {drawStroke,penAngle};
 export function touched(z,p,pad=.092){
   const a=penAngle(z),dx=p.x-z.x,dy=p.y-z.y,r=z.r+pad;
   const x=dx*cos(a)+dy*sin(a),y=dy*cos(a)-dx*sin(a);
+  if(z.shape===juryFold)return juryFoldHit(z,x,y,pad);
   if(z.shape===skyShutter)return shutterHit(z,p);
   if(z.shape==='sluice')return wetPoint(z,p,pad);
   if(z.shape==='gaugerun')return floatHits(z,x,y,pad);
@@ -245,7 +247,7 @@ export function launch(s,e,a){
       if(a.id==='splitFan')drawStroke(s,e,'shadow',e,4.31,a.wind+.448,.211,13,{shape:'wedge',a:angle+PI,reach:1.225});
       break;
     case 'ShadowCourt':
-      if(a.id==='chiaroscuro')echoFoot(s,e,phase?3:2);
+      if(a.id==='chiaroscuro'&&!a.verbBeat)echoFoot(s,e,phase?3:2);
       break;
     case 'Strings':if(a.id==='silkTwist')cable(s,e,p,angle+PI*.5,1.481,6.23);break;
     case 'Shard':

@@ -1,3 +1,4 @@
+import {juryFold,paintJuryFold} from './jury-fold.js';
 import {sightOptic,paintSightOptic} from './sight-optics.js';
 import {watchStroke,paintWatchStroke} from './bell-watch-sight.js';
 import {paintLionRail} from './lion-rail.js';
@@ -277,7 +278,7 @@ export function strokeLayer(d,s,view,L,opts){
     const path=(x,y)=>box(z,a,x,y);
     // Preserve an unobstructed face and armour rim in large fields; ground
     // markings remain visible between and behind the feet.
-    if(z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||brush)
+    if(z.shape===juryFold||z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||brush)
       faces(c,s,project,scale,w,h,true);
     else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
     const optic=opticOwners&&sightOptic(s,z,layers,opticOwners);
@@ -287,6 +288,7 @@ export function strokeLayer(d,s,view,L,opts){
     }
     if(s.id===wolfRoom&&drawWolfTrail(d,z,path,ready,urgent)){c.restore();continue;}
     if(s.id==='Cutcloud'&&paintTypeBlock(d,z,path,project,scale,t,ready,opts.reduced)){c.restore();continue;}
+    if(s.id==='Judges'&&paintJuryFold(d,z,path,ready,opts.reduced)){c.restore();continue;}
     if(s.id===lionCourt&&paintLionRail(d,z,path,t,ready,opts.reduced)){c.restore();continue;}
     if(s.id===lionCourt&&z.kind==='fuse'){paintLionFuse(d,z,project,circular(width),t,ready,opts.reduced);c.restore();continue;}
     if(z.bankPetal){dewFlowerSight(d,z,project,t,ready?'open':'bud');c.restore();continue;}

@@ -1,4 +1,6 @@
 import {lionCourt} from './lion-watch.js';
+import {juryRoom} from './jury-director.js';
+import {juryFold,juryFoldPlan,foldWidth,foldPower,foldTravel,foldHold,validJuryFold} from './jury-fold.js';
 import {lionRail,lionRailPlan,railReach,railWidth,railDelay,railHold,railPower,validLionRail} from './lion-rail.js';
 import {plateRoom,silverPlate,silverPlan,plateHalf,plateLong,plateHold,platePower,validSilverPlate} from './silver-plate.js';
 import {whaleCourt} from './whale-pressure.js';
@@ -18,9 +20,9 @@ import {skyShutter,shutterPlan,shutterRadius,shutterHold,shutterPower,shutterWai
 
 import {weightRoom,stageWeight,weightPlan,weightFoot,weightBeat,weightHold,weightValid} from './stage-weights.js';
 
-export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom,Shanshui:traceRoom,Glazier:glazeDrawRoom,GearRook:rookRoom,BrassWhale:whaleCourt,Lampcutter:plateRoom,YearLion:lionCourt,Orrery:orreryRoom,Strings:weightRoom});
+export const scoreRooms=Object.freeze({ShadowCourt:juryRoom,SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom,Shanshui:traceRoom,Glazier:glazeDrawRoom,GearRook:rookRoom,BrassWhale:whaleCourt,Lampcutter:plateRoom,YearLion:lionCourt,Orrery:orreryRoom,Strings:weightRoom});
 const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead',Brewer:'teaGutter',Orchardist:graftKind,MirrorMoth:prismKind,Carillon:reedVoice,Shanshui:traceKind};
-const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall',Shanshui:'flyingInk',Glazier:'glazeSpill',GearRook:'turretShot',BrassWhale:'bubbles',Lampcutter:'emptyShot',YearLion:'bowLion',Orrery:'skyDust',Strings:'silkRain'};
+const moves={ShadowCourt:'chiaroscuro',SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall',Shanshui:'flyingInk',Glazier:'glazeSpill',GearRook:'turretShot',BrassWhale:'bubbles',Lampcutter:'emptyShot',YearLion:'bowLion',Orrery:'skyDust',Strings:'silkRain'};
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 const point=(o,a,u,v)=>ahead(ahead(o,a,u),a+PI*.5,v);
 const clock=(s,t)=>t/(s.assist?1.17:1);
@@ -76,7 +78,20 @@ function gutterPlan(s,e,p){
 // non-fan controls, existing active saves and invalid corner poses are untouched.
 export const pendingWetVerse=s=>s.fight?.strokes?.some(z=>!z.cut&&z.life>z.t&&["ink","seal"].includes(z.kind));
 export function stageBossVerb(s,e,a){
- if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||moves[e.model]!==a.id||e.phase<2)return false;
+ if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||moves[e.model]!==a.id)return false;
+ if(e.model==='ShadowCourt'){
+  // Only the first verdict opens with a travelling shade. Later fan and
+  // recall sequences keep their old timing, as do in-progress old saves.
+  if(e.phase!==1||e.cycle!==1)return false;
+  const plan=juryFoldPlan(s,e);
+  if(!plan)return false;
+  a.verbBeat=++s.serial;a.locked=true;a.red=true;a.a=e.a=plan.a;
+  a.recovery=Math.max(a.recovery,1.19);
+  drawStroke(s,e,juryFold,plan.base,foldWidth,clock(s,a.wind),foldTravel+foldHold,foldPower,
+   {shape:juryFold,a:plan.a,reach:plan.reach,tone:'mauve',verbBeat:a.verbBeat,verbStep:1});
+  return true;
+ }
+ if(e.phase<2)return false;
  const iris=e.model==='Orrery',weights=e.model==='Strings';
  const occupied=iris&&shutterWait(s,e)>0;
  const lion=e.model==='YearLion',photo=e.model==='Lampcutter',whale=e.model==='BrassWhale',rook=e.model==='GearRook',glaze=e.model==='Glazier',sketch=e.model==='Shanshui',music=e.model==='Carillon',snow=e.model==='SnowBride',tea=e.model==='Brewer',seed=e.model==='Orchardist',prism=e.model==='MirrorMoth',plan=weights?weightPlan(s,e,s.p):iris?(occupied?null:shutterPlan(s,e,s.p)):lion?lionRailPlan(s,e,s.p):photo?silverPlan(s,e,s.p):whale?washPlan(s,e,s.p):rook?rookRackPlan(s,e,s.p):glaze?glazeDrawPlan(s,e,s.p):sketch?(pendingWetVerse(s)?null:tracePlan(s,e,s.p)):music?reedScore(s,e,s.p):snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):seed?graftPlan(s,e,s.p):prism?prismPlan(s,e,s.p):beadPlan(s,e,s.p);
@@ -199,6 +214,7 @@ export function validBossVerb(s){
    (s.id==='Crystal'?
      z.kind===kinds.SnowBride&&z.shape==='iceSweepNet'&&z.verbStep===1&&z.r===.249&&z.reach>=4.46&&z.reach<=10.96&&
        z.netSpread===2.748&&z.netNotch>=1.65&&z.netNotch<=3.52&&z.netSlit===.92:
+     s.id===juryRoom?validJuryFold(z):
      s.id===orreryRoom?validShutter(z):
      s.id===weightRoom?weightValid(z):
      s.id===traceRoom?validTrace(z):
