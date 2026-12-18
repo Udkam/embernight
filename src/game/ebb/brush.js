@@ -68,6 +68,16 @@ let previewPlate=null;
 export const latestRehearsal=()=>previewPlate?{
   t:previewPlate.t,wind:previewPlate.wind,started:!!previewPlate.pose,print:!!previewPlate.shade,fixed:!!previewPlate.fixed
 }:null;
+export function lunarFront(room,layers){
+ if(room!=='Umbra')return null;
+ let first=null;
+ for(const q of layers){
+  if(q.kind!=='umbra'||q.shape!=='wedge'||q.cut||q.t>=q.life||q.veiled>q.t)continue;
+  if(first===null||q.wind-q.t<first.wind-first.t)first=q;
+ }
+ return first;
+}
+
 export function strokeLayer(d,s,view,L,opts){
   if(!isDelta(s.id)){previewPlate=null;rehearsalFrame(s);return;}
   const {group,c,shape,text,segment,shade,diamond}=d,{u,w,h,portrait}=L,room=islands[s.id];
@@ -206,7 +216,7 @@ export function strokeLayer(d,s,view,L,opts){
     }
   }
   drawReversedRails(d,s,project,opts.reduced);
-  const layers=b.strokes||[];
+  const layers=b.strokes||[],front=lunarFront(s.id,layers);
   const list=layers.some(z=>z.kind==='curtain')?[...layers.filter(z=>!z.cuttable),...layers.filter(z=>z.cuttable)]:layers;
   const box=(z,a,x,y)=>project(point(z,a,x,y));
   for(const z of list) {
@@ -281,6 +291,17 @@ export function strokeLayer(d,s,view,L,opts){
       // The dark side, bright cut and contracting fringe all follow the locked hit sector.
       const origin=project(z),start=a-z.reach,span=2*z.reach;
       const edge=circular(width,start,span),outline=[origin,...edge];
+      if(front&&front!==z){
+        // The opposite eclipse is a forecast. It cannot darken the escape side
+        // while the earlier shadow is still active.
+        for(const angle of [start+span*.18,start+span*.34,a,start+span*.66,start+span*.82]){
+          const from=project(ahead(z,angle,width*.122)),to=project(ahead(z,angle,width*.181));
+          segment(...from,...to,'#91a5c1a6',2.15);
+        }
+        for(let i=1;i<edge.length-1;i+=3)segment(...edge[i],...edge[i+1],'#a3b4d8a5',1.6);
+        c.restore();
+        continue;
+      }
       shape(outline,ready?'#090c21b9':'#0d132b89','#0a0d24e8',5.4);
       shape(outline,null,ready?'#fff1ca':'#e2e6ff',ready?3.3:2.15);
       const inside=width*(opts.reduced?.72:.83-.21*t);
