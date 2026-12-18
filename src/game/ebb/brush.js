@@ -2,7 +2,7 @@ import {juryFold,paintJuryFold} from './jury-fold.js';
 import {sightOptic,paintSightOptic} from './sight-optics.js';
 import {watchStroke,paintWatchStroke} from './bell-watch-sight.js';
 import {paintLionRail} from './lion-rail.js';
-import {paintLionFuse} from './lion-fuse-sight.js';
+import {paintLionFuse,paintSnippedFuses} from './lion-fuse-sight.js';
 import {paintTypeBlock} from './typeblock-sight.js';
 import {rehearsalClock,rehearsalRoom,rehearsalLens,rehearsalPoint} from './rehearsal-plate.js';
 import {displayPostFlight} from './postflight-set.js';
@@ -258,6 +258,7 @@ export function strokeLayer(d,s,view,L,opts){
   }
   drawReversedRails(d,s,project,opts.reduced);
   const layers=b.strokes||[],front=lunarFront(s.id,layers);
+  if(s.id===lionCourt)paintSnippedFuses(d,s,layers,project,w,h);
   const well=s.id==='Simmer'?foremostSteam(layers):null;
   const opticOwners=s.id==='Sight'?new Map(s.enemies.map(e=>[e.id,e.model])):null;
   const list=layers.some(z=>z.kind==='curtain')?[...layers.filter(z=>!z.cuttable),...layers.filter(z=>z.cuttable)]:layers;

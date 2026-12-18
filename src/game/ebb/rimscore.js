@@ -39,8 +39,8 @@ function letter(s,e,p,a,r,wind,spare,second=false){
 function lobes(s,e,p,a,n,r,wind,spin,hole){
   drawStroke(s,e,'flower',p,r,wind,1.121,e.boss?20:12,{shape:'petal',a,lobes:n,hole,spin});
 }
-function fuse(s,e,p,wait,i,r=1.44){
-  drawStroke(s,e,'fuse',aim(s,p),r,wait,.454,e.boss?20:12,{beat:i});
+function fuse(s,e,p,wait,i,r=1.44,snipped){
+  drawStroke(s,e,'fuse',aim(s,p),r,wait,.454,e.boss?20:12,{beat:i,...(snipped?{snipped}:null)});
 }
 function glass(s,e,centre,a,wind,r,tag){
   drawStroke(s,e,'pane',centre,r,wind,.573,18,{a,shape:'box',pair:tag});
@@ -98,11 +98,13 @@ export function court(s,e,n){
   }
   if(e.model==='YearLion'){
     const a=dir+PI*.5,tally=late?7:5;
+    let snipped;
     for(let j=0;j<tally;j++){
-      if(spare&&j===2)continue;
       const i=j===0?0:(j%2?1:-1)*Math.ceil(j/2);
       const q=ahead(ahead(p,a,i*2.23),dir,late?1.624*(j%2):.619*abs(i));
-      fuse(s,e,q,1.061+j*.231,j+1,1.563);
+      // Keep the missing third source on a real stroke, never as a hazard.
+      if(spare&&j===2){snipped=aim(s,q);continue;}
+      fuse(s,e,q,1.061+j*.231,j+1,1.563,j===3?snipped:null);
     }
     if(late)halo(s,e,'gong',e,4.832,2.741,.311,19,dir+step*1.618,0,.759);
     return late?4.902:4.571;
