@@ -252,7 +252,9 @@ function kilnGuide(s,goal,clue){
   const w=crossings[on.slug],q=w.kiln,side=on.lane==='cold';
   if(on.lane==='yard'||on.lane==='draft'){
     const yard=on.lane==='yard',road=yard?q.yard:q.draft,open=allowDraft(s);
-    const direction=yard?goal==='Biscuit'?false:true:
+    // The drying yard is still on the Bisque side of the firing road.
+    // Returning to the clay rooms must not route through the Ox court.
+    const direction=yard?!['Biscuit','Spin','Silt'].includes(goal):
       open?!['Biscuit','Spin','Silt'].includes(goal):
       (on.index>1||on.t>.95||dist(p,draftDoor)<.61&&p.x>draftDoor.x);
     const to=yard?direction?'Flue':'Biscuit':direction?'Vitrify':'Biscuit';

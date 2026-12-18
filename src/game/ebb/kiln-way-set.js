@@ -59,6 +59,40 @@ function coldWall(b){
   }
  }
 }
+// The loading yard cuts under one bank. A single drying frontage gives it
+// a use distinct from the straight firing road: clay trays sheltered by a
+// vented eave, not another landmark column. The walk masks also trim this
+// work face, so its foundation cannot become a false walking surface.
+function dryingYard(b){
+ const base=(x,y,h)=>[x,h,y];
+ const deck=[[387.66,51.84],[391.18,51.47],[391.61,53.08],[387.31,53.31]];
+ const shelf=[.12,.11,.10,.11],roof=[1.39,1.33,1.65,1.68];
+ const row=(p,i,h)=>base(p[0],p[1],h[i]);
+ const band=(shape,lo,hi,colour)=>{
+  for(let i=0;i<shape.length;i++){
+   const j=(i+1)%shape.length;
+   b.facet([row(shape,i,lo),row(shape,j,lo),row(shape,j,hi),row(shape,i,hi)],colour,false);
+  }
+ };
+ band(deck,[-1.48,-1.51,-1.60,-1.55],shelf,'675740');
+ b.facet(deck.map((p,i)=>row(p,i,shelf)),'ab9473',true,0,.92);
+ // Back wall and piers carry the same roof, leaving the front open to dry.
+ const prism=(x,y,u,v,low,high,colour)=>{
+  const shape=[[x,y],[u,y],[u,v],[x,v]],bottom=Array(4).fill(low),top=Array(4).fill(high);
+  band(shape,bottom,top,colour);
+ };
+ prism(387.57,52.95,391.40,53.14,.10,1.61,'786144');
+ for(const [x,y] of [[387.78,52.09],[390.97,51.81]])prism(x,y,x+.154,y+.163,.105,1.50,'544637');
+ band(deck,roof.map(q=>q-.11),roof,'75523d');
+ b.facet(deck.map((p,i)=>row(p,i,roof)),'9c7758',true,0,.94);
+ // Three actual shallow clay trays rest on this ledge. Their broken rhythm
+ // leaves working room; no emissive material competes with combat telegraphs.
+ for(const [x,y,w,d] of [[388.02,52.18,.63,.494],[388.73,52.21,.53,.40],[389.73,52.06,.87,.58]]){
+  const box=[[x,y],[x+w,y-.047],[x+w,y+d],[x,y+d]],floor=Array(4).fill(.136);
+  band(box,floor,Array(4).fill(.209),'92634d');
+  b.facet(box.map((p,i)=>row(p,i,floor)),'b08666',true);
+ }
+}
 const measuredRoads=Object.values(crossings).filter(q=>q.kiln);
 const clearTrail=kilnMasks(measuredRoads,['Biscuit','Flue','Vitrify'].map(n=>
  islands[n].edge.map(([x,y])=>[x+islands[n].x,y+islands[n].y])));
@@ -72,6 +106,7 @@ export function mountKilnWay(way,batch,light,parts){
   // not extra detached shelves. Trim is taken against all walkable routes.
   mountainCut(earth,q.yard,yardHalf,1,[.024,.085,.15,.23,.32],[.61,1.14,1.86,1.44,.68]);
   coldWall(earth);
+  dryingYard(earth);
   const wall=q.deck.slice(1,-1);
   mountainCut(earth,wall,q.half,-1,[.26,.99,1.42,1.19,.38],[1.23,1.37,1.92,1.52,.96]);
  }else{

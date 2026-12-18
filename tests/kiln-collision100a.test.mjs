@@ -14,6 +14,11 @@ test('the same mesh that is drawn has ground but no intersecting scenery under t
  const parts=new Proxy({},{get:()=>new Group()});
  const batch=()=>({bake:()=>new Group(),facet:skin.facet});
  for(const w of ways)mountKilnWay(w,batch,light,parts);
+ // The drying canopy and bank-supported table both survive trimming;
+ // otherwise good clearance could simply mean the work face was removed.
+ const drying=skin.heights(389.51,52.4);
+ assert.ok(drying.some(z=>Math.abs(z-.105)<.012),JSON.stringify(drying));
+ assert.ok(drying.some(z=>z>1.34&&z<1.66),JSON.stringify(drying));
  let checked=0;
  function prove(x,y,floor){
   if(rooms.some(q=>inside(q,{x,y},.05)))return;

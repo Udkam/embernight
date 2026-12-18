@@ -5,7 +5,7 @@ import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {crossWays,crossings} from '../src/game/ebb/delta.js';
 import {kilnSupport} from '../src/game/tide/ground.js';
-import {deepSignal} from '../src/game/ebb/passage.js';
+import {deepSignal,deepGuide} from '../src/game/ebb/passage.js';
 import {allowDraft,draftDoor,draftLever,draftPhase,draftSignal,kilnDraftGate,kilnReturn} from '../src/game/ebb/kiln-spine.js';
 import {move,dist,tideLand} from '../src/game/land.js';
 
@@ -41,6 +41,17 @@ test('large low loading lane is connected to the same side room, not a float or 
  assert.ok(p.floor<-.91&&tideLand.site(p)==null);
  assert.ok(walk(p,q.cold[2]));assert.equal(kilnSupport(p).lane,'cold');
  assert.equal(draftSignal({tide:{arc:{}},p,id:'Biscuit'},true),null);
+});
+test('a pin back to the clay rooms retraces the drying yard instead of visiting the Ox',()=>{
+ const old=boot(),q=crossings.BiscuitToFlue.kiln.yard[2];
+ assert.ok(validCheckpoint(old));
+ const s=structuredClone(old.state);
+ Object.assign(s.p,{x:q.x,y:q.y,floor:q.h});s.id='Biscuit';s.fight=null;s.cut=null;
+ for(const target of ['Silt','Spin','Biscuit','Flue']){
+   s.pin=target;const guide=deepGuide(s);
+   assert.equal(guide.to,target==='Flue'?'Flue':'Biscuit');
+   assert.ok(guide.pos.floor<0);
+ }
 });
 test('real high-wheel interaction requires the won kiln, survives early checkpoint, and mechanically opens only after its lift beat',()=>{
  const old=boot();assert.ok(validCheckpoint(old));
