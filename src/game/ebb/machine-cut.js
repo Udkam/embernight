@@ -14,7 +14,7 @@ export const serviceNote=Object.freeze({
 export const serviceOpen=s=>s.tide.arc?.weightService===true;
 export function machineWay(slug,points,width){
  if(slug===starShaft)return surveyWay({kind:'starShaft',rise:[
-  [0,0,0],[2.32,0,0],[5.27,-.26,.33],[8.8,-.936,.64],[10.87,-.969,.721],
+  [0,0,0],[4.06,0,0],[5.73,-.20,.33],[8.8,-.936,.64],[10.87,-.969,.721],
   [12.65,-.936,.69],[16.43,-.27,.43],[18.02,0,.16],[23,0,0],
  ]},points,width);
  if(slug!==serviceSlug)return null;
