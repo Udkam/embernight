@@ -2,7 +2,7 @@ import {ahead,clear,copy,direction,dist,lineFree,wrap} from '../land.js';
 import {driftPos} from './drift-layout.js';
 import {strikePlayer,voice} from '../contact.js';
 
-export const jawWait=.76,jawReach=2.84,jawHalf=.56,jawHold=.46;
+export const jawWait=.76,jawNear=.86,jawReach=2.84,jawHalf=.56,jawHold=.46;
 const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
 const still=q=>q.phase===1&&q.keel&&q.cords!==7&&!q.axle&&!q.cool&&!q.tilt&&!q.floodMark&&Math.abs(q.roll)<.083;
 const footer=(s,q,h,p,r)=>clear(p,r,s.id)&&h(p)<.04&&
@@ -44,7 +44,7 @@ export function tickJaw(s,q,e,h,dt){
   }
   const prev=g.age;g.age+=dt;e.a=g.a;
   if(prev<jawWait&&g.age>=jawWait){
-    const r=dist(g,p),hit=r<jawReach&&r>.86&&Math.abs(wrap(direction(g,p)-g.a))<=jawHalf&&p.z<.12;
+    const r=dist(g,p),hit=r<jawReach&&r>jawNear&&Math.abs(wrap(direction(g,p)-g.a))<=jawHalf&&p.z<.12;
     const z=hit?windowAt(s,q,h,g,p,g.a):null;
     // Normal dodge, earned damage recovery and shields still work. A guard
     // pressed against the jaws does not turn it into a parryable stroke.

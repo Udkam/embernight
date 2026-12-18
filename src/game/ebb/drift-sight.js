@@ -1,6 +1,6 @@
 import {driftActions,roofHeight,driftHeight} from './drift.js';
 import {roofs,driftPos} from './drift-layout.js';
-import {jawWait,jawReach,jawHalf} from './drift-jaw.js';
+import {jawWait,jawNear,jawReach,jawHalf} from './drift-jaw.js';
 import {ahead,clamp,dist,sin,cos} from '../land.js';
 import {driftCueFrame} from './drift-guide.js';
 const paper='#26323bdd',cream='#f1ddae',chalk='#def0e0';
@@ -35,16 +35,17 @@ export function driftSights(d,s,project,L){
   if(g&&g.age<jawWait+.10){
     const f=clamp(g.age/jawWait),at=p=>project(p,driftHeight(s,p)+.075);
     for(const k of [-1,1]){
-      const jaw=[];
-      for(let i=0;i<=12;i++){
-        const t=i/12;
-        jaw.push(at(ahead(g,g.a+k*(jawHalf+.18*sin(t*Math.PI)),.94+(jawReach-.94)*t)));
-      }
+      const side=g.a+k*jawHalf,jaw=[];
+      // Sample the edge on the actual tilted deck. Embellish inward: a
+      // curved marking outside the reach mislabels a valid short sidestep.
+      for(let i=0;i<=12;i++)jaw.push(at(ahead(g,side,jawNear+(jawReach-jawNear)*i/12)));
       d.shape(jaw,null,'#241d27',7.2,false);
       d.shape(jaw,null,f<.66?'#ffc3a1':'#fff1ca',3.5,false);
-      const tip=ahead(g,g.a+k*jawHalf,jawReach);
-      const tooth=[tip,ahead(tip,g.a-k*1.7,.30),ahead(tip,g.a+Math.PI,.29)].map(at);
-      d.shape(tooth,'#fce7cb','#3a2224',1.25);
+      for(const [r,length] of [[jawReach,.29],[jawReach-.52,.19]]){
+        const tip=ahead(g,side,r);
+        const tooth=[tip,ahead(tip,g.a-k*1.7,length),ahead(g,side,r-length)].map(at);
+        d.shape(tooth,'#fce7cb','#3a2224',1.25);
+      }
     }
   }
   const [x0,y0]=driftPos;
