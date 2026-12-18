@@ -2,7 +2,7 @@ import {lungRooms} from '../ebb/iron-lung-way.js';
 import {teaPass} from '../ebb/tea-saddle.js';
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
 import {draftObstruction} from '../ebb/kiln-spine.js';
-import {lanternWay} from '../ebb/observatory-way.js';
+import {lanternWay,moonCrest} from '../ebb/observatory-way.js';
 import {juryPass,paperSilkPass,flyPass,letterGantry,audienceUnderwalk,postalCut} from '../ebb/backstage.js';
 import {cloisterSlug} from '../ebb/winter-banks.js';
 import {gradedGround,gradePlan} from '../ebb/graded-path.js';
@@ -96,7 +96,7 @@ export function legacyGradeFloor(s){
  const lantern=['Firetrail','HourDrum','Clappers','LongWatch'].includes(s.id);
  const chapel=s.id==='Snowdrift'||s.id==='Crystal';
  const theatre=s.id==='Judges'||s.id==='Wings',tea=s.id==='Wither';
- const stars=s.id==='Sight'||s.id==='Arcade',lung=lungRooms.includes(s.id);
+ const stars=s.id==='Sight'||s.id==='Arcade'||s.id==='Moonpool',lung=lungRooms.includes(s.id);
  const returned=['LampCinema','Cutcloud'].includes(s.id),cinema=['LampCinema','ReelFoyer'].includes(s.id);
  const postalBank=s.id==='Eaves'||s.id==='Cutcloud';
  if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!returned&&!cinema&&!postalBank&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
@@ -109,11 +109,13 @@ export function legacyGradeFloor(s){
    })))return null;
  const seats=q.way.slug===audienceUnderwalk,postal=q.way.slug===postalCut;
  if(postal?!postalBank:s.id==='Eaves'||(seats?!cinema:returned!==(q.way.slug===letterGantry)))return null;
+ const crest=q.way.slug===moonCrest,sameShore=q.way.street===s.id||q.way.end===s.id;
+ if(crest&&!sameShore||s.id==='Moonpool'&&!crest)return null;
  const junction=q.way.slug===paperSilkPass,saddle=q.way.slug===teaPass,fly=q.way.slug===flyPass;
  if(!seats&&['Apron','ReelFoyer'].includes(s.id)!==fly)return null;
  if(tea&&!saddle||saddle&&!tea&&s.id!=='Snowdrift')return null;
  if(s.id==='Album'&&!junction)return null;
- if((chapel||stars||s.id==='Judges'||junction||saddle)&&(q.way.slug!==(saddle?teaPass:chapel?cloisterSlug:stars?lanternWay:junction?paperSilkPass:juryPass)||
+ if((chapel||stars||s.id==='Judges'||junction||saddle)&&(q.way.slug!==(saddle?teaPass:chapel?cloisterSlug:stars?(crest?moonCrest:lanternWay):junction?paperSilkPass:juryPass)||
   !q.way.points.slice(1).some(([x,y],i)=>{
     const [a,b]=q.way.points[i];
     return strip(s.p.x,s.p.y,{x:a,y:b},{x,y},q.way.width*.5+.014);

@@ -3,6 +3,7 @@ import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {mountSkyBridge} from './sky-sight-set.js';
 import {skyMarker} from './sky-survey.js';
+import {moonCrest} from './observatory-way.js';
 import {netWalk,netOpen} from './mayfly-net.js';
 const {sin,cos,abs,PI,hypot}=Math;
 function gallery(b,o){
@@ -39,17 +40,36 @@ function reedEdge(b,o){
   }
  }
 }
+function moonMeridian(b,o){
+ // A worn angle scale cut in the load-bearing shoulder. It is not a
+ // separate ledge or interactable mark; every vertex samples the same tread.
+ const at=(angle,r)=>{
+  const x=254.25+r*cos(angle),y=-54.12+r*sin(angle),g=gradeProfile(o,x,y);
+  return {x,y,g,v:[x,g.floor+.041,y]};
+ };
+ const a0=.18,a1=3.01,n=32;
+ for(let i=0;i<n;i++){
+  const a=a0+(a1-a0)*i/n,c=a0+(a1-a0)*(i+1)/n;
+  const p=[at(a,2.16),at(c,2.16),at(c,2.205),at(a,2.205)];
+  if(p.every(q=>q.g.edge>.53))b.facet(p.map(q=>q.v),'a3a097',true,0,.89);
+ }
+ for(let i=0;i<=8;i++){
+  const a=a0+(a1-a0)*i/8,r=i%4===0?1.88:2.04;
+  const p=[at(a-.012,r),at(a+.012,r),at(a+.012,2.225),at(a-.012,2.225)];
+  if(p.every(q=>q.g.edge>.53))b.facet(p.map(q=>q.v),'a3a097',true,0,.91);
+ }
+}
 export function buildObservatory(b,way){
- const o=way.observatory,[a,c,d,e]=o.bounds,net=way.slug===netWalk;
- contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:net?'4e5b56':'4c4961',drop:net?1.11:3.18,
+ const o=way.observatory,[a,c,d,e]=o.bounds,net=way.slug===netWalk,moon=way.slug===moonCrest;
+ contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:net?'4e5b56':moon?'535969':'4c4961',drop:net?1.11:moon?2.34:3.18,
   sample:(x,y)=>{const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.033};},
   paint(tri){
    const p=tri[0],seam=abs(sin((p.x*.782+p.y*.62)*3.481));
-   return {colour:net?(p.edge<.53?'4c6259':'566452'):p.edge<.58?'827666':p.floor>1.15?'756d73':'726e67',
+   return {colour:net?(p.edge<.53?'4c6259':'566452'):moon?(p.edge<.54?'727888':p.floor>.74?'777984':'666e81'):p.edge<.58?'827666':p.floor>1.15?'756d73':'726e67',
       shade:.92+.054*cos(p.x*1.17+p.y*.85)-(seam<.028?.094:0)};
   }
  });
- if(net)reedEdge(b,o);else gallery(b,o);
+ if(net)reedEdge(b,o);else if(moon)moonMeridian(b,o);else gallery(b,o);
 }
 export function mountObservatory(way,batch,light,parts,mat){
  const root=new T.Group(),b=batch();root.name=way.slug;
