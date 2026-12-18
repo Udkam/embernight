@@ -65,6 +65,7 @@ import {mountStarRoad} from './star-road-set.js';
 import {mountEclipseLeaf} from './eclipse-leaf-set.js';
 import {mountApronPleats} from './working-curtain.js';
 import {mountWinterWay,mountWinterControl,chapelStone} from './winter-set.js';
+import {mountSaltRite,mountSaltObstruction,saltRiteRoom} from './salt-rite-set.js';
 import {potsRoom} from './pots-layout.js';
 import {mountPots} from './pots-set.js';
 import {mountSpillMouth,spillSlug} from './warm-tail.js';
@@ -429,6 +430,7 @@ function mountCourt(o,colors,parts,mat){
     put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
   }
   const renderLedger=mountLedger(o,put,batch,group,mat);
+  const renderSaltRite=mountSaltRite(o,group,batch,mat);
   const renderRook=mountRook(o,put);
   const renderWeight=mountWeightYard(o,group,put,batch,mat);
   const renderJury=mountJury(o,batch,mat,group);
@@ -459,6 +461,7 @@ function mountCourt(o,colors,parts,mat){
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of [paperHomeRoom,potsRoom].includes(o.id)?[]:o.props){
+    if(o.id===saltRiteRoom){mountSaltObstruction(group,batch,mat,x,y,r);continue;}
     if(putPropRoomPiece(o,[x,y,r],batch,group,mat))continue;
     if(debt&&dist({x:o.x+x,y:o.y+y},debtReceipt)<.02)continue;
     if(localGong&&x===watchGong.x&&y===watchGong.y)continue;
@@ -559,7 +562,7 @@ function mountCourt(o,colors,parts,mat){
   const basin=o.id===heart?put('UnderBasin',0,0,1.097,.181,.037):null;
   const witness=mountBasinWitness(o,put);
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
-  const central=[lockCourt,airlockRoom,huntRoom,exchangeRoom,potsRoom].includes(o.id)||kilnWorks(o)?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
+  const central=[lockCourt,airlockRoom,huntRoom,exchangeRoom,potsRoom,saltRiteRoom].includes(o.id)||kilnWorks(o)?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
   if(floating&&central)floating.deck.add(central);
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
   const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);
@@ -639,7 +642,7 @@ function mountCourt(o,colors,parts,mat){
       q.mesh.rotation.y=PI*.5-q.a+(take&&(take.frame&1)?.065:0);
     }
     if(sheet)sheet.visible=combat;
-    renderLedger(s,frame);renderWinterControl(s);renderJury(s,frame);renderWashCord(s);renderWeight(s);renderRook(s);
+    renderLedger(s,frame);renderSaltRite(s);renderWinterControl(s);renderJury(s,frame);renderWashCord(s);renderWeight(s);renderRook(s);
     if(threshold){
       const lock=combat&&s.fight.key===finalKey&&!openingGate(s);
       threshold.visible=lock;
