@@ -1,3 +1,4 @@
+import {reelTail} from './ebb/reel-tail.js';
 import {passageAcoustics} from './tide/acoustic-space.js';
 import { rawBytes } from './embedded.js';
 import {routeCue,admitStrike,maskFor,scoreBreath} from './readable-sound.js';
@@ -351,7 +352,9 @@ export class Concert {
       set(this.wind,wind,t,.374);
       set(this.metal.frequency,maskFor(name).lowpass,t,.11);
     }
-    if (this.request!==name) this.change(name);
+    const tail=reelTail(this.reelTail,s,name,this.request===this.playing?this.playing:null,t,this.origin);
+    this.reelTail=tail.pending;
+    if (this.request!==tail.name) this.change(tail.name);
     const next=incoming(s,name);
     if (this.warm.join()!==next.join()) {
       this.warm=next;
@@ -375,6 +378,7 @@ export class Concert {
       bpm: tempo(this.playing),
       offsets: [...this.live.entries()].map(([name,o]) => [name,o.when,o.offset]),
       at: +this.time().toFixed(3),
+      reelTail:this.reelTail||null,
       loaded: [...this.banks.keys()],
       voices: this.counters.voices,
       cues: {...this.heard},
