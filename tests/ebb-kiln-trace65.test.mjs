@@ -5,11 +5,14 @@ import {resolve} from 'node:path';
 import {passage} from './ebb-pilot.mjs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
-import {kilnTrace,kilnPlaces,kilnTraceSignal} from '../src/game/ebb/kiln-trace.js';
+import {flueBowlOnGrate,kilnTrace,kilnPlaces,kilnTraceSignal} from '../src/game/ebb/kiln-trace.js';
 import {deepSignal,puzzle} from '../src/game/ebb/passage.js';
 import {finished} from '../src/game/ebb/delta.js';
 import {indexRows} from '../src/game/tide/chronicle.js';
-import {clear,dist} from '../src/game/land.js';
+import {clear,dist,areas} from '../src/game/land.js';
+import {flueBowlRest} from '../src/game/ebb/flue-floor.js';
+import {halfBowlPose} from '../src/game/ebb/flue-performance.js';
+import * as T from '../src/vendor/three.min.js';
 
 const paper=s=>indexRows(s,'story').find(x=>x[0]==='kilnBowl');
 const pocket=s=>[s.cash,s.stats.coins,s.stats.kills,s.tide.arc.decisions.slice(),
@@ -96,4 +99,30 @@ test('an optional recovered bowl survives a true bridge and battle, repairs once
    for(const [name,data] of game.images)if(name.startsWith('65-'))put(name,data);
    put('65-rune-tape',{cmds:trial.tape,marks:trial.marks});
  }
+});
+
+test('one half bowl settles on the real grate and stays visible in battle without becoming a pickup',()=>{
+ const stages=passage({order:[2],slots:[0,1,2,3,4,5],collect:false,finish:false,
+  snap:['Flue-intro','Flue-start','Flue-won','Vitrify-won']});
+ const data=key=>stages.images.find(q=>q[0]===key)[1];
+ const intro=data('Flue-intro').state,live=data('Flue-start').state,won=data('Flue-won').state,w=flueBowlRest;
+ const root=new T.Group(),head=new T.Group(),bowl=new T.Group();
+ root.add(head);head.add(bowl);
+ root.position.set(areas.Flue.x-.8,.11,areas.Flue.y-5.8);root.scale.setScalar(1.594);head.rotation.set(.64,.22,-.04);
+ const act=fall=>({flueAct:{fall,bow:.28,shake:0}}),item={root,parts:{KilnOxHead:head,KilnOxHalfBowl63:bowl}};
+ for(const f of [0,.44,.9999,1]){
+  halfBowlPose(act(f),item);
+  assert.notEqual(bowl.visible,flueBowlOnGrate(intro,act(f)));
+  if(f===.9999){
+   const point=bowl.getWorldPosition(new T.Vector3()),q=bowl.getWorldQuaternion(new T.Quaternion()),size=bowl.getWorldScale(new T.Vector3());
+   assert.ok(Math.hypot(point.x-kilnPlaces.grate.x,point.z-kilnPlaces.grate.y,point.y-w.height)<.002);
+   assert.ok(q.angleTo(new T.Quaternion().setFromEuler(new T.Euler(w.pitch,w.yaw,w.roll,'YXZ')))<.003);
+   assert.ok(Math.abs(size.x-1)<.001&&Math.abs(size.y-1)<.001&&Math.abs(size.z-1)<.001);
+  }
+ }
+ assert.ok(flueBowlOnGrate(live,{}));
+ assert.equal(kilnTraceSignal({...live,p:{...live.p,...kilnPlaces.grate}}),null);
+ assert.ok(flueBowlOnGrate(won,{}));
+ assert.ok(stages.bouts.filter(q=>q.won&&['Silt','Spin','Biscuit','Flue','Shardgate','Vitrify'].includes(q.id)).length>=6);
+ assert.ok(data('Vitrify-won').state.tide.arc.kilnTrace==null,'the entire chapter can be won without picking it up');
 });

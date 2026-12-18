@@ -1,15 +1,21 @@
 import {islands,finished} from './delta.js';
-import {flueMouths} from './flue-floor.js';
+import {flueBowlRest,flueBowlReleased} from './flue-floor.js';
 import {dist} from '../land.js';
 
 export const fittingProp=Object.freeze([6.016,3.716]);
 const dock=(id,x,y)=>Object.freeze({x:islands[id].x+x,y:islands[id].y+y});
-const [northX,northZ]=flueMouths[0];
-const grate=dock('Flue',northX+.464,northZ-.217);
+const grate=dock('Flue',flueBowlRest.x,flueBowlRest.y);
 const bench=dock('Shardgate',...fittingProp);
 const reach=dock('Shardgate',6.511,5.172);
 export const kilnPlaces=Object.freeze({grate,bench,reach});
 export const kilnTrace=s=>s.tide?.arc?.kilnTrace??null;
+export function flueBowlOnGrate(s,frame){
+ if(kilnTrace(s))return false;
+ if(s.id==='Flue'&&frame?.flueAct)return flueBowlReleased(frame.flueAct);
+ if(s.id==='Flue'&&s.fight)return s.fight.key==='undertowFlue'&&s.heard?.flueArrival===true;
+ return finished(s,'Flue');
+}
+
 export const kilnTraceLine=s=>kilnTrace(s)==='fitted'
  ?'同一只碗在金缮阶合上，最小的缺口留着舀汤。水盘先洗，金扣合缝，最后压朱色的印。'
  :'你在牛尾炉拾起一片青边的瓷。碗底一排指印沿裂口断了；金缮阶还有半边。';

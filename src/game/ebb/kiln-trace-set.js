@@ -1,14 +1,14 @@
-import {kilnTrace,kilnPlaces,fittingProp} from './kiln-trace.js';
-import {finished} from './delta.js';
+import {kilnTrace,kilnPlaces,fittingProp,flueBowlOnGrate} from './kiln-trace.js';
+import {flueBowlRest} from './flue-floor.js';
 import {kilnJoin} from './kiln-director.js';
 import {clamp,mix,PI} from '../land.js';
 
 export function mountKilnTrace(o,put){
  const own=(p)=>[p.x-o.x,p.y-o.y];
  if(o.id==='Flue'){
-   const piece=put('KilnOxHalfBowl63',...own(kilnPlaces.grate),1,.31,.186);
-   piece.rotation.set(.624,.31,.51,'YXZ');
-   return s=>{piece.visible=finished(s,o.id)&&!kilnTrace(s)&&(s.id!==o.id||!s.fight);};
+   const b=flueBowlRest,piece=put('KilnOxHalfBowl63',...own(kilnPlaces.grate),1,b.yaw,b.height);
+   piece.rotation.set(b.pitch,b.yaw,b.roll,'YXZ');
+   return (s,frame)=>{piece.visible=flueBowlOnGrate(s,frame);};
  }
  if(o.id!=='Shardgate')return ()=>{};
  const [x,z]=fittingProp,seat=put('KilnFittingStand65',x,z);
