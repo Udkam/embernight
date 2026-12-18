@@ -61,10 +61,10 @@ export function wakeFrame(s,frame,subject,actor,reduced,portrait){
    f.keeper=host;
  }else if(k==='remember'){
    // The first frame includes the reader and the blank folio. The second
-   // crops in to the physical nib instead of cutting before the name exists.
+   // crosses to the open side of the folio so the cuff never covers the ink.
    const scale=portrait?.787:1;
    f=first?frame(centre.x+.361,centre.y+.39,.932,(6.02-u*.38)*scale,reduced?0:.195,.693,true):
-     frame(centre.x+.473,centre.y+.122-u*.04,1.019,(5.18+u*.46)*scale,reduced?0:.143,.823,true);
+     frame(centre.x+.35,centre.y+.08,1.10,(4.75+u*.31)*scale,-.738,.899,true);
  }else if(k==='answer'){
    const scale=portrait?.89:1;
    answer=answerPose(t,reduced);
