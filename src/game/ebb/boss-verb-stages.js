@@ -1,3 +1,4 @@
+import {postPacket,packetPlan,packetTime,packetWidth,validPacket} from './post-packet.js';
 import {glazeRunKind,glazeRunPlan,glazeRunWidth,glazeRunTravel,validGlazeRun} from './glaze-run.js';
 import {lionCourt} from './lion-watch.js';
 import {juryRoom} from './jury-director.js';
@@ -21,9 +22,9 @@ import {skyShutter,shutterPlan,shutterRadius,shutterHold,shutterPower,shutterWai
 
 import {weightRoom,stageWeight,weightPlan,weightFoot,weightBeat,weightHold,weightValid} from './stage-weights.js';
 
-export const scoreRooms=Object.freeze({ShadowCourt:juryRoom,SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom,Shanshui:traceRoom,Glazier:glazeDrawRoom,GearRook:rookRoom,BrassWhale:whaleCourt,Lampcutter:plateRoom,YearLion:lionCourt,Orrery:orreryRoom,Strings:weightRoom});
+export const scoreRooms=Object.freeze({Postmistress:'Posthouse',ShadowCourt:juryRoom,SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom,Shanshui:traceRoom,Glazier:glazeDrawRoom,GearRook:rookRoom,BrassWhale:whaleCourt,Lampcutter:plateRoom,YearLion:lionCourt,Orrery:orreryRoom,Strings:weightRoom});
 const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead',Brewer:'teaGutter',Orchardist:graftKind,MirrorMoth:prismKind,Carillon:reedVoice,Shanshui:traceKind};
-const moves={ShadowCourt:'chiaroscuro',SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall',Shanshui:'flyingInk',Glazier:'glazeSpill',GearRook:'turretShot',BrassWhale:'bubbles',Lampcutter:'emptyShot',YearLion:'bowLion',Orrery:'skyDust',Strings:'silkRain'};
+const moves={Postmistress:'snowMail',ShadowCourt:'chiaroscuro',SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall',Shanshui:'flyingInk',Glazier:'glazeSpill',GearRook:'turretShot',BrassWhale:'bubbles',Lampcutter:'emptyShot',YearLion:'bowLion',Orrery:'skyDust',Strings:'silkRain'};
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 const point=(o,a,u,v)=>ahead(ahead(o,a,u),a+PI*.5,v);
 const clock=(s,t)=>t/(s.assist?1.17:1);
@@ -80,6 +81,19 @@ function gutterPlan(s,e,p){
 export const pendingWetVerse=s=>s.fight?.strokes?.some(z=>!z.cut&&z.life>z.t&&["ink","seal"].includes(z.kind));
 export function stageBossVerb(s,e,a){
  if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||moves[e.model]!==a.id)return false;
+ if(e.model==='Postmistress'){
+  if(e.phase!==1||s.fight.strokes?.some(z=>z.kind==='letterfold'&&!z.cut&&z.life>z.t))return false;
+  const plan=packetPlan(e,s.p);
+  if(!plan)return false;
+  a.verbBeat=++s.serial;a.locked=true;a.a=e.a=plan.a;
+  a.recovery=Math.max(a.recovery,1.41);
+  // Two different rule lessons, never asking a sidestep to meet a new fold.
+  s.fight.special=Math.max(s.fight.special,a.wind+packetTime(plan)+.34);
+  drawStroke(s,e,postPacket,plan.base,packetWidth,clock(s,a.wind),packetTime(plan),14,{
+    shape:postPacket,a:plan.a,reach:plan.reach,tone:'umber',verbBeat:a.verbBeat,verbStep:1
+  });
+  return true;
+ }
  if(e.model==='ShadowCourt'){
   // Only the first verdict opens with a travelling shade. Later fan and
   // recall sequences keep their old timing, as do in-progress old saves.
@@ -226,6 +240,7 @@ export function validBossVerb(s){
    (s.id==='Crystal'?
      z.kind===kinds.SnowBride&&z.shape==='iceSweepNet'&&z.verbStep===1&&z.r===.249&&z.reach>=4.46&&z.reach<=10.96&&
        z.netSpread===2.748&&z.netNotch>=1.65&&z.netNotch<=3.52&&z.netSlit===.92:
+     s.id==='Posthouse'?validPacket(z):
      s.id===juryRoom?validJuryFold(z):
      s.id===orreryRoom?validShutter(z):
      s.id===weightRoom?weightValid(z):

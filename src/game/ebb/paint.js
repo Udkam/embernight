@@ -1,3 +1,4 @@
+import {postPacket,packetHit} from './post-packet.js';
 import {stageWeight} from './stage-weights.js';
 import {silverPlate,insidePlate,plateTrace} from './silver-plate.js';
 import {crosswash,washTouch} from './whale-crosswash.js';
@@ -52,6 +53,7 @@ export {drawStroke,penAngle};
 export function touched(z,p,pad=.092){
   const a=penAngle(z),dx=p.x-z.x,dy=p.y-z.y,r=z.r+pad;
   const x=dx*cos(a)+dy*sin(a),y=dy*cos(a)-dx*sin(a);
+  if(z.shape===postPacket)return packetHit(z,x,y,pad);
   if(z.shape===juryFold)return juryFoldHit(z,x,y,pad);
   if(z.shape===skyShutter)return shutterHit(z,p);
   if(z.shape==='sluice')return wetPoint(z,p,pad);
