@@ -1,6 +1,6 @@
 import {PI,TAU,cos,sin,clamp,mix,dist} from '../land.js';
 
-export const petalRoom='Petals',petalStart=36,petalGoal=127,petalSeat=.54;
+export const petalRoom='Petals',petalStart=36,petalGoal=127,petalSeat=.86;
 export const petalAngle=k=>k*TAU/7-PI/2;
 export const petalDocks=Object.freeze(Array.from({length:7},(_,k)=>Object.freeze({
  x:5.22*cos(petalAngle(k)),y:5.22*sin(petalAngle(k)),name:'转第'+(k+1)+'瓣',
@@ -46,4 +46,20 @@ export function petalReadySignal(s,site){
  const near=petalDocks.map((p,k)=>({k,x:site.x+p.x,y:site.y+p.y})).filter(p=>dist(p,s.p)<=1.481)
   .sort((a,b)=>dist(a,s.p)-dist(b,s.p))[0];
  return near?.k??null;
+}
+
+const dewDelay=(slot,last)=>slot===last?.102:.016+((slot-last+7)%7)*.017;
+export const petalDewTime=.788;
+
+// Water crosses the real leaf spokes before joining seats in the old basin.
+// This is presentation only: authority is the original, already saved
+// workshop flag, never the visibility of a drop or a renderer clock.
+export function petalDews(t,last=6,reduced=false){
+ return petalDocks.map((_,k)=>{
+  const began=dewDelay(k,last),lifetime=k===last?.679:.601;
+  const u=clamp((t-began)/lifetime),a=petalAngle(k)+.091*sin(u*PI)*(k%2?1:-1);
+  const r=mix(4.45,.223,u*u*(2-u));
+  const y=mix(.267,.108,u)+.035*sin(u*PI*2)**2;
+  return {x:r*cos(a),y,z:r*sin(a),u,visible:!reduced&&t>=began&&t<began+lifetime};
+ });
 }

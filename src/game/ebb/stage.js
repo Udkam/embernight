@@ -468,7 +468,7 @@ function mountCourt(o,colors,parts,mat){
       w:o.id===lionCourt?.563:o.book===3||o.book===5?-1.773:1.311});
   }
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
-  const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put);
+  const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put,group,batch,mat);
   const shore=banks[o.id];
   const shoreArt=shoreProps(o);
   for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shoreArt){
@@ -701,7 +701,9 @@ export function mountDelta(scene,kit,light,stage){
     if(!group)return null;
     const angles=group.children.filter(q=>q.name==='PetalFrame88')
       .map(q=>q.getObjectByName('PetalTurnLeaf88')?.rotation.z);
-    return {angles,seed:!!group.getObjectByName('PetalCollectorSeed88')?.visible};
+    const dew=group.children.filter(q=>q.name.startsWith('PetalDew208_')&&q.visible)
+      .map(q=>({name:q.name,position:q.position.toArray()}));
+    return {angles,dew,seed:!!group.getObjectByName('PetalCollectorSeed88')?.visible};
   };
   stage.dewCopyScene=()=>{
     const g=built.get(dewCopyRoom)?.group;

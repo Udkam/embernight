@@ -554,7 +554,11 @@ export class LowJourney extends RiverJourney {
       const result=practice(s,q.k);if(!result)return;
       if(result.done){
         this.restock();this.sound('rise',.573,.942);
-        ring(s,q.pos,3.161,'gold',.59);
+        if(s.id===petalRoom){
+          // Let the bowl carry the result, not the stale progress ribbon
+          // or a flash at the actor.
+          if(s.toast?.msg===result.b.objective(result.v))s.toast=null;
+        }else ring(s,q.pos,3.161,'gold',.59);
         // The award has already been committed. Show the last slide and
         // close before opening the optional workshop reading panel.
         if(s.id===airlockRoom)this.roomReply={state:s,room:s.id,after:s.now+.47,result};

@@ -2,6 +2,7 @@
 // playable metronome. They do not edit saves or the workshop state.
 import assert from 'node:assert/strict';
 import {table,beatAt,workSignal} from '../src/game/ebb/workshops.js';
+import {petalSeat} from '../src/game/ebb/petal-workbench.js';
 import {finished} from '../src/game/ebb/delta.js';
 const parts=[
   [0,1,2], [0,0,0,1], [0,1,2,1,0,1], [1,0,3,0,1], [0,0,0,0], [0,1,2,5,6]
@@ -25,7 +26,7 @@ export function worker(id,step){
     if(i===0)mark(id+'-progress');
   }
   if(id==='Airlock'&&!s.panel)wait(60);
-  if(id==='Petals'&&!s.panel)wait(65);
+  if(id==='Petals'&&!s.panel)wait(Math.ceil(petalSeat*120));
   assert.ok(finished(s,id),id+' not learned');
   assert.ok(s.done[id]&&s.panel?.type==='talk',id+' reward');
   mark(id+'-discovery');menu('resume');wait(45);

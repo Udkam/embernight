@@ -1,9 +1,10 @@
+import {mountPetalWorkshop} from '../src/game/ebb/petal-workbench-set.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {table,workSignal} from '../src/game/ebb/workshops.js';
-import {petalDocks,petalsAt,petalState,petalMove,petalPose,petalSeat} from '../src/game/ebb/petal-workbench.js';
+import {petalDocks,petalsAt,petalState,petalMove,petalPose,petalSeat,petalDews,petalDewTime} from '../src/game/ebb/petal-workbench.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {islands,creeks} from '../src/game/ebb/delta.js';
 import {passage} from './ebb-pilot.mjs';
@@ -52,7 +53,9 @@ test('early next lever and reset never teleport a physical blade or resurrect th
 
 test('the old final knob grants one durable award before seating, and a saved exit does not duplicate the reward card',()=>{
  const j=open('last'),s=j.s;assert.equal(workSignal(s).k,6);assert.equal(s.p.hp,106);
+ s.toast={msg:table(s).b.objective(table(s).v),left:2,total:2};
  j.press('interact');assert.equal(petalState(s).bits,127);
+ assert.equal(s.toast,null);
  assert.deepEqual(s.tide.arc.workshops.filter(x=>x==='Petals'),['Petals']);
  assert.equal(s.p.hp,115);assert.equal(s.panel,null);
  step(j,Math.floor(petalSeat*120)-2);assert.equal(s.panel,null);
@@ -73,7 +76,7 @@ test('both normal lever orders work and the real old bridge leads from finished 
     assert.equal(workSignal(s).k,k);
     command('interact');wait(9);
    }
-   assert.equal(petalState(s).bits,127);wait(68);menu('resume');
+   assert.equal(petalState(s).bits,127);wait(Math.ceil(petalSeat*120)+4);menu('resume');
    roam('Aurora',[path]);assert.equal(s.id,'Aurora');
    walk(islands.Aurora,1.16);wait(62);command('interact');menu('contest');
    assert.equal(s.fight?.key,'undertowAurora');
@@ -89,4 +92,32 @@ test('physical leaves, gearing, collector and thread are three authored roots an
  for(const k of ['PetalTurnLeaf88','PetalIndexLever88','PetalCollectorSeed88'])assert.ok(g.nodes.some(x=>x.name===k));
  assert.deepEqual(islands.Petals.props,[]);
  assert.equal(petalDocks.length,7);
+});
+
+test('seven physical drops reach the old bowl before its one panel, and reduced motion has no traveling drops',()=>{
+ const ring=petalDews(.229,6),late=petalDews(.56,6);
+ assert.equal(ring.filter(p=>p.visible).length,7);
+ assert.equal(late.filter(p=>p.visible).length,7);
+ assert.ok(late.every((p,i)=>Math.hypot(p.x,p.z)<Math.hypot(ring[i].x,ring[i].z)&&p.y>.093));
+ assert.ok(!petalDews(.3,6,true).some(p=>p.visible));
+ assert.ok(!petalDews(petalDewTime,6).some(p=>p.visible));
+ assert.ok(petalSeat-petalDewTime>.05);
+});
+
+test('the built miniature actors advance through the committed result and reload stationary',()=>{
+ const mesh=()=>({visible:false,children:{},rotation:{},position:{set(...xyz){this.xyz=xyz;}},scale:{setScalar(v){this.value=v;}},clone:()=>mesh(),
+  getObjectByName(name){return this.children[name]??=mesh();}});
+ const host={children:[],add(m){this.children.push(m);}},part={},put=(n)=>part[n]??=mesh();
+ const draw=mountPetalWorkshop({id:'Petals'},put,host,()=>({facet(){},bake:mesh}),null);
+ const j=open('last'),s=j.s;
+ draw(s,{reduced:false});
+ j.press('interact');draw(s,{reduced:false});
+ step(j,28);draw(s,{reduced:false});
+ assert.equal(host.children.filter(q=>q.visible).length,7);
+ assert.ok(host.children.every(q=>q.position.xyz.every(Number.isFinite)));
+ step(j,75);draw(s,{reduced:false});
+ assert.ok(host.children.every(q=>!q.visible));
+ assert.equal(part.PetalCollector88.getObjectByName('PetalCollectorSeed88').visible,true);
+ draw(open('sealed').s,{reduced:true});
+ assert.ok(host.children.every(q=>!q.visible));
 });
