@@ -5,6 +5,7 @@ import {moonStation,moonMeridianModel} from './moon-meridian-set.js';
 import {mountSwallowLetter} from './swallow-letter-set.js';
 import {swallowLetterRoom,swallowLetterRack} from './swallow-letter.js';
 import {watchGong,watchGongModel} from './watchgong-set.js';
+import {layReceiptSill} from './receipt-sill.js';
 import {mountRehearsalFixture} from './rehearsal-plate.js';
 import {mountGillWheel} from './gillwheel-set.js';
 import {mountLung} from './iron-lung-set.js';
@@ -399,6 +400,7 @@ function walkway(link,mat,colors){
       }
     }
   }
+  layReceiptSill(b,link);
   return b.bake(mat);
 }
 function mountCourt(o,colors,parts,mat){

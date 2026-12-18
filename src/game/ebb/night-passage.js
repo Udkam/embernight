@@ -8,6 +8,7 @@ import {islands,heart,last,isDelta,creeks,routeTo,closedMouth,roadAllowed,keyhol
 import {canFerry} from './ferry.js';
 import {spillSlug} from './warm-tail.js';
 import {netWalk} from './mayfly-net.js';
+import {paidRoad} from './receipt-sill.js';
 
 export const bridgeClues=Object.freeze({
   [clockBackchannel]:'取摆渡渠的轮芯并过梆子桥后可走回更短闸；未开仍可绕逐火巷。',
@@ -87,6 +88,9 @@ export function nightPassage(s,focus){
     return {...common,kind:'walk',path,closed:near,mayPin:true,tag:open?'走四合低渠':'低渠未通 · 可绕行',
       line:open?'从低渠绕过百汤井，原有渡路照旧':bridgeClue(s,spill)};
   }
+  const paid=direct.find(q=>q.path.slug===paidRoad);
+  if(paid&&roadAllowed(s,paid.path))return {...common,kind:'walk',path,closed:near,mayPin:true,
+    tag:'走收据灯路',line:'循成对铜条，经摆渡渠西沿到'+islands[focus].zh};
   if(path.length)return {...common,kind:'walk',path,closed:near,mayPin:true,
     tag:near?(nearRoute?'支桥封 · 主桥仍通':'近桥封 · 可绕行'):starFork?'主路与折镜高廊皆通':paperSilk?'沿旧折廊下坡':direct.length>1?'两条木道都通':'沿木道',
     line:paperSilk?'纸侧与戏侧在中段低廊接合':'先到'+islands[path[0].to].zh+(path.length>1?' · '+path.length+' 段木道':' · 一段木道')};

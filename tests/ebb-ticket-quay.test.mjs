@@ -6,6 +6,8 @@ import {gradeSupport,legacyGradeFloor} from '../src/game/tide/ground.js';
 import {gradeProfile} from '../src/game/ebb/graded-path.js';
 import {lineDist} from '../src/game/land.js';
 import {lanternArcadeMesh} from '../src/game/ebb/lantern-arcade-set.js';
+import {nightPassage} from '../src/game/ebb/night-passage.js';
+import {receiptSill} from '../src/game/ebb/receipt-sill.js';
 
 const {EarlyMarket:ticket,PaidLanternRoad:paid}=crossings;
 const open=p=>({...p,openRoutes:foilGate.toll});
@@ -43,4 +45,23 @@ test('the surveyed grade is the actual mesh, and no ribs enter standing clearanc
  const never={facet(){assert.fail('a dedicated mask or invisible rib is not needed');}};
  lanternArcadeMesh(floor,never,never,ticket);
  assert(rendered>4000);
+});
+
+test('the paid short cut marks both edges of its actual lion landing and retains the receipt gate',()=>{
+ assert.equal(receiptSill(ticket).length,0);
+ const marks=receiptSill(paid);
+ assert.equal(marks.length,12);
+ const [a,b]=paid.points.slice(-2).map(([x,y])=>({x,y}));
+ for(const {shape,h} of marks)for(const [x,y] of shape){
+   const d=lineDist({x,y},a,b);
+   assert(d>.84&&d<paid.width/2-.58);
+   assert(Math.abs(h)<.05);
+ }
+ for(const [id,dest] of [['DebtStall','LongWatch'],['LongWatch','DebtStall']]){
+   const s={id,done:{},tide:{ledger:{undertowFiretrail:'won',undertowDebtStall:'won'},arc:{marketOpen:true,marketReceipt:true}}};
+   assert.equal(nightPassage(s,dest).tag,'走收据灯路');
+   assert.equal(nightPassage(s,dest).path[0].path.slug,paid.slug);
+   s.tide.arc.marketReceipt=false;
+   assert.notEqual(nightPassage(s,dest).tag,'走收据灯路');
+ }
 });
