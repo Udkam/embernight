@@ -480,6 +480,9 @@ function mountCourt(o,colors,parts,mat){
     // The crowded hub uses narrow pylons in the gaps between its six bridges.
     for(const q of shore.shelf.filter(u=>u.ny<=.142&&(o.id!==mayflyRoom||u.nx>=-.84))){
       const x=q.cx+2.426*q.nx,y=q.cy+2.426*q.ny;
+      // The old decorative fallback stands on no foundation beside this
+      // real landing. Keep the other shore markers outside its approach.
+      if(o.id==='Umbra'&&quayGrade(crossings[turnQuay].observatory,o.x+x,o.y+y).edge> -3.7)continue;
       put(o.id===heart?'DrownedChime':colors[1],x,y,.624,q.yaw,-.128);
       lamps.push({x:o.x+x,y:o.y+y,z:2.339,w:1.27});
     }
