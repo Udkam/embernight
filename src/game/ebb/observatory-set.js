@@ -3,7 +3,7 @@ import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {mountSkyBridge} from './sky-sight-set.js';
 import {skyMarker} from './sky-survey.js';
-import {moonCrest,umbraCut,turnQuay} from './observatory-way.js';
+import {moonCrest,umbraCut,turnQuay,eclipseSill} from './observatory-way.js';
 import {netWalk,netOpen} from './mayfly-net.js';
 const {sin,cos,abs,PI,hypot}=Math;
 function gallery(b,o){
@@ -83,20 +83,60 @@ function eclipseWall(b,o){
   b.facet([at(.04,d-.012,cut),at(.96,d-.012,cut),at(.96,d-.012,cut+.035),at(.04,d-.012,cut+.035)],'737080',false,0,.84);
  }
 }
+// A solid viewing threshold occupies the very short gap between the
+// two existing observatory banks. It stays flat to preserve their shared
+// floor; the wider stone shoulder reads as somewhere a person may stand.
+const sillTones=Array.from({length:13},(_,i)=>[.37+.083*i/12,.389+.065*i/12,.454+.06*i/12].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''));
+function eclipseThreshold(b,o){
+ const a=o.points[0],z=o.points.at(-1),dx=z[0]-a[0],dy=z[1]-a[1],n=hypot(dx,dy);
+ const at=(s,k,z=.006)=>[a[0]+(dx*s+dy*k)/n,z,a[1]+(dy*s-dx*k)/n];
+ const sample=(s,k)=>{
+  const p=at(s,k);return gradeProfile(o,p[0],p[2]).edge;
+ };
+ function strip(d,e,l,r,tone,shade){
+  if([[d,l],[d,r],[e,l],[e,r]].every(([t,k])=>sample(t,k)>.24))
+   b.facet([at(d,l),at(e,l),at(e,r),at(d,r)],tone,true,0,shade);
+ }
+ // Modest inlaid brass meridian, not another screen-wide medallion over
+ // either courtyard. The compass line is old work, never a destination.
+ for(let d=4.85;d<7.45;d+=.13){
+  for(const w of [-1.24,1.24])strip(d,d+.13,w-.035,w+.035,'a69380',.96);
+  if(Math.abs(d-6.21)<.57)strip(d,d+.13,-1.15,1.15,'79747b',.88);
+ }
+ for(const y of [4.86,5.07,7.31,7.49])for(let k=-1.57;k<1.54;k+=.31)
+  strip(y,y+.049,k,k+.31,'747b8a',.90);
+ for(const sign of [-1,1]){
+  // The retaining rim is outside the entire signed support—including
+  // the newly usable shoulder—and only stands over the exposed reach.
+  let previous=null;
+  for(let s=4.86;s<=7.54;s+=.205){
+   let k=2.2;
+   while(k<5.6&&sample(s,sign*k)>-.102)k+=.073;
+   const lip=at(s,sign*k,.255),toe=at(s,sign*k,-1.61),cap=at(s,sign*(k+.24),.312);
+   const q={lip,toe,cap};
+   if(previous){
+    const p=previous;
+    b.facet([p.toe,q.toe,q.lip,p.lip],'474653',false,0,.91);
+    b.facet([p.lip,q.lip,q.cap,p.cap],'807781',true,0,.91);
+   }
+   previous=q;
+  }
+ }
+}
 export function buildObservatory(b,way){
- const o=way.observatory,[a,c,d,e]=o.bounds,net=way.slug===netWalk,moon=way.slug===moonCrest,cut=way.slug===umbraCut,quay=way.slug===turnQuay;
- contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:net?'4e5b56':moon?'535969':cut?'424651':quay?'3b4758':'4c4961',drop:net?1.11:moon?2.34:quay?2.41:3.18,
+ const o=way.observatory,[a,c,d,e]=o.bounds,net=way.slug===netWalk,moon=way.slug===moonCrest,cut=way.slug===umbraCut,quay=way.slug===turnQuay,sill=way.slug===eclipseSill;
+ contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:sill?'45445a':net?'4e5b56':moon?'535969':cut?'424651':quay?'3b4758':'4c4961',drop:net?1.11:moon?2.34:quay?2.41:3.18,
   sample:(x,y)=>{const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.033};},
   paint(tri){
    const p=tri[0],seam=abs(sin((p.x*.782+p.y*.62)*3.481));
-   return {colour:net?(p.edge<.53?'4c6259':'566452'):moon?(p.edge<.54?'727888':p.floor>.74?'777984':'666e81'):cut?(p.edge<.64?'626171':p.floor<-.8?'565964':'656a70'):quay?(p.edge<.32?'4e5661':p.edge<.64?'656872':p.floor>.60?'5e6878':'5d6976'):p.edge<.58?'827666':p.floor>1.15?'756d73':'726e67',
+   return {colour:sill?(p.edge<.52?'525663':sillTones[Math.max(0,Math.min(12,Math.round((p.x-234.77)*3.57)))]):net?(p.edge<.53?'4c6259':'566452'):moon?(p.edge<.54?'727888':p.floor>.74?'777984':'666e81'):cut?(p.edge<.64?'626171':p.floor<-.8?'565964':'656a70'):quay?(p.edge<.32?'4e5661':p.edge<.64?'656872':p.floor>.60?'5e6878':'5d6976'):p.edge<.58?'827666':p.floor>1.15?'756d73':'726e67',
       shade:quay?
        .91+.078*cos(Math.floor((p.y-p.x*.43)/1.41)*1.77+Math.floor((p.x+p.y*.62)/2.96)*2.104)
         -(Math.abs(Math.sin((p.y-p.x*.43)*PI/1.41))<.10?.12:0)
        :.92+.054*cos(p.x*1.17+p.y*.85)-(seam<.028?.094:0)};
   }
  });
- if(net)reedEdge(b,o);else if(moon)moonMeridian(b,o);else if(cut)eclipseWall(b,o);else if(!quay)gallery(b,o);
+ if(sill)eclipseThreshold(b,o);else if(net)reedEdge(b,o);else if(moon)moonMeridian(b,o);else if(cut)eclipseWall(b,o);else if(!quay)gallery(b,o);
 }
 export function mountObservatory(way,batch,light,parts,mat){
  const root=new T.Group(),b=batch();root.name=way.slug;

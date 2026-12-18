@@ -108,7 +108,7 @@ export function shoreProps(o){
  return o.id==='Washbank'?list.filter(q=>q.type==='PaperQuay'):o.id==='Wings'?list.filter(q=>q.x>=-10||typeof q.type==='string'):
   o.id==='Crystal'?list.filter(q=>q.nx<.45):o.id==='Wither'?list.filter(q=>typeof q.type==='string'):list;
 }
-export function apron(o,b,colors){
+export function apron(o,b,colors,thresholdTread=null){
   const [,,,floor,side,trim,gilt,lamp]=colors;
   const {list,shelf}=banks[o.id];
   const visible=shoreProps(o);
@@ -129,9 +129,10 @@ export function apron(o,b,colors){
     if(n<=1)continue;
     for(let k=0;k<n;k++){
       const w=min(3.07,q.l*.372),r=w*(k/(n-1)*2-1);
-      if(saddleRim(o,along(r,.305)))continue;
+      if(saddleRim(o,along(r,.305))||thresholdTread?.(along(r,.305)))continue;
       b.stone(along(r,.305),.121,.514+.186*cos(3.14*k),k===0||k===n-1?lamp:trim,k===0||k===n-1,side,7);
-      if(k&&!saddleRim(o,along(r-w*2/(n-1),.305)))b.line(along(r-w*2/(n-1),.305),along(r,.305),.163,.284,trim,.016);
+      if(k&&!saddleRim(o,along(r-w*2/(n-1),.305))&&
+        !thresholdTread?.(along(r-w/(n-1),.305))&&!thresholdTread?.(along(r-w*2/(n-1),.305)))b.line(along(r-w*2/(n-1),.305),along(r,.305),.163,.284,trim,.016);
     }
     if(q.ny<-.311||list.some(site=>site.i===q.i))continue;
     for(let j=0;j<8;j++){

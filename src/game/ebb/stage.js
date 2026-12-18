@@ -1,5 +1,5 @@
 import {juryRoom,juryLights} from './jury-director.js';
-import {turnQuay} from './observatory-way.js';
+import {turnQuay,eclipseSill} from './observatory-way.js';
 import {gradeProfile as quayGrade} from './graded-path.js';
 import {moonStation,moonMeridianModel} from './moon-meridian-set.js';
 import {mountSwallowLetter} from './swallow-letter-set.js';
@@ -234,6 +234,8 @@ function court(o,mat,colors){
   const sheet=o.id==='Landscape',puppet=o.id==='Apron',orrery=o.id===orreryRoom;
   const quay=(o.id==='Umbra'||orrery)?creeks[o.id].find(({path})=>path.slug===turnQuay)?.path.observatory:null;
   const onQuay=p=>quay&&quayGrade(quay,o.x+p[0],o.y+p[1]).edge>.14;
+  const threshold=creeks[o.id].find(({path})=>path.slug===eclipseSill)?.path.observatory;
+  const thresholdTread=threshold?p=>quayGrade(threshold,o.x+p[0],o.y+p[1]).edge>.08:null;
   b.cap(edge,-.035,side);
   edge.forEach((p,i)=>{
     const q=edge[(i+1)%edge.length],n=ceil(hypot(p[0]-q[0],p[1]-q[1])/2.39);
@@ -243,11 +245,17 @@ function court(o,mat,colors){
       b.side(a,v,-2.4,-.327,side,.71+seed()*.41);
       b.side(a,v,-.327,-.156,trim,.746);
       b.side(a,v,-.156,0,floor,.91);
-      if(!onQuay(mix(a,v,.5)))b.line(a,v,.129,.014,trim,.08);
+      if(!onQuay(mix(a,v,.5))){
+        if(!thresholdTread)b.line(a,v,.129,.014,trim,.08);
+        else for(let k=0;k<7;k++){
+          const x=mix(a,v,k/7),y=mix(a,v,(k+1)/7);
+          if(![x,mix(x,y,.5),y].some(thresholdTread))b.line(x,y,.129,.014,trim,.08);
+        }
+      }
       if(j===0&&o.id!==foldRoom&&!sheet&&!kilnWorks(o)){
         const u={x:o.x+p[0],y:o.y+p[1]};
         if(!creeks[o.id].some(({path})=>lineDist(u,...path.points.slice(0,2).map(([x,y])=>({x,y})))<path.width*.5+1))
-          {const h=.34+seed()*.564;if(!onQuay(p))b.stone(p,.197,h,trim,true,side);}
+          {const h=.34+seed()*.564;if(!onQuay(p)&&!thresholdTread?.(p))b.stone(p,.197,h,trim,true,side);}
       }
     }
   });
@@ -353,7 +361,7 @@ function court(o,mat,colors){
     for(const j of [-1,1])b.line(q,at(.647,a+PI+j*.678,q),.086,.026,lamp,.386);
   }
   orchardTrellis(o,b);
-  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&!kilnWorks(o))apron(o,b,colors);
+  if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&!kilnWorks(o))apron(o,b,colors,thresholdTread);
   return b.bake(mat);
 }
 function walkway(link,mat,colors){
@@ -487,6 +495,7 @@ function mountCourt(o,colors,parts,mat){
       const x=q.cx+2.426*q.nx,y=q.cy+2.426*q.ny;
       // The old decorative fallback stands on no foundation beside this
       // real landing. Keep the other shore markers outside its approach.
+      if(o.id==='Umbra'&&q.i===5&&quayGrade(crossings[eclipseSill].observatory,o.x+x,o.y+y).edge < -1.14)continue;
       if(o.id==='Umbra'&&quayGrade(crossings[turnQuay].observatory,o.x+x,o.y+y).edge> -3.7)continue;
       put(o.id===heart?'DrownedChime':colors[1],x,y,.624,q.yaw,-.128);
       lamps.push({x:o.x+x,y:o.y+y,z:2.339,w:1.27});

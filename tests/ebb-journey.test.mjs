@@ -55,6 +55,10 @@ test('every lower district has a walkable way in both directions; every crossing
         assert.equal(excursion,0,'the procession moves across level paving');
         assert.ok(path.lantern.points.some(x=>x[3]>3.6),'the level area is actually widened');
       }
+      else if(path.observatory?.kind==='eclipse sill'){
+        assert.equal(excursion,0,'the two inherited banks share one stone threshold');
+        assert.ok(path.observatory.points.some(x=>x[3]>3.8),'the level viewing shoulder must be genuinely wider');
+      }
       else if(path.lantern)assert.ok(excursion>(path.lantern.kind==="fire awning"?1.03:.685),path.slug+" traverses an actual market grade");
       else if(path.nursery)assert.ok(excursion>(path.slug==='PaperInDawn'?.385:path.slug==='PetalsToAurora'?1.05:.695),path.slug+' still reaches a real grade from either side');
       else if(path.silk?.kind==='rigSill')assert.ok(excursion>.74&&excursion<.80,path.slug+' is low above real water but returns to both original stages');
