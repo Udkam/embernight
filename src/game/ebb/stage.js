@@ -3,6 +3,7 @@ import {turnQuay,eclipseSill} from './observatory-way.js';
 import {gradeProfile as quayGrade} from './graded-path.js';
 import {moonStation,moonMeridianModel} from './moon-meridian-set.js';
 import {mountSwallowLetter} from './swallow-letter-set.js';
+import {posthouseLetter} from './posthouse-letter-set.js';
 import {swallowLetterRoom,swallowLetterRack} from './swallow-letter.js';
 import {watchGong,watchGongModel} from './watchgong-set.js';
 import {layReceiptSill} from './receipt-sill.js';
@@ -573,7 +574,8 @@ function mountCourt(o,colors,parts,mat){
   const swallowLetter=mountSwallowLetter(o,c,batch,mat,group);
   const drawEclipseLeaf=mountEclipseLeaf(o,c,batch,mat,group);
   if(c&&o.id!=='Umbra'&&o.id!==stitchRoom&&o.id!==dewCopyRoom&&o.id!==mayflyRoom&&o.id!==swallowLetterRoom){
-    const note=put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
+    const note=o.id==='Posthouse'?posthouseLetter(group,batch,mat,c.x-o.x,c.y-o.y):
+      put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
   }
   const renderApronPleats=mountApronPleats(o,group),renderStarRoad=mountStarRoad(o,batch,mat,group);
