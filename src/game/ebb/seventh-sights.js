@@ -18,15 +18,22 @@ function clockTrace(d,z,project){
    }
    return;
  }
- const n=z.clockBeat===2?4:z.clockBeat===3?8:12;
- for(let i=0;i<n;i++){
-   const a=i*TAU/n,b=a+TAU/(n*3);
-   draw(ahead(z,a,z.r*.88),ahead(z,b,z.r*.985),pulse?3.46:2.31);
- }
  if(z.clockBeat===4){
+   // The old footing is a locked disc, not a line to the actor's back.
+   // These unfilled, concentric caps trace that boundary without implying
+   // a preferred escape side or redrawing the generic ground fill.
+   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+     const a=i*TAU/4-.188+j*.094,b=a+.094;
+     draw(ahead(z,a,z.r),ahead(z,b,z.r),pulse?2.92:2.11);
+   }
    const [x,y]=project(z,.108);
    d.shape([[x-10,y-14],[x+10,y-14],[x+4,y+13],[x-4,y+13]],'#34202a',shade,2.6);
    return;
+ }
+ const n=z.clockBeat===2?4:8;
+ for(let i=0;i<n;i++){
+   const a=i*TAU/n,b=a+TAU/(n*3);
+   draw(ahead(z,a,z.r*.88),ahead(z,b,z.r*.985),pulse?3.46:2.31);
  }
  const [x,y]=project(z,.122),spans=z.clockBeat===2?[0]:[-7,7];
  spans.forEach(dx=>d.circle(x+dx,y,pulse?4.28:3.23,shade,'#241521',1.25));

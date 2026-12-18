@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {passage} from './ebb-pilot.mjs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
+import {bellSights} from '../src/game/ebb/seventh-sights.js';
+import {chainNote} from '../src/game/ebb/clock-chain.js';
 import {dist,direction,cos,sin,PI} from '../src/game/land.js';
 
 const route={seed:216,order:[3,5,1,2],slots:[0,2,3,5],collect:false,ending:'remember'};
@@ -58,13 +60,20 @@ test('a real first-rail hit does not lock the second action: after it a precise 
  assert.ok(!s.fight.strokes.some(z=>z.clockBeat>2));
 });
 test('terminal mark is locked to the saved ground; walking out preserves HP and opens a real response',()=>{
- const j=from(4),s=j.s,b=s.fight,u=b.bellScore,mark=b.strokes.find(z=>z.clockBeat===4),hp=s.p.hp;
- const away=direction(boss(s),s.p);
- until(j,()=>dist(s.p,mark)>3.35,()=>({x:cos(away),y:sin(away)}));
- const where=[mark.x,mark.y];
- until(j,()=>u.chain.ended==='recover');
- assert.deepEqual([mark.x,mark.y],where);
- assert.equal(s.p.hp,hp);
- assert.ok(boss(s).stun>.75);
- assert.ok(u.next-b.timer>.9);
+ for(const offset of [0,PI*.5]){
+  const j=from(4),s=j.s,b=s.fight,u=b.bellScore,mark=b.strokes.find(z=>z.clockBeat===4),hp=s.p.hp;
+  const points=[],fake={segment:(x0,y0,x1,y1)=>points.push([x0,y0],[x1,y1]),shape(){}};
+  bellSights(fake,s,p=>[p.x,p.y]);
+  assert.ok(points.length>=32);
+  for(const [x,y] of points)assert.ok(Math.abs(dist({x,y},mark)-mark.r)<.00001);
+  assert.match(chainNote(4),/出圈/);assert.doesNotMatch(chainNote(4),/背面/);
+  const away=direction(boss(s),s.p)+offset;
+  until(j,()=>dist(s.p,mark)>3.35,()=>({x:cos(away),y:sin(away)}));
+  const where=[mark.x,mark.y];
+  until(j,()=>u.chain.ended==='recover');
+  assert.deepEqual([mark.x,mark.y],where);
+  assert.equal(s.p.hp,hp);
+  assert.ok(boss(s).stun>.75);
+  assert.ok(u.next-b.timer>.9);
+ }
 });

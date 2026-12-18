@@ -10,7 +10,7 @@ const beats=Object.freeze([
 ]);
 export const newChain=()=>({step:0,anchor:null,ended:null});
 export const runningChain=q=>q?.step>0&&q.step<5;
-export const chainNote=i=>['锁横轨 · 向侧面离线','第一落有金缺口 · 可弹开','慢一拍 · 离开旧落点','钟舌已定 · 绕到背面'][i-1]||'';
+export const chainNote=i=>['锁横轨 · 向侧面离线','第一落有金缺口 · 可弹开','慢一拍 · 离开旧落点','钟舌已定 · 出圈再反击'][i-1]||'';
 const safeSide=(s,p,a)=>[a+PI*.5,a-PI*.5].some(d=>{
   const q=ahead(p,d,2.05);return clear(q,.48,s.id)&&lineFree(s.id,p,q,.435);
 });
