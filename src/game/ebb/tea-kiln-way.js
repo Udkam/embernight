@@ -117,6 +117,23 @@ function shelter(o,b,roof,eaves){
  }
 }
 
+const rate=(x,from,to)=>{
+ const t=Math.min(1,Math.max(0,(x-from)/(to-from)));return t*t*(3-2*t);
+};
+const stoneMix=(a,b,t)=>a.map((v,i)=>mixed(v,b[i],t));
+const asHex=rgb=>rgb.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+export function glassFreightStone(q){
+ // Follow the continuous shore, not map labels. The load-bearing crown
+ // gets a little kiln stain; both level joins take their adjoining stone.
+ const kiln=rate(q.x,447,427),work=rate(q.floor,0,.37);
+ const stone=stoneMix([76,109,112],[111,91,74],kiln);
+ const fired=stoneMix(stone,[118,94,78],work*.43);
+ const edge=(1-rate(q.edge,.033,.82))*(.15+.18*work);
+ const mortar=(1-rate(abs(sin((q.x*.95-q.y*.31)*2.06)),.025,.18))*(.08+.09*work);
+ return {colour:asHex(stoneMix(fired,[62,65,64],Math.max(edge,mortar))),
+  shade:.992+.025*sin(q.y*1.39+q.x*.42)};
+}
+
 export function teaKilnMesh(b,way,roof=b,eaves=null){
  const o=way.supply,high=way.slug===teaKilnHigh,glass=way.slug===glassFreight;
  const [x,u,y,v]=o.bounds;
@@ -128,11 +145,7 @@ export function teaKilnMesh(b,way,roof=b,eaves=null){
    const north=Math.max(0,Math.min(1,(101-q.y)/15));
    const seam=abs(sin((q.y*.81+q.x*.54)*2.44))<.19;
    const kiln=abs(sin((q.x-.625*q.y)*.74))<.086;
-   if(glass){
-    const kiln=Math.max(0,Math.min(1,(447-q.x)/20)),joint=abs(sin((q.x*.95-q.y*.31)*2.06))<.13;
-    return {colour:edge?'4a4945':joint?'615953':kiln>.73?'885e48':kiln>.39?'796055':'546563',
-      shade:.99+.036*sin(q.y*1.39+q.x*.42)};
-   }
+   if(glass)return glassFreightStone(q);
    return {colour:high?(edge?'625247':seam?'6b594b':kiln?'987054':north>.5?'87634d':'80745d'):
       (edge?'48554a':seam?'4a564c':north>.48?'656355':'647762'),
     shade:.999+.072*sin(q.y*1.94+q.x*.68)-.053*(breaks<.076)};
