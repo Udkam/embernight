@@ -2,6 +2,7 @@ import {ebbEstuarySurface} from './ebb/depth.js';
 import {pierLead} from './tide/pier-read.js';
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
 import {seedbedFrame,seedhouseLook} from './ebb/seedhouse.js';
+import {orchardBankLead} from './ebb/aurora-trellis.js';
 import {openingGate,finalKey} from './ebb/courts.js';
 import {kilnLookout} from './ebb/kiln-spine.js';
 import {flueFrame} from './ebb/flue-yard.js';
@@ -698,6 +699,7 @@ export async function theatre(canvas) {
         x += clamp(p.speed / 6) * 0.481 * cos(p.a);
         z += clamp(p.speed / 6) * 0.671 * sin(p.a);
       }
+      z+=orchardBankLead(s,areas[s.id],portrait);
       const workshop=seedhouseLook(s,portrait);
       if(workshop){
         x+=workshop.lead;

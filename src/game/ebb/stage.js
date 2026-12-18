@@ -97,6 +97,7 @@ import {mountLungLetter} from './lung-letter-set.js';
 import {stitchRoom,stitchFoot} from './lung-letter.js';
 import {lionCourt} from './lion-watch.js';
 import {mountAuroraBloom} from './aurora-bloom-set.js';
+import {orchardTrellis} from './aurora-trellis.js';
 import {mountPetalWorkshop} from './petal-workbench-set.js';
 import {dewCopyRoom} from './dew-copy.js';
 import {mountDewCopy} from './dew-copy-set.js';
@@ -345,6 +346,7 @@ function court(o,mat,colors){
     const q=[p[0]-o.x,p[1]-o.y];
     for(const j of [-1,1])b.line(q,at(.647,a+PI+j*.678,q),.086,.026,lamp,.386);
   }
+  orchardTrellis(o,b);
   if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&!kilnWorks(o))apron(o,b,colors);
   return b.bake(mat);
 }
