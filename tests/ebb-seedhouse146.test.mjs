@@ -72,3 +72,22 @@ test('the narrow main terrace anticipates the real far shore without dragging th
  assert.deepEqual(q,at(246.68,-132.42,0,'Aurora'));
  assert.equal(at(253.8,-135.2,0),null);
 });
+test('the rain trench draws the same framing on both sides of either physical seam',()=>{
+ const road=crossings.DewfallToAurora;
+ for(const [x,y] of [[266.2615,-127.4171],[266.2585,-127.4926],[268.9638,-109.1718],[268.9826,-109.0987]]){
+  const p={x,y,floor:gradeProfile(road.nursery,x,y).floor};
+  const from=seedbedFrame({id:'Dewfall',p}),to=seedbedFrame({id:'Aurora',p});
+  assert.deepEqual(from,to);
+  assert.deepEqual([from.from,from.to],['Dewfall','Aurora']);
+  assert.ok(y<-120?from.t>.95:from.t<.045);
+  for(const block of [{fight:{}},{cut:true},{death:1}])assert.equal(seedbedFrame({id:'Aurora',p,...block}),null);
+ }
+ assert.equal(seedbedFrame({id:'Dewfall',p:{x:271,y:-98,floor:0}}),null);
+ for(const [x,y] of [[277.491,-135.064],[277.416,-135.076],[280.584,-133.023],[280.643,-132.975]]){
+  const road=crossings.PaperInDawn,p={x,y,floor:gradeProfile(road.nursery,x,y).floor};
+  const before=seedbedFrame({id:'NameEaves',p}),after=seedbedFrame({id:'Aurora',p});
+  assert.deepEqual(before,after);
+  assert.deepEqual([before.from,before.to],['NameEaves','Aurora']);
+ }
+ assert.equal(seedbedFrame({id:'Aurora',p:{x:265,y:-139,floor:0}}),null);
+});

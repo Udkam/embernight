@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three.min.js';
 import {gradeProfile} from './graded-path.js';
 import {seedhouseKit} from './seedhouse-geometry.js';
-import {seedTerrace} from './nursery-way.js';
+import {seedTerrace,rainTerrace,sunCopy} from './nursery-way.js';
 import {crossings,islands} from './delta.js';
 
 const a=-.26,c=Math.cos(a),s=Math.sin(a);
@@ -50,14 +50,26 @@ export function seedhouseLook(state,portrait){
 // When both rooms frame the same elongate terrace, prefer the surveyed
 // progress to the area name: the latter switches in one simulation tick.
 export function seedbedFrame(s){
- if(!['Petals','Aurora'].includes(s.id)||s.fight)return null;
- const road=crossings[seedTerrace],p=s.p;
- if(!road||gradeProfile(road.nursery,p.x,p.y).edge<-.61)return null;
- const [x,y]=road.points[0],[u,v]=road.points.at(-1),dx=u-x,dy=v-y;
- const at=((p.x-x)*dx+(p.y-y)*dy)/(dx*dx+dy*dy);
- const weight=Math.min(1,Math.max(0,(at-.43)/.49));
- return {from:road.street,to:road.end,t:weight*weight*(3-2*weight)};
+ if(s.fight||s.cut||s.death)return null;
+ const p=s.p;
+ for(const slug of [seedTerrace,rainTerrace,sunCopy]){
+  const road=crossings[slug];
+  if(!road||![road.street,road.end].includes(s.id))continue;
+  const grade=gradeProfile(road.nursery,p.x,p.y);
+  if(grade.edge<-.61)continue;
+  const [x,y]=road.points[0],[u,v]=road.points.at(-1),dx=u-x,dy=v-y;
+  const at=((p.x-x)*dx+(p.y-y)*dy)/(dx*dx+dy*dy);
+  const raised=slug===seedTerrace,smooth=n=>{const k=Math.max(0,Math.min(1,n));return k*k*(3-2*k);};
+  const progress=smooth(raised?(at-.43)/.49:(at-.075)/.85);
+  // The two lower roads have broad mouths. Fade their extra framing into
+  // each room before a player walks off either shore onto its ordinary floor.
+  const edge=raised?1:smooth((grade.edge+.61)/1.28);
+  const home=s.id===road.end?1:0;
+  return {from:road.street,to:road.end,t:edge===1?progress:home+edge*(progress-home)};
+ }
+ return null;
 }
+
 const color={foundation:'6a6655',skirt:'6d694e',oak:'886549',bronze:'978d62'};
 
 export function houseMesh(b,roof,way){
