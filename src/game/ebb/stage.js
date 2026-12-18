@@ -103,6 +103,8 @@ import {stitchRoom,stitchFoot} from './lung-letter.js';
 import {lionCourt} from './lion-watch.js';
 import {mountAuroraBloom} from './aurora-bloom-set.js';
 import {orchardTrellis} from './aurora-trellis.js';
+import {orchardRoom} from './aurora-bloom.js';
+import {orchardBed,mountOrchardBeds} from './orchard-growing-bank.js';
 import {mountPetalWorkshop} from './petal-workbench-set.js';
 import {dewCopyRoom} from './dew-copy.js';
 import {mountDewCopy} from './dew-copy-set.js';
@@ -484,8 +486,13 @@ function mountCourt(o,colors,parts,mat){
   const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put,group,batch,mat);
   const shore=banks[o.id];
   const shoreArt=shoreProps(o);
+  const orchardBeds=[];
   for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shoreArt){
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
+    if(o.id===orchardRoom&&orchardBed(q)){
+      orchardBeds.push(mountOrchardBeds(o,q,batch,mat,group));
+      if(q.type!=='DawnBower')continue; // replace the unrelated standing orrery
+    }
     put(id,q.x,q.y,q.scale,q.yaw,-.14);
     lamps.push({x:o.x+q.x-1.713*q.nx,y:o.y+q.y-1.713*q.ny,z:2.167,w:o.id===lionCourt?1.56:o.book===3?-2.33:1.994});
   }
@@ -564,7 +571,7 @@ function mountCourt(o,colors,parts,mat){
   }
   const renderApronPleats=mountApronPleats(o,group),renderStarRoad=mountStarRoad(o,batch,mat,group);
   return {group,lamps,gong:localGong?.inspect,swallowLetter:swallowLetter.inspect,draw(s,t,frame){
-    renderApronPleats(s,frame);renderStarRoad(s);drawEclipseLeaf(s);
+    renderApronPleats(s,frame);renderStarRoad(s);drawEclipseLeaf(s);orchardBeds.forEach(draw=>draw(s));
     renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
