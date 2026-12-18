@@ -1,3 +1,4 @@
+import {poseEclipseTurn} from './eclipse-pose.js';
 import {groundedBrush} from './brush-weight.js';
 // All local rotations are measured from the authored joint, never a world
 // origin. The pre-contact hold, release and follow-through share the combat clock.
@@ -69,6 +70,7 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
       if(tail)tail.rotation.z+=i*.482*drive;
     }
   }
+  poseEclipseTurn(e,body,head,g,reduced);
   if(k==='brush'&&e.paperScene){
     const w=e.paperScene,pen=g('ArmL'),paper=g('ArmR');
     body.rotation.x+=w*.29;

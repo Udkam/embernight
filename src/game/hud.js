@@ -142,13 +142,19 @@ function boss(d, s, L, e) {
   const title=small?21.27:25.075;
   const padding=phase?title*1.34:0;
   const extent=min(span*.629,title*e.zh.length+padding);
-  const cx=x+padding*.5;
+  // The former center banner covered the body during the entire Umbra
+  // turn. Keep its name as a brief annotation of the same boss sash.
+  const turnTitle=phase&&e.model==='Eclipse'&&s.id==='Umbra'&&s.formShift>0?e.second||phaseNames.Eclipse||'半轮反面':null;
+  const markWidth=turnTitle?min(span*.31,(small?14.3:16.1)*turnTitle.length+3):0;
+  const titleX=x-(markWidth?markWidth*.5+5:0),cx=titleX+padding*.5;
   if(phase) {
-    const left=x-extent*.5+title*.412;
+    const left=titleX-extent*.5+title*.412;
     stroke(d,left,y-14,title*1.231,title*1.16,'#a63122',-.117,.98);
     text(e.phase===3?'叁':'贰',left,y-14,title*.801,'#fff1d1','center','serif',645,title*.92,1.72);
   }
   text(e.zh,cx,y-14,title,'#f7e4c2','center','serif',650,extent-padding,3.69);
+  if(turnTitle)group(()=>text(turnTitle,titleX+extent*.5+10+markWidth*.5,y-14,
+    small?13.9:15.3,'#c9e0dd','center','serif',608,markWidth,1.88),0,0,0,clamp(s.formShift*2.346));
   const a=x-span*.5;
   stroke(d,x,y+11,span*1.088,16,'#070d16',-.003,.931);
   gauge(d,a,y+10,span,13.91,e.hp/e.maxHp,phase?'#f35d33':'#de4031','#411d25',phase?4:2);
@@ -195,7 +201,7 @@ function boss(d, s, L, e) {
       },px,y-14,side*.241);
     }
   }
-  if (s.formShift > 0 && !beast) {
+  if (s.formShift > 0 && !beast && !turnTitle) {
     group(
       () => {
         shade(x, L.h * 0.334, 532, 97);
