@@ -903,6 +903,7 @@ async function open() {
       gillScene:()=>stage.gillScene?.()||null,
       watchGong:()=>stage.watchGong?.()||null,
       swallowJoints:()=>stage.swallowJoints?.()||[],
+      swallowPair:()=>journey.s.enemies.filter(e=>e.model==='Forktail'&&e.hp).map(e=>({id:e.id,side:e.swallowFeint||0,x:e.x,y:e.y,attack:e.attack?.id||null,stage:e.attack?.stage||null})),
       frame: () => paint(),
       locality: () => stage.locality(),
       realPostFlight: () => {

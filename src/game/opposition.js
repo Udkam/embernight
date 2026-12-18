@@ -1,3 +1,4 @@
+import {swallowFeint,swallowPairRoom} from './ebb/swallow-duet.js';
 import {tracePlan,traceRoom} from './ebb/borrowed-ink-trace.js';
 import {pendingPrism,prismPlan,prismRoom} from './ebb/silver-prism.js';
 import {graftPlan,pendingGraftField,rootRoom} from './ebb/grafted-bud.js';
@@ -268,6 +269,7 @@ export function engage(s, id, config = {}) {
   if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(ink)startInk(s);
+  if(id===swallowPairRoom&&config.key==='undertow'+id&&!practice)s.fight.swallowDuo=1;
   if(craft){s.fight.craftCast=true;beginShadeLamp(s);}
   if(s.tide?.arc&&config.key==='undertowLandscape')s.fight.brushFerry=true;
   if (!practice) s.stats.fights++;
@@ -967,6 +969,7 @@ function brain(s, e, dt) {
     warningStep(s, e, dt);
     return;
   }
+  if(e.model==='Forktail'&&swallowFeint(s,e,dt))return;
   // While the surveyed berth is burning, Orrery steadies itself at the
   // instrument. No body pursuit or ordinary attack during that readable beat.
   if(heldMooring(s,e)){e.ai='recover';e.a=turn(e.a,direction(e,p),dt*e.turn*.74);return;}

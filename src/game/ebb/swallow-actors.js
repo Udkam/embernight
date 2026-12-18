@@ -24,7 +24,7 @@ export function swallowPose(e,t,reduced=false){
  const [pitch,roll,muzzle,sweep,fold,tail,lift]=list;
  const drift=reduced?0:Math.sin(t*5.7+e.id*.33);
  const flap=reduced?0:Math.sin(t*11.71+e.id*.44)*(.16*(1-hold));
- return {pitch,roll:roll*(e.flank||1),muzzle,sweep,fold,tail,lift:lift+.055*drift*(1-hold),flap};
+ return {pitch,roll:roll*(e.flank||1)+(!attack&&e.swallowFeint?e.swallowFeint*.21:0),muzzle,sweep,fold,tail,lift:lift+.055*drift*(1-hold),flap};
 }
 export function articulateSwallow(e,root,part,t,reduced){
  const v=swallowPose(e,t,reduced);
