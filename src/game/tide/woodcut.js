@@ -1,6 +1,7 @@
+import {woodcutPigment} from './woodcut-grain.js';
 // Ink impressions are cut at 3x here, then composited into the UI at its own
 // device scale. The paper grain stays on the drawing when a button moves.
-const { sin, cos, PI, min, max, floor } = Math;
+const { sin, cos, PI, min, max } = Math;
 const prints = new Map(), paths = new Map();
 const soot = '#0a1018', steel = '#395058', moon = '#fbf7e4', clay = '#e0bb7c',
   blue = '#6cb6b8', ice = '#77f5ec', red = '#dd3823', crimson = '#7e1e1d';
@@ -23,27 +24,10 @@ export function die(c) {
   });
   return {path,dot,set,spark};
 }
-function pigment(c,size,seed) {
-  // Displace a little across and more along the grain, preserving antialiasing.
-  const film=c.getImageData(0,0,size,size), dst=film.data, src=dst.slice();
-  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216;
-  let skip=0;
-  for(let y=4;y<size-4;y++){
-    const ripple=sin(y*.21)*.57+(noise()-.5)*1.45;
-    for(let x=4;x<size-4;x++){
-      const j=(y*size+x)*4, delta=noise();
-      if(!src[j+3] && delta>.68) continue;
-      const xx=floor(.5+ripple+(.5-delta)*1.84),yy=floor(.5+(.5-noise())*1.48);
-      const pos=j+4*(xx+yy*size);
-      if(!src[pos+3]) { dst[j+3]=0;continue; }
-      const light=1.025-(.09*noise()+.016*sin(.119*x-.063*y));
-      dst[j]=src[pos]*light;dst[j+1]=src[pos+1]*light;dst[j+2]=src[pos+2]*light;
-      if(noise()<.0028) skip=1+floor(7*delta);
-      dst[j+3]=src[pos+3]*(skip>0?.45:1);
-      if(skip)skip--;
-    }
-  }
-  c.putImageData(film,0,0);
+function pigment(c,size,seed){
+ const film=c.getImageData(0,0,size,size);
+ woodcutPigment(film.data,size,seed);
+ c.putImageData(film,0,0);
 }
 function impression(id) {
   if(prints.has(id))return prints.get(id);
