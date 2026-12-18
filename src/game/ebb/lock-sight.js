@@ -28,6 +28,12 @@ export function lockMarks(d,s,project){
      }
    }
  }
+ if(m?.jammedAt!=null){
+   const a=m.row*PI*.5,p=m.p,at=(x,w)=>project(ahead(ahead(p,a,x),a+PI*.5,w),.178);
+   // Foam splits around the original submerged plummet. These are a
+   // consequence marker, not another damage boundary or a new interaction.
+   for(const side of [-1,1])d.shape([at(-.68,side*.48),at(-.36,side*.83),at(.78,side*.96)],null,'#edf1d9',2.38,false);
+ }
  if(!m&&!q.first){
    const a=s.enemies.find(e=>e.hp&&e.model===watch[q.lead]);
    if(a){const [x,y]=project(a,3.394);d.diamond(x,y,4.74,q.lead?brine:brass,slate,1.19);}

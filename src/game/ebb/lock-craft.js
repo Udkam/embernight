@@ -12,7 +12,7 @@ export function lockCraft(s){
  const shaft=lockBeats.drop+lockBeats.dropWind; // fallWeight's existing release, then contact
  const brake=m.counter==='brake',turned=m.counter==='divert';
  const lift=brake?1.486+.151*ease((age-.7)/.68):.475+2.692*(1-ease(age/shaft));
- return {wheel:m.wheel,weight:m.p,lift,brake,turned,stage:m.stage,row:m.row,
+ return {wheel:m.wheel,weight:m.p,lift,brake,turned,jammed:m.jammedAt!=null,stage:m.stage,row:m.row,
    heading:-m.row*PI*.5,wheelOpen:m.stage===0&&!m.counter&&age>.152};
 }
 export function mountLockCraft(o,put){
@@ -30,7 +30,7 @@ export function mountLockCraft(o,put){
    if(q){
      weight.position.set(q.weight.x-lockAt[0],q.lift,q.weight.y-lockAt[1]);
      weight.rotation.y=.185*q.row;
-     fork.visible=q.brake;
+     fork.visible=q.brake||q.jammed;
      dial.position.set(q.wheel.x-lockAt[0],.048,q.wheel.y-lockAt[1]);
      handle.rotation.y=q.heading;
      handle.position.y=q.wheelOpen?.622:.587;

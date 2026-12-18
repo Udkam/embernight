@@ -19,7 +19,7 @@ export function initWatch(s){
  const b=s.fight;
  if(!lockBattle(b?.key)||watchState(s))return;
  b.lockWatch={at:b.timer+2.3,swap:b.timer+1.71,lead:0,n:0,scene:null,last:null,
-   seq:0,shots:0,first:null,braked:0,diverted:0,pads:0,cancels:0,solo:0};
+   seq:0,shots:0,first:null,braked:0,diverted:0,pads:0,cancels:0,solo:0,reverseCatch:1};
 }
 const ready=e=>isAlive(e)&&!e.attack&&!e.transform&&!e.phaseTime&&!e.stun&&!e.stagger&&e.gather<.16;
 function pauseWind(actors,time=.305){
@@ -64,6 +64,26 @@ function markSolo(s,q,e){
  q.solo++;
  return true;
 }
+// The reversed water catches hardware only if it actually reaches the
+// dropped weight. A dry plummet or an unswamped salt block stays free.
+export function catchesPlummet(s,q,m,e,z){
+ return q.reverseCatch===1&&m.stage===2&&m.counter==='divert'&&m.jammedAt==null&&
+  z?.kind==='riseWater'&&z.nightField===q.seq&&!z.cut&&z.t>=z.wind&&
+  z.t<z.life&&dist(e,m.p)<=9.2&&
+  (wetPoint(z,m.p,0)||wetPoint(z,{x:m.p.x,y:m.p.y+z.flood*.39},0));
+}
+function catchPlummet(s,q,m,e){
+ if(m.counter!=='divert')return;
+ const field=s.fight.strokes?.find(z=>z.nightField===q.seq&&z.kind==='riseWater');
+ if(catchesPlummet(s,q,m,e,field)){
+  m.jammedAt=s.fight.timer;
+  e.stun=max(e.stun||0,1.136);
+  e.lockAct=.93;
+  voice(s,'peg',.43,.66,m.p);
+  word(s,m.p,'回潮锁砣','mint',1.38,.42);
+ }
+ if(m.jammedAt!=null&&s.fight.timer-m.jammedAt<.74)e.lockAct=max(e.lockAct,.56);
+}
 export function lockClock(s,view){
  const q=watchState(s),b=s.fight;
  if(!q||s.death||b.waiting)return;
@@ -97,6 +117,7 @@ export function lockClock(s,view){
      }else voice(s,'hatch',.388,1.162,m.p);
    }
    if(m.stage===1&&age>=lockBeats.flow)takeFlow(s,q,m,weight,gauge,m.counter==='brake');
+   if(m.stage===2)catchPlummet(s,q,m,weight);
    if(m.stage===2&&age>3.16&&!m.stepped&&onLockPad(s.p,.32)){
      m.stepped=true;q.pads++;ring(s,s.p,1.383,'mint',.3);
    }
@@ -158,6 +179,7 @@ export function lockHint(s){
  const q=watchState(s);if(!q)return '';
  if(q.first==='gauge')return '测潮人已退 · 更夫用闸臂横扫，从枢后过';
  if(q.first==='weight')return '更夫已退 · 浮标沿一条航迹走，先离开尖端';
+ if(q.scene?.jammedAt!=null)return '倒流水锁住了砣 · 更夫正在收绳';
  if(q.scene?.counter==='divert')return '闸水改道 · 踏白石，留意新水线';
  if(q.scene?.counter==='brake')return '砣已卡住 · 仍有低水，从白石上过';
  if(q.scene?.stage===0)return '砣先下，水后到：重击卡砣，或转白轮改流';
@@ -172,13 +194,15 @@ export function validateWatch(s){
  const nat=(n,x)=>Number.isSafeInteger(n)&&n>=0&&n<=x,finite=Number.isFinite;
  const p=x=>x&&finite(x.x)&&finite(x.y)&&dist(x,origin)<18.4, m=q.scene;
  const branch=[null,'divert','brake'];
- return s.id===lockCourt&&lockBattle(b.key)&&[0,1].includes(q.lead)&&
+ return s.id===lockCourt&&lockBattle(b.key)&&(q.reverseCatch==null||q.reverseCatch===1)&&[0,1].includes(q.lead)&&
    [null,'weight','gauge','both'].includes(q.first)&&finite(q.at)&&q.at>=0&&q.at<=b.timer+4.15&&
    finite(q.swap)&&q.swap>=0&&q.swap<=b.timer+3.104&&nat(q.n,4096)&&nat(q.seq,q.n+1)&&nat(q.shots,q.n)&&
    nat(q.braked,q.n)&&nat(q.diverted,q.n)&&nat(q.cancels,q.n)&&nat(q.pads,q.n)&&nat(q.solo,4096)&&
    (!q.last||branch.includes(q.last.counter)&&[-1,1].includes(q.last.row)&&typeof q.last.shot==='boolean')&&
    (!m||!q.first&&p(m.p)&&p(m.wheel)&&p(m.gate)&&finite(m.since)&&m.since<=b.timer&&m.since>=0&&
      nat(m.stage,2)&&[-1,1].includes(m.row)&&branch.includes(m.counter)&&typeof m.stepped==='boolean'&&
-     (m.sample==null||nat(m.sample,s.next)))&&
+     (m.sample==null||nat(m.sample,s.next))&&
+     (m.jammedAt==null||q.reverseCatch===1&&m.counter==='divert'&&m.stage===2&&
+       finite(m.jammedAt)&&m.jammedAt>=m.since+lockBeats.flow&&m.jammedAt<=b.timer))&&
    (b.strokes||[]).every(z=>!isField(z)||nat(z.nightField,q.seq)&&(['fallWeight','riseWater','hingeSweep','driftPin'].includes(z.kind)));
 }
