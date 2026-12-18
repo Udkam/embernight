@@ -1,3 +1,4 @@
+import {paintLionRail} from './lion-rail.js';
 import {paintLionFuse} from './lion-fuse-sight.js';
 import {paintTypeBlock} from './typeblock-sight.js';
 import {rehearsalClock,rehearsalRoom,rehearsalLens,rehearsalPoint} from './rehearsal-plate.js';
@@ -232,6 +233,7 @@ export function strokeLayer(d,s,view,L,opts){
       drawWhaleIntake(d,z,path,opts.reduced);c.restore();continue;
     }
     if(s.id==='Cutcloud'&&paintTypeBlock(d,z,path,project,scale,t,ready,opts.reduced)){c.restore();continue;}
+    if(s.id===lionCourt&&paintLionRail(d,z,path,t,ready,opts.reduced)){c.restore();continue;}
     if(s.id===lionCourt&&z.kind==='fuse'){paintLionFuse(d,z,project,circular(width),t,ready,opts.reduced);c.restore();continue;}
     if(z.bankPetal){dewFlowerSight(d,z,project,t,ready?'open':'bud');c.restore();continue;}
     if(s.id===orchardRoom){

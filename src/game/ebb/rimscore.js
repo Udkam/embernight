@@ -124,7 +124,7 @@ export function playOuter(s,e,a){
     case 'knockWatch':
       for(let j=0;j<2;j++)halo(s,e,'watch',e,j?6.397:3.27,w+.361+.639*j,.358,12,d+(j?.28:-.52),0,.687);
       break;
-    case 'bowLion':for(let i=0;i<3;i++)fuse(s,e,ahead(e,d+i*TAU/3,4.32),w+.412+.165*i,i+1);break;
+    case 'bowLion':if(!a.verbBeat)for(let i=0;i<3;i++)fuse(s,e,ahead(e,d+i*TAU/3,4.32),w+.412+.165*i,i+1);break;
     case 'dropSeed':lobes(s,e,p,d,4,3.621,w+.73,0,.527);break;
     case 'sow':if(!a.verbBeat)for(const side of [-1,1])drawStroke(s,e,'bud',aim(s,ahead(p,d+PI*.5,side*2.189)),1.428,w+.873,1.113,14);break;
   }

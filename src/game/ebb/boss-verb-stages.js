@@ -1,3 +1,5 @@
+import {lionCourt} from './lion-watch.js';
+import {lionRail,lionRailPlan,railReach,railWidth,railDelay,railHold,railPower,validLionRail} from './lion-rail.js';
 import {plateRoom,silverPlate,silverPlan,plateHalf,plateLong,plateHold,platePower,validSilverPlate} from './silver-plate.js';
 import {whaleCourt} from './whale-pressure.js';
 import {crosswash,washPlan,washOuter,washSpan,washTime,washPower,validWash} from './whale-crosswash.js';
@@ -11,9 +13,9 @@ import {rookRoom} from './rook-yard.js';
 import {rookRackPlan,rookRackKind,rookRackWidth,rookRackReach,rookRackDelay,rookRackHold,validRookRack} from './rook-ratchet.js';
 import {glazeDrawRoom,glazeDrawKind,glazeDrawOuter,glazeDrawTime,glazeDrawWidth,glazeDrawGap,glazeDrawPlan,validGlazeDraw} from './glaze-draw.js';
 
-export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom,Shanshui:traceRoom,Glazier:glazeDrawRoom,GearRook:rookRoom,BrassWhale:whaleCourt,Lampcutter:plateRoom});
+export const scoreRooms=Object.freeze({SnowBride:'Crystal',DebtGuest:'DebtStall',Brewer:'Simmer',Orchardist:'Aurora',MirrorMoth:'Manyfaces',Carillon:reedRoom,Shanshui:traceRoom,Glazier:glazeDrawRoom,GearRook:rookRoom,BrassWhale:whaleCourt,Lampcutter:plateRoom,YearLion:lionCourt});
 const kinds={SnowBride:'iceSweepNet',DebtGuest:'ledgerBead',Brewer:'teaGutter',Orchardist:graftKind,MirrorMoth:prismKind,Carillon:reedVoice,Shanshui:traceKind};
-const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall',Shanshui:'flyingInk',Glazier:'glazeSpill',GearRook:'turretShot',BrassWhale:'bubbles',Lampcutter:'emptyShot'};
+const moves={SnowBride:'snowNet',DebtGuest:'tallySeal',Brewer:'kettlePour',Orchardist:'sow',MirrorMoth:'mirrorCast',Carillon:'tuneFall',Shanshui:'flyingInk',Glazier:'glazeSpill',GearRook:'turretShot',BrassWhale:'bubbles',Lampcutter:'emptyShot',YearLion:'bowLion'};
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 const point=(o,a,u,v)=>ahead(ahead(o,a,u),a+PI*.5,v);
 const clock=(s,t)=>t/(s.assist?1.17:1);
@@ -70,12 +72,18 @@ function gutterPlan(s,e,p){
 export const pendingWetVerse=s=>s.fight?.strokes?.some(z=>!z.cut&&z.life>z.t&&["ink","seal"].includes(z.kind));
 export function stageBossVerb(s,e,a){
  if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||moves[e.model]!==a.id||e.phase<2)return false;
- const photo=e.model==='Lampcutter',whale=e.model==='BrassWhale',rook=e.model==='GearRook',glaze=e.model==='Glazier',sketch=e.model==='Shanshui',music=e.model==='Carillon',snow=e.model==='SnowBride',tea=e.model==='Brewer',seed=e.model==='Orchardist',prism=e.model==='MirrorMoth',plan=photo?silverPlan(s,e,s.p):whale?washPlan(s,e,s.p):rook?rookRackPlan(s,e,s.p):glaze?glazeDrawPlan(s,e,s.p):sketch?(pendingWetVerse(s)?null:tracePlan(s,e,s.p)):music?reedScore(s,e,s.p):snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):seed?graftPlan(s,e,s.p):prism?prismPlan(s,e,s.p):beadPlan(s,e,s.p);
+ const lion=e.model==='YearLion',photo=e.model==='Lampcutter',whale=e.model==='BrassWhale',rook=e.model==='GearRook',glaze=e.model==='Glazier',sketch=e.model==='Shanshui',music=e.model==='Carillon',snow=e.model==='SnowBride',tea=e.model==='Brewer',seed=e.model==='Orchardist',prism=e.model==='MirrorMoth',plan=lion?lionRailPlan(s,e,s.p):photo?silverPlan(s,e,s.p):whale?washPlan(s,e,s.p):rook?rookRackPlan(s,e,s.p):glaze?glazeDrawPlan(s,e,s.p):sketch?(pendingWetVerse(s)?null:tracePlan(s,e,s.p)):music?reedScore(s,e,s.p):snow?netPlan(s,e,s.p):tea?gutterPlan(s,e,s.p):seed?graftPlan(s,e,s.p):prism?prismPlan(s,e,s.p):beadPlan(s,e,s.p);
  if(!plan)return false;
  // Put the tell and its future release on the same saved attack. If the
  // body is staggered before the throw, the unthrown tell disappears.
  a.verbBeat=++s.serial;
- if(photo){
+ if(lion){
+  a.locked=true;a.red=true;a.a=e.a=plan.a;
+  s.fight.special=Math.max(s.fight.special,a.wind+railDelay+railHold+1.03);
+  for(let i=0;i<2;i++)drawStroke(s,e,lionRail,i?plan.second:plan.first,railWidth,clock(s,a.wind+railDelay*i),railHold,railPower,{
+   shape:'lane',a:plan.a,reach:railReach,tone:'umber',verbBeat:a.verbBeat,verbStep:i+1
+  });
+ }else if(photo){
   a.locked=true;a.red=true;a.a=e.a=plan.a;
   s.fight.special=Math.max(s.fight.special,a.wind+plateHold+1.04);
   drawStroke(s,e,silverPlate,plan.o,plateHalf,clock(s,a.wind),plateHold,platePower,{
@@ -178,6 +186,7 @@ export function validBossVerb(s){
      s.id===rookRoom?validRookRack(z):
      s.id===whaleCourt?validWash(z):
      s.id===plateRoom?validSilverPlate(z):
+     s.id===lionCourt?validLionRail(z):
      s.id==='Simmer'?z.kind===kinds.Brewer&&z.shape==='teaGutter'&&z.verbStep===1&&z.r===1.5&&
        [ -.74,.74 ].includes(z.gutterBend)&&z.reach>=4.59&&z.reach<=10.9&&z.power===14&&
        Number.isFinite(z.x)&&Number.isFinite(z.y)&&Number.isFinite(z.a):

@@ -264,7 +264,7 @@ export function engage(s, id, config = {}) {
   if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
   if(id==='Epicycle'&&[orreryKey,'encoreEpicycle'].includes(config.key))s.fight.orreryMooring=1;
-  if(['Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus',plateRoom].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
+  if(['Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus',plateRoom,'LongWatch'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
   if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(ink)startInk(s);
@@ -398,6 +398,7 @@ function release(s, e, a, spec) {
   e.ai = 'swing';
   let pos = a.origin;
   if (spec.type === 'tableau') return premier(s,e,a);
+  if(releaseBossVerb(s,e,a)){voice(s,e.model==='YearLion'?'gong':e.model==='Lampcutter'?'hatch':e.model==='SnowBride'?'glide':e.model==='Brewer'||e.model==='BrassWhale'?'keel':'peg',.467,.80,e);return;}
   if (spec.type === 'fan') {
     if(a.postFlight){
       a.postAbort=dist(e,a.postFlight.o)>.62;
@@ -405,7 +406,7 @@ function release(s, e, a, spec) {
       if(!a.postAbort)voice(s,'glide',.51,.79,e);
       return;
     }
-    if(releaseBossVerb(s,e,a)){voice(s,e.model==='Lampcutter'?'hatch':e.model==='SnowBride'?'glide':e.model==='Brewer'||e.model==='BrassWhale'?'keel':'peg',.467,.80,e);return;}
+
     if (spec.second) e.darts = spec.second;
     shotFan(s, e, a.a + (spec.second ? 0.036 : 0), spec.shots, spec.angle,
       spec.speed, spec.power + (a.charged ? 4 : 0), spec.back);
@@ -566,7 +567,7 @@ export function warningStep(s, e, dt) {
       if (spec.type === 'line') contact = dist(e, p) <= spec.width + pad;
       if (spec.type === 'arc')
         contact = spec.cable ? hooked(s, e, a) : inArc(a.origin, a.a, spec.reach, spec.spread, p, pad) && onScreenLine(s, a.origin, p);
-      if (spec.type === 'burst') contact = dist(a.origin, p) < spec.reach + pad * 0.67;
+      if (spec.type === 'burst'&&!a.verbBeat) contact = dist(a.origin, p) < spec.reach + pad * 0.67;
       if (contact) {
         a.contact = true;
         a.cue = false;

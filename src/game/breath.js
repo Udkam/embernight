@@ -365,7 +365,7 @@ export function breathe({ spark, mist, glow, grain, axes }) {
       heat(h, t, threshold);
       if (h.spec.type === 'line') rush(h, t);
       else if (h.spec.type === 'fan' && !h.a.verbBeat && !h.a.postFlight) plumes(h, t);
-      else if (h.spec.type === 'burst' && h.a.stage === 'wind')
+      else if (h.spec.type === 'burst' && h.a.stage === 'wind' && !h.a.verbBeat)
         fissures(h.a.origin, h.spec.reach, h.pose.u, t, h.e.id, h.spec.target);
     }
     for (const f of s.fields) {
