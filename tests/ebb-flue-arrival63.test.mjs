@@ -6,6 +6,10 @@ import {passage} from './ebb-pilot.mjs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {flueArrival,flueBeat,flueArrivalFrame} from '../src/game/ebb/flue-director.js';
+import {prologue} from '../src/game/tide/shots.js';
+import {flueFrame} from '../src/game/ebb/flue-yard.js';
+import {areas,wrap} from '../src/game/land.js';
+
 
 const make=data=>{const j=new Crossing(214,data,{},{});j.resume();return j;};
 const spawn=s=>[s.id,s.p.x,s.p.y,s.p.hp,s.p.focus,s.cash,s.stats.coins,s.stats.kills,s.fight?.key,
@@ -58,5 +62,33 @@ test('the real kiln knock can be watched, skipped or resumed without changing th
  if(process.env.FLUE63_PROOF){
    const file=(k,obj)=>writeFileSync(resolve(process.env.FLUE63_PROOF,'63-'+k+'.json'),JSON.stringify(obj));
    file('entrant',v.images.find(([key])=>key==='Flue-knock')[1]);file('middle',mid);file('signed',entry);
+ }
+});
+
+test('the kiln film yields the current battle framing and direction before the first live tick',()=>{
+ const v=passage({seed:214,route:'turn',order:[2],slots:[0,1,2,3],finish:false,collect:false,
+  prepareReturn:false,stop:'Flue-intro',snap:['Flue-intro']});
+ const [,entry]=v.images.find(([key])=>key==='Flue-intro');
+ const actor=(model,x,y,t,a)=>({model,x,y,a});
+ for(const [ratio,view] of [[16/9,{}],[390/844,{touch:true}],[16/9,{touch:true,zoom:1.15}],[390/844,{touch:true,zoom:.85,reduced:true}]]){
+  const j=make(entry);let final=null,previous=null,maxChange=0;
+  while(j.s.cut){
+   const f=prologue(j.s,{},actor,ratio,!!view.reduced,view);
+   if(j.s.cut.elapsed>=2.37&&j.s.cut.elapsed<2.73&&!view.reduced){
+    assert.equal(f.theta,1.517);assert.equal(f.flueAct.fall,1);
+   }
+   if(previous&&j.s.cut.elapsed>2.73)maxChange=Math.max(maxChange,Math.abs(f.theta-previous.theta));
+   previous=final=f;j.step({});
+  }
+  const p=j.s.p,live=flueFrame(areas.Flue,p,j.s.enemies[0],ratio),portrait=ratio<.928;
+  assert.ok(maxChange<.031);
+  assert.ok(Math.abs(wrap(final.subject.a-p.a))<.002);
+  assert.ok(Math.abs(final.theta)<.002);
+  assert.ok(Math.abs(final.phi-live.phi)<.002);
+  assert.ok(Math.abs(final.x-live.x)<.002);
+  assert.ok(Math.abs(final.z-(live.z+(view.touch?(portrait?1.853:.094):-.381)))<.002);
+  assert.ok(Math.abs(final.w-live.w*(view.touch&&!portrait?1.031:1)*(view.zoom||1))<.002);
+  const x=p.x;j.step({x:1,y:0});
+  assert.ok(p.x-x>.04&&j.s.fight.timer<.012&&j.s.transition===0,'player moves on the first legal tick');
  }
 });

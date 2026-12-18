@@ -285,7 +285,7 @@ export async function theatre(canvas) {
       scale: 1,
     };
     if (s.tide?.voyage && s.cut)
-      return prologue(s,subject,actor,ratio,view.reduced);
+      return prologue(s,subject,actor,ratio,view.reduced,view);
     const home =
       !isTitle && s.cut && ((ep === 2 && k === 'intro') || (ep === 1 && ['strike', 'sever'].includes(k)));
     if (!isTitle && s.cut && k === 'intro' && ep === 0) {

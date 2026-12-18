@@ -17,7 +17,7 @@ const span = (t,a,b) => ease((t-a)/(b-a));
 
 // Orthographic blocking in metre space. Keep the look target and scale
 // independent of the aspect ratio so mobile sees the same action.
-export function prologue(s, subject, actor, ratio, reduced) {
+export function prologue(s, subject, actor, ratio, reduced, view) {
   const c = s.cut, portrait = ratio<.928;
   const u = reduced ? .5 : ease(c.t/c.rows[c.index][1]);
   const t = c.elapsed, room = c.rows[c.index][0];
@@ -27,7 +27,7 @@ export function prologue(s, subject, actor, ratio, reduced) {
   });
   if(c.name==='bowlDown')return bowlFrame(s,frame,subject,reduced);
   if(c.name===juryArrival)return juryArrivalFrame(s,frame,subject,actor,reduced,portrait);
-  if(c.name===flueArrival)return flueArrivalFrame(s,frame,subject,actor,reduced,portrait);
+  if(c.name===flueArrival)return flueArrivalFrame(s,frame,subject,actor,reduced,portrait,ratio,view);
   if(c.name===kilnJoin)return kilnJoinFrame(s,frame,subject,reduced);
   if(c.name===lockShiftName)return shiftFrame(s,frame,subject,actor,reduced,portrait);
   if(wakeChoice(s))return wakeFrame(s,frame,subject,actor,reduced,portrait);
