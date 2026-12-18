@@ -1,20 +1,27 @@
 import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
-import {lungTrench} from './iron-lung-way.js';
+import {lungTrench,ribHaul} from './iron-lung-way.js';
 const {hypot,sin,cos,abs,min,max}=Math;
 const mix=(a,b,t)=>a+(b-a)*t;
 
 export function lungMesh(b,way){
- const o=way.lung,low=way.slug===lungTrench,[x,u,y,v]=o.bounds;
- contourSkin(b,{bounds:[x-.23,u+.23,y-.23,v+.23],pitch:.192,drop:low?1.3:1.9,
-  footer:low?'3e504d':'534d3d',
+ const o=way.lung,low=way.slug===lungTrench,cargo=way.slug===ribHaul,[x,u,y,v]=o.bounds;
+ contourSkin(b,{bounds:[x-.23,u+.23,y-.23,v+.23],pitch:.192,drop:cargo?.93:low?1.3:1.9,
+  footer:cargo?'4e5359':low?'3e504d':'534d3d',
   sample:(x,y)=>{const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.021};},
   paint([q]){
    // Ripples live in the water, not on walkable metal. The trough is made
    // of matched broad rolled plates; the high winch deck uses narrow oak.
    const join=abs(sin(low?(q.x-.12*q.y)*.81:(q.y+.125*q.x)*3.51));
    const glaze=.03*sin(q.x*4.75+q.y*1.73)+.041*cos(q.x*1.29-q.y*.73);
+   if(cargo){
+    const f=min(1,max(0,(301.5-q.x)/20)),edge=q.edge<.31;
+    const a=edge?[64,77,87]:[119,128,132],z=edge?[79,64,51]:[121,97,79];
+    const hue=a.map((c,i)=>Math.round(mix(c,z[i],f)).toString(16).padStart(2,'0')).join('');
+    const coarse=abs(sin((q.x+q.y*.066)*4.77)),stagger=abs(sin((q.y+Math.trunc((q.x+42)*1.52)*.29)*1.031));
+    return {colour:hue,shade:.91+glaze-(coarse<.216?.32:0)-(stagger<.070?.157:0)};
+   }
    return {colour:low?(q.edge<.34?'4a5c58':join<.101?'405750':'72776a'):
      (q.edge<.42?'645746':join<.175?'655040':'997653'),
      shade:.94+glaze};
@@ -37,15 +44,25 @@ export function lungMesh(b,way){
   for(let i=1;i<=count;i++){
    const p=(i-1)/count,q=i/count;
    if(Math.max(abs(mix(a[2],z[2],p)),abs(mix(a[2],z[2],q)))<.052)continue;
+   if(cargo){
+    // Two shallow drag lanes connect both working ends without looking
+    // like a warning or a wall. Each face rides the signed support, never
+    // the height at the centre copied outwards.
+    for(const side of [-1,1]){
+     const trace=(j,d)=>{const [x,z]=point(j,d*side);return [x,gradeProfile(o,x,z).floor+.014,z];};
+     const thickness=.109;
+     b.facet([trace(p,.86),trace(q,.86),trace(q,.86+thickness),trace(p,.86+thickness)],'564746',false,.02,.88);
+    }
+   }
    for(const side of [-1,1]){
     const A=located(p,side,.073),B=located(q,side,.073),C=located(q,side,.30),D=located(p,side,.30);
-    const wall=low?.72:.44;
+    const wall=cargo?.205:low?.72:.44;
     // Fade the coaming near both flat landings; no facade crosses the old gates.
     const h=p=>wall*min(1,abs(p.rise)*(low?2.67:1.55));
     b.facet([at(A,.02),at(B,.02),at(B,h(B)),at(A,h(A))],low?'526761':'5f6659',false,0,.94);
     b.facet([at(A,h(A)),at(B,h(B)),at(C,h(C)-.051),at(D,h(D)-.051)],low?'9a7953':'8d7554',true,0,.94);
     b.facet([at(D,h(D)-.051),at(C,h(C)-.051),at(C,low?-1.45:-1.96),at(D,low?-1.45:-1.96)],low?'425b59':'54594a',false,0,.95);
-    if(!low&&i===Math.floor(count*.56)&&A.rise>.51){
+    if(!cargo&&!low&&i===Math.floor(count*.56)&&A.rise>.51){
      // A single exposed gusset where the steep deck loads its outward leg.
      // Thick upper edge, taper into the submerged foundation; no tread face.
      const Q=located(Math.min(1,q+.092),side,.263),R=located(Math.max(0,p-.092),side,.263);
@@ -53,7 +70,7 @@ export function lungMesh(b,way){
      b.facet([at(R,.119),at(Q,.119),at(X,-1.43)],'7c7560',false,0,.87);
      b.facet([at(Q,.119),at(Y,-1.43),at(X,-1.43)],'5b665d',false,0,.84);
     }
-    if(i===Math.floor(count*.57)&&Math.abs(A.rise)>.32){
+    if(!cargo&&i===Math.floor(count*.57)&&Math.abs(A.rise)>.32){
      // Remnant of each actual strap outside the sidewall, never in the reach of a walking foot.
      const E=located(p,side,.43),F=located(q,side,.43);
      b.facet([at(D,h(D)),at(C,h(C)),at(F,h(C)-.074),at(E,h(D)-.074)],low?'bb9161':'b89160',true,0,1);
