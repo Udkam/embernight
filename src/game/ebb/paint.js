@@ -1,3 +1,4 @@
+import {stageWeight} from './stage-weights.js';
 import {silverPlate,insidePlate,plateTrace} from './silver-plate.js';
 import {crosswash,washTouch} from './whale-crosswash.js';
 import {traceKind,traceTouch} from './borrowed-ink-trace.js';
@@ -63,6 +64,7 @@ export function touched(z,p,pad=.092){
   if(z.shape==='iceSweepNet')return netTouch(z,x,y,pad);
   if(z.shape==='lane'&&z.kind==='ink')return inkHit(z,x,y,pad);
   if(z.shape==='lane')return x>=-pad && x<=z.reach+pad && abs(y)<=r;
+  if(z.kind===stageWeight)return abs(x)<=z.reach+pad&&abs(y)<=r;
   if(z.shape==='box')return z.docketGap==null?abs(x)<=r&&abs(y)<=r:docketTouch(z,x,y,pad);
   if(z.shape==='ring')return abs(hypot(dx,dy)-z.r)<z.reach+pad&&abs(wrap(direction(z,p)-a))>z.gap;
   if(z.shape==='wedge')return hypot(dx,dy)<r&&abs(wrap(direction(z,p)-a))<z.reach;
@@ -670,6 +672,7 @@ export function ruleStep(s,dt){
       if(z.kind===silverPlate)voice(s,'plate',.49,1.34,z);
       if(z.kind===crosswash)voice(s,'glide',.62,.74,z);
       if(z.kind===rookRackKind)voice(s,'peg',.52,z.verbStep===1?.79:.63,z);
+      if(z.kind===stageWeight)voice(s,'peg',.49,z.verbStep===1?.729:.943,z);
       if(z.kind===glazeDrawKind)voice(s,'plate',.49,.75,z);
       if(z.kind==='iceSweepNet')voice(s,'plate',.449,.829,z);
       if(z.kind==='ledgerBead')voice(s,'peg',.43,z.verbStep===1?1.013:.792,z);

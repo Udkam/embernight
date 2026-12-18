@@ -32,6 +32,7 @@ import {lockMarks,drawLockField} from './lock-sight.js';
 import {craftThread} from './ally-craft.js';
 import {bankCache} from './bank-cues.js';
 import { contours } from './contours.js';
+import { stageWeight,paintWeight } from './stage-weights.js';
 import { revealStage,kilnMouth } from './duetstage.js';
 import { hairline } from './quill.js';
 import {reedTrace} from './reed-set.js';
@@ -250,7 +251,7 @@ export function strokeLayer(d,s,view,L,opts){
       if(paintOrchard(d,z,path,t,ready,thick)){c.restore();continue;}
       if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}
     }
-    if(paintBossVerb(d,z,path,project,t,ready,opts.reduced)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
+    if(z.kind===stageWeight&&paintWeight(d,z,path,t,ready,opts.reduced)||paintBossVerb(d,z,path,project,t,ready,opts.reduced)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.juryLamp!=null&&z.shape==='lane'){
       const edge=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
       const lamp=ready?'#fff1be':'#d8c69a';
