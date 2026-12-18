@@ -16,6 +16,12 @@ const lerp = (a, b, u) => ({ x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: mix(a.
 
 // All points are measured in metres. Even short sparks depth-test against
 // the moving bodies and pillars, independent of the screen aspect ratio.
+// Optical source and fire axis use the same body radius and shot bearing
+// as shotFan. The sight is intentionally a short direction cue, not a
+// damage-length promise; the old projectile remains unchanged.
+export const lensRoom='Sight';
+export const sightLens=(room,e,a)=>room===lensRoom&&e?.model==='Lens'&&a?.id==='glassLine';
+export const lensNose=(e,a)=>ahead(e,a,e.r*.591);
 export const lunarFlight=(q,model)=>!q.ally&&q.back&&model==='Lune';
 export function breathe({ spark, mist, glow, grain, axes }) {
   const spill = (p, r, col, k, h = 0.092) => mist.quad(p.x, p.y, h, r, r, col, k);
@@ -126,6 +132,44 @@ export function breathe({ spark, mist, glow, grain, axes }) {
       glow(toe, 0.189, 0.542, c, flame, 0.29);
       spill(toe, 0.777, c, flame);
     }
+  }
+  function opticalWind({e,a,pose,tip}){
+    const progress=ramp((pose.u-.091)/.866);
+    if(progress<.01)return;
+    const from=lensNose(e,a.a),span=.59-.44*progress;
+    const cream=[1,.912,.67],brass=[.947,.639,.29];
+    const point=(d,w,h)=>dot(ahead(ahead(from,a.a,d),a.a+PI*.5,w),h);
+    // Two jaws narrow in the actual launch direction. The throat can be
+    // recognized before the guide is locked, even without sound or hue.
+    for(const side of [-1,1]){
+      const edge=span*side,centre=.28*(1-progress)+.05,front=.17+centre;
+      stroke(point(-.16,edge,.70),point(front,edge,1.02),.048,brass,.41+.54*progress,.67,.041);
+      stroke(point(front,edge,1.02),point(.53,edge*.59,.999),.045,cream,.47+.48*progress,.91,.036);
+      stroke(point(.53,edge*.59,.999),point(.50,edge*.59,.78),.029,cream,.61+.32*progress,.73,.024);
+    }
+    const mouth=dot(from,.891);
+    // The body floats above the shot plane. Link the actual lens tip to
+    // the forming shutter so the white mark cannot read as a third caster.
+    if(tip){
+      const thread=lerp(tip,mouth,.62);
+      stroke(tip,thread,.018,cream,.37*progress,.27*progress,.028);
+      stroke(thread,mouth,.027,brass,.43*progress,.57*progress,.041);
+    }
+    glow(mouth,mouth.z,.25,cream,.91*progress);
+    for(const d of [.81,1.78,2.9,4.18]){
+      const tail=point(d,0,.304),nose=point(d+.31,0,.369);
+      const shade=(.64-d*.055)*progress;
+      stroke(tail,nose,a.locked?.048:.034,a.locked?cream:brass,shade,.73*shade,.034);
+    }
+  }
+  function opticalFlight(q){
+    const cream=[1,.943,.76],bronze=[.93,.63,.32];
+    const at=(u,v,z)=>dot(ahead(ahead(q,q.a,u*q.r),q.a+PI*.5,v*q.r),z);
+    const head=at(2.6,0,.891),upper=at(-.65,.57,.98),lower=at(-.65,-.57,.80),heel=at(-2.91,0,.891);
+    spark.ribbon([head.x,head.y,head.z,cream,.91],[upper.x,upper.y,upper.z,cream,.76],
+      [lower.x,lower.y,lower.z,cream,.76],[heel.x,heel.y,heel.z,bronze,.25]);
+    stroke(heel,at(-5.18,0,.83),q.r*.214,bronze,.47,.14,q.r*.09);
+    glow(q,.891,q.r*1.65,cream,.55);
   }
   function plumes({ e, a, spec, tip, pose }, time) {
     if (a.stage !== 'wind') return;
@@ -384,6 +428,10 @@ export function breathe({ spark, mist, glow, grain, axes }) {
   return (s, t, env) => {
     const threshold = attackCue(s);
     for (const h of env.windups) {
+      if(sightLens(s.id,h.e,h.a)){
+        if(h.a.stage==='wind')opticalWind(h);
+        continue;
+      }
       heat(h, t, threshold);
       if (h.spec.type === 'line') rush(h, t);
       else if (h.spec.type === 'fan' && !h.a.verbBeat && !h.a.postFlight) plumes(h, t);
@@ -397,7 +445,9 @@ export function breathe({ spark, mist, glow, grain, axes }) {
         fissures(f, f.r, f.t / f.delay, t, f.serial, f.kind === 'meteor');
     }
     for (const q of s.shots) {
-      if(q.back&&!q.ally&&lunarFlight(q,s.enemies.find(e=>e.id===q.owner)?.model))silverCrescent(q);
+      const owner=(q.back||s.id===lensRoom)&&!q.ally?s.enemies.find(e=>e.id===q.owner):null;
+      if(s.id===lensRoom&&owner?.model==='Lens')opticalFlight(q);
+      else if(q.back&&!q.ally&&lunarFlight(q,owner?.model))silverCrescent(q);
       else shot(q,t);
     }
     const king = s.enemies.find((e) => e.boss && e.hp);
