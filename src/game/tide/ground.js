@@ -134,6 +134,13 @@ export function legacyAxleFoot(s){
  return null;
 }
 export function legacyGradeFloor(s){
+ if((s.id==='Frit'||s.id==='Flue')&&s.p.floor===0&&!s.fight&&!s.cut&&!s.death){
+   const q=gradeSupport(s.p,.028,null);
+   if(q?.way.slug==='FritToFlue'&&q.floor>.023&&q.way.points.slice(1).some(([x,y],i)=>{
+     const [u,v]=q.way.points[i];return strip(s.p.x,s.p.y,{x:u,y:v},{x,y},q.way.width*.5+.015);
+   }))return q.floor;
+ }
+
  const nursery=['NameEaves','Aurora','Dewfall','Petals'].includes(s.id),supply=teaKilnRooms.includes(s.id);
  const ticket=s.id===counterEntry||s.id===counterRoom;
  const lantern=ticket||['Firetrail','HourDrum','Clappers','LongWatch'].includes(s.id);

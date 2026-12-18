@@ -2,9 +2,14 @@ import {surveyWay,gradeProfile} from './graded-path.js';
 import {contourSkin} from '../terrain-skin.js';
 import * as T from '../../vendor/three.min.js';
 
+export const glassFreight='FritToFlue';
 export const teaKilnHigh='ShardgateToTeaBarges',teaKilnLow='VitrifyToTeaBarges';
 export const teaKilnRooms=Object.freeze(['Shardgate','Vitrify','TeaBarges']);
 export function teaKilnWay(slug,points,width){
+ if(slug===glassFreight)return surveyWay({kind:'glass freight landing',rise:[
+  [0,0,0],[4.28,0,0],[6.28,.40,1.18],[7.20,.43,1.59],[8.12,.39,1.34],
+  [10.49,0,0],[25.5,0,0]
+ ]},points,width);
  const raised=slug===teaKilnHigh;
  const rise=raised?[
   [0,0,0],[8.71,0,0],[10.37,.54,.26],[13.93,1.35,1.02],
@@ -113,21 +118,27 @@ function shelter(o,b,roof,eaves){
 }
 
 export function teaKilnMesh(b,way,roof=b,eaves=null){
- const o=way.supply,high=way.slug===teaKilnHigh;
+ const o=way.supply,high=way.slug===teaKilnHigh,glass=way.slug===glassFreight;
  const [x,u,y,v]=o.bounds;
  contourSkin(b,{bounds:[x-.22,u+.22,y-.22,v+.22],pitch:.195,
   sample:(x,y)=>{const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.027};},
-  footer:high?'685344':'4b5850',drop:high?1.28:1.7,
+  footer:glass?'4a4543':high?'685344':'4b5850',drop:high?1.28:1.7,
   paint(row){
    const q=row[0],edge=q.edge<.46,breaks=abs(sin((q.x*.86-q.y*.50)*3.42));
    const north=Math.max(0,Math.min(1,(101-q.y)/15));
    const seam=abs(sin((q.y*.81+q.x*.54)*2.44))<.19;
    const kiln=abs(sin((q.x-.625*q.y)*.74))<.086;
+   if(glass){
+    const kiln=Math.max(0,Math.min(1,(447-q.x)/20)),joint=abs(sin((q.x*.95-q.y*.31)*2.06))<.13;
+    return {colour:edge?'4a4945':joint?'615953':kiln>.73?'885e48':kiln>.39?'796055':'546563',
+      shade:.99+.036*sin(q.y*1.39+q.x*.42)};
+   }
    return {colour:high?(edge?'625247':seam?'6b594b':kiln?'987054':north>.5?'87634d':'80745d'):
       (edge?'48554a':seam?'4a564c':north>.48?'656355':'647762'),
     shade:.999+.072*sin(q.y*1.94+q.x*.68)-.053*(breaks<.076)};
   }
  });
+ if(glass)return;
  border(o,b,high);
  if(!high)shelter(o,b,roof,eaves);
 }
