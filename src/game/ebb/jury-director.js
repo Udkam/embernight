@@ -28,8 +28,8 @@ export function juryArrivalFrame(s,frame,subject,actor,reduced,portrait){
  const turn=direction(judge,p);
  Object.assign(judge,{delta:true,book:1,posture:'judge',a:turn-q.light*.42,flank:1,phase:1,phaseTime:0,speedNow:0,walk:q.pull*.76});
  Object.assign(subject,{x:p.x,y:p.y,a:direction(p,judge)});
- const f=first?frame(mix(light.x,judge.x,.45),light.y-.66,1.42,portrait?13.18:12.38,-.275,.64,true):
-   frame(mix(light.x,p.x,.55),mix(judge.y,p.y,.34),1.17,portrait?22.24:19.38,-.17,.815,false);
+ const f=first?frame(mix(light.x,judge.x,.45)+.61,light.y-.81,1.42,portrait?14.94:14.48,-.25,.64,true):
+   frame(mix(light.x,p.x,.55)+.34*q.pull,mix(judge.y,p.y,.34)-.19,1.12,portrait?22.74:20.03,-.17,.815,false);
  if(!first)f.actors.push(judge);
  f.juryTheatre=q;
  return f;

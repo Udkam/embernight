@@ -26,7 +26,9 @@ export function mountJury(o,batch,mat,group){
  const cloth=batch();
  for(let i=0;i<16;i++){
   const x=-4.38+i*.53,u=x+.53;
-  const q=(a,h)=>[a,h,-5.68+.095*Math.cos(a*1.98)];
+  // Keep the projected mask on a single receiving surface; only the
+  // outer selvedges physically pleat away from the projection space.
+  const q=(a,h)=>[a,h,-5.68+.084*Math.cos(a*1.98)*Math.max(0,(Math.abs(a)-3.87)/.63)];
   const v=[q(x,1),q(u,1),q(u,3.99),q(x,3.99)];
   cloth.facet(v,'9b8179',false,0,.79+.088*Math.cos(i*.42));
   cloth.facet(v.toReversed(),'9b8179',false,0,.79+.088*Math.cos(i*.42));
@@ -34,6 +36,24 @@ export function mountJury(o,batch,mat,group){
  const screen=cloth.bake(mat);
  const floorBack=batch();
  floorBack.cap([[-4.7,-6],[-4.7,-5.55],[4.42,-5.55],[4.42,-6]],.06,'664732',0,.94);
+ // Backstage woodwork holds the suspended cloth. Its feet read as part
+ // of this two-shot film, not as new obstacles in the live arena.
+ const wood='704d42',iron='a17857';
+ const rig=(x,z,w,dep,h)=>{
+  const p=[x-w/2,z-dep/2],q=[x+w/2,z-dep/2],r=[x+w/2,z+dep/2],v=[x-w/2,z+dep/2];
+  const loop=[p,q,r,v];
+  loop.forEach((u,i)=>floorBack.side(u,loop[(i+1)%4],.056,h,wood,.87));
+  floorBack.cap(loop,h,iron,0,.93);
+ };
+ for(const x of [-4.46,4.22]){
+  rig(x,-5.82,.22,.24,4.25);
+  for(const h of [1.02,4.04])
+   floorBack.facet([[x-.18,h,-5.55],[x+.18,h,-5.55],[x+.18,h+.11,-5.55],[x-.18,h+.11,-5.55]],iron,false,.08,.96);
+  const stay=[[x,.07,-5.75],[x+.091,.07,-5.75],[x+.091,1.37,-5.87],[x,1.37,-5.87]];
+  floorBack.facet(stay,iron,false,0,.90);
+ }
+ floorBack.side([-4.60,-5.78],[4.36,-5.78],4.06,4.25,wood,.97);
+ floorBack.side([4.22,-5.62],[-4.46,-5.62],.928,1.01,wood,.91);
  const support=floorBack.bake(mat);group.add(screen,support);screen.visible=support.visible=false;actor.visible=false;
  const beams=new T.BufferGeometry(),coords=new Float32Array(18);
  beams.setAttribute('position',new T.BufferAttribute(coords,3));
