@@ -91,29 +91,53 @@ export function trimTownCanopy(mesh,masks){
  const bb=old.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
  const bounds=bb.min.toArray().concat(bb.max.toArray());
  masks=masks.filter(x=>overlap(x.bounds,bounds));if(!masks.length)return false;
+ // Inspect positions first. Most triangles in the merged town mesh are
+ // nowhere near a gallery mouth; do not allocate their full vertex records.
+ const world=new Float64Array(pos.count*3);
+ for(let i=0;i<pos.count;i++)point.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld).toArray(world,i*3);
+ const index=old.index,n=index?.count??pos.count;
+ const at=i=>index?index.getX(i):i;
  const read=i=>[
-   ...point.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld).toArray(),
-   ...attrs.flatMap(([,a])=>Array.from({length:a.itemSize},(_,k)=>a.getComponent(i,k))),
+   world[i*3],world[i*3+1],world[i*3+2],
+   ...attrs.flatMap(([,v])=>Array.from({length:v.itemSize},(_,k)=>v.getComponent(i,k))),
  ];
- const cached=new Map(),index=old.index,vertices=[],n=index?.count??pos.count;
- let edited=false;
+ const changed=new Map();
+ let count=n;
  for(let i=0;i<n;i+=3){
-   const tri=[i,i+1,i+2].map(q=>index?index.getX(q):q).map(j=>{
-    if(!cached.has(j))cached.set(j,read(j));return cached.get(j);
-   });
-   const ext=tri.reduce((r,q)=>[min(r[0],q[0]),min(r[1],q[1]),min(r[2],q[2]),max(r[3],q[0]),max(r[4],q[1]),max(r[5],q[2])],[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]);
-   const reach=masks.filter(q=>overlap(q.bounds,ext)&&q.planes.every(p=>tri.some(v=>dot(p,v)>-.00001)));
-   const part=reach.length?difference(tri,reach):[tri];
-   if(part[0]?.length!==3||part.length!==1||part[0].some((v,n)=>v!==tri[n]))edited=true;
-   for(const f of part)for(let k=1;k<f.length-1;k++)vertices.push(f[0],f[k],f[k+1]);
+   const a=at(i)*3,b=at(i+1)*3,c=at(i+2)*3;
+   const x=world[a],y=world[a+1],z=world[a+2],u=world[b],v=world[b+1],w=world[b+2],j=world[c],k=world[c+1],l=world[c+2];
+   const x0=min(x,u,j),y0=min(y,v,k),z0=min(z,w,l),x1=max(x,u,j),y1=max(y,v,k),z1=max(z,w,l);
+   let reach=null;
+   for(const q of masks){
+     const d=q.bounds;
+     if(x0>d[3]||x1<d[0]||y0>d[4]||y1<d[1]||z0>d[5]||z1<d[2])continue;
+     if(q.planes.every(p=>p[0]*x+p[1]*y+p[2]*z+p[3]>-.00001||
+       p[0]*u+p[1]*v+p[2]*w+p[3]>-.00001||p[0]*j+p[1]*k+p[2]*l+p[3]>-.00001))
+       (reach??=[]).push(q);
+   }
+   if(!reach)continue;
+   const tri=[read(a/3),read(b/3),read(c/3)],part=difference(tri,reach);
+   if(part.length===1&&part[0].length===3&&part[0].every((p,i)=>p===tri[i]))continue;
+   const written=[];
+   for(const f of part)for(let k=1;k<f.length-1;k++)written.push(f[0],f[k],f[k+1]);
+   changed.set(i,written);count+=written.length-3;
  }
- if(!edited)return false;
+ if(!changed.size)return false;
  const raw=new T.BufferGeometry();
  let start=3;
  for(const [name,a] of attrs){
-  const data=new Float32Array(vertices.length*a.itemSize);
-  for(let i=0;i<vertices.length;i++)for(let k=0;k<a.itemSize;k++)data[i*a.itemSize+k]=vertices[i][start+k];
-  raw.setAttribute(name,new T.BufferAttribute(data,a.itemSize));start+=a.itemSize;
+   const data=new Float32Array(count*a.itemSize);
+   let offset=0;
+   for(let i=0;i<n;i+=3){
+     const made=changed.get(i);
+     if(made){
+       for(const p of made)for(let k=0;k<a.itemSize;k++)data[offset++]=p[start+k];
+     }else for(let j=0;j<3;j++){
+       const vertex=at(i+j);
+       for(let k=0;k<a.itemSize;k++)data[offset++]=a.getComponent(vertex,k);
+     }
+   }
+   raw.setAttribute(name,new T.BufferAttribute(data,a.itemSize));start+=a.itemSize;
  }
  raw.computeBoundingBox();raw.computeBoundingSphere();
  mesh.geometry=raw;
