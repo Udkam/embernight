@@ -1,4 +1,4 @@
-import {starShaft,shaftRooms} from '../ebb/machine-cut.js';
+import {rookTailrace,starShaft,shaftRooms} from '../ebb/machine-cut.js';
 import {rigSill} from '../ebb/backstage.js';
 import {starSeedCourse} from '../ebb/nursery-way.js';
 import {gradeSupport} from './ground.js';
@@ -8,12 +8,28 @@ import {clamp} from '../land.js';
 
 const empty={place:null};
 const snap=(x,k=1000)=>Math.round(x*k)/k;
+// Do not infer the cross-chapter passage from a room name or bounding box.
+export function tailraceMusicWarm(s){
+ const p=s.p;
+ if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!s.run||s.fight||s.cut||s.death||s.panel||s.tide?.relaying||
+   (s.id!=='Gills'&&s.id!=='Turret'))return null;
+ const q=gradeSupport(p,.08,p.floor);
+ if(q?.way.slug!==rookTailrace||Math.abs(q.floor-p.floor)>.047)return null;
+ return s.id==='Gills'?'cogBank':'lungBank';
+}
 export function acousticShelter(s){
  const p=s.p;
  if(!p||p.floor>-.112||s.fight||s.cut||s.death||s.tide?.relaying||
-   !shaftRooms.includes(s.id)&&!['Vitrify','TeaBarges','Pendula','Clappers','Epicycle','Petals','Judges','Props'].includes(s.id))return empty;
+   !shaftRooms.includes(s.id)&&!['Gills','Turret','Vitrify','TeaBarges','Pendula','Clappers','Epicycle','Petals','Judges','Props'].includes(s.id))return empty;
  const q=gradeSupport(p,.053,p.floor);
  if(!q||Math.abs(q.floor-p.floor)>.029)return empty;
+ if(q.way.slug===rookTailrace&&['Gills','Turret'].includes(s.id)){
+  // Open on one side: a shallow acoustic change, not the enclosed tunnel
+  // filter. Let the drain read without masking the unchanged boss warnings.
+  const depth=snap(clamp((-p.floor-.112)/.478),12);
+  return {place:'rook-tailrace',depth,water:snap(.095+.053*depth),
+   wind:Math.round((6855-depth*1545)/90)*90,score:snap(1-.147*depth)};
+ }
  const sluice=q.way.slug===clockBackchannel;
  if(q.way.slug===starShaft&&shaftRooms.includes(s.id)){
   const depth=snap(clamp((-p.floor-.112)/.791),16);

@@ -4,6 +4,7 @@ import {woodlandMovement,woodMixes,woodSwells} from './forest-score.js';
 import { cycles, paces } from './soundbank.js';
 import { wards } from './wards.js';
 import {backwashScore} from './backwash.js';
+import {tailraceMusicWarm} from './acoustic-space.js';
 import { suites, nocturnes, nextIn, waterMusic, fadeIn, clockFor } from '../ebb/program.js';
 
 // The clock belongs to a composition, not a location or an individual loop.
@@ -133,6 +134,8 @@ export function incoming(s,key) {
   if (!s.run || s.tide.stopped) return [];
   if(s.id==='DryHeart'&&!s.fight&&!s.cut&&s.tide.chronicle?.modern&&s.tide.arc?.verdictPending)
     return ['bookBank','bookInk'];
+  const around=tailraceMusicWarm(s);
+  if(around&&(key==='lungWay'||key==='cogWay'))return [...nextIn[key],around];
   if (nextIn[key])return nextIn[key];
   if (nextVoices[key]) return nextVoices[key];
   if (key==='woodGate')return ['fang','claws'];

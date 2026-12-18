@@ -5,9 +5,12 @@ import {createHash} from 'node:crypto';
 import {marks} from '../src/game/ebb/earmarks.js';
 import {suites,nocturnes} from '../src/game/ebb/program.js';
 import {islands,heart,last} from '../src/game/ebb/delta.js';
-import {movement,incoming,loopOffset,cycleLength,tempo,parts} from '../src/game/tide/music.js';
+import {movement,incoming,loopOffset,cycleLength,tempo,parts,scoreClock,envelope} from '../src/game/tide/music.js';
 import {signal,answerTone,tollAnswer} from '../src/game/contact.js';
 import {Crossing} from '../src/game/ebb/crossing.js';
+import {validCheckpoint} from '../src/game/tide/record.js';
+import {direction,dist} from '../src/game/land.js';
+import {passageAcoustics} from '../src/game/tide/acoustic-space.js';
 
 const asset=f=>readFileSync(new URL('../src/assets/audio/tide/'+f,import.meta.url));
 test('8 short acoustic cues: checksum, nonoverlap, full decay and no bleed',()=>{
@@ -132,4 +135,42 @@ test('both ways round the supper table use opposing answers but preserve the pia
     a.chorus=null;a.home=dir;a.epilogue='home';s.id='Haven';
     match(dir===1?'bowlAtTable':'bowlPouring',['bowlBank','bowlOars','bowlFlood']);
   }
+});
+
+test('real tailrace preloads but does not start the next theme; the shelter leaves the battle mix alone',{skip:!process.env.EAVES_FIXTURE},()=>{
+ const old=JSON.parse(readFileSync(process.env.EAVES_FIXTURE+'/263-real-old-flat-Winder.json','utf8').replace(/^\uFEFF/,''));
+ assert.ok(validCheckpoint(old));
+ const j=new Crossing(old.state.seed,old,{});j.resume();if(j.s.panel?.type==='wake')j.press('accept');
+ const s=j.s,play=()=>movement(s),heard=[],missed=[];
+ function walk(r){
+  const at={x:r[0],y:r[1]};
+  for(let i=0;i<950&&dist(s.p,at)>.09;i++){
+   const a=direction(s.p,at);j.step({x:Math.cos(a),y:Math.sin(a)});
+   if(!heard.length||heard.at(-1)!==play())heard.push(play());
+   if(s.p.floor<-.2&&!incoming(s,play()).includes(s.id==='Gills'?'cogBank':'lungBank'))missed.push(s.p.y);
+  }
+  assert.ok(dist(s.p,at)<.12);
+ }
+ assert.equal(play(),'lungWay');
+ assert.ok(incoming(s,play()).includes('cogBank'));
+ walk([233.55,91.39]);
+ const q=passageAcoustics(s,play(),null);
+ assert.deepEqual(q,{place:'rook-tailrace',depth:1,water:.148,wind:5310,score:.853});
+ assert.equal(play(),'lungWay');
+ walk([232,98]);assert.equal(play(),'lungWay');
+ assert.equal(passageAcoustics(s,play(),null).wind,6855);
+ walk([233.55,91.39]);walk([234.13,88.8]);walk([234.29,86.39]);walk([234.55,83.25]);
+ assert.equal(s.id,'Turret');assert.equal(play(),'cogWay');
+ assert.ok(incoming(s,play()).includes('lungBank'));
+ walk([234.24,87.91]);walk([233.55,91.39]);walk([232,97.88]);
+ assert.equal(s.id,'Gills');assert.equal(play(),'lungWay');
+ assert.deepEqual(heard,['lungWay','cogWay','lungWay']);assert.deepEqual(missed,[]);
+ const fighting={...s,id:'Turret',fight:{},enemies:[{boss:true,hp:800,maxHp:1711,phase:1}]};
+ assert.equal(movement(fighting),'cogRise');
+ assert.equal(scoreClock(movement(fighting)),scoreClock('cogWay'));
+ assert.equal(tempo(movement(fighting)),168);
+ assert.equal(tempo('lungWay'),80);
+ assert.equal(envelope('lungWay','cogWay'),.963);
+ assert.notEqual(scoreClock('lungWay'),scoreClock('cogWay'));
+ assert.notEqual(passageAcoustics(fighting,movement(fighting),null).place,'rook-tailrace');
 });
