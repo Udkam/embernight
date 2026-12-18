@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
-import {direction,dist} from '../src/game/land.js';
-import {lockCraft} from '../src/game/ebb/lock-craft.js';
+import {direction,dist,wrap} from '../src/game/land.js';
+import {lockCraft,lockWorkPose} from '../src/game/ebb/lock-craft.js';
 import {catchesPlummet,lockClock,lockExposed,lockHint} from '../src/game/ebb/lock-watch.js';
-import {lockLocal,lockCourt,lockKey} from '../src/game/ebb/lock-layout.js';
+import {lockLocal,lockCourt,lockKey,lockBeats} from '../src/game/ebb/lock-layout.js';
+import {poseLow} from '../src/game/ebb/kinetics.js';
+import * as T from '../src/vendor/three.min.js';
 function lock(){
  const e={id:1,model:'GateWeight',hp:100,poise:100,stun:0,lockAct:0,...lockLocal([-2,1.1])};
  const g={id:2,model:'TideGaugeKeeper',hp:100,poise:100,stun:0,lockAct:0,...lockLocal([3,2.45])};
@@ -68,4 +70,68 @@ test('real wet-side recovery outlasts the water without prolonging stun or prese
  assert.ok(damageAt>t&&damageAt-t<.269,JSON.stringify({damageAt,t,health:op.hp,startingHP}));
  assert.equal(s.p.hp,hero);
  assert.equal(lockExposed(s),null);
+});
+
+test('the true handoff gives each old boss a different job without rotating the actual feet or steering the fight',{skip:!root},async()=>{
+ const old=JSON.parse(readFileSync(root+'/249-native-original-duo-before-handoff.json','utf8').replace(/^\uFEFF/,''));
+ assert.ok(validCheckpoint(old));
+ const binary=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url)),bytes=binary.buffer.slice(binary.byteOffset,binary.byteOffset+binary.byteLength);
+ const kit=(await new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).parseAsync(bytes,'')).scene;
+ const figure=(e,lockWork,reduced)=>{
+  const root=kit.getObjectByName(e.model).clone(true),parts={};root.traverse(o=>{if(o.name)parts[o.name]=o;});
+  const neutral={drive:0,load:0,twist:0,release:0,cast:0,follow:0};
+  assert.ok(poseLow({...e,lockWork},{root,parts},e.age,neutral,1.1,.51,0,reduced));
+  root.updateMatrixWorld(true);
+  const v=n=>parts[e.model+n];
+  return {legs:['LegL','LegR'].map(n=>v(n).matrixWorld.toArray()),
+   body:v('Body').matrixWorld.toArray(),head:v('Head').rotation.y,arm:v('ArmR').rotation.toArray().slice(0,3)};
+ };
+ for(const action of ['none','brake','divert']){
+  const j=new Crossing(old.state.seed,old,{},{});j.resume();if(j.s.panel?.type==='wake')j.press('accept');
+  while(j.s.countdown)j.step({});
+  const s=j.s,q=s.fight.lockWatch;let hit=false,drop=false,water=false;
+  for(let n=0;n<740&&!water&&s.fight&&!s.death;n++){
+   const m=q.scene;
+   if(!m){j.step({});continue;}
+   const age=s.fight.timer-m.since;
+   if(action!=='none'&&!m.counter&&m.stage===0&&age>.156){
+    const p=s.p,z=action==='divert'?m.wheel:m.p,d=dist(p,z),aim=direction(p,z);
+    if(!hit&&d<(action==='divert'?1.15:2.48)){
+     if(action==='divert')j.press('interact');else j.press('heavy',aim,'look');
+     hit=true;
+    }
+    j.step(d>(action==='divert'?1.05:2.12)?{x:Math.cos(aim),y:Math.sin(aim),aim,intent:'look'}:{aim,intent:'look'});
+   }else j.step({});
+   const ageNow=s.fight.timer-m.since;
+   if(!drop&&ageNow>=lockBeats.drop+lockBeats.dropWind){
+    const [e,g]=s.enemies,p=lockWorkPose(s,e),a=lockWorkPose(s,g);
+    assert.ok(p.set>.93&&a.release===0);
+    assert.equal(p.brake,action==='brake');assert.equal(p.drop,action==='brake'?0:1);
+    const base=figure(e,undefined,false),posed=figure(e,p,false);
+    assert.deepEqual(base.legs,posed.legs);assert.deepEqual(base.body,posed.body);assert.notDeepEqual(base.arm,posed.arm);
+    drop=true;
+   }
+   const z=s.fight.strokes?.find(x=>x.kind==='riseWater');
+   if(z){
+    assert.ok(drop);
+    assert.equal(m.counter,action==='none'?null:action);
+    assert.equal(z.power,action==='brake'?13:27);
+    const [w,e]=s.enemies,p=lockWorkPose(s,e),weight=lockWorkPose(s,w),reduced=lockWorkPose(s,e,true);
+    const state=checkpoint(s);assert.ok(validCheckpoint(state));
+    assert.equal(p.reversed,action==='divert');assert.ok(p.release>.96&&weight.set<.03);
+    const base=figure(e,undefined,false),posed=figure(e,p,false),still=figure(e,reduced,true);
+    assert.deepEqual(base.legs,posed.legs);assert.deepEqual(base.body,posed.body);
+    assert.ok(Math.abs(posed.arm[0]-base.arm[0])>.6&&Math.abs(still.arm[0]-base.arm[0])>.5);
+    if(action==='none'){
+     const err=wrap(direction(e,m.wheel)-e.a);
+     assert.ok(Math.abs(err)>1.6,'the ordinary rig is looking at the player, not the apparatus');
+     assert.ok(Math.abs(wrap(err+posed.head-base.head))<Math.abs(err)-.76);
+    }
+    assert.equal(s.p.hp,78);
+    assert.deepEqual(checkpoint(s).state,state.state,'pose never writes its timing or orientation to the save');
+    water=true;
+   }
+  }
+  assert.ok(water);
+ }
 });

@@ -1,8 +1,8 @@
 // Render only from the same saved handoff and water strokes that own combat.
 // No second timer, charge state, interactable, hitbox, or reward.
-import {lockAt,lockBeats,lockCourt,lockPads} from './lock-layout.js';
+import {lockAt,lockBeats,lockCourt,lockPads,watch} from './lock-layout.js';
 import {watchState} from './lock-watch.js';
-import {clamp,PI} from '../land.js';
+import {clamp,direction,PI,wrap} from '../land.js';
 
 const ease=t=>{const x=clamp(t);return x*x*(3-2*x);};
 export function lockCraft(s){
@@ -15,6 +15,29 @@ export function lockCraft(s){
  return {wheel:m.wheel,weight:m.p,lift,brake,turned,jammed:m.jammedAt!=null,stage:m.stage,row:m.row,
    heading:-m.row*PI*.5,wheelOpen:m.stage===0&&!m.counter&&age>.152};
 }
+// Driven by the existing locked targets and release clock, not the player
+// angle or a render timer. Leave the attack pose, feet, and combat facing alone.
+export function lockWorkPose(s,e,reduced=false){
+ const q=watchState(s),m=q?.scene,i=watch.indexOf(e.model);
+ if(s.id!==lockCourt||!m||q.first||i<0||!e.hp||e.attack||e.transform||e.phaseTime||
+    s.cut||s.death||s.countdown)return null;
+ const age=s.fight.timer-m.since,drop=lockBeats.drop,touch=drop+lockBeats.dropWind,flow=lockBeats.flow;
+ const amount=reduced?.88:1;
+ const target=i?m.wheel:m.p,offset=wrap(direction(e,target)-e.a);
+ // When the device crosses right behind an actor, a deliberate glance
+ // softens instead of flipping the head between its two anatomical limits.
+ const aim=-clamp(offset,-1.25,1.25)*ease((PI-Math.abs(offset))/.55);
+ if(!i){
+   if(m.jammedAt!=null)return null;
+   const set=ease((age-.08)/.32)*(1-ease((age-touch-.12)/.31));
+   const lower=m.counter==='brake'?0:ease((age-drop+.11)/.21)*(1-ease((age-touch-.07)/.26));
+   return {kind:'weight',aim:aim*set*amount,set:set*amount,drop:lower*amount,brake:m.counter==='brake'};
+ }
+ const set=ease((age-touch+.1)/.27)*(1-ease((age-flow-.29)/.37));
+ const release=ease((age-flow+.23)/.23)*(1-ease((age-flow-.16)/.38));
+ return {kind:'gauge',aim:aim*set*amount,set:set*amount,release:release*amount,reversed:m.counter==='divert'};
+}
+
 export function mountLockCraft(o,put){
  if(o.id!==lockCourt)return ()=>{};
  for(const [x,z,w,h] of lockPads){

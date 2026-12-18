@@ -176,6 +176,12 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
       if(right){right.rotation.x+=.826*lift-1.07*drive;right.rotation.z+=.512*lift+.271*load;}
       if(left)left.rotation.z-=.339*lift+.443*follow;
       if(part)part.rotation.z=.623*lift-.673*drive+.239*follow;
+      const w=e.lockWork;
+      if(w?.kind==='weight'){
+        if(head){head.rotation.y+=.72*w.aim;head.rotation.x+=.22*w.drop;}
+        if(right){right.rotation.y+=.68*w.aim;right.rotation.x-=.51*w.set-.92*w.drop;}
+        if(left){left.rotation.x-=w.brake?.39*w.set:.20*w.set;left.rotation.z-=.26*w.drop;}
+      }
       const loose=e.lockJamPose||0;
       // A slipping rope pulls the upper body down and drops the guarding
       // elbow. Keep the actual foot contact and hit shape where they were.
@@ -188,6 +194,14 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
       if(left){left.rotation.x-=.81*lift+.493*load;left.rotation.y+=1.104*drive;}
       if(right)right.rotation.z+=.726*lift-.539*follow;
       if(part){part.rotation.z=-.19*air+.743*lift-.739*drive;part.rotation.x=.413*lift;}
+      const w=e.lockWork;
+      if(w?.kind==='gauge'){
+        if(head){head.rotation.y+=.76*w.aim;head.rotation.x+=.26*w.set;}
+        if(right){right.rotation.y+=w.aim;right.rotation.x-=.24*w.set+.69*w.release;}
+        if(left){left.rotation.x-=.41*w.set;left.rotation.z-=(w.reversed?.26:.11)*w.release;}
+        if(part){part.rotation.x+=.39*w.release;part.rotation.y+=.41*w.aim;}
+      }
+
     }
   }
   // Scenic gestures are only authored on the render-only actors for entry.
