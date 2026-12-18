@@ -1,3 +1,4 @@
+import {skyShutter,shutterOutline,shutterEdge} from './orrery-shutter.js';
 import {orreryRoom} from './orrery-harbor.js';
 const {cos,sin,PI,abs}=Math;
 const at=(r,a,p=[0,0])=>[p[0]+r*cos(a),p[1]+r*sin(a)];
@@ -45,5 +46,23 @@ export function paintMooring(d,z,point,t,ready){
    ready?'#fcf3c4b1':'#241b2640',shade,1.3);
  }
  if(!ready) d.segment(...point(reach*t,-.90*w),...point(reach*t,.90*w),'#ffe3a9',2.0);
+ return true;
+}
+
+export function paintShutter(d,z,project,t,ready){
+ if(z.kind!==skyShutter)return false;
+ const shape=shutterOutline(z).map(p=>project(p));
+ // The empty part of each copper cup's ray is its real safe back,
+ // not a painted decal; keep the existing star compass legible through it.
+ d.shape(shape,ready?'#d4a66d61':'#ba8a542b','#231f2bbf',ready?5:4);
+ d.shape(shape,null,ready?'#fff1bd':'#d8ae7c',ready?2.6:1.7);
+ const eye=project(z);
+ d.circle(eye[0],eye[1],ready?12:8,'#393151da',ready?'#ffeab1':'#ba9c79',2);
+ for(let i=0;i<6;i++){
+  const a=i*PI/3,r=Math.min(shutterEdge(z,a)-.09,.8+4.7*t);
+  if(r<.3)continue;
+  const p=project({x:z.x+r*cos(a),y:z.y+r*sin(a)});
+  d.segment(...eye,...p,ready?'#efd7a27b':'#d2bc8957',ready?1.8:1.2);
+ }
  return true;
 }

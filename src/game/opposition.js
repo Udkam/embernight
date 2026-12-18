@@ -1,3 +1,4 @@
+import {shutterPlan,shutterWait} from './ebb/orrery-shutter.js';
 import {swallowFeint,swallowPairRoom} from './ebb/swallow-duet.js';
 import {tracePlan,traceRoom} from './ebb/borrowed-ink-trace.js';
 import {pendingPrism,prismPlan,prismRoom} from './ebb/silver-prism.js';
@@ -265,7 +266,7 @@ export function engage(s, id, config = {}) {
   if(id===driftId&&[turtleKey,'encore'+driftId].includes(config.key))s.fight.jawRules=1;
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
   if(id==='Epicycle'&&[orreryKey,'encoreEpicycle'].includes(config.key))s.fight.orreryMooring=1;
-  if(['Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus',plateRoom,'LongWatch'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
+  if(['Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus',plateRoom,'LongWatch','Epicycle'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
   if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
   if(ink)startInk(s);
@@ -308,6 +309,13 @@ export function telegraph(s, e, id) {
   }
   if(id==='mirrorCast'&&s.id===prismRoom&&b.signatureVerbs&&e.model==='MirrorMoth'&&e.phase>=2&&pendingPrism(s)&&prismPlan(s,e,p)){
     e.next=id;e.windCD=Math.max(e.windCD,.150);b.special=Math.max(b.special,.441);return;
+  }
+  if(id==='skyDust'&&b.signatureVerbs&&s.id==='Epicycle'&&e.model==='Orrery'&&e.phase>=2&&shutterPlan(s,e,p)){
+    const wait=shutterWait(s,e);
+    if(wait>0&&wait<=2.79){
+      e.next=id;e.windCD=Math.max(e.windCD,Math.min(wait+.025,.161));
+      b.special=Math.max(b.special,wait+.45);return;
+    }
   }
   if (e.mirror && !e.next) {
     e.quote = e.script.length ? e.script[e.page % e.script.length] : null;

@@ -4,7 +4,7 @@ import {paintTypeBlock} from './typeblock-sight.js';
 import {rehearsalClock,rehearsalRoom,rehearsalLens,rehearsalPoint} from './rehearsal-plate.js';
 import {displayPostFlight} from './postflight-set.js';
 import {paintBossVerb} from './boss-verb-set.js';
-import {paintMooring} from './orrery-harbor-set.js';
+import {paintMooring,paintShutter} from './orrery-harbor-set.js';
 // Hand-brushed domain tells. All samples originate from paint.js' collision
 // footprint. Alpha is held below the red coat and the final gold guard flash.
 import { islands, creeks, books, finished, heart, last, isDelta, roadAllowed } from './delta.js';
@@ -250,7 +250,7 @@ export function strokeLayer(d,s,view,L,opts){
       if(paintOrchard(d,z,path,t,ready,thick)){c.restore();continue;}
       if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}
     }
-    if(paintBossVerb(d,z,path,project,t,ready,opts.reduced)||paintMooring(d,z,path,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
+    if(paintBossVerb(d,z,path,project,t,ready,opts.reduced)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.juryLamp!=null&&z.shape==='lane'){
       const edge=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
       const lamp=ready?'#fff1be':'#d8c69a';

@@ -5,6 +5,7 @@ import {reedVoice,reedHits} from './carillon-reeds.js';
 import {gutterTouch,heldVerb,netTouch} from './boss-verb-stages.js';
 import {graftKind,graftTouch} from './grafted-bud.js';
 import {rookRackKind,rookRackHits} from './rook-ratchet.js';
+import {skyShutter,shutterHit} from './orrery-shutter.js';
 import {castMooring} from './orrery-mooring.js';
 import {juryShift} from './jury-shift.js';
 import {stepFit} from './fitplay.js';
@@ -48,6 +49,7 @@ export {drawStroke,penAngle};
 export function touched(z,p,pad=.092){
   const a=penAngle(z),dx=p.x-z.x,dy=p.y-z.y,r=z.r+pad;
   const x=dx*cos(a)+dy*sin(a),y=dy*cos(a)-dx*sin(a);
+  if(z.shape===skyShutter)return shutterHit(z,p);
   if(z.shape==='sluice')return wetPoint(z,p,pad);
   if(z.shape==='gaugerun')return floatHits(z,x,y,pad);
   if(z.shape===graftKind)return graftTouch(z,x,y,pad);
