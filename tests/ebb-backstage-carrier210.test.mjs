@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {crossings,islands} from '../src/game/ebb/delta.js';
+import {crossings,creeks,islands} from '../src/game/ebb/delta.js';
+import {readFileSync} from 'node:fs';
+import {Crossing} from '../src/game/ebb/crossing.js';
+import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
+import {deepGuide} from '../src/game/ebb/passage.js';
+import {lead} from '../src/game/ebb/skiff.js';
+import {passage} from './ebb-pilot.mjs';
 import {rigSill,sceneCarrier} from '../src/game/ebb/backstage.js';
 import {buildBackstage} from '../src/game/ebb/backstage-set.js';
 import {tideLand} from '../src/game/land.js';
@@ -64,4 +70,62 @@ test('physical crew screens and carrier framing never enter the walkable head or
   }},crossings[id]);
   assert.ok(t>1600);
  }
+});
+
+test('real backstage rerouting first follows the supported low and high routes to a bank, then rejoins the old theatre loop',{skip:!process.env.EAVES_FIXTURE},()=>{
+ const saved=JSON.parse(readFileSync(process.env.EAVES_FIXTURE+'/223-judges-first-win.json','utf8').replace(/^﻿/,''));
+ assert.ok(validCheckpoint(saved));let j=new Crossing(saved.state.seed,saved,{});j.resume();
+ let s=j.s;
+ const walk=([x,y])=>{
+  for(let i=0;i<1400;i++){
+   const p=s.p,d=Math.hypot(x-p.x,y-p.y);if(d<.2)return;
+   j.step({x:(x-p.x)/d,y:(y-p.y)/d});
+  }
+  assert.fail('unreachable theatre tread');
+ };
+ const pin=id=>{j.press('map');j.press('loc/'+id);j.press('accept');j.press('map');};
+ function read(road,goal,to,h){
+  const g=deepGuide(s);assert.ok(g?.line.length>2);
+  assert.equal(s.pin,goal);
+  assert.deepEqual([g.road,g.goal,g.to],[road,goal,to]);
+  assert.ok(h*s.p.floor>.64);
+  const q=crossings[road].silk;
+  for(const pt of g.line.slice(0,-1)){
+   const z=gradeProfile(q,pt.x,pt.y);
+   assert.ok(z.edge>.07&&Math.abs(pt.floor-z.floor)<.003);
+  }
+  const boat=lead(s.p,g.line,4.32),support=gradeProfile(q,boat.x,boat.y);
+  assert.ok(support.edge>.08&&Math.abs(support.floor-boat.floor)<.021);
+  return g;
+ }
+ const low=crossings[rigSill].silk.points;
+ for(const point of low.slice(0,7))walk(point);
+ assert.equal(s.id,'Judges');
+ pin('Apron');const g=read(rigSill,'Apron','Judges',-1);
+ const cp=checkpoint(s);assert.ok(validCheckpoint(cp));
+ j=new Crossing(cp.state.seed,cp,{});j.resume();s=j.s;
+ assert.deepEqual(read(rigSill,'Apron','Judges',-1),g);
+ pin('Props');read(rigSill,'Props','Props',-1);
+ for(const point of low.slice(7))walk(point);
+ assert.equal(s.id,'Props');assert.equal(s.p.floor,0);
+ const high=crossings[sceneCarrier].silk.points;
+ for(const point of high.slice(0,7))walk(point);
+ assert.equal(s.id,'Props');
+ pin('Apron');read(sceneCarrier,'Apron','Apron',1);
+ pin('Judges');read(sceneCarrier,'Judges','Apron',1);
+ for(const pt of high.slice(7))walk(pt);
+ assert.equal(s.id,'Apron');assert.equal(s.p.floor,0);
+ assert.equal(s.cash,saved.state.cash,'changing the paper route pays no battle reward');
+ const direct=(s,id)=>[creeks[s.id].find(q=>q.to===id)];
+ const v=passage({fromCheckpoint:saved,collect:false,sideTrip({s,roam,battle}){
+  roam('Props',direct(s,'Props'));battle('Props');
+  assert.equal(s.tide.ledger.undertowProps,'won');
+  roam('Apron',direct(s,'Apron'));battle('Apron');
+  assert.equal(s.tide.ledger.undertowApron,'won');
+  const coins=s.cash;
+  roam('Props',direct(s,'Props'));roam('Judges',direct(s,'Judges'));
+  assert.equal(s.cash,coins);
+  assert.ok(validCheckpoint(checkpoint(s)));
+ }});
+ assert.equal(v.j.s.id,'Judges');
 });

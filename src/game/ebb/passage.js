@@ -6,7 +6,7 @@ import {canvasSlip,canvasMemo} from './canvas-yard.js';
 import {washShelf,washRecord} from './wash-shelf.js';
 import {coldSignal} from './kiln-way.js';
 import {draftSignal,allowDraft,draftDoor} from './kiln-spine.js';
-import {kilnSupport} from '../tide/ground.js';
+import {gradeSupport,kilnSupport} from '../tide/ground.js';
 import {mirrorHint} from './silver-pane.js';
 import {whaleBrief} from './whale-pressure.js';
 import {stitchRoom} from './lung-letter.js';
@@ -47,7 +47,8 @@ import {nightPassage} from './night-passage.js';
 import {skySignal} from './sky-survey.js';
 import {kilnTraceSignal} from './kiln-trace.js';
 import {serviceEnd,serviceHandle,serviceNote,serviceOpen} from './machine-cut.js';
-import {audienceSeat,wickRoster} from './backstage.js';
+import {audienceSeat,wickRoster,rigSill,sceneCarrier} from './backstage.js';
+import {gradeProfile} from './graded-path.js';
 import {winterControl,winterLedger,winterOpen} from './winter-banks.js';
 import {puzzle,rites} from './lantern-rite.js';
 import {pendulaRoom,reversePoint,reverseSignal,reverseLine} from './pendula-rite.js';
@@ -283,6 +284,40 @@ function kilnGuide(s,goal,clue){
   while(line.length>1&&dist(p,line[0])<.78)line.shift();
   return {goal,to,label:islands[to].zh,local:false,line,pos:line[0],road:null,clue};
 }
+function backstageGuide(s,goal,clue){
+  const p=s.p;
+  if(!['Judges','Props','Apron'].includes(s.id))return null;
+  if(inside(areas[s.id],p,.04)&&Math.abs(p.floor)<.092)return null;
+  const on=gradeSupport(p,.048,p.floor),w=on?.way;
+  if(!on||Math.abs(on.floor-p.floor)>.046||![rigSill,sceneCarrier].includes(w.slug))return null;
+  const points=w.silk.points,i=on.branch,a=points[i-1],b=points[i];
+  const dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy)));
+  const cut=[a[0]+dx*u,a[1]+dy*u];
+  const length=points=>points.reduce((sum,p,k)=>k?sum+Math.hypot(p[0]-points[k-1][0],p[1]-points[k-1][1]):sum,0);
+  const routeCost=from=>{
+    if(from===goal)return 0;
+    const route=routeTo(from,goal,s);
+    return route.length?route.reduce((sum,q)=>sum+length(q.path.points),0):Infinity;
+  };
+  const bankA=[cut,...points.slice(0,i).reverse()],bankB=[cut,...points.slice(i)];
+  const towardEnd=goal===w.end||goal!==w.street&&length(bankB)+routeCost(w.end)<length(bankA)+routeCost(w.street);
+  const to=towardEnd?w.end:w.street,bank=towardEnd?bankB:bankA,line=[];
+  // The room label lingers beyond its bank. Lead on the actual low sill
+  // or raised carrier before routing from a flat shore, never across water.
+  for(let j=0;j<bank.length;j++){
+    const b=bank[j],a=bank[j-1]||(dist(p,{x:b[0],y:b[1]})>.12?[p.x,p.y]:b);
+    const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.64));
+    for(let k=1;k<=n;k++){
+      const x=a[0]+(b[0]-a[0])*k/n,y=a[1]+(b[1]-a[1])*k/n;
+      line.push({x,y,floor:gradeProfile(w.silk,x,y).floor});
+    }
+  }
+  const shore=islands[to];
+  line.push({x:shore.x,y:shore.y,floor:0});
+  while(line.length>1&&dist(p,line[0])<.39)line.shift();
+  return {goal,to,label:shore.zh,local:to===s.id,line,pos:line[0],road:w.slug,clue};
+}
+
 export function deepGuide(s){
   if(s.fight||s.cut||s.death||!s.run)return null;
   const {id,p}=s,room=areas[id],qgoal=journeyGoal(s),a=s.tide.arc;
@@ -300,7 +335,7 @@ export function deepGuide(s){
   const target=islands[goal];if(!target)return null;
   const clue=delivery?delivery.gate+' · 再去'+islands[delivery.court].zh:!s.pin?qgoal?.clue:null;
   const terrace=seedhouseRoad(s);if(terrace)return seedhouseSignal(s)?null:terrace;
-  const grade=kilnGuide(s,goal,clue);if(grade)return grade;
+  const grade=kilnGuide(s,goal,clue)||backstageGuide(s,goal,clue);if(grade)return grade;
   const line=[];
   const child=bells(s).find(q=>q.now);
   if(child){
