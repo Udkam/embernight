@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.min.js';
-import {answerAnvil,answerKeys,answerPads,restAnswer} from './answer-score.js';
+import {answerAnvil,answerKeys,answerPads,answerLatch,restAnswer} from './answer-score.js';
 
 const shape=(x,z,w,d)=>[[x-w*.73,z-d],[x+w*.73,z-d],[x+w,z-d*.62],[x+w,z+d*.62],
   [x+w*.73,z+d],[x-w*.73,z+d],[x-w,z+d*.62],[x-w,z-d*.62]];
@@ -35,6 +35,15 @@ export function mountAnswerDesk(put,mat,batch,table,tongue){
  const burst=signal.bake(mat);burst.position.set(answerAnvil.x,answerAnvil.y+.006,answerAnvil.z);g.add(burst);
  const slide=batch();block(slide,shape(-.282,-.28,.15,.05),.964,1.028,'94765f');
  const pin=slide.bake(mat);pin.name='AnswerLatch157';g.add(pin);
+ // Solid plate joins the external latch to the original desk. The handle
+ // moves last, in the same beat as the film-only traveller's hand.
+ const {x,y,z}=answerLatch,guide=batch(),handle=batch();
+ block(guide,shape(-.655,z,.51,.074),y-.121,y-.045,'524537');
+ block(guide,shape(-.90,z,.159,.083),y-.040,y+.016,'9d8056');
+ block(handle,shape(x,z,.133,.076),y+.006,y+.106,'b59057',.105);
+ block(handle,shape(x-.02,z,.085,.083),y+.106,y+.153,'71614b');
+ const lever=handle.bake(mat);
+ g.add(guide.bake(mat),lever);
  let last=null;
  return (visible,frame)=>{
   g.visible=visible;if(!visible)return;const p=frame||restAnswer;
@@ -43,7 +52,9 @@ export function mountAnswerDesk(put,mat,batch,table,tongue){
    q.position.set(v.x,v.y,v.z);q.rotation.y=v.a;
   }
   if(tongue)tongue.rotation.x=p.angle;
-  pin.position.x=p.all?Math.min(.29,Math.max(0,(p.t-1.963)*.83)):-.013;
+  const pressed=p.all?p.gesture.release:0;
+  pin.position.x=-.013+.303*pressed;
+  lever.position.x=.145*pressed;
   burst.visible=p.wave>0;
   burst.scale.setScalar(.47+.65*(1-p.wave));
   if(p!==last){last=p;g.userData.answer={positions:sockets.map(q=>q.position.toArray()),seated:p.sockets.map(q=>q.seated),hit:p.hit,wave:p.wave,t:p.t,

@@ -1,4 +1,4 @@
-import {answerPose,answerBell} from './answer-score.js';
+import {answerPose,answerBell,answerWorld,answerLatch} from './answer-score.js';
 import {seatScore} from './seventh-seat.js';
 // Choices come from the existing verdict ledger. This score never grants a seal.
 import {areas,clamp,mix,direction,local} from '../land.js';
@@ -45,7 +45,7 @@ export function wakeFrame(s,frame,subject,actor,reduced,portrait){
  const dock=k==='letgo'?departure(t,c.index,reduced):null;
  const depart=dock?.depart??(reduced?(first?.12:.83):smooth((t-.702)/3.403));
  Object.assign(subject,{x:p.x,y:p.y,a:direction(p,centre),pose:'idle'});
- let f,meal=null;
+ let f,meal=null,answer=null;
  if(k==='letgo'){
    const q=departureFrame(room,depart,u,portrait);
    f=first?frame(room.x+4.381,room.y+19.64,.366,10.58*long,reduced?0:.174,.591,true):
@@ -67,12 +67,19 @@ export function wakeFrame(s,frame,subject,actor,reduced,portrait){
      frame(centre.x+.473,centre.y+.122-u*.04,1.019,(5.18+u*.46)*scale,reduced?0:.143,.823,true);
  }else if(k==='answer'){
    const scale=portrait?.89:1;
-   f=first?frame(centre.x-.018,centre.y+.461,.983,(5.34-u*.26)*scale,reduced?0:-.159,.708,true):
-     frame(centre.x+.169,centre.y-.164-u*.09,.931,(4.86+.70*u)*scale,reduced?0:.113,.818,true);
+   answer=answerPose(t,reduced);
+   if(first)f=frame(centre.x-.018,centre.y+.461,.983,(5.34-u*.26)*scale,reduced?0:-.159,.708,true);
+   else{
+     const g=answer.gesture, latch=answerWorld(centre,answerLatch.x+.145*g.release,answerLatch.z);
+     const stand=answerWorld(centre,-1.56-.41*(1-g.move)+.040*g.hand,.30-.083*g.hand);
+     Object.assign(subject,{...stand,a:direction(stand,latch),pose:'idle',speed:reduced||g.move===1?0:.84,
+       walk:1.6*g.move,z:0,kx:0,ky:0});
+     f=frame(centre.x-.68,centre.y+.08,1.06,portrait?7.41:7.68,reduced?0:.085,.694,false);
+   }
  }else{
    f=first?frame(centre.x-.061,centre.y+.372,.844,(7.191+u*.4)*long,reduced?0:(k==='answer'?-.268:.287),.638,true):
      frame(centre.x+.414,centre.y+u*.76,.916,(9.43+1.88*u)*long,reduced?0:.166,.693,false);
  }
- f.wake={kind:k,beat:first?0:1,t,reduced,depart,dock,meal,answer:k==='answer'?answerPose(t,reduced):null};
+ f.wake={kind:k,beat:first?0:1,t,reduced,depart,dock,meal,answer};
  return f;
 }

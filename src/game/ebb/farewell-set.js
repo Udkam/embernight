@@ -1,4 +1,5 @@
 import {mountAnswerDesk} from './answer-set.js';
+import {answerDeskTransform} from './answer-score.js';
 import {ordinaryBowls,seatTable} from './seventh-seat.js';
 import {heart,last} from './delta.js';
 import {mountDawnMooring} from './dawn-mooring-set.js';
@@ -25,7 +26,8 @@ export function mountWake(o,put,mat,batch){
     }
   };
  }
- const records=put('WakeDesk',wakeDesk.x-o.x,wakeDesk.y-o.y,1.082,-.218,.042);
+ const {s:scale,yaw,h}=answerDeskTransform;
+ const records=put('WakeDesk',wakeDesk.x-o.x,wakeDesk.y-o.y,scale,yaw,h);
  const skiff=put('WakeSkiff',5.18,20.652,.933,-1.341,-1.044);
  const moor=mountDawnMooring(put,skiff,mat);
  const pages=records.getObjectByName('WakeLedger'),rack=records.getObjectByName('WakeClapperRack');

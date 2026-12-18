@@ -904,7 +904,7 @@ export function mount(scene, model, light, stage) {
     }else plant(s,p,null);
     hero.root.visible = !frame.hide && (!s.tide?.relaying || !!frame.wardrobe);
     hero.parts.Moonblade.visible = !(
-      frame.home || frame.wake?.meal ||
+      frame.home || frame.wake?.meal || frame.wake?.answer ||
       frame.give != null || frame.houndGate ||
       frame.river ||
       (film && ['whisper', 'garden', 'vow', 'tomb', 'forge', 'temple'].includes(s.cut?.name))
@@ -922,6 +922,12 @@ export function mount(scene, model, light, stage) {
       const q=frame.houndArrival;
       hero.parts.ArmR.rotation.x=-.28-1.14*q.pulse;
       hero.parts.Visor.rotation.x=.1+.18*q.listening;
+    }
+    const reply=frame.wake?.answer?.gesture;
+    if(reply&&!frame.hide){
+      hero.parts.ArmR.rotation.x=-.28-1.08*reply.hand+.15*reply.release;
+      hero.parts.ArmR.rotation.z=-.091+.18*reply.hand;
+      hero.parts.Visor.rotation.x=.17+.19*reply.hand;
     }
     const rehear=!film&&!title&&!frame.wardrobe?tubeGesture(s,frame.reduced):0;
     if(rehear){
