@@ -199,17 +199,52 @@ function returnDryer(b,o){
  }
 }
 
+function postalFlume(b,o){
+ const a=o.points;
+ const n=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l=hypot(dx,dy);return [-dy/l,dx/l];};
+ const corners=a.map((p,i)=>{
+  const u=n(a[max(0,i-1)],a[max(0,i-1)+1]),v=n(a[min(i,a.length-2)],a[min(i+1,a.length-1)]);
+  const d=1+u[0]*v[0]+u[1]*v[1];
+  return [(u[0]+v[0])/d,(u[1]+v[1])/d];
+ });
+ const side=(i,v,k,h)=>{
+  const p=a[i],[nx,ny]=corners[i],x=v*(p[3]+k);
+  return [p[0]+nx*x,p[2]+h,p[1]+ny*x];
+ };
+ for(let i=1;i<a.length;i++){
+  const p=a[i-1],q=a[i],l=hypot(q[0]-p[0],q[1]-p[1]);
+  if(l<.6||max(p[2],q[2])>-.1||min(p[2],q[2])>-.37)continue;
+  for(const v of [-1,1]){
+    const tall=v===1?1.04:.38;
+    const a0=side(i-1,v,.32,-.48),a1=side(i-1,v,.32,tall);
+    const b0=side(i,v,.32,-.48),b1=side(i,v,.32,tall);
+    // Shared miter points join the wall at grade changes instead of opening visual gaps.
+    b.facet([a0,b0,b1,a1],v===1?'655747':'806d5b',false,0,.76);
+    b.facet([a1,b1,side(i,v,.81,tall-.16),side(i-1,v,.81,tall-.16)],v===1?'7b7969':'90867a',true,0,.91);
+    if(v===1){
+     const [u,z]=[side(i-1,v,.305,.69),side(i,v,.305,.69)];
+     b.facet([u,z,side(i,v,.305,.84),side(i-1,v,.305,.84)],'4b5052',true);
+     // The two fork cuts are on the stone wall face, sheltered from traffic.
+     if(p[2]<-.80&&q[2]<-.80&&l>1.5){
+      const at=(t,h)=>[u[0]+(z[0]-u[0])*t,u[1]+(z[1]-u[1])*t+h,u[2]+(z[2]-u[2])*t];
+      for(const f of [.15,.64])b.facet([at(f,-.37),at(f+.16,-.14),at(f+.10,-.31),at(f+.23,-.30),at(f+.045,-.43)],'a89976',true,0,.85);
+     }
+    }
+  }
+ }
+}
+
 export function buildBackstage(b,way){
- const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry',audience=o.kind==='audienceUnderwalk';
- contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:audience?'414658':cloth?'513a35':returning?'463f43':'563e28',drop:cloth||audience?1.27:2.16,
+ const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry',audience=o.kind==='audienceUnderwalk',postal=o.kind==='postalCut';
+ contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:.177,footer:postal?'524c47':audience?'414658':cloth?'513a35':returning?'463f43':'563e28',drop:cloth||audience||postal?1.27:2.16,
   sample(x,y){const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.032};},
   paint(q){
    const p=q[0],outer=min(1,max(0,1-p.edge/1.21));
    const row=abs(sin((.52*p.x+.41*p.y)*4.348));
-   return {colour:audience?(p.edge<.48?'4c5062':row<.105?'495875':'68758a'):returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
+   return {colour:postal?(p.edge<.48?'62574a':row<.133?'735e4e':'8e8270'):audience?(p.edge<.48?'4c5062':row<.105?'495875':'68758a'):returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
   },
  });
- if(audience)audienceSoffit(b,o);else if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
+ if(postal)postalFlume(b,o);else if(audience)audienceSoffit(b,o);else if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
 }
 export function mountBackstageWay(way,batch,light){
  const root=new T.Group(),b=batch(),mat=light.material();

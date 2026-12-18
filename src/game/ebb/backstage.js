@@ -7,7 +7,10 @@ export const paperSilkPass='AlbumToWings';
 export const letterGantry='LetterReturn';
 export const audienceUnderwalk='UnrolledCinema';
 export const flyPass='ApronToReelFoyer';
+export const postalCut='EavesToCutcloud';
 const walks={
+ [postalCut]:{kind:'postalCut',rise:[[0,0,0],[5.2,0,0],[7.6,-.19,.45],[10.3,-.74,1.08],
+  [12.8,-.97,1.43],[16.2,-.97,1.66],[19.1,-.82,1.52],[21.5,-.43,.98],[24.4,0,.30],[27.3,0,0],[32,0,0]]},
  [audienceUnderwalk]:{kind:'audienceUnderwalk',rise:[[0,0,0],[3.39,0,0],[5.21,-.38,.74],[6.88,-.62,1.32],
   [9.75,-.62,1.56],[11.62,-.39,.91],[13.61,0,.21],[15.33,0,0],[22,0,0]]},
  [letterGantry]:{kind:'returnGantry',rise:[[0,0,0],[9.8,0,0],[13.14,.59,.63],[16.42,1.33,1.56],
