@@ -1302,6 +1302,13 @@ export function mount(scene, model, light, stage) {
       paw:joint('ArmL',0,-.65,.062),foot:joint('LegR',0,-.65,.06),
       headAngles:turn('Head'),shoulder:turn('FrontCloth86'),rear:turn('RearCloth86'),jawAngle:turn('Jaw')?.[0]};
   }
+  function swallowJoints(){
+    return active.filter(({e})=>e.model==='Forktail'&&e.hp).map(({e,item})=>({
+      id:e.id,kind:e.attack?.id||null,phase:e.attack?.stage||null,
+      visible:item.root.visible,root:item.root.position.toArray(),
+      joints:Object.fromEntries(['Body','Head','WingL','WingR','TailL','TailR'].map(k=>[k,item.parts['Forktail'+k]?.rotation.toArray().slice(0,3)])),
+    }));
+  }
   function mothJoints(){
     return active.filter(({e})=>e.model==='Moth'&&e.hp).map(({item,e})=>({
       id:e.id,left:item.parts.MothWingL.rotation.toArray().slice(0,3),
@@ -1319,5 +1326,5 @@ export function mount(scene, model, light, stage) {
     return {courier:hero.opening||null,moths:active.filter(({e,item})=>e.model==='Moth'&&item.opening)
       .map(({e,item})=>({id:e.id,...item.opening}))};
   }
-  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,openingJoints,brushJoints,strideJoints:()=>hero.stride,seatJoints,lampCount: lamps.length };
+  return { draw, facing, bearings, minuteHand,lionJoints,mothJoints,swallowJoints,openingJoints,brushJoints,strideJoints:()=>hero.stride,seatJoints,lampCount: lamps.length };
 }

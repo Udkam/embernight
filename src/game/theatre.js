@@ -921,6 +921,7 @@ export async function theatre(canvas) {
     bearings: cast.bearings,
     lionJoints:cast.lionJoints,
     mothJoints:cast.mothJoints,
+    swallowJoints:cast.swallowJoints,
     openingJoints:cast.openingJoints,
     strideJoints:cast.strideJoints,
     seatJoints:cast.seatJoints,

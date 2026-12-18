@@ -1,3 +1,4 @@
+import {articulateSwallow} from './swallow-actors.js';
 // Secondary motion for the six outlying roads. Only anatomical joints are
 // addressed. Pose is sampled, never integrated, so pausing will not drift.
 import {performLion} from './lion-actors.js';
@@ -9,9 +10,8 @@ export function articulate(e,root,part,time,pose,walk,move,reduced=false){
   const active=a?.stage==='live'&&a.duration?sin(PI*min(1,a.live/a.duration)):0;
   const {posture:k}=e;
   if(k==='lion')return performLion(e,root,part,time,pose,walk,move,reduced);
+  if(k==='scissorwing')return articulateSwallow(e,root,part,time,reduced);
   switch(k){
-    case 'scissorwing':
-      b.rotation.x+=.467*load-.637*drive;root.position.y+=.277*sin(5.86*t)+.46*load-.342*active;break;
     case 'linotype':
       b.rotation.y+=.53*twist;h.rotation.x-=.437*drive;
       root.position.y+=.312*load-.129*active;break;
@@ -58,8 +58,7 @@ export function articulate(e,root,part,time,pose,walk,move,reduced=false){
     const step=i*spring;
     switch(k){
       case 'courier':
-      case 'scissorwing':
-        wing.rotation.set(.172*drive,.143*load,i*(sin(t*(k==='courier'?4.27:14.8))*.263+.564*load-.473*drive));
+        wing.rotation.set(.172*drive,.143*load,i*(sin(t*4.27)*.263+.564*load-.473*drive));
         if(arm)arm.rotation.set(-.36*load-.307*drive,twist*.639,i*(.138+.581*load));
         break;
       case 'linotype':arm.rotation.set(-.763*load+.906*drive,i*.19*twist,i*.095);break;
