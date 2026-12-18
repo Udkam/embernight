@@ -51,7 +51,8 @@ import {mountInkWaterway} from './ink-waterway-set.js';
 import {mountBackstageWay,paintWickRoster} from './backstage-set.js';
 import {putPropRoomPiece,loosePropGate} from './prop-room-set.js';
 import {paperSilkStone} from './backstage.js';
-import {layRookFloor,mountRook} from './rook-set.js';
+import {layRookFloor,mountRook,settleRookHub} from './rook-set.js';
+import {rookRoom} from './rook-yard.js';
 import {mountSilverReturn} from './silver-return-set.js';
 import {mountNursery} from './nursery-set.js';
 import {mountTeaKiln} from './tea-kiln-way.js';
@@ -568,6 +569,7 @@ function mountCourt(o,colors,parts,mat){
   const witness=mountBasinWitness(o,put);
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
   const central=[lockCourt,airlockRoom,huntRoom,exchangeRoom,potsRoom,saltRiteRoom,kiteYard].includes(o.id)||kilnWorks(o)?null:put(o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':colors[2],0,0,o.boss?1.132:.884,.171);
+  const rookHubCog=o.id===rookRoom?central?.getObjectByName('BronzeHubCog3'):null;
   if(floating&&central)floating.deck.add(central);
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
   const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);
@@ -675,9 +677,13 @@ function mountCourt(o,colors,parts,mat){
     if(debt)debt.draw(s,t);
     if(localGong)localGong.draw(s,frame.reduced);
     swallowLetter.draw(s,frame);
-    if(central?.visible)central.rotation.y=.231*sin(t*.76);
+    if(central?.visible){
+      if(o.id===rookRoom)settleRookHub(s,central,rookHubCog,t,!!frame.reduced);
+      else central.rotation.y=.231*sin(t*.76);
+    }
     for(const {part} of ornaments)part.visible=!combat&&finished(s,o.id)&&!s.tide.arc.readings.includes(o.id);
     for(const q of anim){
+      if(q===rookHubCog)continue;
       if(q.name.includes('Doll'))q.rotation.z=.26*sin(t*2.311+(q.name.endsWith('L')?0:PI));
       else if(q.name.endsWith('Vane'))q.rotation.y=.798*sin(t*1.246)+t*.541;
       else if(q.name.endsWith('Lid'))q.rotation.z=.075*Math.pow(Math.max(0,sin(t*3.726)),2);

@@ -1,4 +1,5 @@
 import {rookRoom} from './rook-yard.js';
+import {finished} from './delta.js';
 import {clamp} from '../land.js';
 
 // The original great dial and four posts remain. The low repair ways make
@@ -26,6 +27,13 @@ export function layRookFloor(o,b){
   const g=[[-13.29+3*yaw,13.16-yaw],[-11.27+3*yaw,12.12-yaw]],length=.69;
   rail(g[0],[g[0][0]+length,g[0][1]-.35]);rail(g[1],[g[1][0]+length,g[1][1]-.35]);
  }
+}
+// The same copper drive seen on arrival rests against its stop after the
+// real victory. Its earlier movement and the old fight visibility are kept.
+export function settleRookHub(s,hub,cog,time,reduced){
+ const parked=finished(s,rookRoom);
+ hub.rotation.y=parked||reduced?.171:.231*Math.sin(time*.76);
+ if(cog)cog.rotation.y=parked?.196:reduced?-.46:time*.568;
 }
 export function mountRook(o,put){
  if(o.id!==rookRoom)return ()=>{};

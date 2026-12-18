@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {Group} from '../src/vendor/three.min.js';
+import {settleRookHub} from '../src/game/ebb/rook-set.js';
 import {passage} from './ebb-pilot.mjs';
 import {areas,clear,direction,dist} from '../src/game/land.js';
 import {rookFrame,rookRoom} from '../src/game/ebb/rook-yard.js';
@@ -36,6 +39,23 @@ test('held walking enters the new stage edge and the fight can still legitimatel
  assert.ok(validCheckpoint(checkpoint(s)));
  const w=passage({...option,stop:'Turret-won'});
  assert.ok(w.bouts.find(q=>q.id===rookRoom&&q.won));
+ // Measure the real central asset's rotation, not an invented replacement.
+ const glb=readFileSync(new URL('../src/game/ebb/city.glb',import.meta.url));
+ const nodes=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12))).nodes;
+ const set=nodes.find(n=>n.name==='BronzeHub');
+ assert.ok(set.children.some(k=>nodes[k].name==='BronzeHubCog3'&&nodes[k].mesh!=null));
+ const hub=new Group(),cog=new Group();hub.add(cog);
+ settleRookHub(s,hub,cog,3,false);const running=cog.rotation.y;
+ settleRookHub(s,hub,cog,9,false);assert.notEqual(cog.rotation.y,running);
+ settleRookHub(s,hub,cog,3,true);const calm=cog.rotation.y;
+ settleRookHub(s,hub,cog,9,true);assert.equal(cog.rotation.y,calm);
+ const won=checkpoint(w.j.s);assert.ok(validCheckpoint(won));
+ for(const finished of [w.j.s,won.state]){
+  settleRookHub(finished,hub,cog,5,false);const parked=cog.rotation.y;
+  assert.notEqual(parked,calm);
+  settleRookHub(finished,hub,cog,37,false);assert.equal(cog.rotation.y,parked);
+  settleRookHub(finished,hub,cog,52,true);assert.equal(cog.rotation.y,parked);
+ }
 });
 test('a new Gear Rook commits a locked cardinal charge; an older ongoing fight keeps its actual diagonal',()=>{
  const {j}=passage({...option,stop:'Turret-start'}),s=j.s,e=s.enemies[0],o=areas[rookRoom];
