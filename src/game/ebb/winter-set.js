@@ -3,7 +3,9 @@ import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {spillFold,spillStone} from './warm-tail.js';
 import {saddleShoulder,teaPassStone} from './tea-saddle.js';
-import {winterControl,winterOpen} from './winter-banks.js';
+import {winterControl} from './winter-banks.js';
+import {crossings,roadAllowed} from './delta.js';
+import {winterCoil,drawWinterCable,winterLineOpen} from './winter-cable.js';
 
 const {sin,cos,min,max,abs,hypot}=Math;
 const coord=(p,h)=>[p[0],h,p[1]];
@@ -102,21 +104,27 @@ export function chapelStone(o,b){
 }
 export function mountWinterControl(o,group,batch,mat){
  if(o.id!=='Moraine')return ()=>{};
- const x=winterControl.x-o.x,y=winterControl.y-o.y,pa=batch(),closed=batch(),open=batch();
+ const x=winterControl.x-o.x,y=winterControl.y-o.y,pa=batch(),closed=batch(),open=batch(),span=batch();
  const at=(u,v,h)=>[x+u+.331*v,h,y+v-.331*u];
  const cap=[at(-.92,-.546,.042),at(-.55,-.77,.035),at(.84,-.56,.044),at(.937,.49,.038),at(.49,.62,.037),at(-.83,.595,.036)];
  pa.facet(cap,'435b61',true,0,.91);
  for(const v of [-.52,.48])pa.facet([at(-.709,v,.051),at(.71,v,.053),at(.722,v+.046,.053),at(-.695,v+.052,.049)],'7a8e88',true,0,.91);
- const rope=(b,spread)=>{
-  const n=32,points=Array.from({length:n+1},(_,j)=>{
-   const t=j/n,a=t*5.78,r=.364-.105*t;return [-.082+r*cos(a)+spread*.7*t*t,.21+r*sin(a)+spread*.53*t*t];
-  });
-  points.slice(1).forEach((q,i)=>{const p=points[i],z=.057+.037*sin(i*.6)**2;
-    b.facet([at(p[0],p[1],z),at(q[0],q[1],z),at(q[0]+.044,q[1]+.031,z+.015),at(p[0]+.043,p[1]+.031,z+.014)],'a04d4c',true,0,.854+.112*cos(i*.79));
+ const rope=(b,open)=>{
+  const n=32,points=Array.from({length:n+1},(_,j)=>winterCoil(j/n,open));
+  const lay=([x,h,y],u=0,v=0,w=0)=>[x-o.x+u,h+w,y-o.y+v];
+  points.slice(1).forEach((q,i)=>{const p=points[i];
+    b.facet([lay(p),lay(q),lay(q,.054,.016,.015),lay(p,.053,.017,.014)],'a04d4c',true,0,.854+.112*cos(i*.79));
   });
  };
- rope(closed,0);rope(open,1);
- const folded=closed.bake(mat),lowered=open.bake(mat);
- group.add(pa.bake(mat),folded,lowered);
- return s=>{folded.visible=!winterOpen(s);lowered.visible=winterOpen(s);};
+ rope(closed,false);rope(open,true);
+ const path=crossings.BehindIceWeir;
+ drawWinterCable(span,path.winter,o.x,o.y);
+ const folded=closed.bake(mat),lowered=open.bake(mat),tension=span.bake(mat);
+ tension.name='BehindIceWeirHaulCord';
+ folded.visible=true;lowered.visible=false;tension.visible=false;
+ group.add(pa.bake(mat),folded,lowered,tension);
+ return s=>{
+   const loose=winterLineOpen(s)&&roadAllowed(s,path);
+   folded.visible=!loose;lowered.visible=loose;tension.visible=loose;
+ };
 }
