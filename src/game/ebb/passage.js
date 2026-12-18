@@ -14,7 +14,7 @@ import {mayflyRoom} from './mayfly-plan.js';
 // Guidance is world-space. It never directs a player straight through the sea.
 import { islands, isDelta, heart, last, reel, names, books, finished, emblems, keyhole, routeTo,
     hintTarget, cache,crossings } from './delta.js';
-import {carries,uncollected,journeyGoal,charmProgress,seventhCue,bellGoal} from './pursuit.js';
+import {carries,uncollected,journeyGoal,charmProgress,seventhCue,bellGoal,unansweredBell} from './pursuit.js';
 import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {squadLabel} from './squad.js';
 import {fanCue} from './ink-formation.js';
@@ -230,6 +230,7 @@ export function deepTask(s){
   if(q&&!s.pin)return s.id===pendulaRoom?reverseLine(s):rites[q.type]+'  '+q.step+'/3';
   const quest=journeyGoal(s);
   if(s.id===last)return bellGoal(s);
+  if(!s.pin&&unansweredBell(s))return quest?.clue||bellGoal(s);
   if(!s.pin&&uncollected(s,s.id)&&s.id==='Umbra')return '月相刻台还有一封寄笺';
   if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':
     charmProgress(s).available?'捡起寄笺 · 已收 '+a.readings.length+' / 48':'捡起寄笺 · 可收入航簿重读';
@@ -300,7 +301,7 @@ export function deepGuide(s){
     line.push(...pathAround(id,p,child,false));
     return {goal:id,to:id,label:child.name,local:true,line,pos:line[0]||child,road:null};
   }
-  if(!s.pin&&uncollected(s,id)){
+  if(!s.pin&&!unansweredBell(s)&&uncollected(s,id)){
     const q=letter(id);
     if(dist(p,q)<1.969)return null;
     line.push(...pathAround(id,p,q,false));

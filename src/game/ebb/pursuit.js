@@ -56,11 +56,14 @@ export const seventhCue=s=>s.id!==last?'':bellCue(s)||(s.fight?.strokes?.some(q=
   ? '穿过铜轨，进白边' : '');
 // One source of truth for the last court. Approaching, fighting and returning
 // use different verbs; a visited room must never send the player to its door.
+// Leaving the open verdict closes its panel and transient flag, not the
+// obligation to answer. Use the actual victory/ending, never a second flag.
+export const unansweredBell=s=>finished(s,last)&&!s.tide.arc.epilogue&&s.tide.arc.chorus==null;
 export function bellGoal(s){
   const a=s.tide.arc, count=emblems(s).length, gate=keyhole(s,last);
   if(s.id!==last){
     if(gate)return '从退潮台进钟室前，集齐四枚河印';
-    if(a.verdictPending)return '由退潮台回钟室，给水城一个答复';
+    if(a.verdictPending||unansweredBell(s))return '由退潮台回钟室，给水城一个答复';
     if(a.epilogue)return '由退潮台进钟室，揭开暗房的帘子';
     return '河印 '+count+' / 6 · 在退潮台叩无名钟';
   }
@@ -79,7 +82,7 @@ export function journeyGoal(s){
   if(!a||!openPassage(s))return null;
   if(!a.chapter)return {id:heart,clue:'掀开碗盖，下城找四枚河印'};
   if(a.chorus!=null)return {id:heart,clue:'应亮着的碗 · '+a.chorus+' / 6'};
-  if(s.id===last||a.verdictPending)return {id:last,clue:bellGoal(s)};
+  if(s.id===last||a.verdictPending||unansweredBell(s))return {id:last,clue:bellGoal(s)};
   const count=emblems(s).length;
   if(!a.epilogue){
     const chosen=routeStatus(s);
@@ -94,6 +97,7 @@ export function journeyGoal(s){
 export function nextErrand(s) {
   const a=s.tide.arc;
   if(a.chorus!=null)return {id:heart,clue:'先应亮起的碗，再听下一声。'};
+  if(unansweredBell(s))return {id:last,clue:bellGoal(s)};
   const chosen=routeStatus(s);
   if(chosen)return chosen;
   for(const book of books){

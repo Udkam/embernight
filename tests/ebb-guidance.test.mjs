@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {passage} from './ebb-pilot.mjs';
 import {nightChart} from '../src/game/ebb/chart.js';
-import {deepTask,deepGuide,deepSignal} from '../src/game/ebb/passage.js';
-import {bellGoal,seventhCue,journeyGoal} from '../src/game/ebb/pursuit.js';
+import {deepTask,deepGuide,deepSignal,letter} from '../src/game/ebb/passage.js';
+import {bellGoal,seventhCue,journeyGoal,unansweredBell} from '../src/game/ebb/pursuit.js';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {emblems,last,islands} from '../src/game/ebb/delta.js';
 
@@ -72,4 +72,30 @@ for(const [count,order] of [[4,[2,4,5,1]],[6,[0,1,2,3,4,5]]])test(count+' seals:
   assert.equal(deepSignal(answer.s)?.action,'作出回答');
   assert.equal(bellGoal(photo.s),'到钟前揭开暗房的帘子');
   assert.equal(deepSignal(photo.s)?.action,'暗房与回答');
+});
+
+test('leaving the undecided bell returns the chapter arrow to the court, not an optional letter',()=>{
+ const base=passage({order:[2,4,5,1],slots:[0,1,3,5],collect:false,stop:'answer',snap:['approach','answer']});
+ const image=k=>base.images.find(x=>x[0]===k)[1];
+ assert.equal(unansweredBell(load(image('approach')).s),false);
+ passage({fromCheckpoint:image('answer'),collect:false,sideTrip({s,menu,wait,warp,walk,command}){
+  const cash=s.cash;
+  menu('hub');wait(115);warp('Flue');
+  assert.ok(!s.tide.arc.verdictPending&&unansweredBell(s));
+  assert.match(deepTask(s),/给水城一个答复/);
+  assert.equal(deepGuide(s).goal,'Sounding');
+  command('map');command('loc/Tint');command('accept');command('map');
+  assert.equal(deepGuide(s).goal,'Tint');
+  command('map');command('loc/Tint');command('accept');command('map');
+  walk(letter('Flue'),.52);assert.equal(deepSignal(s)?.id,'letter');
+  command('interact');menu('resume');assert.equal(s.tide.arc.readings.filter(x=>x==='Flue').length,1);
+  warp('Sounding');walk(islands.Sounding,1.125);command('interact');
+  assert.match(s.panel.items.find(q=>q.key==='seek').text||s.panel.items.find(q=>q.key==='seek').desc,/给水城一个答复/);
+  menu('seek');assert.equal(s.pin,null);command('interact');
+  menu('approach');wait(111);walk(islands[last],1.35);command('interact');
+  menu('vow/letgo');if(s.cut)command('skip');
+  assert.equal(s.tide.arc.epilogue,'letgo');
+  assert.equal(unansweredBell(s),false);
+  assert.equal(s.cash,cash);
+ }});
 });
