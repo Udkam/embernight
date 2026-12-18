@@ -13,6 +13,7 @@ import {counterEntry,counterRoom} from '../ebb/foil-layout.js';
 import {teaKilnRooms} from '../ebb/tea-kiln-way.js';
 import {seatStops} from '../ebb/seat-foot.js';
 import {receiptStops} from '../ebb/reel-receipt-foot.js';
+import {postSortingWay} from '../ebb/ink-waterways.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
 // Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
 // change which of the two surfaces an actor is standing on.
@@ -135,6 +136,17 @@ export function legacyAxleFoot(s){
  return null;
 }
 export function legacyGradeFloor(s){
+ if(['Cutcloud','Posthouse'].includes(s.id)&&s.p.floor===0&&!s.fight&&!s.cut&&!s.death){
+   const q=gradeSupport(s.p,.028,null);
+   if(q?.way.slug===postSortingWay&&q.floor<-.023&&!['Cutcloud','Posthouse'].some(id=>{
+     const o=islands[id],u=s.p.x-o.x,v=s.p.y-o.y;
+     return o.edge.every(([a,b],i)=>{
+       const [c,d]=o.edge[(i+1)%o.edge.length];return (c-a)*(v-b)-(d-b)*(u-a)>=-.008;
+     });
+   })&&q.way.points.slice(1).some(([x,y],i)=>{
+     const [u,v]=q.way.points[i];return strip(s.p.x,s.p.y,{x:u,y:v},{x,y},q.way.width*.5+.015);
+   }))return q.floor;
+ }
  if(['Gills','Turret'].includes(s.id)&&s.p.floor===0&&!s.fight&&!s.cut&&!s.death){
    const q=gradeSupport(s.p,.028,null);
    if(q?.way.slug===rookTailrace&&q.floor<-.023&&q.way.points.slice(1).some(([x,y],i)=>{

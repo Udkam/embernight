@@ -5,8 +5,9 @@ import {gradeProfile} from './graded-path.js';
 const {hypot,sin,cos,min,max}=Math;
 const lowerPalette=['4e5658','625951','7d7664'];
 const pressPalette=['636658','6a6154','96896e'];
+const postalPalette=['424e53','656a60','8a7e69'];
 export function buildInkWaterway(b,way){
- const o=way.ink,low=o.kind==='lower',pal=low?lowerPalette:pressPalette;
+ const o=way.ink,post=o.kind==='post sorting',low=o.kind==='lower'||post,pal=post?postalPalette:low?lowerPalette:pressPalette;
  const [a,c,y,z]=o.bounds;
  contourSkin(b,{bounds:[a-.23,c+.23,y-.23,z+.23],pitch:.178,footer:pal[0],drop:1.89,
    sample:(x,y)=>{const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.033};},
