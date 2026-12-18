@@ -68,6 +68,27 @@ test('enter before the old watch opens, win both phases, return the real receipt
  }
 });
 
+test('reading or declining the return receipt defers the paid path until the player actually files it',()=>{
+ const v=passage({...trial,snap:['market-post'],stop:'market-post'});
+ const orig=v.images.find(([name])=>name==='market-post')[1];
+ const j=new Crossing(orig.state.seed,orig,{},{});j.resume();
+ const s=j.s,cash=s.cash,coins=s.stats.coins;
+ const paid=()=>roadAllowed(s,crossings.PaidLanternRoad);
+ assert.ok(!paid()&&roadAllowed(s,crossings.EarlyMarket));
+ j.interact();
+ assert.equal(s.panel.items[0].key,'market/file');
+ assert.ok(!paid());assert.equal(s.cash,cash);
+ j.select(1);
+ assert.ok(!paid()&&!s.panel);assert.equal(s.stats.coins,coins);
+ j.interact();j.select(0);
+ assert.ok(paid()&&!s.panel);assert.equal(s.cash,cash+21);assert.equal(s.stats.coins,coins+21);
+ const again=new Crossing(s.seed,checkpoint(s),{},{});again.resume();
+ assert.ok(roadAllowed(again.s,crossings.PaidLanternRoad));
+ again.interact();
+ assert.equal(again.s.cash,cash+21);
+ assert.equal(again.s.stats.coins,coins+21);
+});
+
 test('only three actual settled action enums survive a save; no global mirror history can influence them',()=>{
  const j=control(),s=j.s;
  s.recorded=['finish','cross','draw'];

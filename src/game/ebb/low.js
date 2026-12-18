@@ -500,11 +500,11 @@ export class LowJourney extends RiverJourney {
       return;
     }
     if(q.id==='marketPost'&&marketPost(s)&&!a.marketReceipt&&finished(s,s.id)){
-      a.marketReceipt=true;s.cash+=21;s.stats.coins+=21;s.p.openRoutes=crossWays(s);
       menu(this,'赊来的时辰','柜上空出来的那格，并不是欠下的一刻。原来那时街坊们都在替路人提灯。',[
-        option('resume','把收据插回灯架','折返的旧灯板会亮到十二时集。碎金 +21'),
+        option('market/file','把收据插回灯架','开通返往十二时集的灯板路。碎金 +21'),
+        option('resume','先不插','仍能从封灯票亭沿原路离开。'),
       ],'未开市 · 拆封后的收据');
-      voice(s,'pipe',.527,.892,q.pos);this.save(true);return;
+      return;
     }
     if(q.id==='duetBill'&&duetBill(s)&&a.foldFirst&&!a.foldRead){
       a.foldRead=true;s.cash+=23;s.stats.coins+=23;
@@ -711,6 +711,15 @@ export class LowJourney extends RiverJourney {
     }
     if(key.startsWith('bind/')&&forms[key.slice(5)]){
       s.form=key.slice(5);this.sound('rise',.582,.813);this.soundings();return;
+    }
+    if(key==='market/file'){
+      const post=marketPost(s);
+      if(post&&a.marketOpen&&!a.marketReceipt&&finished(s,s.id)&&dist(s.p,post)<1.92){
+        a.marketReceipt=true;s.cash+=21;s.stats.coins+=21;s.p.openRoutes=crossWays(s);
+        this.show(null);voice(s,'pipe',.527,.892,post);
+        hint(s,'灯板路已亮。可从未开市返十二时集。',4.1);this.save(true);
+      }
+      return;
     }
     if((key==='reel/restore'||key==='reel/stay')&&s.id==='LampCinema'&&finished(s,s.id)&&!a.reelStory){
       a.reelStory=key.slice(5);s.p.openRoutes=crossWays(s);setReelExit(s);

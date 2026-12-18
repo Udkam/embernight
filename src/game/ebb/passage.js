@@ -83,7 +83,7 @@ export function deepSignal(s,far=false) {
     return {id:'marketWindow',name:'封灯票窗',action:a.marketOpen?'看旧章':'盖早到章',pos:toll};
   if(toll&&!finished(s,s.id))return null;
   if(foil&&finished(s,s.id)&&!a.marketReceipt&&dist(s.p,foil)<(far?10:1.92))
-    return {id:'marketPost',name:'撤账收据',action:'插回灯架',pos:foil};
+    return {id:'marketPost',name:'撤账收据',action:'翻看收据',pos:foil};
   const crank=trestleCrank(s);
   if(crank&&dist(s.p,crank)<(far?10:2.02))
     return {id:'trestleCrank',name:'泊船绞柄',action:a.driftRig?'看灯绳':'把船绞过来',pos:crank};
