@@ -21,3 +21,4 @@ const map={
   [11.61,1.22,1.57],[13.62,.66,1.03],[15.83,0,.07],[16.1,0,0],[21,0,0]]}
 };
 export const lungWay=(slug,points,width)=>map[slug]?surveyWay(map[slug],points,width):null;
+export const lungRimHeight=floor=>.72*Math.min(1,Math.abs(floor)*2.67);

@@ -5,6 +5,7 @@ import {gradeSupport} from './ground.js';
 import {teaKilnLow} from '../ebb/tea-kiln-way.js';
 import {clockBackchannel} from '../ebb/clock-backchannel.js';
 import {clamp} from '../land.js';
+import {lungTrench,lungRimHeight} from '../ebb/iron-lung-way.js';
 
 const empty={place:null};
 const snap=(x,k=1000)=>Math.round(x*k)/k;
@@ -17,12 +18,20 @@ export function tailraceMusicWarm(s){
  if(q?.way.slug!==rookTailrace||Math.abs(q.floor-p.floor)>.047)return null;
  return s.id==='Gills'?'cogBank':'lungBank';
 }
+const lungBanks=['Airlock','Bronchus'];
 export function acousticShelter(s){
  const p=s.p;
  if(!p||p.floor>-.112||s.fight||s.cut||s.death||s.tide?.relaying||
-   !shaftRooms.includes(s.id)&&!['Gills','Turret','Vitrify','TeaBarges','Pendula','Clappers','Epicycle','Petals','Judges','Props'].includes(s.id))return empty;
+   !shaftRooms.includes(s.id)&&!['Gills','Turret','Vitrify','TeaBarges','Pendula','Clappers','Epicycle','Petals','Judges','Props',...lungBanks].includes(s.id))return empty;
  const q=gradeSupport(p,.053,p.floor);
  if(!q||Math.abs(q.floor-p.floor)>.029)return empty;
+ if(q.way.slug===lungTrench&&lungBanks.includes(s.id)){
+  // The open, dry duct is below the two steel rims, not under water.
+  // Only the existing wind bed is screened; do not duck or restart its score.
+  const depth=snap(clamp((-q.floor-.112)/.528),16);
+  return {place:'iron-intake',depth,water:.095,
+   wind:6855-90*Math.round(depth*lungRimHeight(q.floor)*2490/90),score:1};
+ }
  if(q.way.slug===rookTailrace&&['Gills','Turret'].includes(s.id)){
   // Open on one side: a shallow acoustic change, not the enclosed tunnel
   // filter. Let the drain read without masking the unchanged boss warnings.

@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
-import {axleRim,lungTrench,ribHaul} from './iron-lung-way.js';
+import {axleRim,lungTrench,ribHaul,lungRimHeight} from './iron-lung-way.js';
 const {hypot,sin,cos,abs,min,max}=Math;
 const mix=(a,b,t)=>a+(b-a)*t;
 
@@ -66,9 +66,9 @@ export function lungMesh(b,way){
    }
    for(const side of [-1,1]){
     const A=located(p,side,.073),B=located(q,side,.073),C=located(q,side,.30),D=located(p,side,.30);
-    const wall=cargo?.205:low?.72:.44;
+    const wall=cargo?.205:.44;
     // Fade the coaming near both flat landings; no facade crosses the old gates.
-    const h=p=>wall*min(1,abs(p.rise)*(low?2.67:1.55));
+    const h=p=>low?lungRimHeight(p.rise):wall*min(1,abs(p.rise)*1.55);
     b.facet([at(A,.02),at(B,.02),at(B,h(B)),at(A,h(A))],low?'526761':'5f6659',false,0,.94);
     b.facet([at(A,h(A)),at(B,h(B)),at(C,h(C)-.051),at(D,h(D)-.051)],low?'9a7953':'8d7554',true,0,.94);
     b.facet([at(D,h(D)-.051),at(C,h(C)-.051),at(C,low?-1.45:-1.96),at(D,low?-1.45:-1.96)],low?'425b59':'54594a',false,0,.95);
