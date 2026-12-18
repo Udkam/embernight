@@ -3,6 +3,7 @@ import {sightOptic,paintSightOptic} from './sight-optics.js';
 import {watchStroke,paintWatchStroke} from './bell-watch-sight.js';
 import {paintLionRail} from './lion-rail.js';
 import {paintLionFuse,paintSnippedFuses} from './lion-fuse-sight.js';
+import {paintSurveyCut,surveyCutMarked} from './star-cut-floor.js';
 import {paintTypeBlock} from './typeblock-sight.js';
 import {rehearsalClock,rehearsalRoom,rehearsalLens,rehearsalPoint} from './rehearsal-plate.js';
 import {displayPostFlight} from './postflight-set.js';
@@ -290,6 +291,9 @@ export function strokeLayer(d,s,view,L,opts){
     }
     if(s.id===wolfRoom&&drawWolfTrail(d,z,path,ready,urgent)){c.restore();continue;}
     if(s.id==='Cutcloud'&&paintTypeBlock(d,z,path,project,scale,t,ready,opts.reduced)){c.restore();continue;}
+    if(s.id==='StarExchange'&&surveyCutMarked(z)){
+      paintSurveyCut(d,z,s.p.r*.226,project,ready);c.restore();continue;
+    }
     if(z.shape===postPacket){paintPacket(d,z,path,ready);c.restore();continue;}
     if(s.id==='Judges'&&paintJuryFold(d,z,path,ready,opts.reduced)){c.restore();continue;}
     if(s.id===lionCourt&&paintLionRail(d,z,path,t,ready,opts.reduced)){c.restore();continue;}

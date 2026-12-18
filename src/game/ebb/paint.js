@@ -17,6 +17,7 @@ import {beginFold,foldBoss,measuring,marchFold,crossFold} from './folded-measure
 import {huntBoss,reeds,newHunt,huntMotion,huntAnswer} from './reed-hunt.js';
 import {resolveClockBeat} from './clock-chain.js';
 import {exchangeRoom,exchangeBoss,newExchange,markAt,previewExchange,landing as starLanding,rest as starRest} from './star-exchange.js';
+import {surveyCutHalf,surveyCutMarked,surveyCutTouches,surveyEvade} from './star-cut-floor.js';
 import {glazeCast,onGlaze} from './glaze-court.js';
 import {glazeDrawKind,glazeDrawTouch} from './glaze-draw.js';
 import {refugeAt,openGallery} from './belltower.js';
@@ -68,6 +69,7 @@ export function touched(z,p,pad=.092){
   if(z.shape===glazeDrawKind)return glazeDrawTouch(z,p,pad);
   if(z.shape==='teaGutter')return gutterTouch(z,x,y,pad);
   if(z.shape==='iceSweepNet')return netTouch(z,x,y,pad);
+  if(surveyCutMarked(z))return surveyCutTouches(z,p,pad);
   if(z.shape==='lane'&&z.kind==='ink')return inkHit(z,x,y,pad);
   if(z.shape==='lane')return x>=-pad && x<=z.reach+pad && abs(y)<=r;
   if(z.kind===stageWeight)return abs(x)<=z.reach+pad&&abs(y)<=r;
@@ -200,13 +202,13 @@ export function exchangeStep(s,e){
    // Do not track a live attack. Sample the destination and facing only
    // after the visible boots-down pause; the marked stroke is then fixed.
    e.a=direction(e,p);
-   const side=[-1,1].some(k=>clear(ahead(p,e.a+PI*.5*k,1.54),.46,b.id));
+   const side=surveyEvade(p,e.a);
    const arc=q.counter%2===0||!side;
    let reach=min(9.51,dist(e,p)+1.65);
    if(!arc)for(let d=.34;d<reach;d+=.19)if(!clear(ahead(e,e.a,d),.22,b.id)){reach=d;break;}
    const z=arc?drawStroke(s,e,'starCut',e,5.92,.74,.146,21,{shape:'wedge',
      a:e.a,reach:.915,foilVerb:'brace'}):
-     lane(s,e,'starCut',e,e.a,reach,.869,.78,.148,23);
+     lane(s,e,'starCut',e,e.a,reach,surveyCutHalf,.78,.148,23,{floorRail:true});
    q.cut=arc?'arc':'line';q.state='recover';q.due=now+(z?.life||.9)+starRest;
    e.stun=max(e.stun,.036);e.windCD=max(e.windCD,.21);
    return true;
