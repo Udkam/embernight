@@ -929,6 +929,7 @@ export async function theatre(canvas) {
     facing: cast.facing,
     locality: stage.locality,
     gillScene:stage.gillScene,
+    watchGong:stage.watchGong,
     petalScene:stage.petalScene,
     dewCopyScene:stage.dewCopyScene,
     mayflyScene:stage.mayflyScene,

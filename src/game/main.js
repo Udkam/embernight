@@ -901,6 +901,7 @@ async function open() {
       },
       rehearsalScene:latestRehearsal,
       gillScene:()=>stage.gillScene?.()||null,
+      watchGong:()=>stage.watchGong?.()||null,
       frame: () => paint(),
       locality: () => stage.locality(),
       realPostFlight: () => {

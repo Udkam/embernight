@@ -1,3 +1,4 @@
+import {watchGong,watchGongModel} from './watchgong-set.js';
 import {mountRehearsalFixture} from './rehearsal-plate.js';
 import {mountGillWheel} from './gillwheel-set.js';
 import {mountLung} from './iron-lung-set.js';
@@ -429,11 +430,14 @@ function mountCourt(o,colors,parts,mat){
   let weir=null,docketPress=null,spyglass=null,paperScale=null,lungValve=null,mayflyLamps=null;
   const debt=o.id===debtReceipt.id?mountReceipt(batch,mat,debtReceipt.x-o.x,debtReceipt.y-o.y,debtReceipt.angle):null;
   if(debt)group.add(debt.group);
+  const localGong=o.id===lionCourt?watchGongModel(batch,mat):null;
+  if(localGong)group.add(localGong.group);
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of [paperHomeRoom,potsRoom].includes(o.id)?[]:o.props){
     if(debt&&dist({x:o.x+x,y:o.y+y},debtReceipt)<.02)continue;
+    if(localGong&&x===watchGong.x&&y===watchGong.y)continue;
     if(o.id==='Shardgate'&&x===fittingProp[0]&&y===fittingProp[1])continue;
     if(o.id==='Wings'&&x===canvasBench[0]&&y===canvasBench[1])continue;
     if(o.id==='Washbank'&&x<-14){const vat=batch();washVat(vat,x,y);group.add(vat.bake(mat));continue;}
@@ -527,7 +531,7 @@ function mountCourt(o,colors,parts,mat){
     ornaments.push({part:note,type:'note'});
   }
   const renderApronPleats=mountApronPleats(o,group),renderStarRoad=mountStarRoad(o,batch,mat,group);
-  return {group,lamps,draw(s,t,frame){
+  return {group,lamps,gong:localGong?.inspect,draw(s,t,frame){
     renderApronPleats(s,frame);renderStarRoad(s);
     renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
@@ -621,6 +625,7 @@ function mountCourt(o,colors,parts,mat){
       if(leaf){leaf.position.y=witnessed?.echo?.length ? .087 : .178;leaf.rotation.x=witnessed?.rubbed ? .134 : 0;}
     }
     if(debt)debt.draw(s,t);
+    if(localGong)localGong.draw(s,frame.reduced);
     if(central?.visible)central.rotation.y=.231*sin(t*.76);
     for(const {part} of ornaments)part.visible=!combat&&finished(s,o.id)&&!s.tide.arc.readings.includes(o.id);
     for(const q of anim){
@@ -660,6 +665,7 @@ export function mountDelta(scene,kit,light,stage){
   const root=new T.Group(),built=new Map(),previous=stage.draw;
   root.visible=false;scene.add(root);
   const gillwheel=mountGillWheel(root,batch,light);stage.gillScene=gillwheel.inspect;
+  stage.watchGong=()=>{const o=built.get(lionCourt);return o?.group.visible?o.gong?.()||null:null;};
   // Descriptor-only until a surveyed, reachable bridge enters the existing
   // view envelope. Do not bake the whole lower town during the first descent.
   // Keep already visited meshes for an immediate turn back with no re-bake.

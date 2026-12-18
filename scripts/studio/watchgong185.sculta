@@ -1,0 +1,29 @@
+units("m")
+# Parade stop, bronze face vertical in X-Z, mallet has a separate strike root.
+# Two shoe rails continue back under the weighted stand; no artificial base cube.
+def rim(r,y,u,step,n) = [(r*cos(u+i*step),y,1.39+r*sin(u+i*step)) for i in range(n)]
+def chime(r,y,a) = (r*cos(a),y,1.39+r*sin(a))
+rail = [tube([(-.93,y,.096),(.93,y,.096)],r=.091) for y in [-.40,.41]]
+posts = [tube([(x,.07,.16),(x,.07,1.55),(x*.967,.07,2.265)],r=.075) for x in [-.86,.86]]
+cap = tube([(-1.032,.07,2.26),(-.79,.07,2.31),(.79,.07,2.31),(1.032,.07,2.26)],r=.103)
+braces = [tube([(x,.37,.118),(x,.07,.63),(x*.84,.07,.83)],r=.057) for x in [-.86,.86]]
+feet = [tube([(x,-.49,.076),(x,.503,.076)],r=.075) for x in [-.77,.77]]
+skirt = [tube(rim(.642,-.035,i*pi,pi/17,18),r=.024) for i in [0,1]]
+skin = [sheet([[chime(.63,-.035,k),chime(.63,-.035,k+pi/16)],[chime(.49,.048,k),chime(.49,.048,k+pi/16)],[chime(.215,.004,k),chime(.215,.004,k+pi/16)],[chime(.08,-.022,k),chime(.08,-.022,k+pi/16)]],t=.039) for k in [i*pi/16 for i in range(32)]]
+button = tube([(0,-.074,1.39),(0,-.016,1.39)],r=.103)
+knots = [tube([(cx,.07,2.22),(cx*.99,-.005,2.044),(cx*.88,-.016,1.946)],r=.025) for cx in [-.32,.32]]
+pins = [tube([(cx,-.082,1.90),(cx,.015,1.90)],r=.045) for cx in [-.29,.29]]
+handle = tube([(.48,-.43,.63),(.51,-.41,.94),(.47,-.36,1.19)],r=.033)
+cloth = tube([(.467,-.376,1.09),(.465,-.352,1.208)],r=.093)
+rail = rail | mat("weathered chestnut",color=(.231,.127,.093)) | group("watch/stand")
+posts = posts | mat("smoke stained redwood",color=(.378,.198,.143)) | group("watch/stand")
+cap = cap | mat("redwood crossbar",color=(.368,.191,.136)) | group("watch/stand")
+braces = braces | mat("smoke stained redwood",color=(.291,.164,.103)) | group("watch/stand")
+feet = feet | mat("stone set under the feet",color=(.271,.234,.231)) | group("watch/stand")
+skirt = skirt | mat("worn bronze rim",color=(.594,.442,.251)) | group("watch/gong")
+skin = skin | mat("hand hammered bronze",color=(.484,.363,.201)) | group("watch/gong")
+button = button | mat("worn strike hollow",color=(.668,.531,.319)) | group("watch/gong")
+knots = knots | mat("old red silk ties",color=(.511,.253,.207)) | group("watch/stand")
+pins = pins | mat("dark hanging eyelets",color=(.285,.202,.151)) | group("watch/gong")
+handle = handle | mat("light bamboo handle",color=(.559,.397,.229)) | group("watch/mallet")
+cloth = cloth | mat("old madder mallet end",color=(.413,.193,.178)) | group("watch/mallet")
