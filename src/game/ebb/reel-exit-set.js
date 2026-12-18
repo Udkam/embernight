@@ -1,5 +1,6 @@
 import {reelExit,reelDirection} from './reel-exit.js';
 import {reelExitCases,reelExitRoom} from './reel-exit-layout.js';
+import {receiptStand} from './reel-receipt-foot.js';
 import {cinemaLetter} from './cinema.js';
 import {ahead,dist,clamp,sin,PI} from '../land.js';
 
@@ -31,7 +32,7 @@ export function mountReelExit(o,put){
  }
  const pick=Object.values(reelExitCases).find(x=>x.room===o.id);
  if(!pick)return ()=>{};
- const m=put(pick.sourceAsset,pick.post.x-o.x,pick.post.y-o.y,.72,-.241);
+ const m=put(pick.sourceAsset,pick.post.x-o.x,pick.post.y-o.y,receiptStand.scale,receiptStand.yaw);
  return (s,f)=>{
    const v=reelExit(s);
    m.visible=!!v&&v.room===o.id&&!s.fight&&s.id===o.id;

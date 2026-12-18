@@ -36,7 +36,7 @@ export function replayShowing(saved,side){
        const place=i===0||i===points.length-1?nearestSafe(i?to:from,{x,y},.56):{x,y};
        walk(place,.431);
      }
-     if(to===v.room)walk(v.post,.54);
+     if(to===v.room)walk(v.post,.961);
      else walk(cinemaLetter(s.id===reelExitRoom?s:{id:reelExitRoom}),.721);
      assert.equal(s.id,to);
      assert.ok(!s.fight,'the new actual prop fits on the approach outside any automatic fight');

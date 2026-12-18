@@ -12,6 +12,7 @@ import {ticketQuay} from '../ebb/lantern-arcade-way.js';
 import {counterEntry,counterRoom} from '../ebb/foil-layout.js';
 import {teaKilnRooms} from '../ebb/tea-kiln-way.js';
 import {seatStops} from '../ebb/seat-foot.js';
+import {receiptStops} from '../ebb/reel-receipt-foot.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
 // Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
 // change which of the two surfaces an actor is standing on.
@@ -277,7 +278,7 @@ export function district(areas, roads, inside) {
     if (lower(foot) || room === 'Steps') return false;
     const place = rooms.find((o) => inside(o, q, r));
     if(place){
-      if(abs(foot.floor||0)>.49||seatStops(foot,q,r,place)||place.explore.some((w)=>hypot(q.x-w.x,q.y-w.y)<r+w.r-.00005))return false;
+      if(abs(foot.floor||0)>.49||seatStops(foot,q,r,place)||receiptStops(foot,q,r,place)||place.explore.some((w)=>hypot(q.x-w.x,q.y-w.y)<r+w.r-.00005))return false;
       q.floor=0;return true;
     }
     const kiln=kilnSupport(q,r,foot.floor||0);
