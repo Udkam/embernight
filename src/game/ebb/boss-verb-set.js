@@ -271,31 +271,51 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
   return true;
  }
  if(z.kind===graftKind){
-  const pos=(u,k)=>path(u,graftCenter(z,u)+k*z.r);
-  const bud=(side,h)=>project({x:z.x+Math.cos(z.a+Math.PI*.5)*side,y:z.y+Math.sin(z.a+Math.PI*.5)*side},h);
-  const leaf=ready?Math.max(.06,.56-(z.t-z.wind)*.52):.34+t*.57;
-  const bark=ready?'#25392e':'#1d3131',inner=ready?'#eff7ba':'#dde6b2';
-  const germ=[bud(0,.03),bud(-.26,leaf*.53),bud(.03,leaf),bud(.31,leaf*.48)];
-  d.shape(germ,ready?'#58734b':'#466c49','#26302d',4.75);
-  d.shape(germ,null,inner,2.12);
-  d.segment(...bud(0,.03),...bud(.03,leaf),'#eed7cc',1.37);
+  const c=Math.cos(z.a),s=Math.sin(z.a);
+  const pos=(u,k,h=.065)=>{
+   const w=graftCenter(z,u)+k*z.r;
+   return project({x:z.x+u*c-w*s,y:z.y+u*s+w*c},h);
+  };
+  const dark='#251e2b',rim=ready?'#ffe3b5':'#e1bc89';
   const end=ready?graftTip(z):z.reach;
   if(end>.03){
    const stem=Array.from({length:17},(_,i)=>i*end/16);
-   const outline=[...stem.map(u=>pos(u,-1)),...stem.slice().reverse().map(u=>pos(u,1))];
-   d.shape(outline,ready?'#7b9656a5':'#6c92602e',bark,ready?5.0:4.62);
-   d.shape(outline,null,inner,ready?2.4:2.02);
-   if(ready){
-    const k=reduced?0:z.t-z.wind;
-    const vein=stem.map(u=>pos(u,.27*Math.sin(2.4*u+8*k)));
-    d.shape(vein,null,'#f0d2c3',1.89,false);
-    for(const posn of [.26,.53,.80]){
-     const u=posn*end;
-     d.shape([pos(u-.13,-.81),pos(u+.11,-.35),pos(u+.27,.18)],null,'#f1dda3',1.93,false);
-     d.shape([pos(u-.13,.81),pos(u+.11,.35),pos(u+.27,-.18)],null,'#e5d3a1',1.93,false);
+   const boundary=[...stem.map(u=>pos(u,-1)),...stem.slice().reverse().map(u=>pos(u,1))];
+   d.shape(boundary,ready?'#51362999':'#5a40355c',dark,ready?4.5:4.1);
+   d.shape(boundary,null,rim,ready?2.4:1.97);
+   if(!ready){
+    // This is the soil that will be broken. Buds track the inward grain of
+    // the real footprint, not a gold arrow directing the player into it.
+    for(const f of [.28,.54,.78]){
+     const u=end*f,len=Math.min(.19,end*.034);
+     for(const k of [-1,1]){
+      d.shape([pos(u-len,k*.59),pos(u,k*.24),pos(u+len,k*.58),pos(u,k*.82)],'#8b6e55a8',dark,1.25);
+     }
+    }
+   }else{
+    const height=(u)=>.15+.48*Math.sin(Math.PI*Math.min(.94,(u+.36)/(end+.43)));
+    const centre=stem.map(u=>pos(u,.0,height(u)));
+    d.shape(centre,null,'#3c251eef',7.15,false);
+    d.shape(centre,null,'#986947',4.7,false);
+    d.shape(centre,null,'#cea477',1.22,false);
+    for(const f of [.26,.52,.76]){
+     const u=f*end,tip=Math.min(end,u+.27);
+     for(const k of [-1,1]){
+      const h=reduced?.17:.26+.065*Math.sin(u*2.37+(z.t-z.wind)*11);
+      d.shape([pos(u,k*.91),pos(u,-k*.05,height(u)),pos(tip,k*.67,h)],
+        k<0?'#674a36cf':'#886046e8',dark,1.44);
+      d.segment(...pos(u,k*.91),...pos(tip,k*.67,h),'#e4bd88',1.55);
+     }
     }
    }
   }
+  // The cuttable seed stays clear of the active floor paint; it is the
+  // same physical target that contact already accepts.
+  const h=ready?Math.max(.14,.51-(z.t-z.wind)*.48):.37+t*.43;
+  const germ=[pos(0,0,.09),pos(0,-.37,h*.51),pos(0,.04,h),pos(0,.42,h*.48)];
+  d.shape(germ,ready?'#77613e':'#596846',dark,4.92);
+  d.shape(germ,null,'#f2dbaf',2.23);
+  d.segment(...pos(0,0,.13),...pos(0,.04,h),'#fff1d7',1.63);
   return true;
  }
  if(z.kind==='teaGutter'){
