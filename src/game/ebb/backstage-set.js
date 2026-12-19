@@ -238,6 +238,9 @@ function carrierDeck(b,o){
  // The high way once took heavy scenery. Two worn flush iron guides
  // follow the load, with staggered plank ends between and outside them.
  const guide=1.18,spacing=.84;
+ // Each rail meets a different point on the angled quay. Keep its last
+ // bolted shoe on the carrier, shy of the bank paving and stage print.
+ const ends=[[4.87,35.16],[5.73,36.26]];
  let base=0;
  for(let i=1;i<o.points.length;i++){
   const a=o.points[i-1],z=o.points[i],dx=z[0]-a[0],dy=z[1]-a[1],span=hypot(dx,dy);
@@ -259,6 +262,39 @@ function carrierDeck(b,o){
     stripe(d,e,r-.077,r-.025,'544b47',.90);
     stripe(d,e,r-.025,r+.039,'938178',.94);
     stripe(d,e,r+.039,r+.077,'544b47',.90);
+   }
+  }
+  for(const [k,r] of [-guide,guide].entries()){
+   const [west,east]=ends[k],lugs=[[west,.43],[east-.43,.43]];
+   for(const [f,t] of [[west,8],[34.4,east]]){
+    const a=max(0,f-base),z=min(span,t-base);
+    for(let d=a;d<z-.006;d+=.19){
+     const e=min(z,d+.19);
+     stripe(d,e,r-.076,r-.025,'544b47',.90);
+     stripe(d,e,r-.025,r+.039,'938178',.94);
+     stripe(d,e,r+.039,r+.076,'544b47',.90);
+    }
+   }
+   // The socket and bolts follow the actual gradient. Nothing crosses the
+   // aisle or stands above the rail; the old hand-carry apron stays open.
+   for(const [inset,depth] of lugs){
+    const a=max(0,inset-base),z=min(span,inset+depth-base);
+    if(z-a<.015)continue;
+    for(const side of [-1,1]){
+     const l=r+(side<0?-.192:.076),h=r+(side<0?-.076:.192);
+     stripe(a,z,l,l+.034,'473c38',.91);
+     stripe(a,z,h-.034,h,'473c38',.91);
+     // The rivets replace squares of the shoe face; no coplanar decal.
+     let d=a;
+     for(const offset of [.073,.292]){
+      const v=max(a,inset+offset-base),e=min(z,inset+offset+.043-base);
+      if(e<=v)continue;
+      if(v>d)stripe(d,v,l+.034,h-.034,'473c38',.91);
+      stripe(v,e,l+.034,h-.034,'887763',.91);
+      d=e;
+     }
+     if(z>d)stripe(d,z,l+.034,h-.034,'473c38',.91);
+    }
    }
   }
   const fields=[[-2.58,-1.26,.39],[-1.093,1.093,0],[1.26,2.58,.54]];

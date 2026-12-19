@@ -122,10 +122,90 @@ test('real backstage rerouting first follows the supported low and high routes t
   assert.equal(s.tide.ledger.undertowProps,'won');
   roam('Apron',direct(s,'Apron'));battle('Apron');
   assert.equal(s.tide.ledger.undertowApron,'won');
-  const coins=s.cash;
+  const coins=s.cash,reload=checkpoint(s);
+  assert.ok(validCheckpoint(reload));
+  let ret=new Crossing(reload.state.seed,reload,{});ret.resume();
+  const walkEdge=([x,y])=>{
+   for(let i=0;i<1600;i++){
+    const p=ret.s.p,d=Math.hypot(x-p.x,y-p.y);
+    if(d<.21)return;
+    const h=p.floor;
+    ret.step({x:(x-p.x)/d,y:(y-p.y)/d});
+    assert.ok(Math.abs(p.floor-h)<.2);
+   }
+   assert.fail('carrier bank shoulder could not be crossed');
+  };
+  const carriers=crossings[sceneCarrier].silk.points;
+  const lane=side=>carriers.map(([x,y],i)=>{
+   const a=carriers[Math.max(0,i-1)],b=carriers[Math.min(carriers.length-1,i+1)];
+   const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+   return [x-side*dy/d,y+side*dx/d];
+  });
+  for(const p of lane(-1.58).reverse())walkEdge(p);
+  assert.equal(ret.s.id,'Props');assert.equal(ret.s.p.floor,0);
+  const back=checkpoint(ret.s);assert.ok(validCheckpoint(back));
+  ret=new Crossing(back.state.seed,back,{});ret.resume();
+  for(const p of lane(1.58))walkEdge(p);
+  walkEdge([islands.Apron.x,islands.Apron.y]);
+  assert.equal(ret.s.id,'Apron');assert.equal(ret.s.p.floor,0);
+  assert.ok(!ret.s.fight&&ret.s.cash===coins);
   roam('Props',direct(s,'Props'));roam('Judges',direct(s,'Judges'));
   assert.equal(s.cash,coins);
   assert.ok(validCheckpoint(checkpoint(s)));
  }});
  assert.equal(v.j.s.id,'Judges');
+});
+
+test('the carrier rails reach both angled quays with independent flush shoes, not a bar across traffic',()=>{
+ const way=crossings[sceneCarrier],tiles=[],rails=[],shoes=[],bolts=[];
+ buildBackstage({facet(v,c){
+  if(['6f5c50','735744','927557'].includes(c))
+   for(let i=1;i<v.length-1;i++)tiles.push([v[0],v[i],v[i+1]]);
+  if(c==='938178')rails.push(v);
+  if(c==='473c38')shoes.push(v);
+  if(c==='887763')bolts.push(v);
+ }},way);
+ assert.ok(shoes.length>=24); // continuous sides and inset-painted centre
+ assert.equal(bolts.length,16);
+ const steps=[0];
+ for(let i=1;i<way.silk.points.length;i++){
+  const [x,y]=way.silk.points[i-1],[u,v]=way.silk.points[i];
+  steps.push(steps.at(-1)+Math.hypot(u-x,v-y));
+ }
+ const place=(s,w)=>{
+  const i=steps.findIndex(d=>d>s),[x,y]=way.silk.points[i-1],[u,v]=way.silk.points[i];
+  const d=steps[i]-steps[i-1],t=s-steps[i-1];
+  return {x:x+((u-x)*t-(v-y)*w)/d,y:y+((v-y)*t+(u-x)*w)/d};
+ };
+ function at(p,[a,b,c]){
+  const d=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(d)<1e-11)return null;
+  const u=((b[2]-c[2])*(p.x-c[0])+(c[0]-b[0])*(p.y-c[2]))/d;
+  const v=((c[2]-a[2])*(p.x-c[0])+(a[0]-c[0])*(p.y-c[2]))/d;
+  return Math.min(u,v,1-u-v)>=-1e-7?a[1]*u+b[1]*v+c[1]*(1-u-v):null;
+ }
+ const ray=(faces,p)=>{
+  let h=-Infinity;
+  for(const f of faces)for(let i=1;i<f.length-1;i++){
+   const q=at(p,[f[0],f[i],f[i+1]]);if(q!==null)h=Math.max(h,q);
+  }
+  return h;
+ };
+ for(const [w,start,end] of [[-1.18,4.87,35.16],[1.18,5.73,36.26]]){
+  for(const [a,b] of [[start+.016,8.32],[34.12,end-.016]]){
+   for(let s=a;s<b;s+=.041){
+    const p=place(s,w),floor=gradeProfile(way.silk,p.x,p.y).floor;
+    const g=ray(tiles,p),r=ray(rails,p);
+    assert.ok(r-g>.001&&r-g<.035,JSON.stringify({s,w,r,g}));
+    assert.ok(r-floor<.022);
+    assert.equal(tideLand.site(p,.001),null);
+   }
+  }
+  assert.equal(ray(rails,place(start-.05,w)),-Infinity);
+  assert.equal(ray(rails,place(end+.05,w)),-Infinity);
+ }
+ for(const f of [...shoes,...bolts])for(const p of f){
+  assert.equal(tideLand.site({x:p[0],y:p[2]},.001),null);
+  const g=gradeProfile(way.silk,p[0],p[2]);
+  assert.ok(g.edge>.56&&p[1]-g.floor<.014);
+ }
 });
