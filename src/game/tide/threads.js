@@ -1,7 +1,8 @@
 import { PI, TAU, sin, cos, clamp, mix, ahead, lerp, dist } from '../land.js';
 import { playhouse } from './playhouse.js';
 import { weather } from './weather.js';
-import { cable, lampPosts } from './foes.js';
+import { cable,lampPosts } from './foes.js';
+import {clawPrint,houndGround} from './hound-stage.js';
 import {reactionLook} from '../strike-read.js';
 import {gateTrack} from './gate-strikes.js';
 import {cableRead,groveWinch} from './haul-cue.js';
@@ -45,25 +46,7 @@ export function heldPaw(s,f){
  const e=s.enemies.find(q=>q.id===f.pawFoe);
  return e?.hp>0&&e.cycle===f.pawCycle&&e.attack?.stage==='wind'&&e.attack?.taps>=f.pawStamp;
 }
-function pawStroke(s,f,tools){
- const {line,white,hot,cyan,reduced}=tools;
- if(!heldPaw(s,f))return;
- const stamped=f.pawStamp===2,weight=stamped?.96:.86,lift=f.floor+.078;
- const front=ahead(ahead(f,f.a,1.16),f.a+PI*.5,stamped?.326:-.326);
- // Three uneven grooves point towards the drag. The second contact adds
- // a short heel bar, distinguishable by its shape alone.
- for(const k of [-1,0,1]){
-  const q=ahead(front,f.a+PI*.5,k*.247),len=[.58,.93,.73][k+1];
-  const r=ahead(q,f.a+k*.11,len);
-  line(q,r,.138,lift,hot,weight);
-  line(q,r,.069,lift+.018,white,weight*.94);
- }
- if(stamped){
-  const p=ahead(front,f.a,.12);
-  line(ahead(p,f.a+PI*.5,-.23),ahead(p,f.a+PI*.5,.26),.079,lift+.014,reduced?white:cyan,.835);
- }
-}
-function flakes(f,t,{trace,glow,grain,hot,white,fire,line}) {
+function flakes(f,t,{trace,glow,grain,hot,white,fire,line,reduced}) {
   const k = clamp(f.t/f.time);
   if (f.kind === 'cinder') {
     const u = ahead(f, f.a+PI*.5, f.side*(.62+.61*k));
@@ -91,24 +74,25 @@ function flakes(f,t,{trace,glow,grain,hot,white,fire,line}) {
   }
   if (f.kind !== 'swallow') return;
   const target = ahead(f.to,f.a+PI,1.718);
+  const source = dist(f,lampPosts[0])<1?1.63:1.09;
   const offset = dist(f,target);
   const head = clamp(k*1.62), tail = clamp((k-.319)/.681);
   function point(v,b) {
     const k=sin(PI*v);
     const q=lerp(f,target,v);
-    const coil = v*14.71+b+t*5.18;
-    const r = Math.min(1.38,.51+offset*.036)*k;
+    const coil = v*9.26+b+(reduced?0:t*4.18);
+    const r = (reduced?.11:Math.min(.94,.39+offset*.036))*k;
     return {x:q.x+cos(coil)*r,y:q.y+sin(coil)*r,
-      z:mix(2.47,1.377,v)+Math.min(3.72,.87+offset*.134)*k+.53*r*sin(coil)};
+      z:mix(source,1.377,v)+Math.min(2.81,.87+offset*.134)*k+.53*r*sin(coil)};
   }
-  for(let j=0;j<3;j++) {
+  for(let j=0;j<(reduced?1:3);j++) {
     const b = j*TAU/3;
     filament(trace,(v) => {
       const w = sin(PI*v)**.636*sin(k*PI);
       const p=point(mix(tail,head,v),b);
       return {...p,r:(j ? .091 : .163)*w+.021,tint:[white,hot,fire][j],a:.94*w};
     },32);
-    for(let i=0;i<23;i++) {
+    for(let i=0;i<(reduced?0:9);i++) {
       const n = grain(i+j*73);
       const p=point(mix(tail,head,n),b+.21*cos(i));
       glow(p,p.z,.09+.122*n,hot,sin(PI*k)*n);
@@ -125,8 +109,9 @@ export function threads(s, t, env, tools) {
   trace.base(0);
   weather(s,t,tools);
   playhouse(s,t,env,tools);
+  houndGround(s,tools);
   for (const f of s.fx) {
-    if(f.pawStamp)pawStroke(s,f,tools);
+    if(f.pawStamp){if(heldPaw(s,f))clawPrint(f,tools);}
     else if (f.kind === 'swallow' || f.kind === 'cinder' || f.paw) flakes(f,t,tools);
     if ((f.kind === 'contact' && f.body) || f.kind === 'parry') shards(f, tools);
   }
@@ -148,11 +133,11 @@ export function threads(s, t, env, tools) {
       // Wind draws glowing hairs through the porcelain seams. The direction
       // stays attached to the head even when the player crosses behind it.
       const tint = a.red ? fire : hot;
-      for (const joint of accents) for(let j=0;j<4;j++) {
-        const v = (t*2.172+j*.241)%1;
+      for (const joint of accents) for(let j=0;j<(reduced?1:2);j++) {
+        const v = reduced?.22:(t*2.172+j*.241)%1;
         filament(trace, u => {
           const d = u*(.743 + 1.113*pose.load);
-          const q = ahead(joint,e.a+PI+.261*sin(5*u+t*8+j),d);
+          const q = ahead(joint,e.a+PI+.261*sin(5*u+(reduced?0:t*8)+j),d);
           return {...q,z:joint.z+.438*sin(PI*u+v*2.43)-.271*u,
             r:.032*(1-u),tint,a:pose.load*(1-u)*.778};
         },9);
@@ -232,17 +217,5 @@ export function threads(s, t, env, tools) {
       }
     }
     if (e.charged || e.attack?.charged) glow(e, e.z + 0.16, 1.14, hot, 0.488 + 0.087 * sin(t * 15));
-    if (e.model === 'Hound' && e.phase === 2 && !e.phaseTime) {
-      const jaw = ahead(e, e.a, 2.046);
-      glow(jaw, 1.095, 1.44, fire, 0.477 + 0.132 * sin(6.18 * t));
-      for (const post of lampPosts) {
-        if (dist(e, post) < 3.16 && e.stagger) continue;
-        glow(post, 0.365, 1.88, cyan, 0.218 + 0.094 * sin(t * 4.137));
-        for (let i = 0; i < 11; i++) {
-          const u = (t * 0.667 + grain(i + 52)) % 1;
-          glow(ahead(post, t + i * 1.84, 1.09 + 0.125 * sin(i)), 0.212 + u, 0.115, cyan, 0.804 * (1 - u));
-        }
-      }
-    }
   }
 }

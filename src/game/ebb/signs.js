@@ -1,5 +1,6 @@
 import { deepTask } from './passage.js';
 import {pierBell} from '../tide/pier-watch-layout.js';
+import {houndCue} from '../tide/hound-cue.js';
 import { primary } from '../layout.js';
 import { clamp } from '../land.js';
 
@@ -8,7 +9,7 @@ const paper='#f1e5c9',ochre='#f3b864',water='#82e7d8',black='#091421';
 // duplicate toast. Short, different alerts still reach the lower line.
 export function bossNote(s,boss){
   if(!s.tide?.arc||!s.fight||s.death||s.cut||!boss?.hp||boss.chimes)return '';
-  if(boss.model==='Hound'&&boss.phase===2)return '引它撞向熄灯处';
+  if(boss.model==='Hound'&&boss.phase===2)return houndCue(boss);
   if(boss.model==='Weaver'&&boss.attack?.lines?.some(l=>!l.cut))return '冲断横丝';
   if(boss.model==='Hart'&&boss.image)return '真身有红签';
   if(boss.model==='Ark'&&boss.attack?.id==='holdfast')return '踩上青灯渡板';

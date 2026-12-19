@@ -251,23 +251,54 @@ export function breathe({ spark, mist, glow, grain, axes }) {
     const ready=a.stage==='live',front=ready?ventRadius(a,a.duration||spec.release):ventMin;
     const o=a.origin,n=58,bright=ready?.94:.56;
     const point=(r,t,h=.079)=>dot(ahead(o,t,r),h);
-    for(let i=0;i<n;i++){
-      const p=ventArc(a,i,n),q=ventArc(a,i+1,n);
-      const free=r=>[p,q].every(t=>onScreenLine(s,o,point(r,t),.13));
-      if(ready){
-        const vertex=(x,col,k)=>[x.x,x.y,x.z,col,k];
-        const low=front-ventThick,high=front+ventThick;
-        if(!free(front))continue;
-        spark.ribbon(vertex(point(low,p),scarlet,.26),vertex(point(high,p,.17),orange,.91),
-          vertex(point(low,q),scarlet,.26),vertex(point(high,q,.17),orange,.91));
-        sparkAt(point(high,p,.18),point(high,q,.18),.048,gold,bright);
-      }else if(i%3!==2){
-        for(const r of [ventMin-ventThick,ventMax+ventThick])if(free(r))
-          sparkAt(point(r,p),point(r,q),i<2||i>n-4?.060:.032,gold,bright);
+    const low=front-ventThick,high=(ready?front:ventMax)+ventThick;
+    const visible=(t,r)=>onScreenLine(s,o,point(r,t),.13);
+    const vertex=(x,col,k)=>[x.x,x.y,x.z,col,k];
+    // A furnace may cover one end of the annulus. Clipping whole cells
+    // there used to leave a dark but damaging wedge on its exposed side.
+    function radius(t){
+      if(visible(t,high))return high;
+      if(!visible(t,low))return low;
+      let l=low,r=high;
+      for(let i=0;i<8;i++){
+        const m=(l+r)*.5;
+        if(visible(t,m))l=m;
+        else r=m;
       }
+      return l;
     }
-    if(!ready)for(const h of [ventArc(a,0,n),ventArc(a,n,n)])if(onScreenLine(s,o,point(ventMax,h),.13))
-      sparkAt(point(ventMin-ventThick,h),point(ventMax+ventThick,h),.047,white,.79);
+    function sector(p,q,u,v,j,depth){
+      if(u===low&&v===low)return;
+      if(depth<7&&(u!==v&&(u===low||v===low||Math.abs(u-v)>.045))){
+        const m=(p+q)*.5,r=radius(m);
+        sector(p,m,u,r,j,depth+1);
+        sector(m,q,r,v,j,depth+1);
+        return;
+      }
+      if(u===low||v===low)return;
+      if(!ready){
+        if(j%3!==2)for(const r of [low,high])if(u>=r&&v>=r)
+          sparkAt(point(r,p),point(r,q),j<2||j>n-4?.060:.032,gold,bright);
+        return;
+      }
+      spark.ribbon(vertex(point(low,p),scarlet,.26),vertex(point(u,p,.17),orange,.91),
+        vertex(point(low,q),scarlet,.26),vertex(point(v,q,.17),orange,.91));
+      const crest=(angle)=>.39+.131*sin(7*angle)+.08*cos(11*angle);
+      const m=min(front,u),r=min(front,v);
+      spark.ribbon(vertex(point(m,p,.106),gold,.74),vertex(point(max(low,m-.18),p,crest(p)),ember,.031),
+        vertex(point(r,q,.106),gold,.74),vertex(point(max(low,r-.18),q,crest(q)),ember,.031));
+      sparkAt(point(u,p,.18),point(v,q,.18),.048,gold,bright);
+    }
+    let p=ventArc(a,0,n),u=radius(p);
+    for(let i=0;i<n;i++){
+      const q=ventArc(a,i+1,n),v=radius(q);
+      sector(p,q,u,v,i,0);
+      p=q;u=v;
+    }
+    if(!ready)for(const h of [ventArc(a,0,n),ventArc(a,n,n)]){
+      const r=radius(h);
+      if(r>low)sparkAt(point(low,h),point(r,h),.047,white,.79);
+    }
   }
   function wave(f, time, p) {
     const k = clamp(f.t / f.delay),
@@ -458,6 +489,8 @@ export function breathe({ spark, mist, glow, grain, axes }) {
       }
       if(h.a.ventOpen){collarVent(s,h.a,h.spec);continue;}
       heat(h, t, threshold);
+      if(s.tide?.voyage&&s.fight?.key==='hunt'&&h.e.model==='Hound'&&
+          h.spec.type==='line'&&h.a.stage==='live')continue; // foot wakes in hound-stage.js
       if (h.spec.type === 'line') rush(h, t);
       else if (h.spec.type === 'fan' && !h.a.verbBeat && !h.a.postFlight) plumes(h, t);
       else if (h.spec.type === 'burst' && h.a.stage === 'wind' && !h.a.verbBeat)

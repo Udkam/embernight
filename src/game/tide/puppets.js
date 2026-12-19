@@ -1,15 +1,18 @@
 import { PI, sin, cos, abs, clamp } from '../land.js';
 import { gateHands } from './gate-strikes.js';
+import { houndPose } from './hound-motion.js';
 
 const sides = [['L', -1], ['R', 1]];
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
 // All joint transforms are rest-relative. A newly cloned mesh and a restored
 // checkpoint reach the same pose without playing any previous animation frames.
-export function riverPose(e, { root, parts: m }, t, pose, walk, moving, down) {
+export function riverPose(e, { root, parts: m }, t, pose, walk, moving, down, reduced = false) {
   const { load, cast, drive, twist, pause, follow, release, u } = pose;
   const id = e.attack?.id, breathe = sin(3.5 * t + e.id), swing = sin(walk) * moving;
   switch (e.model) {
+    case 'Hound':
+      return houndPose(e,root,m,t,walk,moving,down,reduced);
     case 'Hauler': {
       const rope = id === 'moor', brace = rope ? load : load * 0.53;
       m.HaulerCoat.rotation.set(

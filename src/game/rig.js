@@ -321,7 +321,7 @@ function act(e, item, t, pose,reduced=false, first=false) {
   }
   if (poseLow(e,item,t,pose,step,moving,down,reduced))return;
   if (streetPose(e,item,t,pose,step,moving,down))return;
-  if (riverPose(e, item, t, pose, step, moving, down)) return;
+  if (riverPose(e, item, t, pose, step, moving, down, reduced)) return;
   if (model === 'Moth' || model === 'Crane') {
     const crane = model === 'Crane',
       flap = sin(t * (crane ? 7.231 : 19.583) + e.id);
@@ -992,7 +992,7 @@ export function mount(scene, model, light, stage) {
       }
       act(e, item, t, pose,frame.reduced,opening&&s.fight?.key==='pier');
       if(e.model==='KilnOx')halfBowlPose(e,item);
-      if(frame.houndArrival&&e.model==='Hound'){
+      if(frame.houndArrival&&e.model==='Hound'&&!e.arrivalPose){
         const q=frame.houndArrival,m=item.parts,plant=q.land;
         const gather=q.load*(1-q.push);
         m.HoundFrontR.rotation.x-=.78*gather+1.18*q.h-.38*plant;

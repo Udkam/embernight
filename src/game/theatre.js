@@ -1,5 +1,6 @@
 import {ebbEstuarySurface} from './ebb/depth.js';
 import {pierLead} from './tide/pier-read.js';
+import {houndFrame,upperWalkFrame} from './tide/hound-frame.js';
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
 import {fairBridgeFrame} from './ebb/fair-bridge-frame.js';
 import {seedbedFrame,seedhouseLook} from './ebb/seedhouse.js';
@@ -539,7 +540,9 @@ export async function theatre(canvas) {
         w += clamp((span - 6.453) * 0.482, 0, wide ? 5.423 : 3.317);
       }
       if (wide) w *= 1.094;
-      if (s.tide?.voyage && b?.key === 'hunt' && target) {
+      if (s.tide?.chronicle?.modern && b?.key==='hunt' && target?.model==='Hound') {
+        ({x,z,phi,w}=houndFrame(s,ratio));
+      } else if (s.tide?.voyage && b?.key === 'hunt' && target) {
         // Frame the wind-up and the far end of a leap before it travels there.
         // The distance between the bodies determines the view, not the arena size.
         phi = portrait ? 0.941 : 0.817;
@@ -703,6 +706,7 @@ export async function theatre(canvas) {
           z -= 1.55*near;
         }
       }
+      if(s.tide?.voyage&&!b&&!s.tide.relaying)({x,z,phi,w}=upperWalkFrame(s,ratio,{x,z,phi,w}));
       if (touch && !portrait) w *= 1.031;
       if (!b) {
         w *= 1.056;

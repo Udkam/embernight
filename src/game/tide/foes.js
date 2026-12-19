@@ -272,7 +272,7 @@ export function darken(s, e) {
   p.blink = Math.max(p.blink, 0.627);
   s.formShift = 2.08;
   voice(s, 'roar', 0.91, 0.76, e);
-  hint(s, '它要吞火。引它撞灯座，或绕到背后。', 4.54);
+  hint(s, '吞火会结甲。诱它撞炉，或绕到背后。', e.leap);
 }
 export function devour(s, e, u, dt) {
   const b = s.fight, j = b.bitten, post = posts[j];

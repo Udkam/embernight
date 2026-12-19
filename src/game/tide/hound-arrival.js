@@ -11,16 +11,25 @@ export function houndGateBeat(t){
 }
 
 export function arrivalMotion(t){
- const push=interval(t,2.68,3.69),land=interval(t,3.54,3.79)*(1-interval(t,3.79,4.24));
- const load=interval(t,2.16,2.66)*(1-interval(t,2.73,3.07));
+ // Take off on the air cue, travel ballistically, then skid to the exact
+ // combat spawn. Compression follows contact instead of beginning in midair.
+ const push=clamp((t-2.706)/.984),land=interval(t,3.69,3.776)*(1-interval(t,3.776,4.184));
+ const load=interval(t,2.16,2.635)*(1-interval(t,2.667,2.818));
  const look=interval(t,4.20,5.07),stop=interval(t,4.65,5.31);
- return {push,land,load,look,stop,h:push>0&&push<1?sin(PI*push)*1.24:0};
+ const skid=1-(1-clamp((t-3.69)/.227))**2;
+ return {push,land,load,look,stop,skid,h:4.96*push*(1-push)};
+}
+
+export function arrivalPlace(m){
+ const slide=.90*m.push+.10*m.skid;
+ return {x:mix(-44.14,-43,slide),y:mix(-29.04,-24.46,slide),z:m.h};
 }
 
 export function houndArrivalFrame(s,frame,subject,actor,reduced,portrait){
  const c=s.cut,t=c.elapsed,beat=houndGateBeat(t),m=arrivalMotion(t),h=s.p;
- const beast=actor('Hound',mix(-44.14,-43,m.push),mix(-29.04,-24.46,m.push),t,1.223);
+ const at=arrivalPlace(m),beast=actor('Hound',at.x,at.y,t,1.223);
  beast.a=mix(.91,direction(beast,h),Math.max(m.push*.56,m.look));beast.z=m.h;
+ beast.arrivalPose={...m,...beat};
  beast.speed=1.8*Math.max(0,sin(PI*m.push));beast.walk=m.push*5.17;
  Object.assign(subject,{x:h.x,y:h.y,a:direction(h,challenge)});
  const n=c.index,r=reduced?.5:interval(t,4.32,6.196);
@@ -31,8 +40,13 @@ export function houndArrivalFrame(s,frame,subject,actor,reduced,portrait){
   Object.assign(subject,{x:mix(stance.x,challenge.x,reach),y:mix(stance.y,challenge.y,reach),a:direction(stance,challenge)});
   f=frame(challenge.x+.48,challenge.y+.56,1.04,portrait?8.34:11.32,portrait?.13:.34,.63,false);
  }
- if(n===1)f=frame(beast.x-.58,beast.y+.25,1.28+(reduced?0:.33*m.h),portrait?11.8:15.32,
-   reduced?0:-.16,.57);
+ if(n===1){
+  // Hold the court still around the airborne silhouette. A three-quarter
+  // view lets the foreleg reach and the trailing tail clear one another.
+  const pan=reduced?.52:interval(t,2.48,4.087);
+  f=frame(mix(-44.12,-42.99,pan),mix(-28.36,-24.18,pan),1.44+(reduced?0:.47*m.h),
+    portrait?10.77:13.64,-.556,.477);
+ }
  if(n===2){
   Object.assign(subject,{a:direction(h,beast)});
   f=frame(mix(beast.x,h.x,.54),mix(beast.y,h.y,.43),1.16-.89*r,21.4+r*5.69,
@@ -40,5 +54,5 @@ export function houndArrivalFrame(s,frame,subject,actor,reduced,portrait){
  }
  // Live encounter is still spawned by RiverJourney. These are film-only
  // actors; no hitbox, timer, state flag, or reward is created here.
- f.actors.push(beast);f.houndArrival={...m,...beat};f.houndGate=n===0;return f;
+ f.actors.push(beast);f.houndArrival=beast.arrivalPose;f.houndGate=n===0;return f;
 }
