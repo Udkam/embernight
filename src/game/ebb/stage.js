@@ -90,6 +90,7 @@ import {mountDrift,mountTrestleRig} from './drift-stage.js';
 import {mountFilmSlit} from './film-aperture-set.js';
 import {mountShadeLamps} from './shade-lamp-set.js';
 import {mountReelExit} from './reel-exit-set.js';
+import {mountReelSplice} from './reel-splice-set.js';
 import {mountBackwash} from '../tide/backwash-set.js';
 import {shadeRoom,shadeLampPosts} from './shade-lamp.js';
 import {driftId} from './drift-layout.js';
@@ -407,7 +408,7 @@ function walkway(link,mat,colors){
   layReceiptSill(b,link);
   return b.bake(mat);
 }
-function mountCourt(o,colors,parts,mat){
+function mountCourt(o,colors,parts,mat,spliceMat){
   const group=new T.Group(), ornaments=[], anim=[],lamps=[];
   group.position.set(o.x,0,o.y);
   const axleWay=crossings.AxleLanding;
@@ -444,7 +445,7 @@ function mountCourt(o,colors,parts,mat){
   if(o.id===counterRoom){
     put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
   }
-  const renderLedger=mountLedger(o,put,batch,group,mat);
+  const renderLedger=mountLedger(o,put,batch,group,mat),renderSplice=mountReelSplice(o,put,batch,spliceMat,group);
   const renderSaltRite=mountSaltRite(o,group,batch,mat),renderKiteYard=mountKiteYard(o,group,batch,mat);
   const renderRook=mountRook(o,put);
   const renderWeight=mountWeightYard(o,group,put,batch,mat);
@@ -599,7 +600,7 @@ function mountCourt(o,colors,parts,mat){
       axleMouth[0].visible=!open;axleMouth[1].visible=open;
     }
     renderApronPleats(s,frame);renderStarRoad(s);drawEclipseLeaf(s);orchardBeds.forEach(draw=>draw(s));
-    renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
+    renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderSplice(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
@@ -784,7 +785,11 @@ export function mountDelta(scene,kit,light,stage){
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
-    const obj=mountCourt(o,scheme(o),stage.parts,mat);
+    // The theatre's printed floor otherwise stains paper laid low on its deck.
+    // Keep this private material's cutout out of the global floor overlay.
+    const spliceMat=id==='LampCinema'?light.material():null;
+    if(spliceMat)spliceMat.uniforms.printGain={value:0};
+    const obj=mountCourt(o,scheme(o),stage.parts,mat,spliceMat);
     if(id===huntRoom)obj.group.add(mountReedBed(batch,mat));
     if(id===exchangeRoom)obj.group.add(starCourt(batch,mat));
     built.set(id,obj);root.add(obj.group);
