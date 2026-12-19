@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {Crossing} from '../src/game/ebb/crossing.js';
 import {areas} from '../src/game/land.js';
 import {crossings,roadAllowed} from '../src/game/ebb/delta.js';
@@ -68,7 +68,9 @@ test('actual record choices and inputs traverse both profiles and legacy flat co
    const old=checkpoint(flat);assert.ok(validCheckpoint(old),'original flat marker can still load');
    const j=new Crossing(old.state.seed,old,{},{});j.resume();
    assert.ok(Math.abs(f.state.p.floor-j.s.p.floor)<.03);
-   writeFileSync(fixture+'/143-'+mode+'-middle-'+i+'.json',JSON.stringify(f));
+   const receipt=fixture+'/143-'+mode+'-middle-'+i+'.json';
+   if(existsSync(receipt))assert.ok(validCheckpoint(JSON.parse(readFileSync(receipt,'utf8'))));
+   else writeFileSync(receipt,JSON.stringify(f),{flag:'wx'});
   }
  }
 });

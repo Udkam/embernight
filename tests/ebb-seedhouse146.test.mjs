@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {crossings} from '../src/game/ebb/delta.js';
 import {seedhouseKit} from '../src/game/ebb/seedhouse-geometry.js';
 import {houseMesh,seedBoard,seedhouseSignal,seedhouseLook,seedbedFrame} from '../src/game/ebb/seedhouse.js';
@@ -51,7 +51,9 @@ test('the existing solved old workshop can read the real outside seedbook withou
  j.press('interact');assert.equal(j.s.panel?.title,'七格留种匣');
  j.press('resume');assert.deepEqual([j.s.cash,j.s.stats.coins,j.s.tide.arc.workshops.length],old);
  const here=checkpoint(j.s);assert.ok(validCheckpoint(here));
- writeFileSync(root+'/146-after-board.json',JSON.stringify(here));
+ const receipt=root+'/146-after-board.json';
+ if(existsSync(receipt))assert.ok(validCheckpoint(JSON.parse(readFileSync(receipt,'utf8'))));
+ else writeFileSync(receipt,JSON.stringify(here),{flag:'wx'});
 });test('the exploration camera weight only follows the surveyed terrace, never the arrival flag or battle',()=>{
  const road=crossings[seedTerrace],points=[[252.33,-134.70],[252.60,-134.98],[232.98,-129.95],[232.69,-129.87]];
  for(const [x,y] of points){

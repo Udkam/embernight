@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {inside,areas,lineDist} from '../src/game/land.js';
 import {crossings} from '../src/game/ebb/delta.js';
 import {gradeProfile} from '../src/game/ebb/graded-path.js';
@@ -61,7 +61,9 @@ test('known original local saves can actually walk both seedbed approaches and t
     walk(j,p,fs);
     if(i===1){
      const mid=checkpoint(j.s);assert.ok(validCheckpoint(mid));
-     writeFileSync(root+'/145-'+q.slug+'-'+sign+'-mid.json',JSON.stringify(mid));
+     const receipt=root+'/145-'+q.slug+'-'+sign+'-mid.json';
+     if(existsSync(receipt))assert.ok(validCheckpoint(JSON.parse(readFileSync(receipt,'utf8'))));
+     else writeFileSync(receipt,JSON.stringify(mid),{flag:'wx'});
     }
    }
    assert.equal(j.s.id,sign>0?'Aurora':q.street);
