@@ -1,4 +1,5 @@
 import {huntBoss} from './reed-hunt.js';
+import {figure,sleevePair} from './pole-star-tailor.js';
 import {ahead,direction,dist,TAU,PI} from '../land.js';
 
 const cut=(x,z,w,d)=>[[x-w*.61,z-d],[x+w*.61,z-d],[x+w,z-d*.48],[x+w,z+d*.48],
@@ -8,30 +9,54 @@ function clay(b,loop,lo,hi,c,lit=0){
  loop.forEach((q,i)=>b.side(q,loop[(i+1)%loop.length],lo,hi,c,1,lit));
 }
 export function reedActor(T,batch,mat){
- const root=new T.Group();root.name=huntBoss;
- const coat=new T.Group();coat.name='ReedCoat';root.add(coat);
- const b=batch(),top=cut(0,.023,.52,.32),feet=cut(0,.18,.81,.46);
+ const {root,front,coat}=figure(T,huntBoss,'ReedCoat');
+ const b=batch(),top=cut(0,.023,.49,.32),feet=cut(0,.13,.72,.431);
  for(let i=0;i<8;i++){
   const j=(i+1)%8;
-  b.facet([[feet[i][0],.56,feet[i][1]],[feet[j][0],.56,feet[j][1]],
-    [top[j][0],1.71,top[j][1]],[top[i][0],1.71,top[i][1]]],i===1||i===3?'776650':'364845',false);
+  const hem=k=>[feet[k][0],.49+Math.abs(k-1)*.021,feet[k][1]];
+  const neck=k=>[top[k][0],1.71,top[k][1]];
+  b.facet([hem(i),neck(i),neck(j),hem(j)],i===0?'315551':i%2?'273d3c':'224643',false);
+  // Long, uneven river-reed fringe across the back. Leave the arms,
+  // hands and the brighter working edge of the pole unobstructed.
+  if(i>1&&i<7)for(let strand=0;strand<4;strand++){
+   const edge=t=>[(1-t)*top[i][0]+t*top[j][0],1.67,(1-t)*top[i][1]+t*top[j][1]];
+   const u=(strand+.5)/4,h=1.04+.139*Math.sin(i*7.21+strand*2.163);
+   const end=[1.21*((1-u)*feet[i][0]+u*feet[j][0]),h,1.19*((1-u)*feet[i][1]+u*feet[j][1])+.07];
+   b.facet([edge(strand/4),edge((strand+1)/4),end],strand%2?'866334':'97774b',false);
+  }
  }
- clay(b,cut(0,0,.42,.314),1.68,1.82,'877759');
- clay(b,cut(0,-.14,.268,.203),1.83,2.15,'bbb3a0');
- const brim=cut(0,-.088,.67,.53),crown=[.075,2.53,.08];
- for(let i=0;i<8;i++){
-  const p=brim[i],q=brim[(i+1)%8];
-  b.facet([[p[0],2.13,p[1]],[q[0],2.13,q[1]],crown],i%2?'7e775f':'aa936d',true);
+ clay(b,cut(0,.065,.612,.374),.955,1.061,'462c21');
+ clay(b,cut(.058,-.342,.137,.034),.961,1.077,'c3934a');
+ clay(b,cut(0,-.011,.41,.346),1.626,1.785,'bf8442');
+ clay(b,cut(0,-.14,.268,.219),1.766,2.15,'172927');
+ for(const k of [-1,1])clay(b,cut(k*.115,-.352,.063,.036),1.869,1.94,'f0d896',.14);
+ const brim=Array.from({length:16},(_,i)=>[.815*Math.cos(i*PI/8),-.048+.679*Math.sin(i*PI/8)]);
+ const crown=[.043,2.557,.052];
+ for(let i=0;i<brim.length;i++){
+  const p=brim[i],q=brim[(i+1)%brim.length];
+  const edge=([x,z])=>[x,2.122+.093*z,z];
+  const lower=([x,z])=>[x,2.047+.093*z,z];
+  b.facet([edge(p),edge(q),crown],i%2?'ae7c3d':'97642f',true);
+  b.facet([edge(p),edge(q),lower(q),lower(p)],'4c3423',false);
+  if(i%2===0)b.facet([edge(p),edge([p[0]+.037,p[1]+.028]),[.044,2.57,.052]],'f0c16c',true);
  }
- const shell=b.bake(mat);shell.name=huntBoss+'Body';coat.add(shell);
+ clay(b,cut(.04,.049,.159,.151),2.496,2.582,'725029');
+ const shell=b.bake(mat);shell.name=huntBoss+'Body';shell.position.y=-.74;coat.add(shell);
  for(let i=0;i<2;i++){
-  const p=batch();clay(p,cut(0,-.046,.147,.222),-.62,.032,'2c3335');
+  const p=batch();clay(p,cut(0,-.046,.14,.157),-.58,.032,'2c3335');
+  clay(p,cut(0,-.126,.164,.243),-.642,-.489,'362720');
+  clay(p,cut(0,-.075,.149,.172),-.414,-.369,'93754e');
   const joint=new T.Group();joint.name='ReedFoot'+i;joint.position.set(i*.509-.255,.66,.064);
-  joint.add(p.bake(mat));root.add(joint);
+  joint.add(p.bake(mat));front.add(joint);
  }
- const oar=batch();clay(oar,cut(0,-.51,.043,1.34),-.038,.038,'b1a789');
- clay(oar,cut(0,-1.83,.119,.32),-.037,.038,'4e796f',.052);
- const pole=new T.Group();pole.name='ReedPole';pole.position.set(.54,1.37,.015);pole.add(oar.bake(mat));coat.add(pole);
+ sleevePair(T,batch,mat,front,'Reed','284944','b7823f','392c21');
+ const oar=batch();clay(oar,cut(0,-.495,.068,1.36),-.067,.07,'845128');
+ oar.line([0,.758],[0,-1.59],.057,.072,'e4ba70');
+ for(const z of [.758,-.227,-.833,-1.545])clay(oar,cut(0,z,.086,.059),-.082,.089,'4f321e');
+ clay(oar,cut(0,-1.834,.156,.316),-.074,.089,'245954');
+ oar.cap([[-.148,-1.93],[-.087,-2.15],[.087,-2.15],[.148,-1.93]],.092,'e2bd71',.067);
+ oar.line([0,-1.59],[0,-2.08],.057,.096,'afc4a0');
+ const pole=new T.Group();pole.name='ReedPole';pole.position.set(.54,1.37,.015);pole.add(oar.bake(mat));front.add(pole);
  return root;
 }
 

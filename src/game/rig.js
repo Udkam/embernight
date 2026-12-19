@@ -33,6 +33,7 @@ import {mothVolley,mothWings} from './moth-volley.js';
 import {balanceWitness} from './ebb/counter-scale.js';
 import { poseLow, lowerSocket } from './ebb/kinetics.js';
 import {poseRulekeeper} from './ebb/rulekeeper-pose.js';
+import {poleStarRead,posePoleStar,poleStarSocket,lightPoleStar} from './ebb/pole-star-motion.js';
 import {halfBowlPose} from './ebb/flue-performance.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
@@ -306,18 +307,8 @@ function act(e, item, t, pose,reduced=false, first=false,watch=false) {
     poseRulekeeper(e,root,m,step,moving,down,reduced);
     return;
   }
-  if(model==='SiltWarden'){
-    m.ReedPole.rotation.set(load*.73-thrust*.89,.7+torque*.68,.42-.84*load+1.42*thrust);
-    m.ReedCoat.rotation.z=sin(step)*moving*.09+.41*down;
-    for(let i=0;i<2;i++)m['ReedFoot'+i].rotation.x=sin(step+i*PI)*moving*.56;
-    root.rotation.x+=.28*load-.31*thrust;
-    return;
-  }
-  if(model==='StarSurveyor'){
-    m.SurveyFork.rotation.set(.49*load-.82*thrust,torque*.84,.6-.93*load+1.61*thrust);
-    m.SurveyTabard.rotation.z=sin(step+.48)*moving*.1+.39*down;
-    for(let i=0;i<2;i++)m['SurveyBoot'+i].rotation.x=sin(step+i*PI)*moving*.51;
-    root.rotation.x+=.34*load-.3*thrust;
+  if(model==='SiltWarden'||model==='StarSurveyor'){
+    posePoleStar(e,item,pose,step,moving,reduced);
     return;
   }
   if (poseLow(e,item,t,pose,step,moving,down,reduced))return;
@@ -521,6 +512,7 @@ function drawHeat(item, e, pose, windups, beams) {
     a = e.attack;
   u.wick.value.w = 0;
   if (!e.hp || !a || a.stage === 'recover') return;
+  if(a.contact&&(e.model==='SiltWarden'||e.model==='StarSurveyor'))return;
   const spec = patterns[a.id];
   const cue = !!a.cue && !a.red;
   const power = cue ? 1.26 : a.red ? pose.heat * 1.18 : pose.heat * 0.666;
@@ -528,7 +520,7 @@ function drawHeat(item, e, pose, windups, beams) {
   let heel, tip;
   root.updateMatrixWorld(true);
   const blade = m[w === 'Glass' ? 'Moonblade' : w === 'Warden' ? 'LastMoon' : w + 'Fang'];
-  const joint=lowerSocket(e,m,place)||(sockets[w]&&joints(e,m,place));
+  const joint=poleStarSocket(e,m,place)||lowerSocket(e,m,place)||(sockets[w]&&joints(e,m,place));
   if(joint) ({heel,tip}=joint);
   else if (blade && !(w === 'Bastion' && a.id === 'bash')) {
     const l = w === 'Warden' ? 1.62 : w === 'Glass' ? 1 : 0.777;
@@ -1005,13 +997,7 @@ export function mount(scene, model, light, stage) {
           twist:(note.clockBeat===1?.96:note.clockBeat===4?-1.19:note.clockBeat===2?.48:-.57)*rise,
           cast:rise*.79,follow:fall*.71};
       }
-      const exchange=e.model==='StarSurveyor'&&s.fight?.exchange;
-      if(exchange&&exchange.state!=='ready'){
-        const ink=s.fight.strokes?.find(q=>q.kind==='starCut');
-        const load=ink?ease(ink.t/ink.wind):exchange.state==='forecast'?.45:.68;
-        const fall=ink?ease((ink.t-ink.wind)/.14):0;
-        pose={...pose,load:load*(1-fall),drive:fall,release:fall,twist:exchange.cut==='arc'?.48:-.64,follow:fall*.8};
-      }
+      if(e.model==='SiltWarden'||e.model==='StarSurveyor')pose=poleStarRead(s,e,pose);
       if(scale&&(e.id===scale.owner.id||e.id===scale.peer.id)){
         const z=scale.mark,loaded=clamp(z.t/z.wind),drive=clamp((z.t-z.wind)*10.36);
         const coiling=e.id===scale.owner.id;
@@ -1045,6 +1031,7 @@ export function mount(scene, model, light, stage) {
         m.HoundHead.rotation.x -= .32*paw(1.94)+.303*rise;
       }
       drawHeat(item, e, pose, windups, beams);
+      if(pose.mark)lightPoleStar(s,e,item,pose.mark,beams,place);
       if(e.model==='Ark' && e.hp) {
         item.root.updateMatrixWorld(true);
         const m=item.parts;
