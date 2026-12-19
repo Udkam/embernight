@@ -4,6 +4,7 @@
 import {cache,finished,islands} from './delta.js';
 import {dist,local,nearestSafe,clamp,PI} from '../land.js';
 import {voice} from '../contact.js';
+import {clockBackReady} from './clock-backchannel.js';
 import {puzzle,ritePosts,patterns} from './lantern-rite.js';
 
 export const pendulaRoom='Pendula';
@@ -81,5 +82,7 @@ export function reverseLine(s){
 }
 
 export function pendulaRiteReply(s){
- return s.id===pendulaRoom?'乌豆把这一更刻成三齿。少掉的那一齿，是他给迟到的渡船留的。带上轮芯；攒够两响后，用重击命中引出回钟，地上的齿轨就会松开。':null;
+ if(s.id!==pendulaRoom)return null;
+ const returnBank=clockBackReady(s)?'梆子桥旁的回更短闸已经开了。':'梆子桥旁的回更短闸还没开。带着轮芯，过了桥就能走那条路。';
+ return returnBank+'攒够两响后，用重击命中引出回钟，地上的齿轨就会松开。';
 }

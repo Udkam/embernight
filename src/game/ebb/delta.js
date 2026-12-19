@@ -84,7 +84,7 @@ export const books = [
     ['Winder','发条井','Wound Spring', [['Spring','Spring','Pendulum']], '发条弹两次，横走不要回头','每一层楼都写着二更。最下一层用炭写了一句「又来啦」。'],
     ['Counter','配重塘','Counterweights', [['Magnet','Pendulum'],['Cog','Magnet']], '趁摆锤转向，贴近磁芯','秤盘这头是千斤砣。另一头压着一张薄薄的户籍纸。'],
     ['Turret','转轮堡','Rotary Fort', [['GearRook']], '棋车只走直角，沿对角逼近','齿尖留有撬动的痕迹。你用指甲剔下一小片竹筷。'],
-    ['Pendula','摆渡渠','The Pendula', [['Spring','Cog','Hauler'],['Magnet','Pendulum']], '先剪开拉力，等钟摆过肩','沟底有口倒扣的小钟，里面整整齐齐排着二十六粒豆子。'],
+    ['Pendula','摆渡渠','The Pendula', [['Spring','Cog','Hauler'],['Magnet','Pendulum']], '先剪开拉力，等钟摆过肩','沟底有口倒扣的小钟，里面整整齐齐排着二十六粒豆子。乌豆给晚归的渡船留了一齿。'],
     ['Bells','十二簧','The Twelve', [['Carillon']], '三声一组，最后一声留在钟圈内','钟师把十二根簧片摊在手里。第十三根悬在空中，微微发亮。'],
    ]},
  { id:'sky',name:'星台',scion:'望仔',colour:'#bca4fc',mark:'星',gift:'辨极',
