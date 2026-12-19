@@ -29,7 +29,7 @@ export function gradeProfile(o,x,y){
  const low=section(side,x,y,true);
  return low.edge>main.edge?{...low,lane:'unload'}:main;
 }
-export const gradePlan=way=>way.ink??way.silk??way.winter??way.machine??way.observatory??way.nursery??way.silver??way.lantern??way.measure??way.reed??way.supply??way.clock??way.lung;
+export const gradePlan=way=>way.ink??way.silk??way.winter??way.machine??way.observatory??way.nursery??way.silver??way.lantern??way.measure??way.reed??way.supply??way.clock??way.lung??way.bank;
 export function gradedGround(ways,p,r=0,h=p.floor,open=p.openRoutes||0){
  let found=null;
  for(const way of ways){

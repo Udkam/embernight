@@ -1,4 +1,5 @@
 import {reedReturn,reedHeadGate,reedGateReady,reedReturnWay} from './reed-return.js';
+import {outerBank} from './outer-bank.js';
 import {measureReturn,measureGate,measureReady,measurePass} from './measure-return.js';
 import {arcadeWay} from './lantern-arcade-way.js';
 import {freightGate,fairDoors} from './festival-yard.js';
@@ -174,6 +175,8 @@ function road(A,B,width,offset=0,alias=null,gate=0,landings=[0,0]) {
   const winter=winterWay(slug,points,width),machine=machineWay(slug,points,width),observatory=observatoryWay(slug,points,width)||netRise(slug,points,width);
   const nursery=nurseryWay(slug,points,width),silver=silverWay(slug,points,width),lantern=arcadeWay(slug,points,width),measure=measurePass(slug,points,width),reed=reedReturnWay(slug,points,width);
   const path=crossings[slug]={width,street:A,end:B,points,slug,...(gate?{gate}:{}),...(kiln?{kiln}:{}),...(ink?{ink}:{}),...(silk?{silk}:{}),...(winter?{winter}:{}),...(machine?{machine}:{}),...(observatory?{observatory}:{}),...(nursery?{nursery}:{}),...(silver?{silver}:{}),...(lantern?{lantern}:{}),...(measure?{measure}:{}),...(reed?{reed}:{}),...(supply?{supply}:{}),...(clock?{clock}:{}),...(lung?{lung}:{})};
+  const bank=outerBank(slug,points,width);
+  if(bank)path.bank=bank;
   creeks[A].push({to:B,path});creeks[B].push({to:A,path:{...path,points:points.slice().reverse()}});
 }
 ground(heart,...centre,'退潮台','The Sounding',-1,-1);
@@ -252,7 +255,7 @@ ground(huntRoom,...huntAt,'伏芦堰','The Reed Weir',3,19,[[huntBoss]],
 road('Airlock',huntRoom,4.86,[[270.1,149.5],[265.9,154.14],[257.82,161.91],[254.19,168.64],[253.77,174.55]],reedReturn,reedHeadGate);
 road(huntEntry,huntRoom,4.83,[[287.4,178.2],[277.2,181.1]],'ReedTowpath');
 ground(exchangeRoom,...exchangeAt,'错星台','The Errant Chart',5,19,[[exchangeBoss]],
-  '实心星槽才落脚。脚落后才定斩向，见金缺口可弹。','早潮前有人换过两枚定星。校星人留下三个凿实的槽，第四个只画在纸上。','exchange');
+  '金星落脚，纸星遮眼。脚落才定斩向，见金缺口可弹。','三个槽，都是校星人一凿一凿留下的。早潮前，他往袖中藏了一叠星样的剪纸。','exchange');
 road(exchangeEntry,exchangeRoom,4.71,[[190.5,-71.3],[184.5,-81.4]],'CalibrationWalk');
 ground(last,bellPlan.x,bellPlan.y,'无名钟室','A Bell Without A Name',-1,7,[['Anchorite']],
   '每换一层，先辨墨、霜、星的缺口','掌钟人摘下脸上的碗。没有脸，也没有人在里面。只有你小时候的声音，问了一句：「还走不走？」');

@@ -60,45 +60,40 @@ export function reedActor(T,batch,mat){
  return root;
 }
 
-export function reedTrace(d,s,project){
+export function reedTrace(d,s,project,reduced=false){
  const q=s.fight?.reedHunt;
  if(!q?.hidden)return;
- const last=q.trail.at(-1);
+ const last=q.trail.at(-1),clock=s.fight.timer;
  for(const [i,p] of q.trail.entries()){
-  if(s.fight.timer-p.at>1.75||i===0)continue;
-  const prev=q.trail[i-1],a=direction(prev,p),head=p===last;
-  const f=project(ahead(p,a,.165),.079),l=project(ahead(p,a+PI*.74,.332),.079),r=project(ahead(p,a-PI*.74,.332),.079);
-  d.shape([l,f,r],null,head?'#1b3544':'#22383acd',head?6.21:4.12,false);
-  d.shape([l,f,r],null,head?'#fff2ce':'#c7e6da',head?2.82:1.36,false);
+  const age=clock-p.at;
+  if(age>1.75||i===0)continue;
+  const prev=q.trail[i-1],a=direction(prev,p),head=p===last&&age<.49;
+  const strong=head&&!q.cast&&clock>=q.until-2.87;
+  const span=.25+.19*(reduced?.52:age),white=Math.max(.18,1-age*.532);
+  for(const k of [-1,1]){
+    const pt=(x,v)=>project(ahead(ahead(p,a,x),a+k*PI*.5,v),.044);
+    const tip=head?.157:.115;
+    const wave=[pt(tip,.007),pt(tip*.79,span*.46),pt(-.052,span*.83),pt(-.32,span),pt(-.39,span+.03)];
+    d.shape(wave,null,`rgba(10,35,38,${white*.82})`,head?5:3.14,false);
+    d.shape(wave,null,strong?'#fff4cd':`rgba(194,232,219,${white})`,strong?2.74:head?1.94:1.52,false);
+    if(strong)d.shape([pt(.25,.044),pt(.199,.17),pt(.061,.276)],null,'#fff9d8',1.7,false);
+  }
  }
  if(q.cast){
-   const edge=Array.from({length:8},(_,i)=>project(ahead(q.cast,i*TAU/8,.73),.15));
-   d.shape(edge,'#132d39b6','#ffcc91',2.1);
+   // An afterimage drifts on the surface for exactly the paid window.
+   // Keep its origin and shrink only the reflected amber light.
+   const life=Math.min(1,(q.cast.until-clock)/2.21),f=life*TAU;
+   for(let j=0;j<4;j++){
+     const half=.104+(j===1?.25:.18)*life;
+     const drop=j*.108-.122;
+     const pt=side=>project({x:q.cast.x+side*half,y:q.cast.y+drop},.04);
+     d.shape([pt(-1),pt(1)],null,j===1?'#fff4ba':'#bc8655',2.8-.26*j,false);
+   }
+   const arc=(a,n,r)=>Array.from({length:23},(_,i)=>project(ahead(q.cast,a+n*i/22,r),.066));
+   d.shape(arc(-1.57,TAU,.763),null,'#101e20c9',4.22,false);
+   d.shape(arc(-1.57,f,.763),null,'#ffd585',2.43,false);
+   for(const a of [-.3,2.84])d.shape(arc(a,.91,.892+.225*(1-life)),null,'#baba97a6',1.52,false);
  }
 }
 
-export function mountReedBed(batch,mat){
- const b=batch();
- // One shallow channel separates wet silt from the old revetment. No
- // props along the trace lane: the actual marks must remain legible.
- const route=[[-19,-1.9],[-12,-1.32],[-3,-2.17],[4,-1.46],[12,-.42],[19,.35]];
- for(let j=1;j<route.length;j++){
-   const a=route[j-1],z=route[j];
-   b.line(a,z,2.7,.026,'385459',.041);
-   b.line([a[0],a[1]-1.47],[z[0],z[1]-1.47],.05,.045,'aeb9a4',.053);
-   for(let k=0;k<4;k++){
-     const t=(k+.32)/4,x=a[0]+(z[0]-a[0])*t,y=a[1]+(z[1]-a[1])*t;
-     b.line([x-.196,y],[x+.271,y+.12],.038,.054,'758f8c');
-   }
- }
- for(const side of [-1,1])for(const pillar of [-12.2,-8,1.6,6.34,11.3]){
-   const bank=side*(12.66+(.1*Math.cos(pillar)));
-   for(let k=0;k<6;k++){
-     const seed=Math.sin(pillar*18.4+k*19+side),along=pillar+(k-3)*.32+.13*seed,z=bank+(k%3)*.16*side;
-     const ht=.74+.52*Math.abs(seed),top=along+seed*.47;
-     b.facet([[along-.046,-.43,z],[along+.044,-.43,z],[top,ht,z+.28*side]],'6f7756',false);
-     b.facet([[top-.027,ht-.54,z],[top,ht,z+.28*side],[top+seed*.54,ht-.15,z+side*.52]],'a49b6a',false);
-   }
- }
- return b.bake(mat);
-}
+export {mountReedBed} from './reed-margin.js';

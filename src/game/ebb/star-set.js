@@ -1,4 +1,4 @@
-import {exchangeBoss,exchangeRoom,marks,markAt} from './star-exchange.js';
+import {exchangeBoss,exchangeRoom,marks,markAt,setup} from './star-exchange.js';
 import {areas,ahead,clamp,TAU,PI} from '../land.js';
 import {figure,sleevePair} from './pole-star-tailor.js';
 import {starBraceReady} from './pole-star-motion.js';
@@ -67,23 +67,7 @@ export function surveyor(T,batch,mat){
  cast(ring,polygon(0,-1.21,.071,6),.127,.179,'efd698',.169);
  dial.add(ring.bake(mat));return body;
 }
-export function starCourt(batch,mat){
- const b=batch();
- marks.forEach(([x,y],n)=>{
-   b.ring([x,y],1.29,.17,.035,'a9a098',12,.119);
-   b.ring([x,y],.97,.046,.039,'7b8390',24,.119);
-   for(let i=0;i<3;i++){
-     const a=i*TAU/3+n*.22,pt=r=>[x+r*Math.cos(a),y+r*Math.sin(a)];
-     b.line(pt(.54),pt(1.34),.05,.035,'c0b498',.103);
-   }
-   const other=marks[(n+1)%marks.length], dx=other[0]-x,dy=other[1]-y,len=Math.hypot(dx,dy);
-   for(let i=1;i<Math.floor(len/1.36);i++){
-     const t=i*1.36/len,basis=[x+dx*t,y+dy*t];
-     b.line(basis,[basis[0]+dx*.018,basis[1]+dy*.018],.072,.027,'757d86',.04);
-   }
- });
- return b.bake(mat);
-}
+export {starCourt} from './night-summit.js';
 export function exchangeSight(d,s,project,L){
  if(s.id!==exchangeRoom)return;
  const q=s.fight?.exchange;
@@ -105,30 +89,32 @@ export function exchangeSight(d,s,project,L){
  }
  if(q.state!=='forecast'&&q.state!=='landed')return;
  const mid=areas[s.id],truePlace=markAt(q.index,mid);
- const marker=(p,decoy)=>{
-   const p4=Array.from({length:4},(_,i)=>project(ahead(p,i*TAU/4,.96),.084));
-   d.shape(p4,decoy?null:'#30274bb8','#2d2536',6.31);
-   d.shape(p4,null,decoy?'#bdabc0':'#f9e0a8',decoy?2.1:3.35);
-   if(decoy){
-      const [x,y]=project(p,.084);
-      d.segment(x-12,y-7,x+12,y+7,'#d6b6c4',1.98);
-   }else{
-      const [x,y]=project(p,.086),[qx,qy]=project(p,1.235);
-      d.segment(x,y,qx,qy,'#2d2536',7.74);d.segment(x,y,qx,qy,'#f9e0a8',3.13);
-      d.circle(qx,qy,4.7,'#f9e0a8','#2d2536',1.6);
-   }
- };
- if(q.shade>=0)marker(markAt(q.shade,mid),true);
- marker(truePlace,false);
+ // The loose paper lies under the actors. The real pin strikes the
+ // stone once, leaving an unobscured silhouette for the cut itself.
+ const [x,y]=project(truePlace,.086);
+ if(q.state==='forecast'){
+   const fall=clamp((q.due-s.fight.timer)/setup,0,1);
+   const [qx,qy]=project(truePlace,.22+1.01*(1-(1-fall)**4));
+   const p4=Array.from({length:4},(_,i)=>project(ahead(truePlace,i*TAU/4,.94),.084));
+   d.shape(p4,null,'#2d2536',6.31);
+   d.shape(p4,null,'#ffd574',3.35);
+   d.segment(x,y,qx,qy,'#2d2536',7.74);
+   d.segment(x,y,qx,qy,'#ffd365',3.13);
+   d.shape(Array.from({length:8},(_,i)=>{
+     const a=i*TAU/8,r=i%2===0?9.1:2.65;
+     return [qx+Math.cos(a)*r,qy+Math.sin(a)*r*1.17];
+   }),'#ffea90','#43272d',1.61);
+   d.circle(qx,qy,2.3,'#fffdfa');
+ }
  // The camera can crop one of the three stones on a narrow screen. Show
  // only a directional echo of the actual marked stone, never the false one.
- const [x,y]=project(truePlace,.06),[,tip]=project(truePlace,1.235);
  const right=L.w-18,head=topLayout(L);
  const top=Math.max(head.bossY+74,L.portrait?head.captionY+47:0,
   x<head.end+22?head.ringY+43:0,x>L.w-231?174:0);
  const bottom=L.h-(L.portrait?218:113);
- if(x<18||x>right||tip<top||y>bottom){
-   const tx=clamp(x,18,right),ty=clamp(tip<top?Math.max(top,y+28):y,top,bottom);
+ const hidden=y<(L.portrait||x>L.w-231?top:x<207?head.ringY+19:head.bossY+64);
+ if(x<18||x>right||hidden||y>bottom){
+   const tx=clamp(x,18,right),ty=clamp(hidden?Math.max(top,y+28):y,top,bottom);
    const a=Math.atan2(y-ty,x-tx);
    const f=(u,v)=>[tx+u*Math.cos(a)-v*Math.sin(a),ty+u*Math.sin(a)+v*Math.cos(a)];
    d.shape([f(12,0),f(-7,-8),f(-5,0),f(-7,8)],'#423046','#f8df9c',2.3);

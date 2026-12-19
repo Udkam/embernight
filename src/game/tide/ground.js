@@ -139,6 +139,16 @@ export function legacyAxleFoot(s){
 export function legacyGradeFloor(s){
  const root=legacyRootFloor(s);
  if(root!=null)return root;
+ if(s.p.floor===0&&!s.fight&&!s.cut&&!s.death&&['ReedWeir','WharfTrestle','StarExchange','Epicycle'].includes(s.id)){
+   // Migrate only the footprint of the former *flat* crossing. Neither
+   // the new shoulders nor an unrelated quay gets this exemption.
+   const q=gradeSupport(s.p,.02,null);
+   if(q?.way.bank&&(s.id===q.way.street||s.id===q.way.end)&&q.floor>0&&
+      q.way.points.slice(1).some(([x,y],i)=>{
+        const [u,v]=q.way.points[i];
+        return strip(s.p.x,s.p.y,{x:u,y:v},{x,y},q.way.width*.5+.014);
+      }))return q.floor;
+ }
  if(['Cutcloud','Posthouse'].includes(s.id)&&s.p.floor===0&&!s.fight&&!s.cut&&!s.death){
    const q=gradeSupport(s.p,.028,null);
    if(q?.way.slug===postSortingWay&&q.floor<-.023&&!['Cutcloud','Posthouse'].some(id=>{

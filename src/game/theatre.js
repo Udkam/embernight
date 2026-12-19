@@ -4,7 +4,7 @@ import {pierLead} from './tide/pier-read.js';
 import {houndFrame,upperWalkFrame} from './tide/hound-frame.js';
 import {teaFrame} from './ebb/tea-frame.js';
 import {pumpDrain} from './ebb/mill-yard.js';
-import {streetFrame,puppetFrame,drumView} from './street-frame.js';
+import {streetFrame,puppetFrame,drumView,starView} from './street-frame.js';
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
 import {fairBridgeFrame} from './ebb/fair-bridge-frame.js';
 import {seedbedFrame,seedhouseLook} from './ebb/seedhouse.js';
@@ -729,6 +729,7 @@ export async function theatre(canvas) {
       if(s.tide?.voyage&&!b&&!s.tide.relaying)({x,z,phi,w}=upperWalkFrame(s,ratio,{x,z,phi,w}));
       if(s.tide?.voyage&&!b&&!s.tide.relaying)({x,z,phi,w}=teaFrame(s,ratio,{x,z,phi,w},view.reduced));
       ({x,z,phi,w,theta}=streetFrame(s,ratio,{x,z,phi,w,theta},view.reduced));
+      if(b?.exchange)({x,z,w}=starView(s,ratio,{x,z,w,phi},view.reduced));
       if(b&&s.id==='Apron')({z,phi,w}=puppetFrame(s,target,ratio,{z,phi,w},view.reduced));
       if (touch && !portrait) w *= 1.031;
       if (!b) {

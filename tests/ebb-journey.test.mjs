@@ -90,6 +90,8 @@ test('every lower district has a walkable way in both directions; every crossing
       else if(path.lung?.kind==='axle tidal rim')assert.ok(low<-.65&&low>-.69&&high>.57&&high<.62,path.slug+' must descend and climb from either shore');
       else if(path.lung)assert.ok(path.lung.kind==='iron air duct'?excursion>.61&&excursion<.67:excursion>1.16&&excursion<1.27,path.slug+' has a distinct supported level in both directions');
       else if(path.clock)assert.ok(excursion>.75&&excursion<.88,path.slug+' stays at the surveyed recessed height');
+      else if(path.slug==='CalibrationWalk')assert.ok(low===0&&high>1.91&&high<1.94,'the ridge falls back into the star hollow');
+      else if(path.slug==='ReedTowpath')assert.ok(low===0&&high>.61&&high<.63,'the towpath rises to the sedge shelf');
       else assert.equal(excursion,0,path.slug+' remains as surveyed');
     }
   }

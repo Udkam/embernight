@@ -58,21 +58,47 @@ export function visibleStreets(s,reachX,reachY){
   return result.sort((a,b)=>a.level-b.level);
 }
 
+// Make a swept silhouette for the low beaches and the saddle. Keep
+// the mitre bounded on a hairpin so a tip cannot point across water.
+export function bankImprint(points,k,co){
+ const ps=points.map(([x,y])=>co({x,y})),a=[],b=[];
+ const normal=(i,j)=>{
+   const x=ps[j][0]-ps[i][0],y=ps[j][1]-ps[i][1],len=hypot(x,y);
+   return len<.002?null:[-y/len,x/len];
+ };
+ for(let i=0;i<ps.length;i++){
+   const from=i&&normal(i-1,i),to=i+1<ps.length&&normal(i,i+1);
+   const [x,y]=ps[i],left=from||to,right=to||from;
+   if(!left)continue;
+   const w=max(1.48,k*points[i][3]),dot=left[0]*right[0]+left[1]*right[1];
+   const dx=(left[0]+right[0])*w/max(1.28,1+dot),dy=(left[1]+right[1])*w/max(1.28,1+dot);
+   a.push([x+dx,y+dy]);b.push([x-dx,y-dy]);
+ }
+ return a.concat(b.reverse());
+}
 export function drawStreets(d,s,k,r,co){
   const {shape,segment}=d;
-  for(const {points,level,span,side} of visibleStreets(s,1.54*r/k,r/k)){
+  for(const {route,points,level,span,side} of visibleStreets(s,1.54*r/k,r/k)){
     const ps=points.map(([x,y])=>co({x,y}));
     const w=min(6.1,max(side?1.32:1.83,k*span*.43));
     const color=level<-.2?'#669ca6':level>.24?'#d8bc95':side?'#749f95':'#9eb8ac';
-    shape(ps,null,'#07141e',w+2.56,false);
-    shape(ps,null,color,w,false);
+    const surveyed=route.bank||route.reed;
+    if(surveyed){
+      const shore=bankImprint(points,k,co);
+      shape(shore,'#376463','#07141e',1.26);
+      shape(ps,null,color,min(2.15,w),false);
+    }else{
+      shape(ps,null,'#07141e',w+2.56,false);
+      shape(ps,null,color,w,false);
+    }
     if(abs(level)<.5)continue;
     // A transverse threshold on steep approaches is still readable in grey.
     for(let i=1;i<ps.length;i++){
-      if(abs(points[i][2]||0)<.4||abs(points[i-1][2]||0)>=.4)continue;
+      const high=abs(points[i][2]||0)>=.4,was=abs(points[i-1][2]||0)>=.4;
+      if(high===was||!surveyed&&!high)continue;
       const [x,y]=ps[i],dx=ps[i-1][0]-x,dy=ps[i-1][1]-y,len=hypot(dx,dy);
       if(len<.12)continue;
-      const n=(w*.5+.45)/len;
+      const n=(surveyed?max(1.5,points[i][3]*k-.54):w*.5+.45)/len;
       segment(x-dy*n,y+dx*n,x+dy*n,y-dx*n,'#071825',1.11);
     }
   }

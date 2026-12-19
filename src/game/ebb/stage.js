@@ -21,9 +21,12 @@ import * as T from '../../vendor/three.min.js';
 import {foldRoom,foldBoss,measuring} from './folded-measure.js';
 import {rulekeeperKit,mountRuleHall} from './folded-gallery.js';
 import {huntRoom,huntBoss} from './reed-hunt.js';
-import {reedActor,mountReedBed} from './reed-set.js';
+import {reedActor} from './reed-set.js';
+import {mountWeir} from './silt-weir.js';
+import {mountOuterBank} from './escarpment.js';
 import {exchangeRoom,exchangeBoss} from './star-exchange.js';
-import {surveyor,starCourt} from './star-set.js';
+import {surveyor} from './star-set.js';
+import {mountSummit} from './night-summit.js';
 import { areas, lineDist, clamp, dist } from '../land.js';
 import { names, islands, heart, last, finished, crossings, books, creeks, roadAllowed } from './delta.js';
 import {fitCrossing} from './parcel.js';
@@ -826,6 +829,11 @@ export function mountDelta(scene,kit,light,stage){
   };
   const build=(id)=>{
     const o=islands[id];
+    if(id===huntRoom||id===exchangeRoom){
+      const obj=id===huntRoom?mountWeir(o,batch,light):mountSummit(o,batch,light);
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     if(id===foldRoom){
       const gallery=mountRuleHall(T,batch,mat);
       gallery.group.position.set(o.x,0,o.y);
@@ -855,8 +863,6 @@ export function mountDelta(scene,kit,light,stage){
       surface.uniforms.quay={value:.53};
     }
     const obj=mountCourt(o,puppet?puppetHouse:scheme(o),stage.parts,surface,spliceMat);
-    if(id===huntRoom)obj.group.add(mountReedBed(batch,mat));
-    if(id===exchangeRoom)obj.group.add(starCourt(batch,mat));
     built.set(id,obj);root.add(obj.group);
     return obj;
   };
@@ -880,7 +886,7 @@ export function mountDelta(scene,kit,light,stage){
       if(!q.v){
         const {a,b,way}=q;
         q.v=way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
-          glassLanding(way,batch,light)||walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
+          way.bank?mountOuterBank(way,batch,light):glassLanding(way,batch,light)||walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
         q.render=way.lung||way.clock?(()=>[]):way.supply?(q.v.userData.drawTea||(()=>[])):way.reed?q.v.userData.drawReedBank:way.measure?q.v.userData.drawMeasure:way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
         if(['WitherToSnowdrift','ShardgateToTeaBarges','VitrifyToTeaBarges'].includes(way.slug)){
           teaApproach(q.v,way.slug==='WitherToSnowdrift');

@@ -152,7 +152,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       }
     }
   }
-  reedTrace(d,s,project);
+  reedTrace(d,s,project,opts.reduced);
   displayPostFlight(d,s,project,opts.reduced);
   exchangeSight(d,s,project,L);
   if(b?.fold?.rest>0&&b.fold.step<2){

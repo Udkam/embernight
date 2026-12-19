@@ -1,3 +1,5 @@
+import {exchangeAt,marks,setup,landing} from './ebb/star-exchange.js';
+
 // On the streets the view is a function of position only. A reversing
 // traveller should recognise exactly the same profile, even after a reload.
 // [x,z, rx,rz, offset right,offset north, elevation, width at 16:9, yaw]
@@ -30,6 +32,19 @@ const theatre=[
  [446.1,-42.78,6.43,10.3,.43,4.21,.611,25.72,-.182],
  [431.73,-56.76,15.63,10.22,1.03,1.47,.854,24.74,.224],
 ];
+const valley=[
+ [292.3,174.23,7.1,9.4,-2.4,2.53,.807,23.4,-.119],
+ [285.3,178.86,7.31,8.6,-3.11,3.21,.491,21.1,-.248],
+ [277.23,181.1,9.35,10.2,-2.12,2.12,.739,23.77,-.103],
+ [258,187,19.6,13,.04,3.18,.594,27.6,.151],
+ [253.96,171.1,6.7,8.3,.2,4.13,.737,20.41,.087],
+];
+const peak=[
+ [190.56,-71.22,7.93,7.74,-1.64,2.27,.774,20.81,.107],
+ [187.2,-77.1,7.22,6.87,-2.25,5.19,.463,21.43,.266],
+ [182.93,-85,7.73,8.71,-1.87,4.74,.677,23.48,.128],
+ [178,-98,19.68,13.6,.16,6.24,.537,32.14,-.106],
+];
 const {abs,max,min,cos,sin}=Math;
 const clamp=x=>min(1,max(0,x));
 // Smoothstep with a small plateau. The horizon stays still while facing
@@ -37,10 +52,10 @@ const clamp=x=>min(1,max(0,x));
 export function streetFrame(s,ratio,home,reduced=false){
  const p=s.p;
  if(!s.tide?.voyage||s.fight||s.cut||s.tide.relaying||s.tide.turn||
-    p.x<149||p.x>462||p.y<-70||p.y>96)return home;
+    p.x<149||p.x>462||p.y<-113||p.y>204)return home;
  const portrait=ratio<.928;
  let dx=0,dz=0,angle=0,width=0,yaw=0,sum=0;
- const views=p.x>400?[theatre]:[market,machines];
+ const views=p.x>400?[theatre]:p.y>115?[valley]:p.y<-57?[peak,theatre]:[market,machines];
  for(const list of views)for(const [x,z,rx,rz,u,v,phi,w,a] of list){
   if(abs(p.x-x)>=rx||abs(p.y-z)>=rz)continue;
   const t=clamp((1-((p.x-x)/rx)**2-((p.y-z)/rz)**2)*1.21);
@@ -64,6 +79,27 @@ export function streetFrame(s,ratio,home,reduced=false){
   w:mix(home.w,w),phi:mix(home.phi,reduced?(portrait?.91:.764):angle/sum*(portrait?.71:1)+(portrait?.324:0)),
   theta:reduced?0:yaw*weight/sum*(portrait?.49:1)
  };
+}
+// During a cast, clear a landing hidden by the health sash. The eyes
+// follow only the real star. No turn or shift of the input axes. The
+// last small echo remains available if the two bodies are too far apart.
+export function starView(s,ratio,home,reduced=false){
+ const b=s.fight,q=b?.exchange;
+ if(reduced||!q||q.index<0||q.state!=='forecast'&&q.state!=='landed')return home;
+ const phase=q.state==='forecast'?clamp((setup+b.timer-q.due)/.231):clamp((q.due-b.timer)/landing);
+ const t=phase*phase*(3-2*phase);
+ const [u,v]=marks[q.index],px=exchangeAt[0]+u,pz=exchangeAt[1]+v;
+ const {x,z,w,phi}=home;
+ const portrait=ratio<.928;
+ const reach=w/ratio,up=(z-pz)*sin(phi)+.56*cos(phi),down=(pz-z)*sin(phi)+.68*cos(phi);
+ const overflow=max(abs(px-x)-w*.37,up-.24*reach,down-.281*reach,0);
+ const weight=t*clamp(overflow/1.6);
+ const scale=1+weight*.099;
+ const hd=max(.26,sin(phi));
+ const lift=max(0,(up-.237*reach*scale)/hd),drop=max(0,(down-.263*reach*scale)/hd);
+ const dx=px-x;
+ return {...home,x:x+Math.sign(dx)*min(portrait?1.26:1.45,max(0,abs(dx)-w*scale*.34))*weight,
+    z:z+max(-1.5,min(1.5,drop-lift))*weight,w:w*scale};
 }
 // A camera arriving from the north can still be easing over the sluice
 // when interaction becomes available. Constrain the *projected floor*
