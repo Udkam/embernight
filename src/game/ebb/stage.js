@@ -97,7 +97,8 @@ import {driftId} from './drift-layout.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint} from './foil-layout.js';
 import {mountLedger} from './foil-stage.js';
 import {doubleId} from './pair-layout.js';
-import {lockCourt,lockGear} from './lock-layout.js';
+import {lockCourt} from './lock-layout.js';
+import {mountLockGear} from './lock-gear-seat.js';
 import {mountLockCraft} from './lock-craft.js';
 import {mountLockWater} from './lock-water.js';
 import {mountLockDesk} from './lock-desk.js';
@@ -453,9 +454,9 @@ function mountCourt(o,colors,parts,mat,spliceMat){
   const renderWashCord=mountWashCord(o,batch,group,mat,s=>roadAllowed(s,crossings.WingWashLane));
   const renderWinterControl=mountWinterControl(o,group,batch,mat),renderPots=mountPots(o,group,batch,mat);
   const spill=crossings[spillSlug],renderSpill=mountSpillMouth(o,group,batch,mat,spill,s=>roadAllowed(s,spill));
-  const lock=o.id===lockCourt?lockGear.map(([x,y],i)=>put('NightSluiceWorks',x,y,.813,i?-.446:.395)):[];
+  const renderLockGear=mountLockGear(o,put,batch,mat,group);
   const renderLockDesk=mountLockDesk(o,put,batch,mat,group),renderLockCraft=mountLockCraft(o,put),drawLockWater=mountLockWater(o,group);
-  if(lock.length){
+  if(o.id===lockCourt){
     const deck=batch();
     for(const y of [-3.47,0,3.47]){
       deck.line([-10.86,y],[10.83,y],.099,.132,'bad1be',.268);
@@ -629,13 +630,7 @@ function mountCourt(o,colors,parts,mat,spliceMat){
     renderBloom(s,frame);renderPetals(s,frame);drawDewCopy(s,frame);renderMayfly(s,t,frame);
     const here=s.id===o.id,combat=here&&!!s.fight;
     floating?.draw(s,frame);renderTrestle(s,frame);clockGate(s);
-    for(const [i,part] of lock.entries()){
-      const q=combat?s.fight.lockWatch?.scene:null,shot=here?frame.lockShift:null;
-      const hinge=part.getObjectByName('NightSluiceSpool');
-      if(hinge)hinge.rotation.x=q?(q.row===1?1:-1)*((q.stage*.716)+(q.counter==='divert'?.614:0)):
-        shot?(i?-.81*shot.gauge:.991*shot.lever):0;
-      part.position.y=q?.stage===1&&i===0?.21:0;
-    }
+    renderLockGear(combat?s.fight.lockWatch?.scene:null,here?frame.lockShift:null);
     for(const [i,part] of pairs.entries()){
       const pair=combat?s.fight.pair:null;
       part.position.y=pair?.scene&&!(i?pair.scene.light:pair.scene.ink)?.275:0;
