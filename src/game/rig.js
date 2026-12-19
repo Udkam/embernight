@@ -1,4 +1,7 @@
 import {installGroveWellTone} from './tide/grove-well-tone.js';
+import {groveFixtures,groveClearance} from './tide/grove-clearance.js';
+import {groveAllowed} from './tide/grove-bank.js';
+import {grovePresent} from './tide/grove-read.js';
 import { rigDock } from './tide/dockfall.js';
 import {pierBell} from './tide/pier-watch-layout.js';
 import {tubeGesture} from './tide/pipe-echo.js';
@@ -664,6 +667,7 @@ export function mount(scene, model, light, stage) {
   });
   let neckOpen=false;
   const retiredOil=oilFixtures(nodes),openPress=oilClearance(nodes,stage.parts);
+  const groveLamp=groveFixtures(nodes),clearBank=groveClearance(nodes,stage.parts);
   const market=havenFixtures(nodes);
   const retiredPier=new Set();
   for(const prop of [nodes.DocksProp0,nodes.DocksProp1,nodes.DocksProp2,
@@ -687,8 +691,9 @@ export function mount(scene, model, light, stage) {
         v.fromBufferAttribute(a.position, k).applyMatrix4(o.matrixWorld);
         if (v.y < -0.95) continue;
         const cool = a.color.getZ(k) > a.color.getX(k) * 1.37;
-        const key = [Math.round(v.x / 1.726), Math.round(v.z / 1.79), Math.round(v.y / 2.776),+cool,+retiredNeckLamp,+oldOilLamp,+oldPierLamp,oldMarket].join('/');
-        if (!clusters.has(key)) clusters.set(key, { x: 0, y: 0, z: 0, cool, n: 0, retiredNeckLamp, oldOilLamp, oldPierLamp, oldMarket });
+        const oldWood=groveLamp(o,v);
+        const key = [Math.round(v.x / 1.726), Math.round(v.z / 1.79), Math.round(v.y / 2.776),+cool,+retiredNeckLamp,+oldOilLamp,+oldPierLamp,oldMarket,oldWood].join('/');
+        if (!clusters.has(key)) clusters.set(key, { x: 0, y: 0, z: 0, cool, n: 0, retiredNeckLamp, oldOilLamp, oldPierLamp, oldMarket, oldWood });
         const q = clusters.get(key);
         q.x += v.x;
         q.y += v.z;
@@ -705,6 +710,7 @@ export function mount(scene, model, light, stage) {
     oldOilLamp:q.oldOilLamp,
     oldPierLamp:q.oldPierLamp,
     oldMarket:q.oldMarket,
+    oldWood:q.oldWood,
     w: (q.cool ? -1 : 1) * clamp(0.613 + Math.log2(q.n + 1) * 0.162, 0.665, 2.116),
   }));
   const wheels = [
@@ -841,10 +847,14 @@ export function mount(scene, model, light, stage) {
     }
     nodes.DocksFoundation.visible=nodes.DocksFresco.visible=!(refit&&s.tide.voyage);
     if (splitLive(s)&&!film&&!title) nodes.GroveProp3.visible=false;
+    const wood=grovePresent(s,frame);
+    nodes.GroveFoundation.visible=nodes.GroveFresco.visible=nodes.GroveStone.visible=!wood;
+    if(wood)nodes.GroveProp0.visible=nodes.GroveProp1.visible=nodes.GroveProp2.visible=false;
     const embers = s.fight?.lamps || (s.tide?.ledger.hunt ? [0, 0] : [1, 1]);
     for (let j = 0; j < 2; j++) huntFires[j].visible = !!embers[j];
     const oilCourt=refitOilCourt(s,frame,nodes);
     const pressOpen=showNeck&&!!s.p.groveRoot;
+    clearBank.restore();
     openPress(pressOpen,showNeck&&!s.panel&&!s.fight&&(s.id==='Steps'||s.id==='Grove'||s.id==='Haven'));
     const bell = nodes.Chime;
     const end = s.cut?.name === 'strike' || s.cut?.name === 'sever' || s.cut?.name === 'whisper';
@@ -1242,11 +1252,13 @@ export function mount(scene, model, light, stage) {
       const j = s.jars[i];
       if (!ceramics[i]) ceramics.push(make('Pitcher'));
       const q = ceramics[i];
-      q.root.visible = !j.cracked && inView(j.x, j.y) && !subject && !(oilCourt&&j.site==='Hunt');
+      const rinsing=wood&&j.site==='Grove';
+      const onBank=!j.cracked&&inView(j.x,j.y)&&!subject;
+      q.root.visible=onBank&&!rinsing&&!(oilCourt&&j.site==='Hunt');
       q.root.position.set(j.x, 0.01, j.y);
       q.root.scale.setScalar(j.hot ? 1.16 : 0.931);
       q.mat.uniforms.flash.value = j.hot ? 0.221 + 0.201 * sin(t * 6.055 + i) : 0;
-      if (j.hot && q.root.visible) beams.push({ ...j, z: 0.59, w: 0.531 });
+      if (j.hot && (q.root.visible||rinsing&&onBank)) beams.push({ ...j, z: rinsing?1.083:0.59, w: 0.531 });
     }
     const pier=pierBell(s);
     const peals = bells(s).filter(b=>b!==pier);
@@ -1285,6 +1297,7 @@ export function mount(scene, model, light, stage) {
         inView(q.x, q.y, 6) && !(showNeck&&q.retiredNeckLamp) &&
         !(modernDock&&(q.oldPierLamp||Math.abs(q.x)<3.6&&q.y>45.82&&q.y<46.44)) &&
         !(marketCut&q.oldMarket) &&
+        !(wood&&q.oldWood||showNeck&&q.oldWood===2&&groveAllowed(s)) &&
         !(oilCourt&&q.oldOilLamp)&&!(pressOpen&&pressLantern(q)) &&
         (!s.tide || !areas.Hunt.walls.some((w, j) => j < 2 && !embers[j] && dist(q, w) < 1.64)) &&
         (!film || (q.y < z + 4.964 && Math.abs(q.x - room.x) < 18 && Math.abs(q.y - room.y) < 16)),
@@ -1298,6 +1311,7 @@ export function mount(scene, model, light, stage) {
     if (p.parryGlow > 0.061) beams.unshift({ x: p.x, y: p.y, z: 1.084, w: 2.161 });
     const loads=dock(s,t,frame,beams);
     const glows = beams.concat(stage.draw(s, t, frame), activeLamps);
+    clearBank.draw(s,frame,showNeck,wood);
     hangLantern(stage.parts,p,keeper,t,s,frame,glows);
     return {
       p,

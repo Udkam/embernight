@@ -5,6 +5,7 @@ import { trace } from './survey.js';
 import { districtNote, cityTask } from './errands.js';
 import { counterTarget } from './undertow.js';
 import {sluiceHint} from './sluice-cues.js';
+import {groveAfter,groveCue} from './grove-read.js';
 import { nextTip } from './bills.js';
 import {houndCue} from './hound-cue.js';
 import { brake } from './pressure.js';
@@ -147,6 +148,7 @@ export function task(s) {
     if(volley)return '看两片翅膀 · 灯珠会连吐两颗';
     return '引灯蛾 · 等收翅，再接第一刀';
   }
+  const wood=groveCue(s);if(wood)return wood;
   if (t.arc && s.fight?.key==='tow') return splitLive(s)?'侧走离开绳路 · 树桩能卡住钩索':'绕开钩索，先断折纸蝠';
   if (t.voyage && s.fight) {
     if (counterTarget(s)) return '弹反成功   ·   可用回澜';
@@ -189,7 +191,7 @@ export function task(s) {
     if (!t.route) return onUndecidedDeck(s)?deckLine(s):t.arc ? '转轮放船，或循青灯下桥' : '直过桥，或循青灯下桥';
     return '西去月葬林，北到无眠集';
   }
-  if (s.id === 'Grove') return t.ledger.tow && !t.ledger.shoal ? '往北走   ·   留意灯火' : '沿北桥进兽穴';
+  if (s.id === 'Grove') return (splitLive(s)&&groveAfter(s,signals(s)))||(t.ledger.tow && !t.ledger.shoal ? '往北走   ·   留意灯火' : '沿北桥进兽穴');
   return '听一听水里的钟声';
 }
 export function guide(s) {

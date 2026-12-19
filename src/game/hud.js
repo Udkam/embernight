@@ -1,6 +1,7 @@
 import { strokeLayer } from './ebb/brush.js';
 import { drumRoom,lampReach } from './ebb/hour-drum.js';
 import {expiredFlueTip} from './ebb/flue-floor.js';
+import {expiredGroveTip} from './tide/grove-read.js';
 import { phaseNames } from './tide/bills.js';
 import { tell, bossNote } from './ebb/signs.js';
 import {wordOf} from './ebb/oath.js';
@@ -32,6 +33,7 @@ const { min, max, sin, cos, clamp, dist, local, PI, TAU, abs, areas } = W;
 export function displayedNotice(s){
   if(s.locked&&s.toast?.msg==='靠近敌人再锁定')return null;
   if(expiredFlueTip(s))return null;
+  if(expiredGroveTip(s))return null;
   if(s.tide?.arc&&s.fight?.key==='watch'&&s.fight.index===1&&s.toast?.msg===wordOf.watch[1]&&
     s.enemies.some(e=>e.hp&&e.model==='Twins'))return null;
   if((s.id==='Judges'||s.id==='GlassShed')&&s.fight&&s.toast?.msg===islands[s.id].rule)return null;

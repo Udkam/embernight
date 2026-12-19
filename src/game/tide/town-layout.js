@@ -1,5 +1,5 @@
 import {beastCrossing,beastBounds,beastCutProfile} from './beast-apron.js';
-import {groveBank,groveBankBounds} from './grove-bank.js';
+import {groveAllowed,groveBank,groveBankBounds,rootGrade} from './grove-bank.js';
 // Openings in the original districts, not new districts or teleport edges.
 // Each surveyed centre carries grade and half-width. X east, +Y south.
 export const freightRoad=Object.freeze({id:'FreightCut',ends:['Steps','Docks'],shape:'water-slot',guard:true,
@@ -30,7 +30,9 @@ export function section(way,x,y,smooth=false){
   for(const [d,h] of samples){const k=max(0,1-(d-near)/.621)**2;grow+=k;total+=k*h;}
   if(grow>0)z=total/grow;
  }
- const value={edge,floor:z,branch:n};return way===beastCrossing?beastCutProfile(value,x,y):value;
+ const value={edge,floor:z,branch:n};
+ if(way===groveBank)return rootGrade(value,x,y);
+ return way===beastCrossing?beastCutProfile(value,x,y):value;
 }
 const bounds={
  FreightCut:[-19.25,-7.19,27,50.3],
@@ -38,6 +40,25 @@ const bounds={
 };
 export const townBounds=way=>bounds[way.id];
 export const townFreight=s=>s.tide?.signal===true;
+// Once the bank joins the ferry there is no second flat lane underneath.
+// Keep the original free approach while the shoal still blocks the ridge.
+export function buriedParchment(p,r){
+ const [a,b,c,d]=groveBankBounds;
+ if(p.x<a||p.x>b||p.y<c||p.y>d)return false;
+ const q=section(groveBank,p.x,p.y);
+ return q.paper>=r&&q.floor>0;
+}
+// Recognise the two *previously supported* elevations at the same X/Y.
+// Never give the crest to a flat save outside the old ferry's footprint.
+export function legacyRootFloor(s){
+ if((s.id!=='Grove'&&s.id!=='Ink')||!groveAllowed(s)||s.fight||s.cut||s.death||s.tide.relaying)return null;
+ const {x,y,floor}=s.p,[a,b,c,d]=groveBankBounds;
+ if(x<a||x>b||y<c||y>d)return null;
+ const q=section(groveBank,x,y);
+ if(q.edge<.02||abs(floor-q.floor)<.00001)return null;
+ if(floor===0&&q.paper>=.02&&(q.oldEdge<.02||q.oldFloor<=.02||q.oldFloor>=.38))return q.floor;
+ return s.id==='Grove'&&floor>0&&q.oldEdge>=.021&&abs(floor-q.oldFloor)<.018?q.floor:null;
+}
 export function townFoot(p,r=0,height=p.floor||0){
  for(const way of townRoads){
   if(way===groveBank&&p.groveRoot!==true)continue;
@@ -58,7 +79,7 @@ export function townBarrier(foot,p,r){
 export function townSite(p,r){
  const q=townFoot(p,r);
  if(!q||abs(q.floor-(p.floor||0))>.14)return null;
- if(q.way===groveBank)return 'Grove';
+ if(q.way===groveBank)return q.toInk<-.36&&q.floor===0?'Ink':'Grove';
  if(q.way===beastCrossing)return p.y<-1.374?'Hunt':p.y>7.38?'Grove':null;
  if(q.way===freightRoad)return p.x>-10.0&&p.y>47.62?'Docks':null;
  return p.y<7.80?'Haven':null;

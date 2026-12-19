@@ -769,7 +769,7 @@ export function mountDelta(scene,kit,light,stage){
   FallsBuildings.visible=false;
   FallsFront.add(FallsRavine58.clone(true));
   const mail=mountBackwash(scene,stage.parts),east=mountEastDyke(scene,stage.parts),renderFirstFork=firstForkSet(scene,stage.parts);
-  const echo=mountPipeEcho(scene,stage.parts),showGroveSnag=mountGroveSnag(scene,stage.parts);
+  const echo=mountPipeEcho(scene,stage.parts),showGroveSnag=mountGroveSnag(scene,stage.parts,batch,light);
   const drawUpper=mountUpperProcession(scene,light,batch,stage.parts);
   const drawOil=mountUpperYard(scene,batch,light);
   const drawTerrain=mountTerrain(scene,batch,light);

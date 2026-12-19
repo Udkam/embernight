@@ -54,7 +54,7 @@ import { scenes, enemyAt, roomAt } from './script.js';
 import { tideLand, inside, areas } from '../land.js';
 import { limit } from './keeper.js';
 
-import {townFreight,townFoot} from './town-layout.js';
+import {townFreight,townFoot,legacyRootFloor} from './town-layout.js';
 import {goodsFoot,westFreight} from './port-quarter.js';
 
 export const trialKey = 'embernight.tide.r1';
@@ -116,6 +116,13 @@ function raisedWharf(s,p){
   return spot?.id==='terrace'&&Math.abs(p.floor-spot.floor)<.02||!!western&&Math.abs(p.floor-western.floor)<.02;
 }
 function raisedTown(s,p){
+  if(legacyRootFloor(s)!=null)return true;
+  // Westbound and eastbound legacy saves can retain the name of either
+  // shore until the first movement tick. Only the old ferry overlaps Ink.
+  if(s.id==='Ink'&&groveAllowed(s)&&!s.fight&&!s.cut&&!s.death&&!s.tide.relaying){
+    const crossing=townFoot({...p,groveRoot:true},.02);
+    return crossing?.paper>=.02&&Math.abs(crossing.floor-p.floor)<.018;
+  }
   if(s.fight||s.cut||s.tide.relaying||!['Steps','Haven','Grove','Hunt'].includes(s.id))return false;
   const lay=townFoot({...p,groveRoot:groveAllowed(s)},.021);
   return ((s.id==='Grove'||s.id==='Hunt')?['GroveRootBank','BeastEarthenNeck'].includes(lay?.way.id):lay?.way.id==='EaveLane')&&Math.abs(lay.floor-p.floor)<.018;

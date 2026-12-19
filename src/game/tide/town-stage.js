@@ -1,6 +1,9 @@
 import * as T from '../../vendor/three.min.js';
 import {beastCrossing,beastEarth,beastNeckLive,buildBeastShoulder} from './beast-apron.js';
 import {groveBank,groveAllowed,groveStone,buildRootOverlook} from './grove-bank.js';
+import {groveRidgePaint} from './grove-wash.js';
+import {stain} from '../ebb/festival-joinery.js';
+import {areas,inside} from '../land.js';
 import {contourSkin} from '../terrain-skin.js';
 import {oilFloorMaterial} from './oil-surface.js';
 import {beam} from './upper-craft.js';
@@ -12,8 +15,26 @@ const {sin,cos,hypot,abs,min,max}=Math;
 const terra={FreightCut:['544f44','676655','444b45'],EaveLane:['706252','8c7f66','554c42'],GroveRootBank:['514d3e','645e4b','4c493e'],BeastEarthenNeck:['44554b','526157','444d46']};
 export function buildTownSurface(to,way){
  const [bank,skin,foot]=terra[way.id],b=townBounds(way);
- contourSkin(to,{bounds:[b[0]-.17,b[1]+.18,b[2]-.17,b[3]+.18],pitch:.19,
-  sample:(x,y)=>section(way,x,y),footer:foot,drop:way.guard?1.61:2.22,
+ // The old through-road has no parapet inside either of the adjoining
+ // rooms. A vertical skirt there used to leave a dotted seam in the mud.
+ const surface=way!==groveBank?to:{facet(points,colour,up,glow,shade){
+  if(!up){
+   const [x,,y]=points[0];
+   if(inside(areas.Grove,{x,y},-.071)||inside(areas.Ink,{x,y},-.071))return;
+  }
+  to.facet(points,colour,up,glow,shade);
+ }};
+ contourSkin(surface,{bounds:[b[0]-.17,b[1]+.18,b[2]-.17,b[3]+.18],pitch:way===groveBank?.132:.19,
+  // Shared skins use a 35 mm setback. Let this crest overlap the
+  // contiguous basin slightly, so neither rim cuts a line through it.
+  sample(x,y){
+   const q=section(way,x,y);
+   // The level inside bend settles under the existing runnel at the
+   // bell. Its dye stain must remain visible over the ridge material.
+   if(way===groveBank)q.floor+=x> -51&&y>21&&inside(areas.Grove,{x,y},.25)?.009:.039;
+   return q;
+  },
+  footer:way===groveBank?stain('293b34'):foot,drop:way===groveBank?5.88:way.guard?1.61:2.22,
   paint(points){
    const p=points[0];
    // Fine mottling, never area-sized checkerboard tiles or lane arrows.
@@ -153,9 +174,11 @@ export function mountTown(scene,light,batch){
    const piece=moving.bake(way.guard?mat:shade);
    const lined=way===marketRoad||way===freightRoad;
    if(lined)courses(ground,way);
-   const surface=way===beastCrossing?oilFloorMaterial(light,true):lined?light.material():mat;
+   const cedar=way===groveBank?groveRidgePaint(light):null;
+   const surface=cedar?.ground??(way===beastCrossing?oilFloorMaterial(light,true):lined?light.material():mat);
    if(lined)quayWash(surface,false);
-   const feet=ground.bake(surface),body=superstructure.bake(mat);
+   const feet=ground.bake(surface),body=superstructure.bake(cedar?.tree??mat);
+   if(cedar){feet.name='MoonGroveRidge';body.name='MoonGroveCedar';}
    if(lined)for(const mesh of [feet,body,piece]){
     const rgb=mesh.geometry.attributes.color.array;
     for(let i=0;i<rgb.length;i++)if(i%4!==3)rgb[i]=rgb[i]**2.2;

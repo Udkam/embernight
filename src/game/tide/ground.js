@@ -25,7 +25,7 @@ import { inlets, ferries } from './inlets.js';
 import { wards, avenues } from './wards.js';
 import {wharfSurface,wharfObstruction} from './wharf-survey.js';
 import {harborSurface,harborBlocked} from './harbor-layout.js';
-import {townFoot,townSite,townBarrier,thresholdFoot} from './town-layout.js';
+import {townFoot,townSite,townBarrier,thresholdFoot,legacyRootFloor,buriedParchment} from './town-layout.js';
 import {goodsFoot,goodsBlocked} from './port-quarter.js';
 const { abs, min, max, hypot } = Math;
 export const streets = ['Docks', 'Steps', 'Grove', 'Haven', 'Hunt', ...Object.keys(inlets), ...Object.keys(wards)];
@@ -137,6 +137,8 @@ export function legacyAxleFoot(s){
  return null;
 }
 export function legacyGradeFloor(s){
+ const root=legacyRootFloor(s);
+ if(root!=null)return root;
  if(['Cutcloud','Posthouse'].includes(s.id)&&s.p.floor===0&&!s.fight&&!s.cut&&!s.death){
    const q=gradeSupport(s.p,.028,null);
    if(q?.way.slug===postSortingWay&&q.floor<-.023&&!['Cutcloud','Posthouse'].some(id=>{
@@ -288,6 +290,7 @@ export function district(areas, roads, inside) {
       if(townBarrier(town,{...q,freight:foot.freight},r))return false;
       q.floor=town.floor;return true;
     }
+    if(!room&&foot.groveRoot&&buriedParchment(q,r))return false;
     if (lower(foot) || room === 'Steps') return false;
     const place = rooms.find((o) => inside(o, q, r));
     if(place){
