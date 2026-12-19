@@ -120,6 +120,8 @@ import {counterEntry,counterRoom,counterStand,ticketPoint} from './foil-layout.j
 import {mountLedger} from './foil-stage.js';
 import {doubleId} from './pair-layout.js';
 import {lockCourt} from './lock-layout.js';
+import {mountLockYard} from './lock-yard.js';
+import {lockApproach,mountLockApproach,mountLockMouth} from './lock-approach.js';
 import {mountLockGear} from './lock-gear-seat.js';
 import {mountLockCraft} from './lock-craft.js';
 import {mountLockWater} from './lock-water.js';
@@ -272,11 +274,7 @@ function court(o,mat,colors,axleRails=null){
     if(o.id===drumRoom)layHourDrum(b);
     if(teaRooms.includes(o.id)){
       if(o.id!==potsRoom)for(const [x,z,r] of o.props)teaFixture(b,o.id,x,z,r);
-      if(axleRails){
-        // Keep the existing axle entrance and its two route-dependent rails.
-        apron(o,batch(),colors,null,axleRails);
-        ashFlues(b);
-      }
+      if(axleRails)ashFlues(b);
     }
     return b.bake(mat);
   }
@@ -452,20 +450,20 @@ function walkway(link,mat,colors){
   layReceiptSill(b,link);
   return b.bake(mat);
 }
-function mountCourt(o,colors,parts,mat,spliceMat){
+function mountCourt(o,colors,parts,mat,spliceMat,light){
   const group=new T.Group(), ornaments=[], anim=[],lamps=[];
   group.position.set(o.x,0,o.y);
   const axleWay=crossings.AxleLanding;
-  const axleRails=o.id===axleWay.end?{closed:batch(),open:batch()}:null;
+  const axleRails=o.id===axleWay.end;
   const glass=mountGlasshouse(o,batch,mat,group,clip,creeks[o.id]);
-  if(!glass&&o.id!==driftId)group.add(court(o,mat,colors,axleRails));
-  const axleMouth=axleRails&&[axleRails.closed.bake(mat),axleRails.open.bake(mat)];
+  if(!glass&&o.id!==driftId&&o.id!==lockCourt)group.add(court(o,mat,colors,axleRails));
+  const axleMouth=axleRails&&mountLockMouth(o,batch,light);
   if(axleMouth){
     axleMouth[0].name='AxleRimClosedRail';axleMouth[1].name='AxleRimOpenRail';
     axleMouth[1].visible=false;group.add(...axleMouth);
   }
   let sheet;
-  if(o.boss&&!oldBanks.has(o.id)&&o.id!==driftId&&!['Apron','Arcade',orreryRoom].includes(o.id)){
+  if(o.boss&&!oldBanks.has(o.id)&&o.id!==driftId&&!['Apron','Arcade',orreryRoom,lockCourt].includes(o.id)){
     const fine=batch();fine.cap(o.edge,.027,colors[3],0,.9);
     sheet=fine.bake(mat);sheet.visible=false;group.add(sheet);
   }
@@ -500,14 +498,7 @@ function mountCourt(o,colors,parts,mat,spliceMat){
   const spill=crossings[spillSlug],renderSpill=mountSpillMouth(o,group,batch,mat,spill,s=>roadAllowed(s,spill));
   const renderLockGear=mountLockGear(o,put,batch,mat,group);
   const renderLockDesk=mountLockDesk(o,put,batch,mat,group),renderLockCraft=mountLockCraft(o,put),drawLockWater=mountLockWater(o,group);
-  if(o.id===lockCourt){
-    const deck=batch();
-    for(const y of [-3.47,0,3.47]){
-      deck.line([-10.86,y],[10.83,y],.099,.132,'bad1be',.268);
-      for(let x=-10;x<=10;x+=1.66)deck.line([x,y-.227],[x,y+.227],.041,.137,'e2c698',.103);
-    }
-    group.add(deck.bake(mat));
-  }
+  const renderLockYard=mountLockYard(o,group,batch,light);
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
   const renderPendula=mountPendulaRite(o,put);
@@ -522,7 +513,7 @@ function mountCourt(o,colors,parts,mat,spliceMat){
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
-  for(const [x,y,r] of [paperHomeRoom,glassRoom].includes(o.id)||teaRooms.includes(o.id)?[]:o.props){
+  for(const [x,y,r] of [paperHomeRoom,glassRoom,lockCourt].includes(o.id)||teaRooms.includes(o.id)?[]:o.props){
     if(o.id===saltRiteRoom){mountSaltObstruction(group,batch,mat,x,y,r);continue;}
     if(putPropRoomPiece(o,[x,y,r],batch,group,mat))continue;
     if(putClayFixture(o,[x,y,r],batch,group,spliceMat||mat))continue;
@@ -556,11 +547,10 @@ function mountCourt(o,colors,parts,mat,spliceMat){
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
   const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put,group,batch,mat);
   const shore=banks[o.id];
-  const shoreArt=oldBanks.has(o.id)?[]:shoreProps(o);
+  const shoreArt=oldBanks.has(o.id)||o.id===lockCourt?[]:shoreProps(o);
   const orchardBeds=[];
   for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shoreArt){
     if(o.id==='Apron'&&q.type==='LyricQuay')continue; // The rear stage owns this bay.
-    if(o.id===lockCourt&&q.type===0)continue; // Keep the axle mouth clear of the ornamental BronzeLock.
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
     if(o.id===orchardRoom&&orchardBed(q)){
       orchardBeds.push(mountOrchardBeds(o,q,batch,mat,group));
@@ -573,7 +563,7 @@ function mountCourt(o,colors,parts,mat,spliceMat){
   // buildings and lights. Never spawn a tower to fill an empty survey.
   // This former berth is now inside the lowered loading court. The skiff
   // here was only decoration, not a route or collision shape.
-  const barge=!oldBanks.has(o.id)&&!kilnWorks(o)&&o.id!==huntRoom&&o.id!=='Crystal'&&shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
+  const barge=!oldBanks.has(o.id)&&!kilnWorks(o)&&o.id!==huntRoom&&o.id!==lockCourt&&o.id!=='Crystal'&&shore.boat&&put('ReedFerry',shore.boat.x,shore.boat.y,.863,shore.boat.yaw,-1.614);
   const skiff=o.id==='Landscape'&&put('ScrollKeel',4.23,6.41,.89,-.49,.051);
   const inkWitness=skiff?mountInkWitness(put,skiff):null;
   if(o.id===heart){
@@ -675,6 +665,7 @@ function mountCourt(o,colors,parts,mat,spliceMat){
     const here=s.id===o.id,combat=here&&!!s.fight;
     floating?.draw(s,frame);renderTrestle(s,frame);clockGate(s);
     renderLockGear(combat?s.fight.lockWatch?.scene:null,here?frame.lockShift:null);
+    renderLockYard(s,frame);
     for(const [i,part] of pairs.entries()){
       const pair=combat?s.fight.pair:null;
       part.position.y=pair?.scene&&!(i?pair.scene.light:pair.scene.ink)?.275:0;
@@ -849,9 +840,9 @@ export function mountDelta(scene,kit,light,stage){
     // The old paper print projects masks and footlights through the
     // working ropes. Keep the shared scene lighting and real cast shadows.
     const puppet=id==='Apron',watch=id===drumRoom||id===lionCourt;
-    const tea=teaRooms.includes(id),surface=puppet||id===glassRoom||watch||tea?light.material():mat;
+    const tea=teaRooms.includes(id),surface=puppet||id===glassRoom||watch||tea||id===lockCourt?light.material():mat;
     if(tea)teaCoat(surface);
-    if(watch)surface.uniforms.printGain={value:0};
+    if(watch||id===lockCourt)surface.uniforms.printGain={value:0};
     if(id===glassRoom){
       surface.uniforms.printGain={value:0};
       surface.uniforms.bakedClay={value:.311};
@@ -862,7 +853,7 @@ export function mountDelta(scene,kit,light,stage){
       surface.uniforms.bakedClay={value:.28};
       surface.uniforms.quay={value:.53};
     }
-    const obj=mountCourt(o,puppet?puppetHouse:scheme(o),stage.parts,surface,spliceMat);
+    const obj=mountCourt(o,puppet?puppetHouse:scheme(o),stage.parts,surface,spliceMat,light);
     built.set(id,obj);root.add(obj.group);
     return obj;
   };
@@ -885,7 +876,7 @@ export function mountDelta(scene,kit,light,stage){
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
-        q.v=way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
+        q.v=lockApproach(way)?mountLockApproach(way,batch,light):way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
           way.bank?mountOuterBank(way,batch,light):glassLanding(way,batch,light)||walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
         q.render=way.lung||way.clock?(()=>[]):way.supply?(q.v.userData.drawTea||(()=>[])):way.reed?q.v.userData.drawReedBank:way.measure?q.v.userData.drawMeasure:way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
         if(['WitherToSnowdrift','ShardgateToTeaBarges','VitrifyToTeaBarges'].includes(way.slug)){

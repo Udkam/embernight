@@ -1,6 +1,6 @@
 // Render only from the same saved handoff and water strokes that own combat.
 // No second timer, charge state, interactable, hitbox, or reward.
-import {lockAt,lockBeats,lockCourt,lockPads,watch} from './lock-layout.js';
+import {lockAt,lockBeats,lockCourt,watch} from './lock-layout.js';
 import {watchState} from './lock-watch.js';
 import {clamp,direction,PI,wrap} from '../land.js';
 
@@ -40,10 +40,8 @@ export function lockWorkPose(s,e,reduced=false){
 
 export function mountLockCraft(o,put){
  if(o.id!==lockCourt)return ()=>{};
- for(const [x,z,w,h] of lockPads){
-   const view=put('SluiceSaltTread',x,z,1,0,.114);
-   view.scale.x=w;view.scale.z=h;
- }
+ // The static salt courses now follow the same four pad rectangles in
+ // lock-apron. Only the two movable counters live in this draw path.
  const weight=put('SluiceFieldPlummet',0,0,1),dial=put('SluiceFieldDial',0,0,1);
  const fork=weight.getObjectByName('SluiceJamFork'),handle=dial.getObjectByName('SluiceDialHandle');
  weight.visible=dial.visible=false;

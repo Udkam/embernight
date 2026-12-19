@@ -70,6 +70,10 @@ import { stops } from '../tide/story.js';
 
 const menu=(j,title,text,items,label='沉城纪事')=>j.show(panel('talk',title,items,text,label));
 const leave=()=>option('resume','离开');
+const unsignedShift='把交班牌送回南边石台。值房还没签下一更。';
+function clearShiftNote(s){
+  if(s.tide?.arc?.lockSigned&&s.toast?.msg===unsignedShift)s.toast=null;
+}
 const verdict={
   letgo:['放行','给活人留一条路','天亮那刻，六条街第一次同时开门。河水卷走口供与印泥。热汤摊上，碗一只只被翻正。'],
   remember:['刻名','把下城写回航簿','天亮之前，你把每一个名字都写回去。河工歇下船桨。两岸的人轮流念，念到最后一个，天已大亮。'],
@@ -78,6 +82,7 @@ const verdict={
 export class LowJourney extends RiverJourney {
   resume(){
     const result=super.resume();applyGroveAccess(this.s);clearTeaNote(this.s);
+    clearShiftNote(this.s);
     applyReceiptFoot(this.s,tideLand.support);
     applySeatFoot(this.s,islands[heart],tideLand.support);
     if(this.s.tide?.arc)this.s.p.openRoutes=crossWays(this.s);
@@ -237,7 +242,7 @@ export class LowJourney extends RiverJourney {
     else voice(s,'pipe',.43,.773,s.p,.361);
     if(s.id===lockCourt&&b.lockWatch){
       a.lockFirst=b.lockWatch.first||'both';
-      hint(s,'把交班牌送回南边石台。值房还没签下一更。',5.33);
+      hint(s,unsignedShift,5.33);
       voice(s,'keel',.439,.883,s.p,.239);
     }
     if(s.id===last){
@@ -482,6 +487,7 @@ export class LowJourney extends RiverJourney {
     }
     if(q.id==='lockCard'&&!a.lockSigned&&shiftCard(s)){
       a.lockSigned=true;s.cash+=31;s.stats.coins+=31;
+      clearShiftNote(s);
       const scene=a.lockFirst==='weight'?'更夫把手从杠杆上松开。测潮人留够了下游的药水，又在最底一格写了「可过」。':
         a.lockFirst==='gauge'?'测潮人坐倒在盐白石上。更夫把黯下去的尺尖挪到白线里；这一次他先让人走，再等水。':
         '砣和潮尺一前一后落下。两个人没再争谁值最后一更，交班单上终于签了两次。';

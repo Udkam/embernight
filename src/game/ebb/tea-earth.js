@@ -149,7 +149,13 @@ export function hillside(){
  return {height:(x,z)=>max(height(x,z),bedHeight(x,z)),width:(x,z)=>distance[index(x,z)],
   paint(b){
    springBed(b);
-   const pt=k=>[x0+k%cols*pitch,levels[k],z0+Math.floor(k/cols)*pitch];
+   const pt=k=>{
+    const x=x0+k%cols*pitch,z=z0+Math.floor(k/cols)*pitch;
+    // At the loading cut the moving axle walk owns its own retaining
+    // wall. Keep the buried fill below tide even with the walk stored.
+    const channel=x>367.8&&x<376.7&&z>158.71&&(!distance[k]||x>373.94);
+    return [x,channel?-2.53:levels[k],z];
+   };
    const rock=stain('64513b');
    for(let j=1;j<rows;j++)for(let i=1;i<cols;i++){
     const k=j*cols+i,a=k-cols-1;
