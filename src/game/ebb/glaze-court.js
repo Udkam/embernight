@@ -35,7 +35,10 @@ export function glazeCast(s,e,phase,beat){
 }
 export function glazeTemperature(s,i,k){
  if(!onGlaze(s))return 0;
- const by=s.fight.strokes?.find(z=>z.glazeTrack===i&&z.glazeHalf===k&&!z.cut&&z.life>z.t);
+ // The two halves are consumed separately by paint.js. A strike or
+ // successful evasion leaves the stroke alive only for its fading ink.
+ const by=s.fight.strokes?.find(z=>z.glazeTrack===i&&z.glazeHalf===k&&
+  !z.cut&&!z.hit&&z.t>=(z.veiled||0)&&z.life>z.t);
  return !by?0:by.t<by.wind?1:2;
 }
 export function validGlaze(s){

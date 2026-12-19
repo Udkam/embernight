@@ -1,4 +1,6 @@
 import {proofNote} from './receipt.js';
+import {curtainCue} from './apron-brake.js';
+import {juryHint} from './jury-mask.js';
 import {mailWaypoint} from './postmark.js';
 import {traceKind} from './borrowed-ink-trace.js';
 import {seedhouseRoad,seedhouseSignal} from './seedhouse.js';
@@ -16,6 +18,7 @@ import {mayflyRoom} from './mayfly-plan.js';
 import { islands, isDelta, heart, last, reel, names, books, finished, emblems, keyhole, routeTo,
     hintTarget, cache,crossings } from './delta.js';
 import {carries,uncollected,journeyGoal,charmProgress,seventhCue,bellGoal,unansweredBell} from './pursuit.js';
+import {porcelainCue} from './porcelain-cue.js';
 import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {squadLabel} from './squad.js';
 import {fanCue} from './ink-formation.js';
@@ -27,6 +30,7 @@ import {driftId,mooringId} from './drift-layout.js';
 import {marketWindow,marketPost,foilClue} from './foil.js';
 import {counterEntry,counterRoom} from './foil-layout.js';
 import {duetClue,duetBill} from './pair.js';
+import {glassCue} from './glass-runnel.js';
 import {lockHint,shiftCard} from './lock-watch.js';
 import {lockCourt} from './lock-layout.js';
 import {basinSignal,basinWitnessSignal} from './under-ledger.js';
@@ -42,8 +46,10 @@ import {doubleId} from './pair-layout.js';
 import {inkResidue,inkLanding,ferryBeat} from './ink-borrow.js';
 import {bells} from './postmark.js';
 import {table,workSignal} from './workshops.js';
-import { courseText,dockPrompt } from './ferry.js';
+import { courseText,dockPrompt,ferrySlip } from './ferry.js';
+import {canalCrossing,canalKey,canalRoom,canalRoute} from './machine-guide.js';
 import {nightPassage} from './night-passage.js';
+import {yardTrip,tripGuide,approachStreet} from './yard-guide.js';
 import {skySignal} from './sky-survey.js';
 import {kilnTraceSignal} from './kiln-trace.js';
 import {serviceEnd,serviceHandle,serviceNote,serviceOpen} from './machine-cut.js';
@@ -52,7 +58,8 @@ import {gradeProfile} from './graded-path.js';
 import {postSortingWay} from './ink-waterways.js';
 import {winterControl,winterLedger,winterOpen} from './winter-banks.js';
 import {puzzle,rites} from './lantern-rite.js';
-import {pendulaRoom,reversePoint,reverseSignal,reverseLine} from './pendula-rite.js';
+import {pendulaRoom,reversePoint,reverseSignal,reverseLine,reverseFrame} from './pendula-rite.js';
+import {askedPilot} from './skiff.js';
 import { areas, dist, nearestSafe, lineDist, pathAround, inside, local, tideLand } from '../land.js';
 
 export {puzzle,patterns,titles,inks,rites} from './lantern-rite.js';
@@ -172,6 +179,8 @@ export function deepTask(s){
   if(s.fight) {
     const b=s.fight, boss=s.enemies.find(q=>q.boss&&q.hp);
     const coda=seventhCue(s);if(coda)return coda;
+    const glass=glassCue(s);if(glass)return glass;
+    const pottery=porcelainCue(s);if(pottery)return pottery;
     const theater=filmLine(s);if(theater)return theater;
     const cloth=shadeBrief(s);if(cloth)return cloth;
     const authored=bankLine(s)||docketHint(s)||iceHint(s)||scaleClue(s)||mirrorHint(s)||whaleBrief(s);if(authored)return authored;
@@ -185,6 +194,12 @@ export function deepTask(s){
     const tactic=squadLabel(s);if(tactic)return tactic;
     if(b.key===reel){
       const mark=b.strokes?.find(q=>!q.hit&&!q.rested&&q.t>= (q.veiled||0));
+      // The red rushing cape can commit before either shutter. Standing
+      // behind an old print is safe from the flash, never from the actor.
+      const rush=s.enemies.find(e=>e.hp&&e.model==='Apparitor')?.attack;
+      if(rush?.id==='longCape'&&rush.locked&&rush.stage==='wind'&&
+         (!mark||mark.wind-mark.t>rush.left+.12))
+        return mark?.shape==='shade'?'先侧闪退幕，再绕回旧影身后':'退幕锁定 · 向侧边闪开';
       if(mark?.shape==='shade')return mark.take===2?'第二次曝光   ·   换个方向藏身':'沿箭头跑到旧影身后';
       if(mark?.shape==='reel')return '胶片扫过来，穿白线之间的缺口';
       return b.verse?.lift?'快门卡住了   ·   追击':b.index===2?'看准两次快门，提防横扫':b.index?'认准片盘上的缺齿':'旧影替你挡光';
@@ -197,10 +212,11 @@ export function deepTask(s){
     if(b.strokes?.some(q=>q.kind==='skyShutter'&&!q.cut&&q.t<q.wind))return '铜盘将亮，避入器影或退到圈外';
     if(b.strokes?.some(q=>q.kind==='mooringCast'&&!q.cut&&q.t<q.wind))return '泊绳将收，离开两线之间';
     if(b.strokes?.some(q=>q.kind==='firing'&&!q.cut))return '离开尾焰，别贴着后蹄';
-    if(b.strokes?.some(q=>q.kind==='curtain'&&!q.cut))return '横冲青线，掀开一侧';
+    if(s.id==='Apron'){const cue=curtainCue(s);if(cue)return cue;}
     if(b.strokes?.some(q=>q.kind==='shuttle'&&!q.cut))return '飞梭走中缝，留在两侧';
     if(b.strokes?.some(q=>q.t<q.wind&&q.kind==='refuge'))return '踏进有白边的净地';
     if(boss?.model==='Shanshui'&&boss.phase>1)return '过纸白，避旧脚印';
+    if(s.id==='Judges'){const cue=juryHint(s);if(cue)return cue;}
     const v=b.verse;
     if(v&&!v.opened&&(o.outer||s.id==='Apron'||s.id==='Flue'))return o.rule;
     if(v&&!v.opened&&v.face===6)return '第七声   ·   往空灯下跑';
@@ -212,6 +228,11 @@ export function deepTask(s){
   const child=bells(s).find(q=>q.now);
   if(child)return '第七只碗   ·   去应'+child.name+'   '+a.chorus+' / 6';
   const bridge=courseText(s);if(bridge)return bridge;
+  const delivery=mailWaypoint(s,s.pin);
+  const lane=yardTrip(s,delivery?.id||s.pin);
+  if(lane)return lane.clue;
+  const canal=canalCrossing(s,delivery?.id||s.pin);
+  if(canal)return canal.clue;
   if(s.id==='ReelFoyer')return keyhole(s,s.id)||(a.reelCurtain?'沿板道去丢帧戏院':'拧东侧绞柄，放开封幕');
   if(s.id===mooringId)return keyhole(s,s.id)||(a.driftRig?'沿绷紧的泊绳登上夜航浮坞':'转动东边的泊船绞柄');
   if(s.id===driftId&&finished(s,s.id)&&!a.driftMail){
@@ -226,18 +247,23 @@ export function deepTask(s){
   if(s.id==='LampCinema'&&finished(s,s.id)&&!a.reelStory)return '后排还有一封家书';
   const exit=reelDirection(s);if(exit)return exit.label;
   const terrace=seedhouseRoad(s);if(terrace)return '晒种台   ·   通'+terrace.label;
-  if(o.quiet&&!finished(s,o.id))return table(s)?.goal||o.rule;
+  if(o.quiet&&!finished(s,o.id)&&(s.id!=='HourDrum'||!s.pin||s.pin===s.id||workSignal(s)))return table(s)?.goal||o.rule;
   const again=rallyTarget(s,true);
   if(again)return (again.retry?'途中暂退过，可回灯下再战':'先回退潮台整备')+' · '+battleName(again.target);
   const q=puzzle(s);
-  if(q&&!s.pin)return s.id===pendulaRoom?reverseLine(s):rites[q.type]+'  '+q.step+'/3';
+  if(q&&!s.pin){
+    if(s.id!==pendulaRoom)return rites[q.type]+'  '+q.step+'/3';
+    const frame=reverseFrame(s);
+    if(frame.stage>=0&&frame.stage<3)return '试灯第 '+(frame.stage+1)+' 响 · 已应 '+q.step+'/3';
+    return reverseLine(s);
+  }
   const quest=journeyGoal(s);
   if(s.id===last)return bellGoal(s);
   if(!s.pin&&unansweredBell(s))return quest?.clue||bellGoal(s);
   if(!s.pin&&uncollected(s,s.id)&&s.id==='Umbra')return '月相刻台还有一封寄笺';
+  if(!s.pin&&s.id==='LongWatch'&&uncollected(s,s.id)&&!finished(s,'HourDrum'))return '先取寄笺 · 百灯廊合拍后可投信';
   if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':
     charmProgress(s).available?'捡起寄笺 · 已收 '+a.readings.length+' / 48':'捡起寄笺 · 可收入航簿重读';
-  const delivery=mailWaypoint(s,s.pin);
   if(delivery)return delivery.gate+' · 再去'+islands[delivery.court].zh;
   if(s.pin&&isDelta(s.pin)&&s.id!==s.pin){
     const trail=nightPassage(s,s.pin);
@@ -246,10 +272,16 @@ export function deepTask(s){
   }
   if(s.id===heart)return quest?.clue||'沿六桥找回河印';
   if(!finished(s,s.id))return keyhole(s,s.id)||(o.boss?'走到场心叩门   ·   '+o.rule:'走近灯架   ·   '+o.rule);
+  if(!s.pin&&canalRoom(s.id)&&quest?.id===pendulaRoom&&a.chartRoute==='letters'&&
+    a.ferries?.includes('cog')&&!cache(s,4))return quest.clue;
   if(a.epilogue||emblems(s).length>=4)return quest?.clue||'可以回退潮台';
-  const target=hintTarget(s);
+  const target=localTarget(s);
   if(o.slot===5)return '夜图可回退潮台   ·   河印 '+emblems(s).length+' / 4';
   return '下一处   ·   '+islands[target].zh+(!a.readings.includes(s.id)&&letter(s.id)?'     旁有寄笺':'');
+}
+function localTarget(s){
+  const goal=hintTarget(s);
+  return !s.pin&&goal==='Winder'&&keyhole(s,'Turret')?canalKey(s):goal;
 }
 function kilnGuide(s,goal,clue){
   const p=s.p,on=kilnSupport(p,.045,p.floor);
@@ -339,6 +371,9 @@ function gradedShoreGuide(s,goal,clue){
 }
 
 export function deepGuide(s){
+  return approachStreet(s,nextGuide(s));
+}
+function nextGuide(s){
   if(s.fight||s.cut||s.death||!s.run)return null;
   const {id,p}=s,room=areas[id],qgoal=journeyGoal(s),a=s.tide.arc;
   if(id===paperHomeRoom&&!paperLand(s)){
@@ -351,10 +386,14 @@ export function deepGuide(s){
   const relay=qgoal?.id===last&&id!==last?heart:qgoal?.id;
   const chosen=a.chartRoute&&qgoal?.id==='Pendula'&&a.ferries?.includes('cog')&&!cache(s,4);
   const delivery=mailWaypoint(s,s.pin);
-  const goal=delivery?.id||s.pin||((chosen||a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||hintTarget(s);
+  const lane=yardTrip(s,delivery?.id||s.pin);
+  if(lane)return tripGuide(s,lane);
+  const goal=delivery?.id||s.pin||((chosen||a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||localTarget(s);
   const target=islands[goal];if(!target)return null;
-  const clue=delivery?delivery.gate+' · 再去'+islands[delivery.court].zh:!s.pin?qgoal?.clue:null;
+  const remote=canalRoom(id)&&qgoal?.id!==goal&&qgoal?.id!==last;
+  const clue=delivery?delivery.gate+' · 再去'+islands[delivery.court].zh:!s.pin&&!remote?qgoal?.clue:null;
   const terrace=seedhouseRoad(s);if(terrace)return seedhouseSignal(s)?null:terrace;
+  const canal=canalCrossing(s,delivery?.id||s.pin);if(canal)return canal;
   const grade=kilnGuide(s,goal,clue)||gradedShoreGuide(s,goal,clue);if(grade)return grade;
   const line=[];
   const child=bells(s).find(q=>q.now);
@@ -368,14 +407,41 @@ export function deepGuide(s){
     line.push(...pathAround(id,p,q,false));
     return {goal:id,to:id,label:'寄笺',local:true,line,pos:line[0]||q,road:null};
   }
+  // The paper pilot can show how to reach the instrument on request.
+  // Neither a lit lamp nor a preview is a second interaction or a solution.
+  if(!s.pin&&!unansweredBell(s)&&(id===pendulaRoom&&puzzle(s)||id==='HourDrum'&&table(s))){
+    if(!askedPilot(s))return null;
+    const wheel=id===pendulaRoom;
+    if(wheel?reverseSignal(s)||reverseFrame(s).exposure:workSignal(s))return null;
+    const aim=wheel?reversePoint:table(s).docks[0];
+    if(dist(p,aim)<.1)return null;
+    line.push(...pathAround(id,p,aim,false));
+    return {goal:id,to:id,label:wheel?'倒转轮':'中央更鼓',local:true,line,pos:line[0]||aim,road:null,
+      clue:wheel?'倒转轮只试灯，去灯前应答':finished(s,'LongWatch')?
+        uncollected(s,'LongWatch')?'廊心可击鼓，寄笺在十二时集':'到廊心合拍，寄笺可投':
+        '到廊心击鼓，也可直接去十二时集'};
+  }
   if(goal===id) {
+    if(['Turret','Bells','LongWatch'].includes(id)&&deepSignal(s)?.id==='challenge')return null;
     if(dist(p,target)<2.639||puzzle(s)||table(s))return null;
     line.push(...pathAround(id,p,target,false));
     return {goal,to:goal,label:target.zh,local:true,line,pos:line[0],road:null,clue};
   }
-  const route=routeTo(id,goal,s);
+  const route=canalRoute(s,goal);
   if(!route.length)return null;
   const {path,to}=route[0],q=path.points.map(([x,y])=>({x,y}));
+  // Only the volunteered ferry itinerary ends at the slip. A hand-pinned
+  // shore still takes the continuous public road, including after charter.
+  if(id===heart&&!s.pin&&qgoal?.via==='fold'&&goal==='Pendula'){
+    if(dockPrompt(s)?.target===goal)return null;
+    const {berth}=ferrySlip(goal);
+    const mouth=q[0];
+    if(inside(room,p,.04)&&(p.x-mouth.x)*(berth.x-mouth.x)+(p.y-mouth.y)*(berth.y-mouth.y)<0)
+      line.push(...pathAround(id,p,mouth,false));
+    line.push(berth);
+    while(line.length>1&&dist(p,line[0])<.897)line.shift();
+    return {goal,to,label:'机渠折渡',local:false,line,pos:line[0],road:path.slug,clue};
+  }
   let index=0;
   for(let j=1;j<q.length;j++){
     const dx=q[j].x-q[j-1].x,dy=q[j].y-q[j-1].y;

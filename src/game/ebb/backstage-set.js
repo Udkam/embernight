@@ -2,6 +2,8 @@ import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {audienceSeat,paperSilkStone} from './backstage.js';
+import {belowCarrier} from './theater-yard.js';
+import {stain} from './festival-joinery.js';
 
 const {abs,cos,sin,hypot,min,max}=Math;
 function beam(b,a,z,width,lo,hi,tone){
@@ -234,10 +236,57 @@ function postalFlume(b,o){
  }
 }
 
+// Split the surveyed skin itself at each end grain and joint. Every
+// fragment keeps the original slope and every plank reaches both edges.
+function plankSkin(b,carrier){
+ const pitch=carrier?.689:.594;
+ const along=carrier?p=>(p[0]-436.381)*.52-(p[2]+33.242)*.854:p=>p[2]+31.214;
+ function split(face,w){
+  const near=[],far=[];
+  let p=face.at(-1),d=along(p)-w;
+  for(const q of face){
+   const e=along(q)-w;
+   if(d*e<0){
+    const edge=p.map((a,k)=>a+(q[k]-a)*d/(d-e));
+    near.push(edge);far.push(edge);
+   }
+   if(e<=0)near.push(q);
+   if(e>=0)far.push(q);
+   p=q;d=e;
+  }
+  return [near,far];
+ }
+ return {facet(face,tone,up,lit,shade){
+  if(!up){b.facet(face,tone,up,lit,shade);return;}
+  const run=face.map(along),a=min(...run),z=max(...run);
+  // The skin pitch is smaller than half a board. Only one joint can
+  // cross this triangle, even on the diagonal.
+  const row=Math.floor(z/pitch),w=row*pitch;
+  const lay=(points,j,dark=1)=>{
+   if(points.length<3)return;
+   const dry=.764+.109*cos(2.54*j)+.08*sin(1.13*j);
+   b.facet(points,tone,true,0,shade*dry*dark);
+  };
+  if(a<w){
+   const [old,next]=split(face,w);lay(old,row-1);face=next;
+  }
+  if(a<w+.035){
+   const [joint,board]=split(face,w+.035);lay(joint,row,.26);face=board;
+  }
+  lay(face,row);
+ }};
+}
+
 function carrierDeck(b,o){
- // The high way once took heavy scenery. Two worn flush iron guides
- // follow the load, with staggered plank ends between and outside them.
- const guide=1.18,spacing=.84;
+ // Two worn, flush iron guides run on transverse timbers. At the turn
+ // the two ends meet on a common mitre instead of stopping parallel.
+ const guide=1.18;
+ const cut=o.points.map((p,i)=>{
+  if(!i||i===o.points.length-1)return 0;
+  const a=o.points[i-1],z=o.points[i+1];
+  const u=p[0]-a[0],v=p[1]-a[1],x=z[0]-p[0],y=z[1]-p[1];
+  return (u*y-v*x)/(hypot(u,v)*hypot(x,y)+u*x+v*y);
+ });
  // Each rail meets a different point on the angled quay. Keep its last
  // bolted shoe on the carrier, shy of the bank paving and stage print.
  const ends=[[4.87,35.16],[5.73,36.26]];
@@ -247,7 +296,8 @@ function carrierDeck(b,o){
   if(span<.01)continue;
   const u=dx/span,v=dy/span;
   const place=(d,w)=>{
-   const x=a[0]+u*d-v*w,y=a[1]+v*d+u*w,q=gradeProfile(o,x,y);
+   const run=d+w*(cut[i-1]*(1-d/span)-cut[i]*d/span);
+   const x=a[0]+u*run-v*w,y=a[1]+v*run+u*w,q=gradeProfile(o,x,y);
    return q.edge>.23?[x,q.floor+.009,y]:null;
   };
   const stripe=(d,e,k,l,tone,shade)=>{
@@ -297,11 +347,12 @@ function carrierDeck(b,o){
     }
    }
   }
-  const fields=[[-2.58,-1.26,.39],[-1.093,1.093,0],[1.26,2.58,.54]];
-  for(const [l,h,shift] of fields){
-   let d=Math.ceil((base+from-shift)/spacing)*spacing+shift-base;
-   for(;d<to-.11;d+=spacing){
-    for(let k=l;k<h-.04;k+=.41)stripe(d,d+.047,k,min(k+.41,h),'634e42',.92);
+  for(let d=Math.ceil((base+from)/2.08)*2.08-base;d<to-.294;d+=2.08){
+   // Iron dogs bind each track to the sleeper from the outside.
+   for(const k of [-1,1]){
+    const r=guide*k;
+    stripe(d,d+.246,r+k*.155,r+k*.264,'352f2c',.82);
+    stripe(d+.039,d+.207,r+k*.077,r+k*.155,'675646',.97);
    }
   }
   base+=span;
@@ -333,7 +384,9 @@ function scenerySide(b,o,low){
    }
    if(edge>=1.45)continue;
    const fold=.123*(.52+.48*cos(s*3.27))**2;
-   rows.push({s,fade,
+   const seat=fixed(edge-.314,0);
+   seat[1]=gradeProfile(o,seat[0],seat[2]).floor-.087;
+   rows.push({s,fade,seat,
      foot:fixed(edge+.28,-1.06),a:fixed(edge,-.64),b:fixed(edge+.16,-.18),
      lip:fixed(edge,-.086),hem:fixed(edge+fold,.19+fade*.12),
      tie:fixed(edge+.12+fold,low?.24+fade*1.06:.11),
@@ -356,6 +409,9 @@ function scenerySide(b,o,low){
     b.facet([p.a,q.foot,q.tie,p.bar],'76594d',false,0,.88);
    }
   }else{
+   // A sloping bearing joins the bottom of each sill to the live
+   // contour, including the wider outer edge of the bend.
+   b.facet([p.seat,q.seat,q.lip,p.lip],'604b41',true,0,.91);
    b.facet([p.lip,q.lip,q.bar,p.bar],'8f7359',false,0,.93);
    b.facet([p.bar,q.bar,q.outer,p.outer],'977953',true,0,.86);
    if(i%4===1){
@@ -391,21 +447,57 @@ function dyePressInlay(b,o){
 }
 export function buildBackstage(b,way){
  const o=way.silk,[x,u,y,z]=o.bounds,cloth=o.kind==='cloth',house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry',audience=o.kind==='audienceUnderwalk',postal=o.kind==='postalCut',rig=o.kind==='rigSill',carrier=o.kind==='sceneCarrier',dye=o.kind==='dyePress';
- contourSkin(b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:rig||carrier||dye?.208:.177,footer:dye?'584d47':rig?'47343e':carrier?'534738':postal?'524c47':audience?'414658':cloth?'513a35':returning?'463f43':'563e28',drop:cloth||audience||postal||rig?1.27:2.16,
-  sample(x,y){const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.032};},
+ if(carrier){
+  const original=b;
+  // Trim the footer, truss and jamb at their actual intersection with
+  // the low passage. Tread and rail faces stay where they were.
+  b={facet(face,tone,...rest){
+   if(face.some(([x,h,y])=>h<1.14&&belowCarrier(x,y,.23)&&h<gradeProfile(o,x,y).floor-.083)){
+    const rim=face.map(([x,h,y])=>[x,Math.max(h,gradeProfile(o,x,y).floor-.083),y]);
+    original.facet(rim,tone,...rest);
+   }else original.facet(face,tone,...rest);
+  }};
+ }
+ contourSkin(carrier||rig?plankSkin(b,carrier):b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:rig||carrier||dye?.208:.177,footer:dye?'584d47':rig?'47343e':carrier?'534738':postal?'524c47':audience?'414658':cloth?'513a35':returning?'463f43':'563e28',drop:cloth||audience||postal||rig?1.27:2.16,
+  sample(x,y){
+   const p=gradeProfile(o,x,y);
+   // Dovetail the flat end under the first full course of drying boards.
+   // Leave both raised spans and the dip to the changing house intact.
+   const end=house?x-394.789:rig?-39.46-y:0;
+   return {...p,floor:p.floor+.032-.081*min(1,max(0,end*2.867))};
+  },
   paint(q){
    const p=q[0],outer=min(1,max(0,1-p.edge/1.21));
+   if(rig||carrier)return {colour:carrier?'927557':'795b60',shade:1-.47*outer};
    const row=abs(sin((.52*p.x+.41*p.y)*4.348));
-   return {colour:dye?dyePressStone(p):rig?(p.edge<.5?'63525b':row<.145?'624b4d':'795b60'):carrier?(p.edge<.59?'6f5c50':row<.13?'735744':'927557'):postal?(p.edge<.48?'62574a':row<.133?'735e4e':'8e8270'):audience?(p.edge<.48?'4c5062':row<.105?'495875':'68758a'):returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
+   return {colour:dye?dyePressStone(p):postal?(p.edge<.48?'62574a':row<.133?'735e4e':'8e8270'):audience?(p.edge<.48?'4c5062':row<.105?'495875':'68758a'):returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):cloth?'897063':house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
   },
  });
  if(dye){dyePressInlay(b,o);}else if(rig||carrier){scenerySide(b,o,rig);if(carrier)carrierDeck(b,o);}else if(postal)postalFlume(b,o);else if(audience)audienceSoffit(b,o);else if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
 }
 export function mountBackstageWay(way,batch,light){
  const root=new T.Group(),b=batch(),mat=light.material();
+ // The two approaches meet the theatre beneath spaced deck planks.
+ // A room print on this lower surface would shine through every seam.
+ if(way.silk.kind==='sceneCarrier'||way.silk.kind==='flyloft')mat.uniforms.printGain={value:0};
  mat.uniforms.bakedClay.value=['paperSilk','flyloft','audienceUnderwalk','dyePress'].includes(way.silk.kind)?0:.53;mat.uniforms.quay.value=way.silk.kind==='paperSilk'?1:1.14;
- buildBackstage(b,way);root.add(b.bake(mat));
- root.name='Backstage_'+way.slug;root.userData.drawBackstage=()=>[];
+ const lumber=['sceneCarrier','rigSill','proscenium'].includes(way.silk.kind);
+ if(lumber){
+  mat.uniforms.printGain={value:0};
+  mat.uniforms.bakedClay.value=way.silk.kind==='sceneCarrier'?.371:.22;
+  mat.uniforms.quay.value=1;
+ }
+ buildBackstage(lumber?{facet:(v,c,...args)=>b.facet(v,stain(c),...args)}:b,way);
+ root.add(b.bake(mat));
+ root.name='Backstage_'+way.slug;
+ if(way.silk.kind==='sceneCarrier'){
+  mat.transparent=true;
+  root.userData.drawBackstage=s=>{
+   const p=s.p;
+   mat.uniforms.peel.value=p?.floor<-.43&&belowCarrier(p.x,p.y,1.44)?p.floor:0;
+   return [];
+  };
+ }else root.userData.drawBackstage=()=>[];
  return root;
 }
 export function paintWickRoster(b){

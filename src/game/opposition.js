@@ -275,7 +275,10 @@ export function engage(s, id, config = {}) {
   if([postRoom,'Judges','Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus',plateRoom,'LongWatch','Epicycle','Apron'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
   if(id==='Vitrify'&&['undertowVitrify','encoreVitrify'].includes(config.key)&&s.tide?.chronicle?.modern)s.fight.glazeRun=1;
   if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
-  if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key))s.fight.juryLamps=1;
+  if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key)){
+    s.fight.juryLamps=1;
+    if(s.tide?.chronicle?.modern)s.fight.juryMasks=1;
+  }
   if(id==='Keelbone'&&config.key===keelKey&&config.authored!==false)s.fight.keelHaul=1;
   if(ink)startInk(s);
   if(id===swallowPairRoom&&config.key==='undertow'+id&&!practice)s.fight.swallowDuo=1;

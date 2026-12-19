@@ -1,0 +1,115 @@
+// Street signs identify a door. Only the active route may carry the gold
+// needle. Its footprint, tangent and shadow all come from one walkable line.
+import {crossings,crossWays,islands} from './delta.js';
+import {gradePlan,gradeProfile} from './graded-path.js';
+import {kilnProfile} from './kiln-way.js';
+import {allowDraft} from './kiln-spine.js';
+import {oldDecks} from '../terrain.js';
+import {lead} from './skiff.js';
+
+const {abs,min,max,hypot}=Math;
+const graph=new WeakMap();
+function survey(way){
+  let map=graph.get(way);
+  if(map)return map;
+  const bed=gradePlan(way),spine=bed?.main||bed?.points||way.points;
+  const lanes=way.kiln?kilnProfile(way):null;
+  const branches=lanes?lanes.map(b=>b.points.map(p=>[p.x,p.y,p.h,b.half])):
+    [spine,bed?.unload?.points,bed?.balcony].filter(Boolean);
+  const points=branches.flat(),x=points.map(p=>p[0]),y=points.map(p=>p[1]);
+  map={branches,lanes,minX:min(...x)-6,maxX:max(...x)+6,minY:min(...y)-6,maxY:max(...y)+6};
+  graph.set(way,map);
+  return map;
+}
+function revealed(q,s,i){
+  const lane=q.lanes?.[i].lane;
+  if(lane==='cold')return !!s?.tide?.arc?.coldEarBowl;
+  if(lane==='draft')return !!s&&allowDraft(s);
+  return true;
+}
+// Paving an alley into a courtyard removes the former bridge from both
+// surveys. A guided route can still run over that surface in the atlas.
+export function oldAlley(way){
+  return oldDecks.has(way.slug)&&!gradePlan(way)&&!way.kiln;
+}
+export function streetChain(way,from=way.street,to=way.end){
+  const a=islands[from],b=islands[to],main=survey(way).branches[0];
+  const forward=hypot(a.x-main[0][0],a.y-main[0][1])<=hypot(a.x-main.at(-1)[0],a.y-main.at(-1)[1]);
+  return [[a.x,a.y],...(forward?main:main.toReversed()),[b.x,b.y]];
+}
+export function visibleStreets(s,reachX,reachY){
+  const open=crossWays(s),{x,y}=s.p,result=[];
+  for(const route of Object.values(crossings)){
+    if(route.gate&&!(route.gate&open))continue;
+    if(oldAlley(route))continue;
+    const q=survey(route);
+    if(q.minX>x+reachX||q.maxX<x-reachX||q.minY>y+reachY||q.maxY<y-reachY)continue;
+    for(const [i,points] of q.branches.entries()){
+      if(!revealed(q,s,i))continue;
+      let span=route.width,level=0;
+      for(const p of points){
+        if(p[3]!=null)span=min(span,p[3]*2);
+        if(abs(p[2]||0)>abs(level))level=p[2];
+      }
+      result.push({route,points,span:i?span:route.width,level,side:i>0,lane:q.lanes?.[i].lane});
+    }
+  }
+  // Laying higher decks last creates gaps in the lower road at crossovers.
+  return result.sort((a,b)=>a.level-b.level);
+}
+
+export function drawStreets(d,s,k,r,co){
+  const {shape,segment}=d;
+  for(const {points,level,span,side} of visibleStreets(s,1.54*r/k,r/k)){
+    const ps=points.map(([x,y])=>co({x,y}));
+    const w=min(6.1,max(side?1.32:1.83,k*span*.43));
+    const color=level<-.2?'#669ca6':level>.24?'#d8bc95':side?'#749f95':'#9eb8ac';
+    shape(ps,null,'#07141e',w+2.56,false);
+    shape(ps,null,color,w,false);
+    if(abs(level)<.5)continue;
+    // A transverse threshold on steep approaches is still readable in grey.
+    for(let i=1;i<ps.length;i++){
+      if(abs(points[i][2]||0)<.4||abs(points[i-1][2]||0)>=.4)continue;
+      const [x,y]=ps[i],dx=ps[i-1][0]-x,dy=ps[i-1][1]-y,len=hypot(dx,dy);
+      if(len<.12)continue;
+      const n=(w*.5+.45)/len;
+      segment(x-dy*n,y+dx*n,x+dy*n,y-dx*n,'#071825',1.11);
+    }
+  }
+}
+
+export function branchLines(way,s){
+  const q=survey(way);
+  return q.branches.filter((_,i)=>i>0&&revealed(q,s,i));
+}
+export function mouthSign(path){
+  const [a,b]=path.points;
+  const x=a[0]*.61+b[0]*.39,y=a[1]*.61+b[1]*.39;
+  const profile=gradePlan(path);
+  const q=profile&&gradeProfile(profile,x,y);
+  return q&&q.edge<.4?null:{x,y,floor:q?.floor||0};
+}
+export function routeMarker(p,g,project,{w,h,portrait},low){
+  const line=g?.line?.length?g.line:g?.pos?[g.pos]:null;
+  if(!line)return null;
+  // A short first segment must never grow into a ray through a shop.
+  // Walk the polyline for a few metres. If it bends, use the local tangent.
+  const hero=project(p);
+  for(let range=portrait?4.1:5.12;range>1;range-=.39){
+    const q=lead(p,line,range);
+    if(!q)return null;
+    const point=project(q,.091),{x,y}=point;
+    if(x<33||x>w-33||y<(portrait?151:x<409?165:92)||y>min(h-86,low)-27)continue;
+    const v=lead(p,line,range+.38),z=v&&project(v,.091);
+    const distance=hypot(x-hero.x,y-hero.y);
+    if(distance<30||abs(x-hero.x)<31&&y<hero.y&&hero.y-y<67)continue;
+    const a=z&&hypot(z.x-x,z.y-y)>1?Math.atan2(z.y-y,z.x-x):Math.atan2(y-hero.y,x-hero.x);
+    return {x,y,a,q,showLabel:distance>69&&x>62&&x<w-62&&!(abs(x-hero.x)<72&&y<hero.y&&hero.y-y<106)};
+  }
+  return null;
+}
+export function throughLine(s,g,task){
+  if(!g||g.local||!islands[g.to]||!islands[g.goal]||g.goal===g.to||s.fight)return task;
+  if(!task.includes(islands[g.goal].zh)||!(/^(下一处|沿金线去|下一站)/.test(task)))return task;
+  return '经'+islands[g.to].zh+' · 去'+islands[g.goal].zh;
+}

@@ -1,6 +1,9 @@
 import { strokeLayer } from './ebb/brush.js';
+import { drumRoom,lampReach } from './ebb/hour-drum.js';
+import {expiredFlueTip} from './ebb/flue-floor.js';
 import { phaseNames } from './tide/bills.js';
 import { tell, bossNote } from './ebb/signs.js';
+import {wordOf} from './ebb/oath.js';
 import {pairMeters} from './ebb/pair-sight.js';
 import {lockMeters} from './ebb/lock-sight.js';
 import {chapterInk,landingInk} from './tide/firstbell-stage.js';
@@ -14,16 +17,56 @@ import { moves, styleNames } from './catalog.js';
 import { topLayout, gauge, portraitHUD, keysHUD, touchHUD, messageBox } from './tide/ribbon.js';
 import { stroke } from './tide/woodcut.js';
 import { limit } from './tide/keeper.js';
-import { spans as deepSpans, names as deepPlaces, isDelta } from './ebb/delta.js';
+import { names as deepPlaces, isDelta, islands } from './ebb/delta.js';
+import {drawStreets,routeMarker,throughLine} from './ebb/river-map.js';
+import {drawCoasts,plotTitle} from './ebb/shore-chart.js';
 import { spans, southLanding } from './tide/survey.js';
 import { fork,pilot,awake,pilotLine } from './ebb/skiff.js';
 import { streets, lanes } from './tide/ground.js';
+import {drawWell,withinWell} from './tide/well-chart.js';
 import { guidance, nearby, spot, objective } from './libretto.js';
 import { ink, bone, gold, edge, pale, silver, mint, rose, shadow } from './ink.js';
 const { min, max, sin, cos, clamp, dist, local, PI, TAU, abs, areas } = W;
+// Discard expired instruction copies without mutating a signed checkpoint.
+// Keep the accessibility description and the text drawn in combat in sync.
+export function displayedNotice(s){
+  if(s.locked&&s.toast?.msg==='靠近敌人再锁定')return null;
+  if(expiredFlueTip(s))return null;
+  if(s.tide?.arc&&s.fight?.key==='watch'&&s.fight.index===1&&s.toast?.msg===wordOf.watch[1]&&
+    s.enemies.some(e=>e.hp&&e.model==='Twins'))return null;
+  if((s.id==='Judges'||s.id==='GlassShed')&&s.fight&&s.toast?.msg===islands[s.id].rule)return null;
+  return s.toast;
+}
+
+// On stages that frame both fighters, the plan only repeats the silhouettes
+// already in view. Keep a tab for the folio and unfold on hover. In fights
+// with other threats the compass keeps tracking them even off screen.
+export function foldedRadar(s,opts){
+  return !!s.fight&&opts.hover!=='map'&&
+    ['Judges','HourDrum','Vitrify','Flue','Apron'].includes(s.id)&&
+    s.enemies.filter(e=>e.hp>0&&e.targetable!==false).length===1;
+}
+function mapTab(d,s,L,opts){
+  const x=L.w-(L.portrait?73:92),y=L.portrait?41:47;
+  const key=opts.touch?'':primary('map',opts.pad).replace('十字键 ','');
+  const k=key.length>1?41:24,place=plotTitle(s)||'夜图';
+  const left=x-(key?k*.5+36:0),w=key?138:98;
+  stroke(d,x,y,w,30,'#07141e',-.064,.73);
+  if(key){
+    stroke(d,left,y,k,22,'#8c3523',-.08,.93);
+    d.text(key,left,y,16,bone,'center','latin',630,k-1,1.53);
+  }else{
+    d.shape([[x-41,y+7],[x-41,y-7],[x-34,y-10],[x-27,y-6],[x-20,y-9],[x-20,y+6],[x-27,y+9],[x-34,y+5]],null,gold,1.4);
+    d.segment(x-34,y-10,x-34,y+5,gold,1.27);
+    d.segment(x-27,y-6,x-27,y+9,gold,1.27);
+  }
+  d.text(place,x+(key?k*.5:14),y,L.portrait?16.8:17.8,bone,'center','serif',570,key?78:65,2.31);
+  d.region('map',x-w*.5,y-32,w,64,'夜图、行囊与设置');
+}
 // The combat map holds the entire arena still. In the streets the paper
 // window follows the player, with gaps at the river's edge for raised bridges.
-function needle(d,s,L,opts) {
+function needle(d,s,L,opts,g) {
+  if(foldedRadar(s,opts))return mapTab(d,s,L,opts);
   const {group,c,shape,circle,glow,text,region}=d;
   const {w,small,portrait}=L;
   const r=portrait?46:small?51:59, x=w-(portrait?76:small?92:111),y=r+(portrait?10:16);
@@ -43,9 +86,11 @@ function needle(d,s,L,opts) {
       shape([[-1.4,-.5],[-.77,-.91],[.34,-.87],[1.06,-.98],[1.41,-.69],[1.32,-.25],[1.526,.35],
         [.9,.81],[.18,.95],[-1.16,.77],[-1.37,.34],[-1.29,.16],[-1.48,-.1]].map(([a,b])=>[a*r,b*r]));
       c.clip();
+      const districts=!arena&&s.tide?drawCoasts(d,s,(x,y)=>co({x,y}),k,p,1.59*r/k,1.09*r/k):null;
       for(const id of arena?[s.id]:isDelta(s.id)?deepPlaces:s.tide?streets:W.names) {
         const area=areas[id];
         if(!arena&&s.tide&&id==='Steps')continue;
+        if(!arena&&(abs(area.x-p.x)>1.59*r/k+39||abs(area.y-p.y)>1.09*r/k+39))continue;
         const active=id===s.id;
         const coast=area.edge.map(co);
         if (arena) {
@@ -78,7 +123,7 @@ function needle(d,s,L,opts) {
             for(const shot of s.shots) if(!shot.ally)
               circle(...co(shot),1.91,'#ffad76');
           });
-        } else shape(coast,active?'#51919389':'#60959a38',active?'#ecddbb':'#aeb9ab9e',active?1.738:1.02);
+        } else if(!districts?.has(id))shape(coast,active?'#51919389':'#60959a38',active?'#ecddbb':'#aeb9ab9e',active?1.738:1.02);
         if(active) {
           let post=0;
           for(const q of area.walls) {
@@ -95,14 +140,18 @@ function needle(d,s,L,opts) {
         }
       }
       if(!arena) {
-        if(s.tide) for(const line of isDelta(s.id)?deepSpans:spans(p)) {
-          const points=line.map(([x,y])=>co({x,y}));
-          shape(points,null,'#0c1622',4.2,false);
-          shape(points,null,line.some(q=>q[2]<0)?'#6afff5':'#c4d2c2b6',2.61,false);
+        if(s.tide&&isDelta(s.id))drawStreets(d,s,k,r,co);
+        else if(s.tide){
+          for(const line of spans(p)){
+            if(withinWell(line))continue;
+            const points=line.map(([x,y])=>co({x,y}));
+            shape(points,null,'#0c1622',4.2,false);
+            shape(points,null,line.some(q=>q[2]<0)?'#6afff5':'#c4d2c2b6',2.61,false);
+          }
+          drawWell(d,s,k,co,r);
         }
         else for(const q of W.roads)
           if(q.id!==W.lift.id||W.raised(s))d.segment(...co(areas[q.a]),...co(areas[q.b]),silver,1.73);
-        const g=guidance(s);
         if(g?.line) {
           c.setLineDash([3,4.7]);
           shape([p,...g.line].map(co),null,'#ffda77',2.39,false);
@@ -123,13 +172,14 @@ function needle(d,s,L,opts) {
     const yy=portrait?r+2:r+5;
     const wide=key.length>1;
     const shift=opts.touch?0:wide?25:16;
-    const span=min(79,room.zh.length*(portrait?16.12:18.2));
+    const place=plotTitle(s)||room.zh;
+    const span=min(79,place.length*(portrait?16.12:18.2));
     if(!opts.touch) {
       const a=-span*.5-5;
       stroke(d,a,yy,wide?53:25,23,hot?'#ed5432':'#a63427',-.09,.98);
       text(key,a,yy,wide?14.3:17.3,'#fff2d7','center','latin',690,wide?48:22);
     }
-    text(room.zh,shift,yy,portrait?16.17:18.1,hot?mint:'#f1ecda','center','serif',590,span,2.63);
+    text(place,shift,yy,portrait?16.17:18.1,hot?mint:'#f1ecda','center','serif',590,span,2.63);
   },x,y);
   region('map',x-1.44*r,y-r,2.88*r,r*2+21,'夜图、行囊与设置');
 }
@@ -225,12 +275,11 @@ function boss(d, s, L, e) {
     );
   }
 }
-function guide(d, s, view, L, opts) {
+function guide(d, s, view, L, opts, g) {
   const { p } = s,
     { w, h, u, mx, portrait } = L;
   const { group, text, shade, diamond, icon, region, medallion, circle, segment, glow } = d;
-  const g = guidance(s),
-    target = nearby(s, true);
+  const target = nearby(s, true);
   const px = view.viewport.scaleX / u,
     low = h - (opts.touch ? 222 : 118);
   const project = (q, z = 0) => {
@@ -243,12 +292,16 @@ function guide(d, s, view, L, opts) {
       road = W.atRoad(p);
     fork(d,s,southLanding,project,L,opts,interact);
     const following=pilot(d,s,g,project,L,opts,interact);
+    const traced=s.tide&&g?.line?.length;
     let destinationShown = false;
     for (const link of from.paths) {
       if (s.tide && (s.tide.turn || s.tide.pressure || p.floor < -0.1 || !lanes.includes(link.id) || (s.id === 'Steps' && !s.tide.route))) continue;
       if (road && road.id !== link.id) continue;
       const next = link.to,
         a = road ? W.ahead(link.end, link.yaw, 1.042) : W.ahead(link.start, link.yaw, 0.446);
+      // A street can wind around the back of its old bridge mouth. A
+      // second, projected compass here can point back into a closed wall.
+      if(traced&&(W.roadOpen(s,link)||dist(p,a)>5.22||g.to===next))continue;
       if (dist(a, p) < 2.476 || (g?.to === next && road && dist(g.pos, p) < 3.376)) continue;
       const v = project(a, 0.14),
         selected = g?.to === next;
@@ -289,13 +342,20 @@ function guide(d, s, view, L, opts) {
         );
       }
     }
-    if (g && !following && !s.tide?.turn && !s.tide?.pressure && (g.to !== s.id || g.local) && !destinationShown) {
+    if(g&&(traced||isDelta(s.id))&&!following&&!interact&&!s.banner&&!s.tide?.turn&&!s.tide?.pressure){
+      const v=routeMarker(p,g,project,L,low);
+      if(v&&(!g.local||s.pin||g.road||!isDelta(s.id))){
+        glow(v.x,v.y,22,'#ffcf6741');
+        icon('arrow',v.x,v.y,11.21,gold,v.a);
+        if(v.showLabel&&!g.road)text(g.label,v.x,v.y+20,14.73,pale,'center','body',590,112,3.29);
+      }
+    }else if (g && !traced && !isDelta(s.id) && !following && !s.tide?.turn && !s.tide?.pressure && (g.to !== s.id || g.local) && !destinationShown) {
       const actual = project(g.pos),
         a = project(p),
         dx = actual.x - a.x,
         dy = actual.y - a.y;
       const off = actual.x < 42 || actual.x > w - 42 || actual.y < (portrait ? 135 : 100) || actual.y > low;
-      if ((off || (isDelta(s.id)&&!g.local) || s.tide && s.pin && (!target || g.local && target.id !== g.signal)) &&
+      if ((off || s.tide && s.pin && (!target || g.local && target.id !== g.signal)) &&
           !interact && !s.banner && abs(dx)+abs(dy)>0.01) {
         const f = min((w * 0.371) / (abs(dx) + 0.01), (h * 0.292) / (abs(dy) + 0.01));
         const x = clamp(a.x + dx * f, 62, w - 62),
@@ -315,6 +375,27 @@ function guide(d, s, view, L, opts) {
     }
     if (target) {
       const a = project(target.pos, target.id === 'stall' ? 4.68 : 2.744);
+      // The passengers step in behind the handwheel. Place the whole
+      // label, including its touch region, above their landing.
+      if(target.id==='turn'&&s.id==='Steps'&&interact){
+        const dock=project(target.pos,4.81);
+        a.y=clamp(min(a.y-(portrait?48:65),dock.y),portrait?176:145,h-104);
+        if(!s.tide.route){
+          const pivot=project(target.pos,1.49);
+          if(w>=696&&pivot.x+303<w){
+            a.x=pivot.x+185;
+            a.y=clamp(pivot.y-31,175,h-151);
+            segment(pivot.x+54,pivot.y-9,a.x-79,a.y-12,'#edc580bd',1.53);
+          }else a.y=clamp(a.y-68,portrait?197:141,h-131);
+        }
+      }
+      // The north light occupies the old interaction label at both camera scales.
+      // Lift the touch region with its label, and leave the drum visible on return.
+      if(s.id===drumRoom&&(target.id==='craft'||target.id==='recall')){
+        const north=project({x:target.pos.x,y:target.pos.y-lampReach},.082);
+        const brow=project({x:target.pos.x,y:target.pos.y-10.5},.082);
+        a.y=clamp(min(north.y-58,brow.y-23),105,h-96);
+      }
       if (interact && a.y > 61 && a.y < h - 61) {
         const x = clamp(a.x, 117, w - 117),
           y = clamp(a.y - 13, 101, h - 96);
@@ -333,7 +414,8 @@ function guide(d, s, view, L, opts) {
           3.54,
         );
         region(key, x - 103, y - 26, 206, 52, interact.action);
-      } else if (!interact&&a.x>=22&&a.x<=w-22&&!(target.id==='turn'&&awake(s))) {
+      } else if (!interact&&a.x>=22&&a.x<=w-22&&!(target.id==='turn'&&awake(s))&&
+          !(s.id===drumRoom&&target.id==='craft')&&!(isDelta(s.id)&&g&&!g.local&&['recall','reread','replay'].includes(target.id))) {
         const k = 4.67 * sin(s.now * 2.77);
         diamond(a.x, a.y + k, 8.62, ink, gold, 1.691, 1.233);
         diamond(a.x, a.y + k, 3.92, pale);
@@ -435,10 +517,11 @@ export function hud(d, s, view, L, opts) {
   const head=topLayout(L);
   const {margin,top,scale:size,objectiveY}=head;
   const vanish = s.death ? clamp(1 - s.death * 4) : 1;
+  const route=s.fight?null:guidance(s);
   group(
     () => {
-      strokeLayer(d,s,view,L,opts);
-      guide(d, s, view, L, opts);
+      strokeLayer(d,s,view,L,opts,route);
+      guide(d, s, view, L, opts,route);
       landingInk(d,s,view,L);
       bowlSigns(d,s,view,L);
       paperSigns(d,s,view,L);
@@ -470,7 +553,7 @@ export function hud(d, s, view, L, opts) {
           text(i ? '开闸' : '拧铜管',xx+19,y+21,15,a?gold:bone,'left','body',500);
         }
       } else group(() => portraitHUD(d,s,opts), margin, top, 0, 1, size);
-      needle(d,s,L,opts);
+      needle(d,s,L,opts,route);
       if (e&&!lockMeters(d,s,L,head,gauge)&&!pairMeters(d,s,L,head,gauge)) boss(d, s, L, e);
       if (s.tide?.arc) tell(d,s,view,L,opts,head);
       if (s.fight?.lesson) lessonRibbon(d, s, L, opts);
@@ -482,7 +565,7 @@ export function hud(d, s, view, L, opts) {
               '交互可离开',
               opts.touch ? '点「交互」离开' : '按 ' + primary('interact', opts.pad) + ' 离开',
             )
-          : objective(s));
+          : throughLine(s,route,objective(s)));
         const x = portrait ? mx : margin + 9;
         // The map seal extends below its compass rose on narrow canvases.
         const y = portrait ? s.tide?.arc&&s.fight?head.captionY:max(135,objectiveY) : objectiveY;
@@ -541,7 +624,7 @@ export function hud(d, s, view, L, opts) {
           q,
         );
       }
-      const toast = s.toast;
+      const toast = displayedNotice(s);
       if (opts.tips) openingLine(d, s, L, opts);
       else if (toast && !toast.pilot && (e || !s.fight || toast.msg!==objective(s)) && toast.msg!==bossNote(s,e)) {
         const msg = toast.msg;

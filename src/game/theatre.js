@@ -1,6 +1,9 @@
 import {ebbEstuarySurface} from './ebb/depth.js';
+import {canalMirror,waterMirror} from './canal-mirror.js';
 import {pierLead} from './tide/pier-read.js';
 import {houndFrame,upperWalkFrame} from './tide/hound-frame.js';
+import {pumpDrain} from './ebb/mill-yard.js';
+import {streetFrame,puppetFrame} from './street-frame.js';
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
 import {fairBridgeFrame} from './ebb/fair-bridge-frame.js';
 import {seedbedFrame,seedhouseLook} from './ebb/seedhouse.js';
@@ -134,10 +137,19 @@ export async function theatre(canvas) {
       }
       if(height<loc.y+${margin.toFixed(3)}&&best<halfWidth-.032)discard;
     }`;
+  // The recessed basin has a flared mouth and a dog-leg. Use its surveyed
+  // retaining lip here too, so the tide never floods a dry standing place.
+  const lip=pumpDrain.map(([x,y],i)=>{
+    const [u,v]=pumpDrain[(i+1)%pumpDrain.length],f=n=>n.toFixed(6);
+    if(y===v)return '';
+    return `if(v.y>=${f(Math.min(y,v))}&&v.y<${f(Math.max(y,v))}&&
+      v.x<${f(x)}+(v.y-${f(y)})*(${f((u-x)/(v-y))}))inside=!inside;`;
+  }).join('\n');
+  const bank=canalMirror(renderer);
   const water = new T.Mesh(
     new T.PlaneGeometry(1500, 1500),
     new T.ShaderMaterial({
-      uniforms: { moment: seaTime, channel, rings: { value: -1 }, shallows:{value:new T.Vector4()},
+      uniforms: { ...bank.uniforms,moment: seaTime, channel, rings: { value: -1 }, shallows:{value:new T.Vector4()},
         trough:{value:trough},troughOpen:{value:0},sump:{value:sump},sumpOpen:{value:0},tailCut:{value:tailCut},tailCutOpen:{value:0} },
       side: T.DoubleSide,
       vertexShader:
@@ -148,6 +160,7 @@ export async function theatre(canvas) {
       uniform vec4 trough[${trough.length}],sump[${sump.length}],tailCut[${tailCut.length}];
       varying vec3 loc;
       ${reflection}
+      ${waterMirror}
       float tex(vec2 u){
         vec3 h=fract(vec3(u.xyx)*vec3(.103,.11,.1));h+=dot(h,h.yzx+33.33);
         return fract((h.x+h.y)*h.z);
@@ -157,6 +170,11 @@ export async function theatre(canvas) {
         // Cut out only the shared walkable footprint behind a real retaining wall.
         ${dryCut('trough',crossings.DrownedReturn.ink,[320,342,-134,-110])}
         ${dryCut('sump',crossings[serviceSlug].machine,crossings[serviceSlug].machine.bounds,.108)}
+        if(sumpOpen>.5&&v.x>234.&&v.x<248.&&v.y>35.&&v.y<51.){
+          bool inside=false;
+          ${lip}
+          if(inside)discard;
+        }
         ${dryCut('tailCut',spill,spill.bounds,.064)}
         float t=moment;
         float s=sin(v.x*.93+v.y*.25+t*.8)+sin(2.7*v.y+.13*v.x-t*.43);
@@ -198,7 +216,7 @@ export async function theatre(canvas) {
           }
         }else if(rings>=0.) c=tideWater(c,v,s,w,f);
         c+=(f-.5)*.039;
-        gl_FragColor=vec4(c,1.);
+        gl_FragColor=vec4(underBank(c,v),1.);
       }`,
     }),
   );
@@ -212,7 +230,7 @@ export async function theatre(canvas) {
     ratio = 1,
     quality = 1,
     last = null, deckFrame=null;
-  const follow = { x: 0, z: 0, t: 0, w: 0, phi: 0, last: '' };
+  const follow = { x: 0, z: 0, t: 0, w: 0, phi: 0, theta: 0, last: '' };
   const eye = new T.Vector3(),
     look = new T.Vector3();
   function resize(q = quality) {
@@ -227,6 +245,7 @@ export async function theatre(canvas) {
     ratio = width / height;
     quality = q;
     renderer.setSize(w, h, false);
+    bank.resize(w,h,quality);
     light.resize(w, h, quality === 0 || w < 967);
     Object.assign(stats, { width: w, height: h, quality, lampCount: cast.lampCount });
     Object.assign(viewport, { width, height });
@@ -525,7 +544,7 @@ export async function theatre(canvas) {
         b = s.fight,
         live = s.enemies.filter((e) => e.hp > 0 && e.targetable!==false && !(e.model===foldBoss&&e.phaseTime>0));
       const wide = b?.duel;
-      let phi = portrait ? 0.941 : 0.766;
+      let phi = portrait ? 0.941 : 0.766,theta=0;
       const touch = view.touch;
       let w = portrait ? max(14.942, ratio * 19.177) : max(22.77, ratio * 12.837);
       let x = p.x,
@@ -612,9 +631,9 @@ export async function theatre(canvas) {
           ({x,z,phi,w}=kettleFrame(court,p,left,ratio,leaf));
         }
         if(s.id==='Judges'&&target.model==='ShadowCourt'){
-          const stripe=portrait&&b.strokes?.find(z=>z.juryLamp!=null&&!z.cut&&!z.hit&&z.t<z.wind+.14);
+          const stripe=portrait&&b.strokes?.find(z=>(z.juryLamp!=null||z.juryMask===1&&z.kind==='judgment')&&!z.cut&&!z.hit&&z.t<z.life);
           const lens=stripe&&juryLights[stripe.juryLamp];
-          ({x,z,phi,w}=juryFrame(court,p,left,ratio,lens?{x:court.x+lens[0],y:court.y+lens[1]}:null));
+          ({x,z,phi,w}=juryFrame(court,p,left,ratio,lens?{x:court.x+lens[0],y:court.y+lens[1]}:stripe||null));
         }
         if(s.id===prismRoom){
           const prism=b.strokes?.find(v=>v.kind===prismKind&&!v.cut);
@@ -707,6 +726,8 @@ export async function theatre(canvas) {
         }
       }
       if(s.tide?.voyage&&!b&&!s.tide.relaying)({x,z,phi,w}=upperWalkFrame(s,ratio,{x,z,phi,w}));
+      ({x,z,phi,w,theta}=streetFrame(s,ratio,{x,z,phi,w,theta},view.reduced));
+      if(b&&s.id==='Apron')({z,phi,w}=puppetFrame(s,target,ratio,{z,phi,w},view.reduced));
       if (touch && !portrait) w *= 1.031;
       if (!b) {
         w *= 1.056;
@@ -731,6 +752,7 @@ export async function theatre(canvas) {
         Math.abs(follow.w - w) > (s.tide?.voyage ? 31 : 9.67);
       const k = snap ? 1 : 1 - Math.exp(-step * (p.dodge ? 15.411 : 11.827));
       phi=follow.phi=mix(follow.phi,phi,snap ? 1 : 1-Math.exp(-step*6.817));
+      theta=follow.theta=mix(follow.theta,theta,snap ? 1 : 1-Math.exp(-step*5.23));
       x = follow.x = x + clamp((follow.x - x) * (1 - k), -w * 0.213, w * 0.213);
       z = follow.z = z + clamp((follow.z - z) * (1 - k), (-w / ratio) * 0.268, (w / ratio) * 0.268);
       w = follow.w = mix(follow.w, w, snap ? 1 : 1 - Math.exp(-step * 4.21));
@@ -743,7 +765,7 @@ export async function theatre(canvas) {
         w -= force * 1.61;
       }
       const room = Wroom(s);
-      info = { x, z, y: 0.675 + (p.floor || 0), theta: 0, phi, w, room };
+      info = { x, z, y: 0.675 + (p.floor || 0), theta, phi, w, room };
       if (s.tide?.turn && !view.reduced) turningCamera(s, info, portrait);
       if (s.tide?.ledger.hunt === 'lost' && !b && room === 'Hunt') {
         const keeper = actor('Hound',-44.826,-22.36,time,1.187,2);
@@ -836,9 +858,11 @@ export async function theatre(canvas) {
       return figure;
     };
     const accounts=ledgerReading(s.fight);
-    const artwork=deckFrame?{...s,p:lift(s.p),enemies:s.enemies.map(deckEnemy),jars:s.jars.map(lift),fx:s.fx.map(lift)}:accounts?{...s,enemies:s.enemies.map(e=>e.model==='DebtGuest'?{...e,accounts}:e)}:s;
+    const artwork=deckFrame?{...s,p:lift(s.p),enemies:s.enemies.map(deckEnemy),jars:s.jars.map(lift),fx:s.fx.map(lift)}:accounts?{...s,enemies:s.enemies.map(e=>e.model==='DebtGuest'?{...e,accounts}:e)}:
+      s.id==='Apron'&&s.fight?.strokes?.length?{...s,enemies:s.enemies.map(e=>e.model==='Strings'?{...e,strings:s.fight.strokes}:e)}:s;
     const exposed=lockExposed(artwork);
-    const lionAnswer=artwork.fight?.strokes?.some(z=>z.kind===lionRail&&z.verbStep===2&&z.verbThrown);
+    const lionAnswer=artwork.fight?.strokes?.some(z=>z.kind===lionRail&&z.verbStep===2&&z.verbThrown)||
+      artwork.fx?.some(f=>f.ropeEnd&&f.lionId!=null);
     const posed=exposed||watchState(artwork)?.scene||lionAnswer?{...artwork,enemies:artwork.enemies.map(e=>{
       const work=lockWorkPose(artwork,e,view.reduced),reply=lionAnswer&&lionRailReply(artwork,e,view.reduced);
       return e===exposed?.e?{...e,lockJamPose:view.reduced?.88:clamp(exposed.remaining/.102)}:
@@ -870,9 +894,11 @@ export async function theatre(canvas) {
     Object.assign(viewport, project(0, 0, 0.946), {
       scaleX: width / w,
       scaleY: (width / w) * sin(phi),
+      yaw: f.mode==='play'?theta:0,
       tilt: phi,
     });
     vfx.draw(artwork, t, f, env, camera);
+    bank.render(scene,camera,water,!!(estuary||canal),t,view.reduced,env.lamps);
     light.render(
       scene,
       effects,
@@ -913,6 +939,7 @@ export async function theatre(canvas) {
       if (o.geometry) geometry.add(o.geometry);
     });
     for (const g of geometry) g.dispose();
+    bank.dispose();
     water.material.dispose();
     sky.material.dispose();
     vfx.dispose();

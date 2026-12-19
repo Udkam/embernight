@@ -5,6 +5,7 @@ import {reversedTrace} from './ebb/reversed-rails.js';
 import { leafMoves } from './tide/leaves.js';
 import { turntable, fit } from './tide/wardrobe.js';
 import { aimLens, fingers, overSheet } from './tide/atlas.js';
+import {groundAxes,groundAim} from './street-frame.js';
 import { bindingEditor } from './remap.js';
 import { applyLayout, trialLayout } from './layout.js';
 import { keymap, directions, mouseActions, guideTabs, bindings, openingTips } from './bindings.js';
@@ -30,7 +31,7 @@ import { inputMode, underCursor } from './intent.js';
 import { Controller } from './controller.js';
 import { Concert } from './concert.js';
 import { pen } from './ink.js';
-import { hud } from './hud.js';
+import { hud,displayedNotice } from './hud.js';
 import { combatArt } from './warnings.js';
 import { title, cinema, sceneCaption, modal } from './menus.js';
 import { clamp, direction, max, min } from './land.js';
@@ -204,7 +205,9 @@ function controls() {
   const d = Math.max(1, Math.hypot(x, y));
   // Reproject a still cursor against the moving camera until the player
   // switches to a movement key or the touch stick.
-  const look = freeAim?.angle ?? pad.frame.aim;
+  const camera=stage.viewport.yaw;
+  [x,y]=groundAxes(x,y,camera);
+  const look = groundAim(freeAim?.angle ?? pad.frame.aim,camera);
   const mouse = look == null && aim ? pointAt(aim.pt) : null;
   const last = !x && !y && !aim && look == null ? nudge : null;
   const yaw=look??mouse?.angle??last?.angle??null;
@@ -411,7 +414,7 @@ function pointer(e) {
     portraitDrag.end(id);
     if (stick?.id === id) stick = null;
     if (freeAim?.id === id) {
-      if (freeAim.angle != null) nudge = { angle: freeAim.angle, mode: 'look' };
+      if (freeAim.angle != null) nudge = { angle: groundAim(freeAim.angle,stage.viewport.yaw), mode: 'look' };
       freeAim = null;
     }
     held.delete(handle);
@@ -471,7 +474,7 @@ function pointer(e) {
       stick && Math.abs(stick.u) + Math.abs(stick.v) > 0.076 ? Math.atan2(stick.v, stick.u) : undefined;
     if (touchEvent && holding.has(hit.key) && !freeAim)
       freeAim = { id, x: pt.x, y: pt.y, angle: null, strength: 0 };
-    dispatch(hit.key, freeAim?.angle ?? stickDirection);
+    dispatch(hit.key, groundAim(freeAim?.angle ?? stickDirection,stage.viewport.yaw));
   } else if (touchEvent) {
     if (!stick && pt.x < ui.clientWidth * 0.54) stick = { id, x: pt.x, y: pt.y, u: 0, v: 0 };
     else if (!freeAim && pt.x >= ui.clientWidth * 0.54)
@@ -708,7 +711,7 @@ function pollPad(dt) {
       (m.elapsed || 0) < 0.248
     )
       continue;
-    dispatch(key, f.aim ?? (f.x || f.y ? Math.atan2(f.y, f.x) : undefined));
+    dispatch(key, groundAim(f.aim ?? (f.x || f.y ? Math.atan2(f.y, f.x) : undefined),stage.viewport.yaw));
     if (journey.s !== s || s.panel !== m || s.cut !== c) break;
   }
 }
@@ -776,6 +779,8 @@ function report(error) {
 }
 function state() {
   const current = JSON.parse(describe(journey.s));
+  if(!displayedNotice(journey.s))delete current.banner;
+  if(current.cut&&journey.s.cut)current.cut.line=sceneCaption(journey.s)?.[0]??'';
   return JSON.stringify({
     ...current,
     ...(editor.active ? { mode: 'remap' } : {}),

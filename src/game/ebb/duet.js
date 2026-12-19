@@ -43,7 +43,11 @@ export function pullCurtain(s,z){
   panel.cut=true;
   b.raised=(b.raised||0)+1;
   const centre=ahead(panel,panel.a,panel.reach/2);
-  ring(s,centre,2.592,'mint',.551);voice(s,'glide',.48,z.beat===1?.887:1.071,centre);
+  // The collision is retired this tick. The last fold may still be
+  // hauled up by this hand, including on a replay of the release.
+  ring(s,centre,2.592,'mint',.551,{curtainLift:z.beat,curtainAxis:panel.a,
+   curtainSpan:panel.reach,curtainEdge:panel.r*panel.side,curtainDrop:panel.t/panel.wind});
+  voice(s,'glide',.48,z.beat===1?.887:1.071,centre);
   for(const k of [.23,.5,.77])shards(s,ahead(panel,panel.a,k*panel.reach),'mint',6,1.21);
 }
 

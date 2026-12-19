@@ -572,7 +572,7 @@ export function lighting(renderer) {
     const battle=s.fight, foe=room.delta&&s.enemies.find(q=>q.boss&&q.hp);
     const film=battle?.key===reel;
     const page=roomPlate(room.id);
-    const domain=[foldRoom,huntRoom,exchangeRoom].includes(room.id)?0:film?14:page!=null?page+1:room.outer?room.book+8:room.delta&&room.book>=0?room.book+1:room.delta?(battle?.memory??6)+1:0;
+    const domain=[foldRoom,huntRoom,exchangeRoom,'Judges'].includes(room.id)?0:film?14:page!=null?page+1:room.outer?room.book+8:room.delta&&room.book>=0?room.book+1:room.delta?(battle?.memory??6)+1:0;
     const second=foe?.phase>1;
     const fade=film?.986:foe?.model==='Shanshui'?(second?1:.676):foe?.model==='Anchorite'?1:second?1:foe?.boss?.732:.071;
     const shift=foe?.model==='Shanshui'&&second;

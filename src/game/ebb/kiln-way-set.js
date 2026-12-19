@@ -5,6 +5,11 @@ import {kilnMasks,cutKilnScenery} from './kiln-cut.js';
 import {buildKilnSkin} from './kiln-skin.js';
 import {mountColdBowlTurn} from './cold-bowl-set.js';
 import {draftDoor,draftLever,draftPhase,draftHalf,yardHalf,kilnTower} from './kiln-spine.js';
+import {courses,plat} from '../terrain.js';
+import {porcelainYard} from './porcelain-yard.js';
+import {stain} from './festival-joinery.js';
+import {fireCoat} from './porcelain-ground.js';
+import {flueCrown} from './porcelain-draught.js';
 
 const {abs,atan2,ceil,cos,sin,PI,hypot,min,max}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -95,13 +100,22 @@ function dryingYard(b){
  }
 }
 const measuredRoads=Object.values(crossings).filter(q=>q.kiln);
-const clearTrail=kilnMasks(measuredRoads,['Biscuit','Flue','Vitrify'].map(n=>
- islands[n].edge.map(([x,y])=>[x+islands[n].x,y+islands[n].y])));
+// The old banks closed off the south of the kiln. Trim only their
+// scenic clay against the real unloading inlet and the expanded court.
+// The arch, old cold-bowl shelf and the pressure leaf keep their seats.
+const workingFloors=porcelainYard.lots.flatMap(q=>courses(plat(q)))
+ .filter(poly=>poly.some(([x,y])=>x>=379&&y>=33&&y<=68));
+const clearTrail=kilnMasks(measuredRoads,[...['Biscuit','Flue','Vitrify'].map(n=>
+ islands[n].edge.map(([x,y])=>[x+islands[n].x,y+islands[n].y])),...workingFloors]);
 export function mountKilnWay(way,batch,light,parts){
- const group=new T.Group(),q=way.kiln,b=batch(),beads=[],earth=cutKilnScenery(b,clearTrail);
- const clay=light.material();clay.uniforms.bakedClay.value=q.cold?.42:.66;
+ const group=new T.Group(),q=way.kiln,b=batch(),beads=[],steam={value:0};
+ const kilnStone={facet:(v,c,...args)=>b.facet(v,stain(c),...args)};
+ const earth=cutKilnScenery(kilnStone,clearTrail);
+ const clay=light.material();clay.uniforms.bakedClay.value=q.cold?.17:.31;
+ clay.uniforms.printGain={value:0};
+ fireCoat(clay);
  group.name=q.kind==='vault'?'冷窑拱腹':'窑脊升道';
- buildKilnSkin(measuredRoads,q.kind,b);
+ buildKilnSkin(measuredRoads,q.kind,kilnStone);
  if(q.cold){
   // Same grey clay forms the visible yard edge and the back of its vault,
   // not extra detached shelves. Trim is taken against all walkable routes.
@@ -111,10 +125,20 @@ export function mountKilnWay(way,batch,light,parts){
   const wall=q.deck.slice(1,-1);
   mountainCut(earth,wall,q.half,-1,[.26,.99,1.42,1.19,.38],[1.23,1.37,1.92,1.52,.96]);
  }else{
-  // The front edge is the deep face of the same kiln, rather than two
-  // platforms. The back serves as the carved shoulder next to the old court.
-  mountainCut(earth,q.draft,draftHalf,1,[.071,.49,.87,1.09,1.31,1.1,.57],[1.45,2.30,2.94,3.14,2.88,2.55,1.79]);
-  mountainCut(earth,q.draft,draftHalf,-1,[.13,.77,1.48,1.37,1.019,.72,.32],[.58,.88,1.57,1.91,1.73,1.45,.66]);
+  const fires=light.material(),jacket=batch();
+  fires.uniforms.printGain={value:0};
+  fires.uniforms.steam=steam;
+  fireCoat(fires);
+  if(fires.fragmentShader){
+   fires.fragmentShader='uniform float steam;\n'+fires.fragmentShader.replace('if(wick.w>.001)',
+    'if(glow>.21)c=mix(vec3(.192,.151,.128),c,steam);if(wick.w>.001)');
+  }
+  const shoulder=q.draft.slice(0,4);
+  mountainCut(earth,shoulder,draftHalf,1,[.071,.49,.87,.274],[1.45,2.30,2.94,1.18]);
+  mountainCut(earth,shoulder,draftHalf,-1,[.13,.77,1.48,.39],[.58,.88,1.57,1.91]);
+  flueCrown(cutKilnScenery(jacket,clearTrail));
+  const chamber=jacket.bake(fires);
+  chamber.name='KilnBellows';group.add(chamber);
   // This steep shoulder ties the west loading terrace into the east hill.
   // It stays below the edges of the two actual walking strips.
   const spur=[[397.77,48.91,-.61],[401.72,48.29,.42],[405.52,50.08,.95],
@@ -139,7 +163,8 @@ export function mountKilnWay(way,batch,light,parts){
   const mouth=kilnAt(q,12.82),end=kilnAt(q,19.08),mid=kilnAt(q,15.95);
   object('KilnPortal99',mouth.x,mouth.y,mouth.h,mouth.yaw);
   object('KilnPortal99',end.x,end.y,end.h,end.yaw,.996);
-  veil=light.material();veil.uniforms.bakedClay.value=.57;veil.transparent=true;veil.depthWrite=false;
+  veil=light.material();veil.uniforms.bakedClay.value=.57;veil.uniforms.printGain={value:0};veil.transparent=true;veil.depthWrite=false;
+  fireCoat(veil);
   roof=object('KilnBarrel99',mid.x,mid.y,mid.h,atan2(end.y-mouth.y,end.x-mouth.x),1,veil);
   coldBowl=mountColdBowlTurn(object('KilnColdBowl99',coldBench.x,coldBench.y,coldBench.floor,-.53));
   beads.push({x:mouth.x-.41,y:mouth.y+.45,z:mouth.h+2.62,w:.51},
@@ -148,8 +173,18 @@ export function mountKilnWay(way,batch,light,parts){
   object('KilnSpineTower100',kilnTower.x,kilnTower.y,kilnTower.h-.16,kilnTower.yaw,1.03);
   door=object('KilnDraftFrame100',draftDoor.x,draftDoor.y,draftDoor.h,draftDoor.yaw);
   leaf=door.getObjectByName('KilnDraftLeaf100');
-  lever=object('KilnDraftWheel100',draftLever.x,draftLever.y,draftLever.floor,.064,.86);
+  // The model turns about local Z. The old placement presented its
+  // narrow outer edge instead of its spokes to the main camera.
+  lever=object('KilnDraftWheel100',draftLever.x,draftLever.y,draftLever.floor,PI*.5+.246,.86);
   dial=lever.getObjectByName('KilnDraftDial100');
+  if(dial){
+   const rim=light.material();
+   rim.uniforms.printGain={value:0};rim.uniforms.steam=steam;
+   fireCoat(rim);
+   if(rim.fragmentShader)rim.fragmentShader='uniform float steam;\n'+rim.fragmentShader.replace(
+    'if(wick.w>.001)','c=mix(c,vec3(.98,.683,.271)*(.783+.217*h),steam*.62);if(wick.w>.001)');
+   dial.traverse(o=>{if(o.isMesh)o.material=rim;});
+  }
   beads.push({x:kilnTower.x,y:kilnTower.y,z:kilnTower.h+2.51,w:.81},
    {x:draftDoor.x,y:draftDoor.y,z:draftDoor.h+1.73,w:.41});
  }
@@ -165,6 +200,7 @@ export function mountKilnWay(way,batch,light,parts){
   coldBowl?.draw(s,f.reduced);
   const draft=draftPhase(s),op=draft*draft*(3-2*draft);
   if(leaf)leaf.position.y=op*2.83;
+  steam.value=1-op;
   if(dial)dial.rotation.z=-op*1.763;
   group.userData.receipt={kind:q.kind,foot:at?.floor??null,lane:at?.lane??null,
     roof:veil?.uniforms.fade.value??null,door:leaf?.position.y??null,draft:lever?draft:null};

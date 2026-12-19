@@ -1,3 +1,4 @@
+import {paintLedgerBead} from './receipt-stroke.js';
 import {silverPlate,plateCorners,insidePlate} from './silver-plate.js';
 import {crosswash,washWidth,washEnds} from './whale-crosswash.js';
 import {traceKind,tracePoint,tracePulse} from './borrowed-ink-trace.js';
@@ -9,7 +10,7 @@ import {glazeRunKind,glazeRunHead,glazeRunWidth,glazeRunOffset} from './glaze-ru
 import {glazeDrawKind,glazeRadius,glazeDrawInner,glazeDrawOuter,glazeDrawTime} from './glaze-draw.js';
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
-export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
+export function paintBossVerb(d,z,path,project,t,ready,reduced=false,limits=null){
  if(z.kind===silverPlate){
   const border='#211f28',paper='#fff3cb',sepia='#b2a285';
   const frame=plateCorners.map(([u,v])=>path(u,v));
@@ -398,32 +399,5 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false){
   d.diamond(x,y,7.2,ready?'#8b542c':'#3e3027','#f7dca5',2.12);
   return true;
  }
- if(z.kind!=='ledgerBead')return false;
- const {x,y}=z,[sx,sy]=project({x:z.sourceX,y:z.sourceY},.422),[qx,qy]=project(z,.075);
- const tone=ready?'#ffefae':z.verbStep===1?'#f1c484':'#e8a592';
- const bead=z.verbStep===1?'#936230':'#8d4e40';
- const rim=Array.from({length:24},(_,i)=>{
-  const a=i*Math.PI/12;return project({x:x+z.r*Math.cos(a),y:y+z.r*Math.sin(a)},.037);
- });
- d.shape(rim,ready?'#db843660':'#c97a3828','#39282a',4);
- d.shape(rim,null,tone,2.65);
- // Each iron tally is engraved on two parts of the actual impact rim,
- // so the first/second mark survives when either body masks the centre.
- for(const u of [-.72,2.24]){
-  const mark=(theta,r)=>project({x:x+r*Math.cos(theta),y:y+r*Math.sin(theta)},.071);
-  for(let i=0;i<z.verbStep;i++){
-   const angle=u+(i-(z.verbStep-1)*.5)*.23;
-   const a=mark(angle,z.r-.162),b=mark(angle,z.r+.094);
-   d.segment(...a,...b,'#38252b',5.24);d.segment(...a,...b,tone,2.63);
-  }
- }
- if(!ready)d.segment(sx,sy,qx,qy,'#a1685528',1.20);
- const lift=ready?.10:reduced?.61:.31+.82*4*t*(1-t);
- const [bx,by]=project(z,lift);
- d.segment(qx,qy,bx,by,'#e7bb925e',1.43);
- d.diamond(bx,by,10.62,bead,tone,2.02);
- d.segment(bx-3.05,by-(z.verbStep===2?1.78:0),bx+3.05,by-(z.verbStep===2?1.78:0),'#fff2d1',1.79);
- if(z.verbStep===2)d.segment(bx-2.93,by+1.72,bx+2.93,by+1.72,'#fff2d1',1.79);
- if(ready)d.circle(qx,qy,9.21,'#f9ae5251',tone,1.22);
- return true;
+ return paintLedgerBead(d,z,project,t,ready,reduced,limits?.pad);
 }

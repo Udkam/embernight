@@ -1,0 +1,83 @@
+// On the streets the view is a function of position only. A reversing
+// traveller should recognise exactly the same profile, even after a reload.
+// [x,z, rx,rz, offset right,offset north, elevation, width at 16:9, yaw]
+const market=[
+ [189.4,30.1,15,13,-2.54,6.52,.434,30.24,.163],
+ [181.1,18.2,8.55,10,-2.92,5.36,.51,26.83,.178],
+ [188.63,13.36,6.82,9.45,.58,3.52,.671,22.09,-.025],
+ [187.43,4.92,5.47,8.28,.26,2.12,.817,19.26,-.041],
+ [172.3,1.3,13,15,.27,1.54,.782,23.91,-.109],
+ [165.7,28.47,13.7,17.53,.52,3.41,.635,25.46,-.194],
+ [189,-16.92,15,12,.39,4.24,.563,30.74,.047],
+ [208.21,14.16,13.52,11,2.81,2.62,.621,28.51,-.148],
+];
+const machines=[
+ [267.8,23.54,23.1,19.51,-1.84,6.39,.47,31.42,.15],
+ [260.17,2.29,12.18,15.7,-2.96,3.44,.619,27.44,.13],
+ [242.1,26.37,14.12,12.37,1.24,3.51,.566,29.32,-.167],
+ [241.88,43.31,13.6,14.81,.54,.62,1.008,23.88,-.038],
+ [232.71,60.28,11,15,-2.53,3.31,.614,29.49,-.123],
+ [201.99,55.8,18.71,11.7,2.19,2.61,.693,26.79,.117],
+ [260.53,84.51,12.16,10.03,2.16,2.12,.647,23.24,-.176],
+ [276.74,79.66,9.71,10.47,-2.43,4.57,.512,27.17,.218],
+ [267.24,76.1,5.47,9.81,.03,1.01,.933,20.23,-.033],
+];
+const theatre=[
+ [422.45,-31.07,10.72,7.6,1.31,3.42,.574,23.51,.168],
+ [424.67,-37.32,4.41,4.08,-.31,2.36,.479,17.11,-.063],
+ [434.17,-36.59,9.61,6.26,2.01,1.12,.895,22.62,-.152],
+ [446.1,-42.78,6.43,10.3,.43,4.21,.611,25.72,-.182],
+ [431.73,-56.76,15.63,10.22,1.03,1.47,.854,24.74,.224],
+];
+const {abs,max,min,cos,sin}=Math;
+const clamp=x=>min(1,max(0,x));
+// Smoothstep with a small plateau. The horizon stays still while facing
+// a threshold. Blend overlapping views in world space, never by room id.
+export function streetFrame(s,ratio,home,reduced=false){
+ const p=s.p;
+ if(!s.tide?.voyage||s.fight||s.cut||s.tide.relaying||s.tide.turn||
+    p.x<149||p.x>462||p.y<-70||p.y>96)return home;
+ const portrait=ratio<.928;
+ let dx=0,dz=0,angle=0,width=0,yaw=0,sum=0;
+ const views=p.x>400?[theatre]:[market,machines];
+ for(const list of views)for(const [x,z,rx,rz,u,v,phi,w,a] of list){
+  if(abs(p.x-x)>=rx||abs(p.y-z)>=rz)continue;
+  const t=clamp((1-((p.x-x)/rx)**2-((p.y-z)/rz)**2)*1.21);
+  const k=t*t*(3-2*t);
+  sum+=k;dx+=k*u;dz+=k*v;angle+=k*phi;width+=k*w;yaw+=k*a;
+ }
+ if(sum<1e-5)return home;
+ const rail=p.x>400?clamp(((p.floor||0)-.23)/.79):0;
+ const weight=clamp(sum)*(1-rail*rail*(3-2*rail)),mix=(a,b)=>a+weight*(b-a);
+ const span=width/sum;
+ const w=portrait?max(15.37,span*.67,ratio*span):max(span*.802,ratio*span*.5625);
+ const lead=portrait?.64:1;
+ return {
+  x:mix(home.x,p.x+lead*dx/sum),z:mix(home.z,p.y-(portrait?.88:1)*dz/sum),
+  w:mix(home.w,w),phi:mix(home.phi,reduced?(portrait?.91:.764):angle/sum*(portrait?.71:1)+(portrait?.324:0)),
+  theta:reduced?0:yaw*weight/sum*(portrait?.49:1)
+ };
+}
+// The upper puppet can be twice as high as the traveller. A level tilt
+// when the two face each other would project the mask over the sword.
+// Pitch only, never yaw: the two hand cranks keep their screen sides.
+export function puppetFrame(s,target,ratio,home,reduced){
+ if(!s.tide?.voyage||!s.fight||s.id!=='Apron'||target?.model!=='Strings'||reduced)return home;
+ const p=s.p,dx=target.x-p.x,dy=target.y-p.y;
+ const narrow=ratio<.928;
+ const ahead=clamp((dy+.27)/1.64);
+ const near=clamp((6.73-Math.hypot(dx,dy))/4.31);
+ const aligned=clamp((3.78-Math.abs(dx))/3.09);
+ const t=ahead*near*aligned,weight=t*t*(3-2*t);
+ const phi=home.phi+(Math.max(home.phi,narrow?1.288:1.21)-home.phi)*weight;
+ return {...home,phi,z:home.z+weight*(narrow?.83:.48),
+   w:home.w*(1-weight*(narrow?.065:.043))};
+}
+// Mouse targets have already passed through the inverse projection.
+// A held stick/key is screen-relative, including while the camera is easing.
+export function groundAxes(x,y,theta=0){
+ if(!theta)return [x,y];
+ const c=cos(theta),s=sin(theta);
+ return [c*x+s*y,c*y-s*x];
+}
+export const groundAim=(angle,theta=0)=>angle==null||!theta?angle:Math.atan2(sin(angle-theta),cos(angle-theta));

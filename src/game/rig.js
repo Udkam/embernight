@@ -16,6 +16,7 @@ import {groundLatch,holdPlantedFoot} from './tide/stride-plant.js';
 import {readStride,strideContact,stanceFractions} from './tide/stride-contact.js';
 import {spoonLip} from './ebb/seventh-seat.js';
 import * as T from '../vendor/three.min.js';
+import {stoopAtCarrier} from './ebb/theater-stoop.js';
 import { keep, hangLantern } from './tide/shots.js';
 import { streets, lanes } from './tide/ground.js';
 import { pawLift, riverPose } from './tide/puppets.js';
@@ -30,6 +31,7 @@ import { attackFacing } from './readable-motion.js';
 import {mothVolley,mothWings} from './moth-volley.js';
 import {balanceWitness} from './ebb/counter-scale.js';
 import { poseLow, lowerSocket } from './ebb/kinetics.js';
+import {poseRulekeeper} from './ebb/rulekeeper-pose.js';
 import {halfBowlPose} from './ebb/flue-performance.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
@@ -300,12 +302,7 @@ function act(e, item, t, pose,reduced=false, first=false) {
   );
   mat.uniforms.flash.value = max(.648 * clamp(e.flash / 0.107), e.phaseTime ? 0.184 + 0.131 * shiver : 0);
   if(model==='Rulekeeper'){
-    const retreat=e.phaseTime>0;
-    root.visible=!retreat;
-    m.RuleBeam.rotation.set(.36*load-.61*thrust,.681+.87*load-1.78*thrust,.19+.63*down);
-    m.RuleLeaf.rotation.z=1.33*load-.12*follow;
-    for(let k=0;k<2;k++)m['RuleBoot'+k].rotation.x=sin(step+k*PI)*moving*.47;
-    root.rotation.x+=.22*load-.26*thrust+.34*down;
+    poseRulekeeper(e,root,m,step,moving,down,reduced);
     return;
   }
   if(model==='SiltWarden'){
@@ -875,6 +872,7 @@ export function mount(scene, model, light, stage) {
     for (let k = 0; k < wheels.length; k++) wheels[k].rotation.z = (k % 2 ? 1 : -1) * t * (0.093 + k * 0.008);
     const opening=firstPerformance(s,frame);
     pilgrim(hero, p, t, subject?.scale || 1, s.death ? clamp(s.death / 0.68) : 0,opening?courierWeight(p):null);
+    if(!s.fight&&!s.cut&&!s.death)stoopAtCarrier(p,hero);
     hero.stride=null;
     if(!opening&&readStride(s,p,frame)){
       const legs=[hero.parts.ShinL,hero.parts.ShinR];
@@ -966,6 +964,7 @@ export function mount(scene, model, light, stage) {
         return;
       }
       pilgrim(g, { ...p, floor: f.floor, a: f.a, x: f.x, y: f.y, dodge: true, swing: null }, t - f.t);
+      if(!s.fight&&!s.cut&&!s.death)stoopAtCarrier(f,g);
       g.mat.uniforms.fade.value = 0.402 * (1 - f.t / f.time);
       g.mat.depthWrite = false;
     });

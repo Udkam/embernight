@@ -22,7 +22,13 @@ export function surveyWay(profile,points,width){
    min(...deck.map(q=>q[1]-q[3])),max(...deck.map(q=>q[1]+q[3]))]};
 }
 // Keep the surveyed high clearance over the old transverse lane.
-export const gradeProfile=(o,x,y)=>section(o,x,y,o.kind!=="doubled silver");
+export function gradeProfile(o,x,y){
+ const main=section(o,x,y,o.kind!=="doubled silver");
+ const side=o.unload;
+ if(!side)return main;
+ const low=section(side,x,y,true);
+ return low.edge>main.edge?{...low,lane:'unload'}:main;
+}
 export const gradePlan=way=>way.ink??way.silk??way.winter??way.machine??way.observatory??way.nursery??way.silver??way.lantern??way.measure??way.reed??way.supply??way.clock??way.lung;
 export function gradedGround(ways,p,r=0,h=p.floor,open=p.openRoutes||0){
  let found=null;

@@ -1,5 +1,5 @@
-import {foilStage,counterPositions,foilCutTarget} from './foil.js';
-import {ledgerBadge,ledgerPress,ledgerTrail,ledgerTracePoint} from './foil-gesture.js';
+import {foilStage,counterPositions,foilCutTarget,foilOpening} from './foil.js';
+import {ledgerBadge,pressAt,ledgerTrail,ledgerTracePoint} from './foil-gesture.js';
 import {ahead,clamp,dist} from '../land.js';
 
 const ink='#33222a',cream='#ffebc7',rim='#f9ffdf',coal='#171f29',jade='#86e2c5';
@@ -23,7 +23,7 @@ function glyph(d,key,x,y,scale,pigment,inverse=false){
     if(key==='charged')d.segment(...at(1,-2),...at(4,-4),inverse?coal:cream,1.33*scale);
   }
 }
-function ticket(d,p,x,y){
+function ticket(d,p,x,y,canTear){
   const k=p.active?1.22:.87,point=(a,b)=>[x+a*k,y+b*k];
   // Cut paper no longer masquerades as a selectable target. Its real 3D
   // halves slide while a short dashed ink edge locates their former joint.
@@ -35,14 +35,17 @@ function ticket(d,p,x,y){
   if(p.key==='blank')return;
   const edge=p.active?rim:'#f6d7a0';
   if(p.active){
-    d.segment(...point(-16,6),...point(-2,6),coal,3.3);
-    d.segment(...point(2,6),...point(16,6),coal,3.3);
+    // These two timer bars sit clear of the printed paper, even at full
+    // extension. Only the genuinely rewritable order carries a tear notch.
+    d.segment(...point(-16,10),...point(-2,10),coal,3.3);
+    d.segment(...point(2,10),...point(16,10),coal,3.3);
     const hold=1-p.phase;
     if(hold>0){
-      d.segment(...point(-16,6),...point(-16+14*hold,6),rim,1.75);
-      d.segment(...point(16,6),...point(16-14*hold,6),rim,1.75);
+      d.segment(...point(-16,10),...point(-16+14*hold,10),rim,1.75);
+      d.segment(...point(16,10),...point(16-14*hold,10),rim,1.75);
     }
-    d.diamond(...point(0,-15),4.62,edge,coal,1.84);
+    if(canTear)d.diamond(...point(0,-15),4.62,edge,coal,1.84);
+    else d.segment(...point(-6,-13),...point(6,-13),coal,2.4);
   }
   // Coin-sized silhouette on real paper; actual AOE boundaries still have
   // their usual priority and are not drawn from this decorative symbol.
@@ -55,19 +58,20 @@ function ticket(d,p,x,y){
 export function foilPointer(s,view,pt,reduced=false){
   const target=foilCutTarget(s);
   if(!target||dist(s.p,target.at)>5.47)return null;
-  const a=ledgerBadge(target.at,ledgerPress(s.fight,target.index,reduced));
+  const a=ledgerBadge(target.at,pressAt(s,target.index,reduced));
   const hit=view.project(a.x,a.y,a.z);
   const radius=clamp(view.viewport.scaleX*.39,9.5,22);
   return Math.hypot(pt.x-hit.x,pt.y-hit.y)<radius?target.at:null;
 }
 
 export function foilSights(d,s,project,opts){
-  const q=foilStage(s);if(!q)return;
+  const q=foilStage(s);if(!q||s.fight.waiting||s.death)return;
   const b=s.fight,plates=counterPositions(),reduced=opts?.reduced;
+  const target=foilCutTarget(s);
   for(const [i,at] of plates.entries()){
     if(dist(at,s.p)>14.6)continue;
-    const p=ledgerPress(b,i,reduced),badge=ledgerBadge(at,p),[x,y]=project(badge,badge.z);
-    ticket(d,p,x,y);
+    const p=pressAt(s,i,reduced),badge=ledgerBadge(at,p),[x,y]=project(badge,badge.z);
+    ticket(d,p,x,y,target?.index===i);
   }
   const trail=ledgerTrail(b,reduced);
   if(trail&&dist(trail,s.p)<8.1){
@@ -83,15 +87,15 @@ export function foilSights(d,s,project,opts){
     glyph(d,trail.key,x,y,.58,cream,true);
     d.c.restore();
   }
-  const last=q.last,age=b.timer-(last?.at??-99);
-  if(!last||last.key==='blank'||age>.831)return;
-  const enemy=s.enemies.find(e=>e.model==='DebtGuest'&&e.hp);
-  if(last.open&&enemy&&age<.831){
-    const p=project(enemy,.287);
+  const last=q.last;
+  if(q.order||!last||last.key==='blank')return;
+  const opening=foilOpening(s);
+  if(opening){
+    const p=project(opening.e,.287);
     // Opening bracket falls out to either side of actual actor and
     // shrinks with his existing stun. It is never shown on a spent fake.
-    const radius=18+7*Math.min(age/.15,1);
-    const fade=clamp((.831-age)*7);
+    const radius=18+7*(reduced?1:Math.min(opening.age/.15,1));
+    const fade=clamp(opening.left*7);
     d.c.save();d.c.globalAlpha*=fade;
     for(const side of [-1,1]){
       const x=p[0]+side*radius,y=p[1];
@@ -99,7 +103,8 @@ export function foilSights(d,s,project,opts){
       d.shape([[x-side*7,y-6],[x,y-4],[x,y+4],[x-side*7,y+6]],null,jade,2.02,false);
     }
     d.c.restore();
-  }else if(last.key!=='empty'&&age<.47){
+  }else if(last.key!=='empty'&&b.timer-last.at<.47&&b.strokes?.some(z=>
+    z.kind==='receipt'&&z.foilCast===last.turn&&!z.cut&&!z.hit&&z.t<z.life)){
     const from=last,nose=ahead(from,from.a,2.31);
     const [x,y]=project(nose,.503);
     d.segment(...project(from,.429),x,y,'#e2c894c7',2.08);

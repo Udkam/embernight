@@ -7,6 +7,16 @@ export const foldStops=Object.freeze([
 export const foldRest=.72;
 export const foldRoom='MeasureHall';
 export const foldBoss='Rulekeeper';
+export const foldStun=1.65,foldWindCD=1.84;
+// Both clocks start on the second real crossing. The fold's own rest
+// freezes when the doors open, and a later combat stun must not replay it.
+export function ruleReturn(e){
+ if(e?.model!==foldBoss||e.phase!==2||!e.hp||e.phaseTime||e.stagger||e.attack||
+    e.targetable===false||!(e.stun>0&&e.stun<=foldStun)||!(e.windCD>0))return null;
+ const age=foldStun-e.stun;
+ if(Math.abs(foldWindCD-e.windCD-age)>.00001)return null;
+ return {age,left:e.stun};
+}
 export const foldFloor=[[-21.4,-10],[-18,-13],[17,-13],[21.4,-9.2],[21.4,9.2],[17,13],[-18,13],[-21.4,10]];
 export function beginFold(){return {step:0,rest:0,turns:0,rejected:false};}
 export function foldView(state){

@@ -1,5 +1,5 @@
 import { books,ribbons,heart,last,islands,names,crossings,keyhole,cache,emblems,roadAllowed } from './delta.js';
-import {atlasFrame,transit,chain} from './projection.js';
+import {atlasFrame,transit} from './projection.js';
 import {board,roomPlate} from './murals.js';
 import {marginNote,uncollected,journeyGoal,bellGoal} from './pursuit.js';
 import {canFerry} from './ferry.js';
@@ -8,7 +8,8 @@ import {nightPassage} from './night-passage.js';
 import {plateLabels,onPlate} from './chart-markers.js';
 import { menuShortcut } from '../layout.js';
 import {coldBench} from './kiln-way.js';
-import {allowDraft} from './kiln-spine.js';
+import {branchLines,oldAlley,streetChain} from './river-map.js';
+import {drawCoasts} from './shore-chart.js';
 const {PI,cos,sin}=Math;
 const ivory='#f6edd2',gold='#ffcc7c',ink='#091725',teal='#85d0c7',grey='#8ba6ae';
 export function nightChart(d,s,L,opts){
@@ -19,7 +20,7 @@ export function nightChart(d,s,L,opts){
   const warning=s.fight?deepTask(s):'',top=edge+(warning?37:0);
   const end=h-(portrait?237:57), width=portrait?w:w*.662;
   const selected=islands[m.cursor]||islands[s.id],focus=selected.id,count=emblems(s).length;
-  const {place,k,detail,group:kin,trail,ward,annexTitle}=atlasFrame(selected,width,end-top,m.detail,s.id);
+  const {place,origin,k,detail,group:kin,trail,ward,annexTitle}=atlasFrame(selected,width,end-top,m.detail,s.id);
   const project=q=>{const [x,y]=place(q);return [x,y+top];};
   const distW=(x,y)=>project({x,y});
   const route=nightPassage(s,focus),path=route.path,guide=new Set(path.map(o=>o.to));
@@ -54,36 +55,39 @@ export function nightChart(d,s,L,opts){
       region('loc/'+books[j].rows[0][0],x-31,y-15,62,30,books[j].name);
     }
   }
+  const districts=detail?drawCoasts(d,s,distW,k,origin,width*.5/k,(end-top)*.5/k,new Set(kin.map(o=>o.id))):null;
   if(detail)for(const o of kin){
     const edge=o.edge.map(([x,y])=>distW(o.x+x,o.y+y));
     const q=o.id===focus?gold:trail?.colour||ward.colour;
-    d.shape(edge,s.seen[o.id]?q+'2b':'#071826d4',s.seen[o.id]?q+'90':'#486778',1.692);
+    if(!districts.has(o.id))d.shape(edge,s.seen[o.id]?q+'2b':'#071826d4',s.seen[o.id]?q+'90':'#486778',1.692);
     for(const [x,y] of o.props)circle(...distW(o.x+x,o.y+y),Math.min(4.5,k*.82),ink,q+'78',1.07);
   }
   for(const way of Object.values(crossings)){
     if(!roadAllowed(s,way))continue;
-    const ps=chain(way).map(([x,y])=>distW(x,y)),lit=isRoute(way);
+    const lit=isRoute(way);
+    if(detail&&!lit&&oldAlley(way))continue;
+    const ps=streetChain(way).map(([x,y])=>distW(x,y));
     const seen=s.seen[way.street]||s.seen[way.end];
     for(let j=1;j<ps.length;j++){
       if(lit||detail)segment(...ps[j-1],...ps[j],'#071421',detail?7:5.2);
       segment(...ps[j-1],...ps[j],lit?gold:seen?'#8eada9':'#63869399',lit?3.52:seen?2.46:1.44);
     }
-    if(detail&&allowDraft(s)&&way.kiln?.draft){
-      const profile=way.kiln.draft.map(p=>distW(p.x,p.y));
-      for(let j=1;j<profile.length;j++)segment(...profile[j-1],...profile[j],'#d9a972',2.46);
+    if(detail&&seen)for(const branch of branchLines(way,s)){
+      const points=branch.map(([x,y])=>distW(x,y));
+      const down=branch.some(q=>q[2]<-.1);
+      d.shape(points,null,'#071421',4.32,false);
+      d.shape(points,null,down?'#7ebdc7':'#d8b68a',2.23,false);
     }
     if(detail&&a.coldEarBowl&&way.kiln?.cold){
-      const mark=way.kiln.cold.map(p=>distW(p.x,p.y));
-      for(let j=1;j<mark.length;j++)segment(...mark[j-1],...mark[j],'#b5cb9e',2.11);
       diamond(...distW(coldBench.x,coldBench.y),2.93,'#cfdbad');
     }
   }
   if(path.length){
-    const a=onPlate(chain(path[0].path,s.id,path[0].to).map(([x,y])=>distW(x,y)),.57);
+    const a=onPlate(streetChain(path[0].path,s.id,path[0].to).map(([x,y])=>distW(x,y)),.57);
     if(a)group(()=>d.shape([[10,0],[-5,-5],[-2,0],[-5,5]],ivory,ink,1.4),a.x,a.y,a.angle);
   }
   if(route.closed){
-    const a=onPlate(chain(route.closed.path,route.closed.from,route.closed.to).map(([x,y])=>distW(x,y)),.48);
+    const a=onPlate(streetChain(route.closed.path,route.closed.from,route.closed.to).map(([x,y])=>distW(x,y)),.48);
     if(a)group(()=>{
       circle(0,0,9.1,'#182029','#f5b890',1.6);
       segment(-3.8,-3.8,3.8,3.8,ivory,1.95);

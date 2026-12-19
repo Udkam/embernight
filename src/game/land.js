@@ -153,6 +153,33 @@ function project(p, r, room, foot) {
   }
   return !room && !!atRoad(p, r);
 }
+// A rotating stall or a pair of parcels can leave a pocket narrower than
+// the original 80 degree tangent search. On level interior floors only,
+// find the shoulder which actually clears the object. The probes score
+// candidates, they never move the actor. Take one swept walking step.
+function roundFurniture(p,a,r,length){
+  const id=tideLand.site(p,r+.22),area=areas[id];
+  // A single receipt or sign is meant to stop a player facing it. Only
+  // the paired, angled ticket counter and parcels form a two-sided trap.
+  if(id!=='UnlitToll'||!area||!inside(area,p,r+.35))return null;
+  let best=null,score=0;
+  for(const side of [-1,1]){
+    for(const angle of [1.53,PI*.5,1.64,1.81,2.03]){
+      const v=a+angle*side,q=ahead(p,v,length);
+      if(!project(q,r,null,p)||abs(q.floor)>.01)continue;
+      for(let t=.14;t<=1.68;t+=.14){
+        const u=ahead(p,v,t);
+        if(!inside(area,u,r)||!project(u,r,null,p)||abs(u.floor)>.01)break;
+        const clear=project(ahead(u,a,.23),r,null,p);
+        const s=(clear?3-t:t*.25)-.36*(angle-1.53);
+        if(s>score){score=s;best=q;}
+        if(clear)break;
+      }
+      break;
+    }
+  }
+  return best;
+}
 // Ground and bridges share a coordinate frame. A step is smaller than an actor's foot.
 export function move(p, x, y, room = null, help = false) {
   const before = copy(p),
@@ -186,6 +213,8 @@ export function move(p, x, y, room = null, help = false) {
         best = q;
       }
     }
+    if(best===p&&help&&!room&&p.bridge&&!p.swing&&!p.dodge&&abs(p.floor)<.01)
+      best=roundFurniture(p,a,r,length)||p;
     p.x = best.x;
     p.y = best.y;
     if (best.floor != null) p.floor = best.floor;

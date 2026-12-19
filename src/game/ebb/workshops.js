@@ -1,6 +1,7 @@
 // Actions are pure and independent of rendering. The journey owns the only
 // state: a small integer per workshop plus a list of earned keepsakes.
 import {islands,finished,ribbons} from './delta.js';
+import {drumRadius} from './hour-drum.js';
 import {PI,cos,sin,dist,copy} from '../land.js';
 import {petalStart,petalGoal,petalDocks,petalsAt} from './petal-workbench.js';
 import {jugDocks,jugVolume,potsRoom,tankDocks} from './pots-layout.js';
@@ -38,6 +39,7 @@ export function beatAt(s){
   return {n:k%4,open:Math.abs(q-k-.5)<(s.assist?.354:.252),part:q-k};
 }
 const count=x=>x.toString(2).split('1').length-1;
+const missedBeat='没合上，等下一盏亮。',echoBeat='这盏已应，换一盏。';
 export const designs=[
   {
     start:4,limit:7,
@@ -78,12 +80,12 @@ export const designs=[
   {
     start:0,limit:15,
     docks:[p(0,0,'击更鼓')],
-    objective:v=>'四盏灯，光轮过金线时敲一下    '+count(v)+' / 4',
+    objective:v=>'中央击鼓 · 每盏亮时敲一次    '+count(v)+' / 4',
     turn(v,k,s){
       const hit=beatAt(s),next=hit.open?v|(1<<hit.n):v;
-      return [next,next===15,!hit.open?'要等灯芯亮起。':v===next?'这盏已经应过了。':''];
+      return [next,next===15,v&(1<<hit.n)?echoBeat:!hit.open?missedBeat:''];
     },
-    advice:'不用连续赶拍。每盏灯轮到一次，分几轮敲完也行。',title:'合拍',
+    advice:'漏拍没关系，下轮只补还带数字的灯。',title:'合拍',
     solution:'你停下手。第五响从半里外传来。附近街坊一户一户揭开门，想看看明天长什么样。'
   },
   {
@@ -105,9 +107,10 @@ export function table(s){
   if(o.book!==4&&(v!==b.start||n))docks.push({x:o.x,y:o.y+(o.book===1?-6.177:o.book===3?8.426:0),name:'重置机关',k:-1});
   return {o,b,v,n,docks,route:ribbons[o.book],goal:b.objective(v)};
 }
+export const withinDock=(p,pt)=>dist(p,pt)<=(pt.k<0?.813:drumRadius);
 export function workSignal(s,far=false){
   const q=table(s);if(!q)return;
-  const dock=q.docks.filter(pt=>dist(s.p,pt)<=(far?11:pt.k<0?.813:1.481)).sort((a,b)=>dist(s.p,a)-dist(s.p,b))[0];
+  const dock=q.docks.filter(pt=>far?dist(s.p,pt)<=11:withinDock(s.p,pt)).sort((a,b)=>dist(s.p,a)-dist(s.p,b))[0];
   if(!dock)return;
   return {id:'craft',name:q.o.zh,action:dock.name,pos:copy(dock),k:dock.k,d:dist(s.p,dock)};
 }
@@ -121,13 +124,17 @@ export function practice(s,k){
   }
   const [value,done,tip]=b.turn(v,k,s);
   if(done){
+    // A panel freezes the old hint; it would otherwise survive both closing and saving.
+    if(o.id==='HourDrum'&&s.toast&&[b.objective(v),b.advice,missedBeat,echoBeat,
+      '要等灯芯亮起。','这盏已经应过了。','不用连续赶拍。每盏灯轮到一次，分几轮敲完也行。',
+      '四盏灯，光轮过金线时敲一下    '+count(v)+' / 4'].includes(s.toast.msg))s.toast=null;
     delete a.inlays[o.id];delete a.tries[o.id];
     (a.workshops??=[]).push(o.id);
     s.done[o.id]=true;
     return {...m,done:true};
   }
   a.tries[o.id]=Math.min(65535,n+1);a.inlays[o.id]=value;
-  const message=(n>5&&n%3===0)?b.advice:tip||(value===v?'没有变化。'+b.advice:b.objective(value));
+  const message=(n>5&&n%3===0&&(o.id!=='HourDrum'||value===v))?b.advice:tip||(value===v?'没有变化。'+b.advice:b.objective(value));
   return {...m,message,changed:v!==value};
 }
 

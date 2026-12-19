@@ -1,8 +1,28 @@
 import {ahead,clear,direction,dist,PI} from '../land.js';
 import {lionCourt} from './lion-watch.js';
+import {paintRopeKnot} from './rope-cut.js';
 
 export const lionRail='lionRail', railReach=7.8, railWidth=.76, railOffset=1.56;
 export const railDelay=.58, railHold=.211, railPower=20;
+const replyWind=.274;
+// A knot on the second rail, beyond the lion's body and in front of a
+// player who has stepped into the real gap. It never tracks either actor.
+export function lionKnot(s,z){
+ if(s?.id!==lionCourt||s.fight?.id!==lionCourt||s.fight.signatureVerbs!==1||
+   s.fight.waiting||s.death||s.cut||!z?.verbBeat||!validLionRail(z)||
+   z.verbStep!==2||z.hit||z.cut||z.t>=z.wind)return null;
+ const e=s.enemies.find(e=>e.id===z.owner&&e.model==='YearLion'&&e.hp>0);
+ if(!e||e.phaseTime||e.transform||!z.verbThrown&&e.attack?.verbBeat!==z.verbBeat)return null;
+ const at=ahead(z,z.a,3.36);
+ if(!clear(at,.26,lionCourt))return null;
+ return {at,open:!!z.verbThrown};
+}
+// A floor stroke can cross its nominal start one tick before the operator
+// actually releases it. A dodge spends it just as surely as a hit does.
+export function lionDangerLive(z){
+ return !z.cut&&!z.hit&&z.t>=z.wind&&z.t<z.life&&
+   (z.kind==='fuse'||z.kind==='gong'||z.kind===lionRail&&!!z.verbThrown);
+}
 const at=(p,a,u,v)=>ahead(ahead(p,a,u),a+PI*.5,v);
 export function lionRailPlan(s,e,p){
  if(s.id!==lionCourt||dist(e,p)>5.2||dist(e,p)<1.4||
@@ -28,29 +48,41 @@ export function lionRailPlan(s,e,p){
 // actual second lane so saves and irregular draw rates cannot drift it.
 export function lionRailReply(s,e,reduced=false){
  if(e.model!=='YearLion'||!e.hp||s.id!==lionCourt)return null;
+ const loose=s.fx?.find(f=>f.ropeEnd&&f.lionId===e.id&&f.t<f.time&&
+   f.verbBeat===e.attack?.verbBeat);
+ if(loose)return {slack:reduced?1:Math.min(1,.47+loose.t/.075)*(1-(loose.t/loose.time)**2)};
  const z=s.fight?.strokes?.find(q=>q.kind===lionRail&&q.owner===e.id&&
    q.verbStep===2&&q.verbThrown&&!q.cut&&q.t<q.life);
  if(!z)return null;
  const left=z.wind-z.t;
- if(left>.274||left< -railHold)return null;
- if(left>0)return {load:reduced?.89:1-left/.274,strike:0};
+ if(left>replyWind||left< -railHold)return null;
+ if(left>0)return {load:reduced?.89:1-left/replyWind,strike:0};
  return {load:0,strike:reduced?1:1+left/railHold};
 }
 export function validLionRail(z){
  return z.kind===lionRail&&z.shape==='lane'&&z.r===railWidth&&z.reach===railReach&&z.power===railPower&&[1,2].includes(z.verbStep);
 }
-export function paintLionRail(d,z,path,progress,live,reduced){
+export function paintLionRail(d,z,path,progress,ready,reduced,pad=0,s=null,project=null){
  if(z.kind!==lionRail)return false;
- const {shape,segment}=d,w=z.r,h=z.reach,edge=live?'#fff2ab':z.verbStep===1?'#f4ca8b':'#c6bfeb';
- const box=[path(0,-w),path(h,-w),path(h,w),path(0,w)];
- shape(box,live?'#e4652561':z.verbStep===1?'#77563a50':'#463c6045','#172133df',4.4);
- shape(box,null,edge,live?3.1:z.verbStep===1?2.11:1.5);
- const linked=z.verbStep===2;
- for(const v of linked?[-.165,.165]:[0]){
-  for(let u=.127;u<h-.24;u+=.58)segment(...path(u,v),...path(u+(linked?.275:.38),v),edge,1.67);
+ if(z.cut||z.hit||z.t>=z.life)return true;
+ const {shape,segment}=d,w=z.r+pad,h=z.reach;
+ const second=z.verbStep===2,live=ready&&lionDangerLive(z);
+ const taut=!live&&z.wind-z.t<=replyWind&&(!second||z.verbThrown);
+ const edge=live?'#fff2b9':taut?'#ffdb9b':second?'#b4a9c9':'#e9be89';
+ const box=[path(-pad,-w),path(h+pad,-w),path(h+pad,w),path(-pad,w)];
+ shape(box,live?'#e4652556':taut?'#a4693d3b':null,'#201c29dd',live?4.6:3.65);
+ shape(box,null,edge,live?2.65:taut?2.1:second?1.2:1.58);
+ // The full length lands together. Sew the beat count across the fabric
+ // at fixed positions, including midspan when both ends are cropped.
+ // A travelling crossbar would imply standing behind it is safe.
+ const tension=reduced?(taut?1:0):Math.max(0,Math.min(1,progress));
+ const fold=w*(live?.73:taut?.51:.22+.11*tension);
+ for(let u=.44;u<h-.18;u+=1.74){
+   for(const x of second?[u-.112,u+.112]:[u]){
+     segment(...path(x,-fold),...path(x,fold),edge,live?2.12:1.64);
+   }
  }
- if(!reduced){
-  const u=progress*h; if(!live)segment(...path(u,-w*.95),...path(u,w*.95),edge,2);
- }
+ const knot=second&&project&&lionKnot(s,z);
+ if(knot)paintRopeKnot(d,project,knot.at,z.a,knot.open);
  return true;
 }

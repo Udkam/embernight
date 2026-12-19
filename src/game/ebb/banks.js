@@ -14,6 +14,16 @@ const pathSegments=Object.values(crossings).flatMap(route=>route.points.slice(1)
   const p=route.points[i];
   return [{x:p[0],y:p[1]},{x:q[0],y:q[1]},route.width*.5+.43];
 }));
+// Reserve both mouths of an extra quay before allocating a shop or a
+// mooring. A hidden building with a walkable foundation is still a wall.
+for(const route of Object.values(crossings)){
+  const path=route.lantern?.unload?.points??route.machine?.balcony;
+  if(!path)continue;
+  for(let i=1;i<path.length;i++){
+    const p=path[i-1],q=path[i];
+    pathSegments.push([{x:p[0],y:p[1]},{x:q[0],y:q[1]},Math.max(p[3],q[3])+.43]);
+  }
+}
 const taken=[];
 // The theatre is planned by use, not by the spare space from another room's
 // scenery draw. Keep the known original Wick façade and give the dye-yard
@@ -107,6 +117,9 @@ export const banks={};
 for(const id of names.slice().sort((a,b)=>Number(islands[b].boss)-Number(islands[a].boss)))banks[id]=survey(islands[id]);
 export function shoreProps(o){
  const {list}=banks[o.id];
+ // The east dike has reclaimed this inlet. Keep the southern net quay
+ // and its old seed order, but retire the slip and its matching plinth.
+ if(o.id==='Keelbone')return list.filter(q=>q.i!==6||q.type!=='WhaleSlip');
  return o.id==='Washbank'?list.filter(q=>q.type==='PaperQuay'):o.id==='Wings'?list.filter(q=>q.x>=-10||typeof q.type==='string'):
   o.id==='Tint'?list.filter(q=>q.type!=='SilkGate'):o.id==='Crystal'?list.filter(q=>q.nx<.45):o.id==='Wither'?list.filter(q=>typeof q.type==='string'):list;
 }

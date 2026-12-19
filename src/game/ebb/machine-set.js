@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
+import {mountGallery,buildGallery} from './reed-gallery-set.js';
 import {serviceEnd,serviceHome,serviceHandle,serviceOpen} from './machine-cut.js';
 const {hypot,cos,sin,min,abs,PI}=Math;
 const pt=(p,h)=>[p[0],h,p[1]];
@@ -125,6 +126,7 @@ function tailraceWall(b,o){
  }
 }
 export function buildMachineWay(b,way){
+ if(way.machine.kind==='reedGallery')return buildGallery(b,way);
  const o=way.machine,[x,u,y,z]=o.bounds,shaft=o.kind==='starShaft',tail=o.kind==='rookTailrace';
  contourSkin(b,{bounds:[x-.17,u+.17,y-.17,z+.17],pitch:shaft?.177:.167,footer:'435154',drop:2.86,
   sample(x,y){const q=gradeProfile(o,x,y);return {...q,floor:q.floor+.031};},
@@ -144,6 +146,7 @@ export function buildMachineWay(b,way){
  if(shaft){shaftFrame(b,o);shaftStonework(b,o);}else if(tail)tailraceWall(b,o);else frame(b,o);
 }
 export function mountMachineWay(way,batch,light){
+ if(way.machine.kind==='reedGallery')return mountGallery(way,batch,light);
  const root=new T.Group(),b=batch(),m=light.material();buildMachineWay(b,way);
  root.add(b.bake(m));root.name=way.machine.kind==='starShaft'?'CounterToSightShaft':way.machine.kind==='rookTailrace'?'RookTailrace':'WeightServiceTread';root.userData.drawMachine=()=>[];
  return root;

@@ -4,6 +4,10 @@ import {groundedBrush} from './brush-weight.js';
 // origin. The pre-contact hold, release and follow-through share the combat clock.
 import {projectPose} from './filmstage.js';
 import {pivotPose} from './counterstep.js';
+import {poseCreditor} from './creditor-pose.js';
+import {poseJudge,judgeSocket} from './jury-pose.js';
+import {braceGecko,glassSocket} from './glass-gesture.js';
+import {poseStrings,hangStrings,stringSocket} from './strings-pose.js';
 import {articulate} from './pantomime.js';
 const {sin,cos,abs,min,max,PI}=Math;
 const four=new Set(['backplate','ox','otter','musk','fox','wolf','drifter']);
@@ -78,19 +82,7 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
     if(pen){pen.rotation.x-=.68*w;pen.rotation.z-=.76*w;pen.rotation.y+=.51*w;}
     if(paper){paper.rotation.x+=.42*w;paper.rotation.z+=.43*w;}
   }
-  if(k==='marionette'){
-    // A two-handed bow is slower and wider than the single lateral cut.
-    const bow=e.attack?.id==='puppetBow',loop=e.attack?.id==='puppetRing';
-    const tilt=bow?load*.567-drive*.477:loop?.183*load:0;
-    body.rotation.x+=tilt;
-    if(head)head.rotation.x-=tilt*.34+.124*load;
-    for(const [i,tag] of [[-1,'L'],[1,'R']]){
-      const arm=g('Arm'+tag);
-      if(!arm)continue;
-      arm.rotation.x-=.427+(.153+.188*load)*sin(t*6.133+i)+load*(bow?.984:loop?.712:.31);
-      arm.rotation.z+=i*(.264+.269*follow+load*(loop?.716:.147));
-    }
-  }
+  if(k==='marionette')poseStrings(e,g,t,down,reduced);
   if(k==='ox'&&e.flueAct){
     const f=e.flueAct,fore=g('ArmR'),brace=g('ArmL');
     body.rotation.x+=.281*f.bow-.161*f.fall;
@@ -136,36 +128,6 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
       if(arm){arm.rotation.x+=stomp?.70*load-1.017*drive:.23*follow;arm.rotation.z+=i*(.198*load+.241*release);}
     }
   }
-  if(k==='creditor'){
-    const write=e.attack?.id==='redSeal';
-    body.rotation.y+=.33*load-.51*drive;
-    const left=g('ArmL'),right=g('ArmR'),stamp=g('Spool'),balance=g('Plate');
-    if(left)left.rotation.z-=.772*load+.441*cast;
-    if(right)right.rotation.x-=write?.783*load-1.122*drive:.221*follow;
-    if(stamp)stamp.rotation.z+=.109*air+.19*release;
-    if(balance)balance.rotation.z+=.22*load-.3*follow;
-    const a=e.accounts;
-    if(a){
-      const {lift,open,stamp,key}=a;
-      body.rotation.x+=lift*.164+open*.499-stamp*.126;
-      body.rotation.z+=open*.309;
-      if(head)head.rotation.x+=lift*.143+open*.339-stamp*.152;
-      if(left){
-        left.rotation.x+=lift*.472+open*.371-stamp*.298;
-        left.rotation.z-=lift*.461+open*.648;
-      }
-      if(right){
-        if(key==='charged')right.rotation.x-=lift*.98;
-        else if(key==='brace')right.rotation.z+=lift*.63;
-        else if(key==='step'){right.rotation.y-=lift*.684;right.rotation.x+=lift*.318;}
-        else if(key==='form')right.rotation.z+=lift*.831;
-        right.rotation.x-=stamp*.518-open*.632;
-      }
-      if(balance)balance.rotation.x=lift*.321+open*1.03;
-      if(stamp&&g('Spool'))g('Spool').rotation.x=stamp*.916;
-    }
-  }
-  if(g('Tail'))g('Tail').rotation.set(.246*air+.34*drive,.561*sin(t*5.77)+twist*.31,.227*breath);
   if(g('Wheel'))g('Wheel').rotation.x=cyclist?e.walk*1.83+t*.467+.47*drive:.87*sin(t*1.632)+.46*drive;
   if(g('Plate'))g('Plate').rotation.z=e.accounts?e.accounts.lift*.147-e.accounts.open*.683:t*(.573+focus*.347)+twist*1.184;
   if(k==='gateweight'||k==='gaugewalker'){
@@ -267,13 +229,6 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
       if(g('ArmR'))g('ArmR').rotation.x-=raise*.91+.43*release;
       if(g('WingR'))g('WingR').rotation.z+=raise*.57;
       if(g('WingL'))g('WingL').rotation.z-=release*.39;
-    }else if(k==='creditor'){
-      const a=soft*(verb.stage==='wind'?.333*load:Math.max(0,1-time*5.62));
-      const b=verb.stage!=='wind'?soft*Math.max(0,1-abs(time-.601)*6.8):0;
-      body.rotation.x+=(a+b)*.215;body.rotation.z-=(a-b)*.331;
-      if(g('ArmR'))g('ArmR').rotation.x-=a*.869;
-      if(g('ArmL'))g('ArmL').rotation.x-=b*.864;
-      if(head)head.rotation.z+=(a-b)*.134;
     }
   }
   if(k==='courier'&&e.attack?.postFlight&&!e.attack.postAbort){
@@ -291,12 +246,25 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
       if(last&&g('Leg'+key))g('Leg'+key).rotation.x-=wing*.58;
     }
   }
+  if(k==='creditor')poseCreditor(e,g,reduced);
+  if(name==='ShadowCourt')poseJudge(e,g,t,reduced,down);
+  if(name==='Gecko')braceGecko(e,g);
   pivotPose(e,body,root,head,g);
+  if(k==='marionette')hangStrings(e,g,reduced);
   root.userData.brushWeight=e.model==='Shanshui'?groundedBrush(e,root,g,reduced):null;
   return true;
 }
 export function lowerSocket(e,m,place){
   if(!e.delta)return null;
+  if(e.model==='ShadowCourt')return judgeSocket(e,m,place);
+  if(e.model==='Bead'||e.model==='Gecko'){
+    const pin=glassSocket(e,m,place);
+    if(pin)return pin;
+  }
+  if(e.model==='Strings')return stringSocket(e,m,place);
+  if(e.model==='Rulekeeper'&&m.RuleBeam&&m.RuleLeaf){
+    return {heel:place(m.RuleBeam,0,0,0),tip:place(m.RuleLeaf,0,0,-1.16),accents:[]};
+  }
   if(e.posture==='lion'&&['tiltLion','bowLion'].includes(e.attack?.id)){
     const h=m.YearLionHead;
     return {heel:place(h,0,-.121,.48),tip:place(m.YearLionJaw,0,.007,.62),accents:[]};

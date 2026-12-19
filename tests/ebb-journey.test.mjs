@@ -66,6 +66,23 @@ test('every lower district has a walkable way in both directions; every crossing
       else if(path.silk?.kind==='rigSill')assert.ok(excursion>.74&&excursion<.80,path.slug+' is low above real water but returns to both original stages');
       else if(path.silk?.kind==='audienceUnderwalk')assert.ok(excursion>.6&&excursion<.66,path.slug+' has a true under-seat descent but steps onto the old banks');
       else if(path.machine?.kind==='rookTailrace')assert.ok(low<-.57&&low>-.61&&high===0,path.slug+' follows the shallow service bed between both enlarged courts');
+      else if(path.slug==='PendulaToBells'){
+        assert.equal(path.machine.kind,'reedGallery');
+        assert.equal(excursion,0,'the old freight bridge keeps its original flat surface');
+        assert.equal(path.width,4.68);
+        const loop=id===path.street?path.machine.balcony:path.machine.balcony.toReversed();
+        for(let j=1;j<loop.length;j++){
+          const [x,y]=loop[j-1],[u,v]=loop[j],n=Math.ceil(Math.hypot(u-x,v-y)/.14);
+          for(let i=1;i<=n;i++){
+            const q={x:x+(u-x)*i/n,y:y+(v-y)*i/n,floor};
+            assert.ok(tideLand.support(q,.47,q),id+' to '+to+' via the listening gallery');
+            assert.ok(Math.abs(q.floor-floor)<.085,'no ledge at a bend');
+            high=Math.max(high,q.floor);floor=q.floor;
+          }
+        }
+        assert.ok(high>1.15,'both approaches reach the high listening walk');
+        assert.equal(floor,0);
+      }
       else if(path.kiln||path.ink||path.silk||path.winter||path.machine||path.observatory)assert.ok(excursion>(path.silk?.kind==='cloth'||path.winter?.kind==='lee'?.63:path.observatory?.kind==='lanternNet'?.81:.92),path.slug+' has real grade, even reversed');
       else if(path.supply?.kind==='glass freight landing')assert.ok(excursion>.415&&excursion<.45,path.slug+' has a low loading shoulder before the original flat kiln bank');
       else if(path.supply)assert.ok(excursion>(path.slug==='ShardgateToTeaBarges'?1.30:.93),path.slug+' retains its actual surveyed level');

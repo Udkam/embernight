@@ -11,6 +11,7 @@ const point=(c,q)=>({x:c[0]+q.x,y:c[1]+q.y});
 const body=s=>s.fight?.counterfoil;
 const state=s=>s.fight.counterfoil??={actions:[],offers:0,casts:0,rewrites:0,empty:0,nextEmpty:0,order:null,last:null};
 const actor=id=>id!=='blank'&&Object.hasOwn(receiptNames,id);
+export const emptyHold=.831;
 export const marketWindow=s=>s.id===counterEntry?point(entryAt,counterStand):null;
 export const marketPost=s=>s.id===counterRoom?point(stallAt,ticketPoint):null;
 export const counterPositions=()=>receiptKnots.map(q=>point(stallAt,q));
@@ -95,7 +96,7 @@ export function foilStep(s){
     // it cannot stunlock the opponent by filling the whole docket with air.
     if(b.timer>=q.nextEmpty){
       q.empty++;q.nextEmpty=b.timer+7.65;nr.open=true;
-      e.stun=Math.max(e.stun,.831);word(s,e,'付空','mint',1.423);
+      e.stun=Math.max(e.stun,emptyHold);word(s,e,'付空','mint',1.423);
       ring(s,e,1.71,'mint',.378);voice(s,'crock',.362,.925,e);
     }
     return;
@@ -131,12 +132,44 @@ export function cutReceipt(s,g,d){
   return true;
 }
 
+// The last receipt remains on record after the opportunity has passed.
+// Another stun later in the fight must never reopen that receipt.
+export function foilOpening(s){
+  const b=s.fight,q=body(s),last=q?.last;
+  if(!active(s)||b.waiting||s.death||q?.order||!last?.open||last.key!=='empty')return null;
+  const e=boss(s),age=b.timer-last.at;
+  if(!e||e.phaseTime||e.transform||e.stagger||e.targetable===false||age<0)return null;
+  const left=Math.min(emptyHold-age,e.stun);
+  return left>0?{e,age,left}:null;
+}
+const counters={
+  quick:'轻击分两道，等第二道也落下',
+  step:'冲刺后还有一道平行追击',
+  charged:'重印已定，退到方框外',
+  brace:'扇面这一击可以弹反',
+  form:'环上留了口，顺缺口穿过',
+};
 export function foilClue(s){
-  const q=body(s),o=q?.order;
-  if(!active(s))return '';
-  if(!o)return q?.last?.key==='empty'?'空挥骗走了一拍。该还一刀了':'出招入账，别三次都用同一招';
-  if(o.cut!==-1)return o.list[o.idx]==='blank'?'这张作废：本次没有回招':'改账了：下一招改成「'+receiptNames[o.list[o.idx]]+'」';
-  return '收据压着「'+receiptNames[o.list[o.idx]]+'」 · '+(boss(s)?.phase>1?'可打碎这张':'撕纸才定朝向');
+  const q=body(s),o=q?.order,last=q?.last,b=s.fight;
+  if(!active(s)||b.waiting||s.death)return '';
+  const e=boss(s);
+  if(!e||e.phaseTime||e.transform||e.stagger)return '';
+  if(!o){
+    if(foilOpening(s))return '空挥骗走了一拍，趁他失神还击';
+    if(last?.key==='empty'&&!last.open&&b.timer-last.at<emptyHold)return '他没上当，提防下一招';
+    if(last&&b.strokes?.some(z=>z.kind==='receipt'&&z.foilCast===last.turn&&!z.cut&&!z.hit&&z.t<z.life))
+      return counters[last.key]||'';
+    return '收据记下最近三招，压住哪一张就还哪一招';
+  }
+  const key=o.list[o.idx];
+  if(o.cut!==-1)return key==='blank'?'收据作废，这一笔没有回招':'改成「'+receiptNames[key]+'」，这一笔不能再改';
+  const name='收据压着「'+receiptNames[key]+'」';
+  if(foilCutTarget(s)){
+    const other=o.list.some(k=>actor(k)&&k!==key);
+    return name+(other?' · 近身挥刀可改招':' · 近身挥刀可作废');
+  }
+  if(key==='empty')return name;
+  return name+' · 撕纸才定朝向';
 }
 
 export function validFoil(s){

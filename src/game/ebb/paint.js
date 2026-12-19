@@ -11,9 +11,10 @@ import {rookRackKind,rookRackHits} from './rook-ratchet.js';
 import {skyShutter,shutterHit} from './orrery-shutter.js';
 import {castMooring} from './orrery-mooring.js';
 import {juryShift} from './jury-shift.js';
+import {inMaskShadow} from './jury-mask.js';
 import {juryFold,juryFoldHit} from './jury-fold.js';
 import {stepFit} from './fitplay.js';
-import {beginFold,foldBoss,measuring,marchFold,crossFold} from './folded-measure.js';
+import {beginFold,foldBoss,measuring,marchFold,crossFold,foldStun,foldWindCD} from './folded-measure.js';
 import {huntBoss,reeds,newHunt,huntMotion,huntAnswer} from './reed-hunt.js';
 import {resolveClockBeat} from './clock-chain.js';
 import {exchangeRoom,exchangeBoss,newExchange,markAt,previewExchange,landing as starLanding,rest as starRest} from './star-exchange.js';
@@ -56,6 +57,7 @@ export function touched(z,p,pad=.092){
   const x=dx*cos(a)+dy*sin(a),y=dy*cos(a)-dx*sin(a);
   if(z.shape===postPacket)return packetHit(z,x,y,pad);
   if(z.shape===juryFold)return juryFoldHit(z,x,y,pad);
+  if(z.juryMask===1&&inMaskShadow(z,p))return false;
   if(z.shape===skyShutter)return shutterHit(z,p);
   if(z.shape==='sluice')return wetPoint(z,p,pad);
   if(z.shape==='gaugerun')return floatHits(z,x,y,pad);
@@ -130,7 +132,7 @@ export function measureStep(s,e,dt){
       voice(s,'pipe',.25,crossing.correct?1.22:.68,p);
    }
    if(crossing.open){
-      Object.assign(e,{x:mid.x+1.83,y:mid.y-.92,phaseTime:0,targetable:true,stun:1.65,windCD:1.84});
+      Object.assign(e,{x:mid.x+1.83,y:mid.y-.92,phaseTime:0,targetable:true,stun:foldStun,windCD:foldWindCD});
       b.special=3;s.p.blink=max(s.p.blink,.29);
    }
  }
@@ -410,10 +412,11 @@ function compose(s,e,n){
       return phase?4.344:5.237;
     }
     case 'ShadowCourt':{
+      const screen=b.juryMasks===1?{juryMask:1}:null;
       if(phase&&b.juryLamps){
         const mark=juryShift(s);
         if(mark){
-          lane(s,e,'judgment',mark.o,mark.a,mark.reach,mark.width,1.08,.295,21,{juryLamp:mark.index});
+          lane(s,e,'judgment',mark.o,mark.a,mark.reach,mark.width,1.08,.295,21,{juryLamp:mark.index,...screen});
           voice(s,'plate',.441,.886,mark.o);
           return every;
         }
@@ -421,7 +424,7 @@ function compose(s,e,n){
       const away=direction(mid,p);
       const o=ahead(mid,away,4.541);
       b.lantern={...o,life:b.timer+2.243};
-      drawStroke(s,e,'judgment',mid,16.61,1.604,.341,21,{a:away,shape:'wedge',reach:phase?1.961:1.423});
+      drawStroke(s,e,'judgment',mid,16.61,1.604,.341,21,{a:away,shape:'wedge',reach:phase?1.961:1.423,...screen});
       if(phase)drawStroke(s,e,'shadow',o,2.454,2.207,.113,14);
       return every;
     }

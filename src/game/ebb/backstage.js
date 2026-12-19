@@ -53,14 +53,21 @@ export const audienceSeat=Object.freeze([4.68,17.43]);
 export const wickRoster=Object.freeze({name:'末排座下的班牌',body:
  '班牌没有写谁领唱，只写洗布的。小满在背面画了一条贴水巷，把侧台和染纱池拴在同一根绳上；绳尾留给愿意回片廊的人。'});
 
-const {min,max,abs}=Math;
+const {min,max,abs,sin}=Math;
 const clip=(v,a,b)=>min(b,max(a,v));
 export function juryFrame(o,p,g,aspect,beacon=null){
  const dx=g.x-p.x,dy=g.y-p.y;
  if(aspect<.928){
   let x=p.x+clip(dx*.447,-6.7,6.7),z=p.y+clip(dy*.399,-5.9,5.9)-.43;
   let w=clip(max(18.91,abs(dx)+6.47,(abs(dy)+7.17)*aspect),18.91,29.47);
-  if(beacon){
+  if(beacon?.shape==='wedge'){
+   // The fan starts at the middle of the boards, even when the
+   // judge has charged all the way down beside a mask. Keep its
+   // mouth just inside the frame without shrinking either actor.
+   const aim=clip(x,beacon.x-w*.394,beacon.x+w*.394);
+   const low=max(p.x-w*.376,g.x-w*.397),high=min(p.x+w*.376,g.x+w*.397);
+   if(low<=high)x=clip(aim,low,high);
+  }else if(beacon){
    const l=min(p.x-2.45,g.x-2.08,beacon.x-2.61),r=max(p.x+2.45,g.x+2.08,beacon.x+2.61);
    // Recenter only as far as the bright source needs; the player keeps a
    // side margin to read and step out instead of inviting a zoom.
@@ -72,11 +79,14 @@ export function juryFrame(o,p,g,aspect,beacon=null){
   }
   return {phi:.982,x,z,w};
  }
- // The benches make a box beyond the footlights, not a perspective zoom
- // to squeeze a photograph of the empty back of the model into the view.
- return {phi:.822,x:o.x+clip(((p.x+g.x)*.5-o.x)*.357,-2.39,2.39),
-  z:o.y+clip(((p.y+g.y)*.5-o.y)*.435,-3.13,2.47)-.642,
-   w:max(38.37,aspect*20.84,abs(dx)+8.92)};
+ // Look north along the grain of the press. If the player moves down to
+ // the drain, release the high framing before their feet reach the seals.
+ const phi=.737,w=max(41.14,aspect*22.94,abs(dx)+8.92);
+ const x=o.x+clip(((p.x+g.x)*.5-o.x)*.357,-2.63,2.63);
+ const z=o.y+clip(((p.y+g.y)*.5-o.y)*.436,-3.3,2.97)-1.74;
+ const front=p.y-(.293*w/aspect-1.2)/sin(phi);
+ const rear=p.y+(.32*w/aspect-1.3)/sin(phi);
+ return {phi,x,z:clip(z,front,rear),w};
 }
 
 export function paperSilkStone(x){

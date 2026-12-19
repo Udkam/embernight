@@ -35,8 +35,10 @@ export function weightValid(z){
  return [0,1].includes(i)&&z.kind===stageWeight&&z.shape==='box'&&[z.x,z.y,z.a].every(Number.isFinite)&&
    z.r===radius[i]&&z.reach===span[i]&&z.power===power[i]&&[-1,1].includes(z.weightSide);
 }
-export function paintWeight(d,z,point,t,ready,reduced){
- const {shape,segment,diamond}=d,w=z.r,l=z.reach,lead=z.verbStep===1;
+export function paintWeight(d,z,point,t,ready,reduced,pad=0){
+ if(z.hit||z.cut||z.t>=z.life)return true;
+ if(z.verbBeat&&!z.verbThrown)ready=false;
+ const {shape,segment,diamond}=d,w=z.r+pad,l=z.reach+pad,lead=z.verbStep===1;
  const frame=[point(-l,-w),point(l,-w),point(l,w),point(-l,w)];
  const steel=ready?'#fff2c3':lead?'#dec795':'#c1c7d4',shadow=lead?'#3a2533':'#293443';
  shape(frame,ready?(lead?'#e7ae7a69':'#8eb9ba68'):'#37334b2b',shadow,ready?5:3);
@@ -49,7 +51,7 @@ export function paintWeight(d,z,point,t,ready,reduced){
  }
  // A visible mass lowers along the rope rather than throwing a projectile.
  // The floor rectangle above, not this body or its shadow, is authoritative.
- const [x,y]=point(0,0),h=ready?3:reduced?16:3+27*(1-t*t*t);
+ const [x,y]=point(0,0),h=ready?3:reduced?16:Math.max(9,3+27*(1-t*t*t));
  const scale=Math.max(10,Math.min(25,Math.hypot(...point(l,0).map((n,i)=>n-[x,y][i]))*.64));
  const aa=x-scale,b=x+scale,yy=y-h;
  segment(x,yy-11,x,y,steel,1.3);

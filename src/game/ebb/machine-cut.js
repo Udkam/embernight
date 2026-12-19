@@ -1,4 +1,5 @@
 import {surveyWay} from './graded-path.js';
+import {gallerySlug,gallerySurvey} from './reed-gallery.js';
 
 export const starShaft='CounterToSight';
 export const rookTailrace='GillsToTurret';
@@ -14,6 +15,7 @@ export const serviceNote=Object.freeze({
 });
 export const serviceOpen=s=>s.tide.arc?.weightService===true;
 export function machineWay(slug,points,width){
+ if(slug===gallerySlug)return gallerySurvey(points,width);
  if(slug===rookTailrace)return surveyWay({kind:'rookTailrace',rise:[
   [0,0,0],[4.92,0,0],[6.54,-.24,.32],[8.09,-.59,.91],[9.63,-.59,.91],
   [11.31,-.12,.27],[12.03,0,0],[24,0,0],

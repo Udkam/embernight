@@ -1,4 +1,4 @@
-import {kilnReturn,kilnLoadYard,draftHalf,yardHalf} from './kiln-spine.js';
+import {kilnReturn,kilnLoadYard,draftHalf,yardHalf,allowDraft} from './kiln-spine.js';
 
 // Profile of the two travelled kiln approaches. Distances are in metres along
 // the pre-existing surveyed roads; zero-height lips stay on their old courts.
@@ -93,7 +93,11 @@ export function formerKilnFloor(ways,p,r=.026){
 }
 export const kilnObstruction=(p,r,floor)=>Math.abs(floor-coldBench.floor)<.37&&
  hypot(coldBench.x-p.x,coldBench.y-p.y)<r+.34;
-export const kilnReadRoom=s=>['Biscuit','Flue'].includes(s.id)&&s.tide?.arc&&
+// Entering by the new low incline keeps the last dry room as the
+// player's address until the far bank. The same bowl is close enough
+// on this approach only once the original pressure wheel has opened.
+export const kilnReadRoom=s=>s.tide?.arc&&(['Biscuit','Flue'].includes(s.id)||
+ ['Shardgate','Vitrify'].includes(s.id)&&allowDraft(s))&&
  !s.cut&&!s.fight&&!s.death&&Math.abs(s.p.floor-coldBench.floor)<.34;
 export function coldSignal(s,far){
  if(!kilnReadRoom(s)||hypot(s.p.x-coldBench.x,s.p.y-coldBench.y)>(far?3.15:1.48))return null;

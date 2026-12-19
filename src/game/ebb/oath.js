@@ -27,7 +27,7 @@ export const wordOf = {
   tow: ['钩索会拉住你。先把纸翼引到树后。'],
   shoal: ['冲断青线，背灯螺会失去平衡。','气鼓豚吸气时退开，再杀送灯的蛾。'],
   watch: ['冲断横线，再绕到伞背。','它有两张脸。亮掌能挡，赤掌要躲。'],
-  hunt: ['爪落两次之后侧闪。灯灭时引它撞灯座。'],
+  hunt: ['等前爪两次落地，侧闪躲扑。吞火后，诱它撞炉破甲。'],
 };
 export function newArc() {
   return {v:1, start:null, fallen:null, defers:null, rallies:{}, rack:blankRack(), attempts:{}, ring:0, peals:0,

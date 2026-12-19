@@ -1,6 +1,7 @@
 // World-space diagrams; no mouse-only buttons. The small symbols sit on
 // the exact docking points the interaction checks. Every puzzle works muted.
-import {table,twin,beatAt,designs} from './workshops.js';
+import {table,twin,beatAt,designs,withinDock} from './workshops.js';
+import {lampAt} from './hour-drum.js';
 import {finished,islands} from './delta.js';
 import {PI,TAU,cos,sin,dist} from '../land.js';
 import {airCell,airGoal} from './airlock-layout.js';
@@ -69,17 +70,20 @@ function freight(d,s,h){
   }
 }
 function drum(d,s,h){
-  const {at,line,m}=h,beat=beatAt(s),t=beat.part;
+  const {at,line,m,reduced}=h,beat=beatAt(s),t=beat.part;
   for(let j=0;j<4;j++){
-    const a=TAU*j/4-PI/2,active=beat.n===j;
-    const pt=[4.5*cos(a),4.5*sin(a)],done=m.v&(1<<j);
-    line([0,0],pt,done?mint:'#c8985a9e',2.439);
+    const a=TAU*j/4-PI/2,done=m.v&(1<<j),active=!done&&beat.n===j;
+    const pt=lampAt(j);
+    line([1.73*cos(a),1.73*sin(a)],pt,done?'#a3c2ac99':'#c8985a9e',2.439);
     const [x,y]=at(...pt);
     const hot=active&&beat.open;
-    if(active)d.glow(x,y,67,hot?'#ffd878d9':'#fea55956');
-    d.circle(x,y,23,done?'#3b786b':hot?gold:ink,light,2.28);
-    d.text(done?'成':String(j+1),x,y,18.816,hot&&!done?ink:light,'center','serif',701,36,1.222);
-    if(active)d.circle(x,y,8+32*(1-t),null,hot?mint:gold,3.456);
+    if(active&&!reduced)d.glow(x,y,56,hot?'#ffd878ac':'#fea55932');
+    d.circle(x,y,done?17:22,done?'#314844':hot?gold:ink,done?'#8db7a7':light,2.1);
+    d.text(done?'成':String(j+1),x,y,done?16:19,hot?ink:light,'center','serif',701,36,1.2);
+    // Hold the full stroke for the entire input window, including assist mode.
+    // The approaching ring must never sweep across the digit.
+    if(hot)d.circle(x,y,27,null,light,3.2);
+    else if(active&&t<.5)d.circle(x,y,reduced?34:39-38*t,null,gold,1.86);
   }
 }
 function garden(d,s,h){
@@ -119,18 +123,18 @@ function portraitAfter(d,s,project){
     for(const [a,b] of [left,right])d.segment(...place(a),...place(b),'#b29a7e',1.56);
   }
 }
-export function inlay(d,s,project){
+export function inlay(d,s,project,reduced=false){
   const m=table(s);if(!m){portraitAfter(d,s,project);return;}
   const at=(x,y)=>project({x:m.o.x+x,y:m.o.y+y},.082);
   const line=(a,b,col,w)=>d.segment(...at(...a),...at(...b),col,w);
   const tankSide=m.o.id===potsRoom&&onTankSide(s.p,m.o);
-  craft[m.o.book]?.(d,s,{m,at,line,tankSide,project});
+  craft[m.o.book]?.(d,s,{m,at,line,tankSide,project,reduced});
   for(const q of m.docks){
     if(m.o.id===potsRoom&&q.k>=0&&onTankSide(q,m.o)!==tankSide)continue;
-    const [x,y]=project(q),near=dist(s.p,q)<1.595,restore=q.k<0;
+    const [x,y]=project(q),near=withinDock(s.p,q),restore=q.k<0;
     if(restore&&m.v===m.b.start&&!m.n)continue;
     if(m.o.id===petalRoom&&!restore)continue;
-    const tone=restore?'#b3c1c4':near?gold:mint;
+    const tone=near?gold:restore?'#b3c1c4':mint;
     d.circle(x,y,near?13.36:9.89,null,tone,near?3.217:1.938);
     if(!near&&!restore)d.text(q.name,x,y+20,15.146,light,'center','serif',656,88,3.341);
   }

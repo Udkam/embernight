@@ -1,13 +1,17 @@
 import {juryFold,paintJuryFold} from './jury-fold.js';
+import {paintJudgment} from './jury-sight.js';
+import {glassMark,paintGlass} from './glass-sight.js';
+import {litCast} from './jury-mask.js';
 import {sightOptic,paintSightOptic} from './sight-optics.js';
 import {watchStroke,paintWatchStroke} from './bell-watch-sight.js';
-import {paintLionRail} from './lion-rail.js';
-import {paintLionFuse,paintSnippedFuses} from './lion-fuse-sight.js';
+import {paintLionRail,lionDangerLive} from './lion-rail.js';
+import {paintLionFuse,paintSnippedFuses,paintLionGong,lionFuseLayout} from './lion-fuse-sight.js';
 import {paintSurveyCut,surveyCutMarked} from './star-cut-floor.js';
 import {paintTypeBlock} from './typeblock-sight.js';
 import {rehearsalClock,rehearsalRoom,rehearsalLens,rehearsalPoint} from './rehearsal-plate.js';
 import {displayPostFlight} from './postflight-set.js';
 import {paintBossVerb} from './boss-verb-set.js';
+import {paintReceipt,receiptLive} from './receipt-stroke.js';
 import {paintMooring,paintShutter} from './orrery-harbor-set.js';
 // Hand-brushed domain tells. All samples originate from paint.js' collision
 // footprint. Alpha is held below the red coat and the final gold guard flash.
@@ -39,7 +43,9 @@ import {bankCache} from './bank-cues.js';
 import { contours } from './contours.js';
 import {drawWellSteam,foremostSteam} from './well-steam-sight.js';
 import { stageWeight,paintWeight } from './stage-weights.js';
-import { revealStage,kilnMouth } from './duetstage.js';
+import { revealStage,kilnMouth,apronLive,paintStageWire } from './duetstage.js';
+import {rehearsalCue} from './apron-brake.js';
+import {shadowCue} from './theater-shadow.js';
 import { hairline } from './quill.js';
 import {reedTrace} from './reed-set.js';
 import {exchangeSight} from './star-set.js';
@@ -54,6 +60,9 @@ import {drawWhaleIntake,whaleCourt} from './whale-pressure.js';
 import {drawWolfTrail,wolfRoom} from './wolf-sight.js';
 import {paintSharkWake} from './shark-wake.js';
 import {lionCourt} from './lion-watch.js';
+import {mouthSign} from './river-map.js';
+import {paintRopeEnds} from './rope-cut.js';
+import {drawGoodsKnot} from './market-haul.js';
 import {orchardRoom,paintOrchard,paintOrchardDew} from './aurora-bloom.js';
 import { ahead,clamp,dist,cos,sin,PI,TAU } from '../land.js';
 import { primary } from '../layout.js';
@@ -87,10 +96,14 @@ export function lunarFront(room,layers){
  return first;
 }
 
-export function strokeLayer(d,s,view,L,opts){
+export function strokeLayer(d,s,view,L,opts,route=null){
   if(!isDelta(s.id)){previewPlate=null;rehearsalFrame(s);return;}
   const {group,c,shape,text,segment,shade,diamond}=d,{u,w,h,portrait}=L,room=islands[s.id];
   const project=(q,z=.067)=>{const v=view.project(q.x,q.y,z);return [v.x/u,v.y/u];};
+  paintRopeEnds(d,s,project,opts.reduced);
+  drawGoodsKnot(d,s,project,w);
+  if(s.id==='Apron')rehearsalCue(d,s,project);
+  shadowCue(d,s,project);
   previewPlate=rehearsalFrame(s);
   if(previewPlate&&s.id===rehearsalRoom){
     const q=previewPlate,freeze=opts.reduced&&q.t>=q.wind,flash=q.t>=q.wind&&q.t<q.wind+.32;
@@ -153,7 +166,7 @@ export function strokeLayer(d,s,view,L,opts){
   }
   breeze(d,s,L,opts,project,scale);
   if(!b){
-    brushTrial(d,s,project,scale);inlay(d,s,project);drawInkBoat(d,s,project);reelExitSigns(d,s,project,L);
+    brushTrial(d,s,project,scale);inlay(d,s,project,opts.reduced);drawInkBoat(d,s,project);reelExitSigns(d,s,project,L);
     const cache=bankCache(s);
     if(cache){
       const [x,y]=project(cache.pos,.17);
@@ -172,16 +185,17 @@ export function strokeLayer(d,s,view,L,opts){
       diamond(x,y-11.4,7.442,lit?q.colour:fog,q.colour,1.882);
       text(q.name,x,y+18,16.379,q.colour,'center','serif',620,76,3.3);
     }
-    if(s.id!==last&&dist(s.p,room)<17)for(const {to,path} of creeks[s.id]){
+    if(s.id!==last&&!route?.road&&dist(s.p,room)<17)for(const {to,path} of creeks[s.id]){
       if(!roadAllowed(s,path))continue;
-      const [a,b]=path.points;
-      const q={x:a[0]*.61+b[0]*.39,y:a[1]*.61+b[1]*.39},[x,y]=project(q,.17);
-      const next=islands[to],c=books[next.book]?.colour||'#ffd28c',chosen=s.pin===to;
+      if(route?.to===to&&s.id!==heart)continue;
+      const q=mouthSign(path);if(!q)continue;
+      const [x,y]=project(q,.17+q.floor);
+      const next=islands[to],chosen=route?.to===to,c=chosen?'#ffcf79':'#b1c6c6';
       if(x<61||x>w-61||y<148||y>h-102||abs(x-mid[0])<84&&abs(y-mid[1])<72)continue;
       if(s.id===heart||chosen||dist(s.p,q)<8.5){
-        shade(x,y,127,31,.754);
-        text(s.id===heart?books[next.book].name+'  ·  '+next.zh:next.zh,x,y,15.642,c,'center','serif',630,109,2.679);
-        diamond(x,y+16,4,chosen?'#ffcc6d':c);
+        shade(x,y,chosen?127:107,27,chosen?.754:.51);
+        text(s.id===heart?books[next.book].name+'  ·  '+next.zh:next.zh,x,y,chosen?15.64:14.47,c,'center','serif',550,109,2.67);
+        if(chosen)diamond(x,y+16,4,c);
       }
     }
     if(!s.tide.arc.readings.includes(s.id)&&finished(s,s.id)){
@@ -259,13 +273,16 @@ export function strokeLayer(d,s,view,L,opts){
   }
   drawReversedRails(d,s,project,opts.reduced);
   const layers=b.strokes||[],front=lunarFront(s.id,layers);
-  if(s.id===lionCourt)paintSnippedFuses(d,s,layers,project,w,h);
+  const stagePad=s.id==='Apron'?s.p.r*.226:0;
+  const fuseLayout=s.id===lionCourt?lionFuseLayout(s,layers,project,scale,w,h):null;
+  if(s.id===lionCourt)paintSnippedFuses(d,s,layers,project,w,h,fuseLayout);
   const well=s.id==='Simmer'?foremostSteam(layers):null;
   const opticOwners=s.id==='Sight'?new Map(s.enemies.map(e=>[e.id,e.model])):null;
   const list=layers.some(z=>z.kind==='curtain')?[...layers.filter(z=>!z.cuttable),...layers.filter(z=>z.cuttable)]:layers;
   const box=(z,a,x,y)=>project(point(z,a,x,y));
   for(const z of list) {
     if(z.cut||z.veiled>z.t)continue;
+    if(z.glazeTrack!=null&&z.hit)continue;
     const left=z.wind-z.t,ready=left<=0,t=clamp(z.t/z.wind),a=penAngle(z),width=z.r;
     const danger=z.kind==='refuge',wire=z.cuttable,brush=z.kind==='ink',dry=z.kind==='seal';
     const urgent=left<.361&& !ready;
@@ -274,16 +291,25 @@ export function strokeLayer(d,s,view,L,opts){
       dry?ready?'#ce3517a2':'#d9341842':ready?'#f45a4163':'#ed78502f';
     const color=rim[z.book]||'#ffd49c';
     const alpha=clamp(min(z.t*11,(z.life-z.t)*7))*(z.hit?.571:1);
-    c.save();c.globalAlpha*=alpha;
+    const lionLive=s.id===lionCourt&&lionDangerLive(z);
+    const voucherLive=s.id==='DebtStall'&&receiptLive(z);
+    const shadowLive=s.id==='Judges'&&ready&&(litCast(z)||z.kind===juryFold&&!z.hit);
+    const glass=glassMark(s,z);
+    c.save();c.globalAlpha*=lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
     const thick=ready?3.14:urgent?2.78:1.61;
     const circular=(r,a0=0,span=TAU,n=44)=>Array.from({length:n+1},(_,j)=>project(ahead(z,a0+span*j/n,r)));
     function polyline(pts,col,size){shape(pts,null,col,size,false);}
     const path=(x,y)=>box(z,a,x,y);
     // Preserve an unobstructed face and armour rim in large fields; ground
     // markings remain visible between and behind the feet.
-    if(z.shape===juryFold||z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||brush)
+    if(glass||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
+      z.shape===juryFold||z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||z.glazeTrack!=null||brush)
       faces(c,s,project,scale,w,h,true);
     else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
+    if(glass){paintGlass(d,s,z,path,circular,opts.reduced,project);c.restore();continue;}
+    if(s.id==='Apron'&&z.kind==='wire'){
+      paintStageWire(d,z,path,stagePad);c.restore();continue;
+    }
     const optic=opticOwners&&sightOptic(s,z,layers,opticOwners);
     if(optic&&paintSightOptic(d,optic,z,path,t,ready)){c.restore();continue;}
     if(s.id===whaleCourt&&z.kind==='flux'&&z.pull===-1){
@@ -295,31 +321,22 @@ export function strokeLayer(d,s,view,L,opts){
       paintSurveyCut(d,z,s.p.r*.226,project,ready);c.restore();continue;
     }
     if(z.shape===postPacket){paintPacket(d,z,path,ready);c.restore();continue;}
-    if(s.id==='Judges'&&paintJuryFold(d,z,path,ready,opts.reduced)){c.restore();continue;}
-    if(s.id===lionCourt&&paintLionRail(d,z,path,t,ready,opts.reduced)){c.restore();continue;}
-    if(s.id===lionCourt&&z.kind==='fuse'){paintLionFuse(d,z,project,circular(width),t,ready,opts.reduced);c.restore();continue;}
+    if(s.id==='Judges'&&(paintJuryFold(d,z,path,ready,opts.reduced,s.p.r*.226)||
+      paintJudgment(d,z,s.p,project,path,opts.reduced))){c.restore();continue;}
+    if(s.id===lionCourt){
+      const foot=s.p.r*.226;
+      if(paintLionRail(d,z,path,t,ready,opts.reduced,foot,s,project)){c.restore();continue;}
+      if(z.kind==='fuse'){paintLionFuse(d,z,project,circular(width+foot),t,ready,opts.reduced,fuseLayout);c.restore();continue;}
+      if(z.kind==='gong'){paintLionGong(d,z,circular,a,foot);c.restore();continue;}
+    }
+    if(s.id==='DebtStall'&&paintReceipt(d,s,z,path,circular,a,opts.reduced)){c.restore();continue;}
     if(z.bankPetal){dewFlowerSight(d,z,project,t,ready?'open':'bud');c.restore();continue;}
     if(s.id===orchardRoom){
       if(paintOrchard(d,z,path,t,ready,thick)){c.restore();continue;}
       if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}
     }
     if(s.id==='Simmer'&&z.kind==='steam'&&drawWellSteam(d,z,path,room.edge.map(([x,y])=>project({x:room.x+x,y:room.y+y})),z===well,ready,t)){c.restore();continue;}
-    if(z.kind===stageWeight&&paintWeight(d,z,path,t,ready,opts.reduced)||paintBossVerb(d,z,path,project,t,ready,opts.reduced)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
-    if(z.juryLamp!=null&&z.shape==='lane'){
-      const edge=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
-      const lamp=ready?'#fff1be':'#d8c69a';
-      shape(edge,ready?'#d2a25671':'#9f784332','#302019b9',thick+2);
-      shape(edge,null,lamp,ready?2.9:2);
-      // Two short shutters lock the actual width, not a distant HUD arrow.
-      for(const dir of [-1,1]){
-        polyline([path(.09,dir*width),path(.73,dir*width),path(.73,dir*width*.57)],lamp,2.4);
-      }
-      if(!ready){
-        const x=z.reach*t;
-        segment(...path(x,-width*.9),...path(x,width*.9),'#fff3c5b8',1.7);
-      }
-      c.restore();continue;
-    }
+    if(z.kind===stageWeight&&paintWeight(d,z,path,t,ready,opts.reduced,stagePad)||paintBossVerb(d,z,path,project,t,ready,opts.reduced,z.kind==='ledgerBead'?{pad:s.p.r*.226}:null)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick,stagePad)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.shape==='lane'){
       const poly=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
       if(brush){

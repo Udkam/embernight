@@ -10,6 +10,7 @@ import {counterEntry,counterRoom} from './foil-layout.js';
 import {doubleId} from './pair-layout.js';
 import {bellCue} from './seventh-score.js';
 import {thresholdSignal} from './bell-threshold.js';
+import {canalKey} from './machine-guide.js';
 
 const annexLocks={ReelFoyer:'Apron',LampCinema:'ReelFoyer',[mooringId]:'Keelbone',[driftId]:mooringId,
   [counterEntry]:'Firetrail',[counterRoom]:counterEntry};
@@ -31,16 +32,27 @@ export function charmProgress(s,total=s.tide.arc?.readings?.length||0){
 export function marginNote(s,id){
   const o=islands[id],a=s.tide.arc;
   if(!o||!a)return '';
+  if(id==='LongWatch'||id==='HourDrum'){
+    const won=finished(s,'LongWatch'),stamped=finished(s,'HourDrum');
+    if(won&&!stamped)return uncollected(s,'LongWatch')?
+      '先到十二时集取信，回百灯廊合拍后可投。':'寄笺已收，去百灯廊中央合拍后可投。';
+    if(won&&id==='HourDrum'&&a.posts?.lastfair==null)return canPost(s,o.book)?
+      '廊心可重读与投信，收信人由你选。':'合拍已成。去十二时集取信。';
+    if(!won&&id==='HourDrum'&&!stamped)return '可选。中央击鼓合拍，守岁狮的火串少一节。';
+    if(!won&&id==='LongWatch'&&!keyhole(s,id))return stamped?
+      '合拍已成。场地火串少第三节，邻段仍会炸。':'可直接叩门，也可去百灯廊合拍减一节火串。';
+  }
   const travel=travelClue(s,id);
   if(o.book<0||!finished(s,id))return travel;
   if(uncollected(s,id))return o.slot===8?'庭主身后有一封可投的信':
     charmProgress(s).available?'还有一封寄笺，四封织一枚护符':'这里还有一封信，可收入航簿重读';
-  if(o.slot===4&&!cache(s,o.book))return '三盏灯未齐，信物「'+books[o.book].gift+'」仍在这里';
+  if(o.slot===4&&!cache(s,o.book))return travel||'三盏灯未齐，信物「'+books[o.book].gift+'」仍在这里';
   if(o.outer&&canPost(s,o.book)&&a.posts?.[ribbons[o.book].id]==null)return '回到工坊投信，或在退潮台翻开回邮';
   return travel;
 }
 export function prerequisite(s,id) {
   if(!keyhole(s,id))return id;
+  if(id==='Turret')return canalKey(s);
   if(id===last)return heart;
   if(id===doubleId)return prerequisite(s,finished(s,'Landscape')?'LampCinema':'Landscape');
   if(annexLocks[id])return prerequisite(s,annexLocks[id]);

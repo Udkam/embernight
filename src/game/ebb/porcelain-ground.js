@@ -1,3 +1,16 @@
+// Both materials cross the same seam on the vaulted landing. Let the
+// graphite of the old flue diffuse into the cool, rose-tinted incline
+// before it reaches the last edge of the separately latched floor.
+const ashBoundary=`
+ if(world.y<-.55&&n.y>.72&&world.z>44.13&&world.z<52.7){
+   float contact=(1.-smoothstep(.913,2.81,abs(world.x-395.285)))*
+    smoothstep(44.13,46.84,world.z)*(1.-smoothstep(49.52,52.7,world.z));
+   vec3 coke=vec3(.156,.16,.145)*(.903+.168*scuff+.071*drybrush);
+   coke+=vec3(.17,.074,.026)*warm+vec3(.013,.064,.054)*cold;
+   c=mix(c,coke,contact);
+ }
+`;
+
 // Embedded at the end of the terrain material's upward-facing pass.
 // World-space deposits stay put when a neighbouring encounter takes over.
 // The painting under the final kiln is the original court's cobalt dish.
@@ -52,6 +65,7 @@ export const porcelainGround=`
      c+=vec3(.163,.078,.022)*warm+vec3(.026,.093,.122)*cold;
      c+=vec3(.21,.093,.017)*kilnGlow*(.658+.34*sun);
      c+=vec3(.023,.041,.052)*soaking*(.51+.54*mirror);
+     ${ashBoundary}
      if(abs(drowned.x-3.)<.5&&dot(plateBed,plateBed)<211.7){
        float distDish=length(plateBed);
        vec3 underglaze=texture2D(panelArt,plateBed*vec2(.03125,-.03125)+.5).rgb;
@@ -77,6 +91,7 @@ const kilnWash=`
    brick+=vec3(.07,.089,.084)*glint*(.33+weathered*.627);
    brick=mix(brick,base*vec3(1.26,1.053,.84)+vec3(.193,.077,.017),clamp(glow*1.18,0.,1.));
    c=mix(c,brick,.863);
+   ${ashBoundary}
  }
 `;
 export function fireCoat(mat){

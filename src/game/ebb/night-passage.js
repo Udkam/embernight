@@ -4,14 +4,24 @@ import {measureReturn} from './measure-return.js';
 import {silverRoad} from './silver-return.js';
 // The night chart describes a journey without creating a parallel travel rule.
 // In particular, a closed bridge is never a pin destination or a gold line.
-import {islands,heart,last,isDelta,creeks,routeTo,closedMouth,roadAllowed,keyhole} from './delta.js';
+import {islands,heart,last,isDelta,creeks,routeTo,closedMouth,roadAllowed,keyhole,finished,cache} from './delta.js';
 import {canFerry} from './ferry.js';
 import {spillSlug} from './warm-tail.js';
 import {netWalk} from './mayfly-net.js';
 import {paidRoad} from './receipt-sill.js';
+import {canalRoute} from './machine-guide.js';
+import {serviceSlug} from './machine-cut.js';
+
+function clockLock(s){
+  const need=[];
+  if(s.tide.ledger?.undertowPendula!=='won')need.push('过摆渡渠');
+  if(!cache(s,4))need.push('应三灯取逆轮');
+  if(s.tide.ledger?.undertowClappers!=='won')need.push('过梆子桥');
+  return need.join('、');
+}
 
 export const bridgeClues=Object.freeze({
-  [clockBackchannel]:'取摆渡渠的轮芯并过梆子桥后可走回更短闸；未开仍可绕逐火巷。',
+  [clockBackchannel]:clockLock,
   [reedReturn]:'水密舱接合气封、过伏芦堰守汊人后见到高堤；挂灯栈桥仍能走',
   [measureReturn]:'赊账摊与量夜回廊都要先走通；回廊照旧可从十二簧进出',
   [silverRoad]:'先过千面窖、在双影井打开暗面；原碎镜坊和双影井的路都通',
@@ -20,7 +30,7 @@ export const bridgeClues=Object.freeze({
   UnrolledCinema:'去回片廊拧开封幕绞柄',
   WingWashLane:'回片廊的封幕绞柄连着侧台洗布巷',
   BehindIceWeir:'过逐雪峰，把系浮冰的红缆放过卵石',
-  WeightService:'过配重塘，松开西南角的检修闩；公路照旧通行',
+  [serviceSlug]:s=>finished(s,'Counter')?'配重塘西南角可开闩':'过配重塘后可开闩',
   [spillSlug]:'悬壶泉量好四合、晒茶坪驱散滋扰后放低渠。未开时仍可绕行。',
   [netWalk]:'过星轨廊与流萤渡，在灯架读回那张薄纸；原来的桥不关。',
   LetterReturn:'在戏院让家书随人离场',
@@ -55,19 +65,26 @@ export function nightPassage(s,focus){
   }
   if(from===last)return {...common,kind:'return',tag:'钟室无木桥',
     line:boat?'可按摆渡离开钟室':'先摆渡回退潮台，再走木道'};
-  const path=routeTo(from,focus,s);
+  const path=canalRoute(s,focus);
   const direct=creeks[from].filter(q=>q.to===focus);
   const reverse=direct.find(q=>!roadAllowed(s,q.path));
   const nearRoute=direct.some(q=>roadAllowed(s,q.path));
   const near=reverse?{...reverse,from}:null;
   const starFork=direct.some(q=>q.path.slug==='UnlitConstellation');
   const paperSilk=direct.some(q=>q.path.slug==='AlbumToWings');
+  const service=direct.find(q=>q.path.slug===serviceSlug);
+  if(service&&path.length){
+    const open=roadAllowed(s,service.path);
+    return {...common,kind:'walk',path,closed:near,mayPin:true,
+      tag:open?'公桥与检修槽皆通':'检修槽未通 · 走公桥',
+      line:open?(path[0].path.slug===serviceSlug?'沿槽到':'沿公桥到')+islands[focus].zh:bridgeClue(s,service)};
+  }
   const clock=direct.find(q=>q.path.slug===clockBackchannel);
   if(clock&&path.length){
     const open=roadAllowed(s,clock.path);
     return {...common,kind:'walk',path,closed:near,mayPin:true,
-      tag:open?'走回更短闸':'短闸未通 · 可绕逐火巷',
-      line:open?'从低渠直达'+islands[focus].zh+'，旧逐火巷路照旧':bridgeClue(s,clock)};
+      tag:open?'走回更短闸':'短闸未通 · 绕逐火巷',
+      line:open?'低渠直达'+islands[focus].zh:bridgeClue(s,clock)};
   }
   const levee=direct.find(q=>q.path.slug===reedReturn);
   if(levee&&path.length){

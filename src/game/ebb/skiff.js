@@ -1,4 +1,5 @@
 import {journeyGoal} from './pursuit.js';
+import {pendulaRoom,reverseFrame} from './pendula-rite.js';
 
 // A paper pilot visits a traveller who stopped, or who asked in open
 // space. It never affects the save, the RNG, the quest, or the physics.
@@ -36,6 +37,9 @@ export function awake(s) {
 export function pilotLine(s,active,portrait){
   if(!s.tide?.arc||s.fight||s.tide.relaying||s.tide.city?.trial)return null;
   if(active&&!s.tide.turn&&!s.tide.pressure)return '';
+  // A nearby question can outlast all three beats. Yield the line to
+  // the live count as soon as the wheel starts its demonstration.
+  if(s.toast?.pilot&&s.id===pendulaRoom&&reverseFrame(s)?.stage>=0)return null;
   if(s.toast?.pilot&&awake(s))return s.toast.msg;
   if(s.id==='Steps'&&!s.tide.route&&!s.pin&&s.p.floor>-.25&&!s.tide.turn&&!s.tide.pressure){
     const modern=s.tide.chronicle?.modern;

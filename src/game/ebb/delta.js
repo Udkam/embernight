@@ -1,6 +1,8 @@
 import {reedReturn,reedHeadGate,reedGateReady,reedReturnWay} from './reed-return.js';
 import {measureReturn,measureGate,measureReady,measurePass} from './measure-return.js';
 import {arcadeWay} from './lantern-arcade-way.js';
+import {freightGate,fairDoors} from './festival-yard.js';
+import {shadowWingGate,shadowRaised} from './theater-yard.js';
 import {silverGate,silverRoad,silverReady,silverWay} from './silver-return.js';
 import {kilnRun} from './kiln-way.js';
 import {axleBends,axleRim,lungWay} from './iron-lung-way.js';
@@ -140,7 +142,7 @@ function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story='',annex=null){
   // Keep the landing filters, the mid-line and the arena centre open.
   const posts=[[[6,-4],[-6,4]],[[5,5],[-5,5],[-6,-5]],[[7,0],[-6,-4]],
     [[7,-5],[-7,-5]],[[5,-5],[-5,5],[6,4]],[[7,4],[-7,-4]],[[-7,2],[7,2],[-5,-5]]];
-  const props=(id===paperHomeRoom?paperCourtyard:id===potsRoom?potsProps:quiet?[]:id===heart?[[6.7,6.7],[-6.7,-6.7],[6.7,-6.7],[-6.7,6.7]]:
+  const props=(id===paperHomeRoom?paperCourtyard:id===potsRoom?potsProps:quiet||['Catch','Winder','Clappers','Firetrail'].includes(id)?[]:id===heart?[[6.7,6.7],[-6.7,-6.7],[6.7,-6.7],[-6.7,6.7]]:
     (courts[id]?.props||posts[variant])).map(([u,v,r])=>[u,v,r||.811,'obelisk']);
   const node={id,x:round(x),y:round(y),zh,en,role:'submerged',tone:Math.max(0,book%4),
     book,slot,boss,variant,outer,quiet,annex,delta:true,design:courts[id]?.style,edge,props,spot:[0,0],jars:[],rule,story,key:'undertow'+id};
@@ -315,6 +317,8 @@ export const crossWays=s=>{
     (a.driftResult==='lights'&&finished(s,driftId)?driftGates.lights:0)|
     (a.driftResult==='fast'&&finished(s,driftId)?driftGates.fast:0)|
     (a.marketOpen&&finished(s,'Firetrail')?foilGate.toll:0)|
+    (fairDoors(s)?freightGate:0)|
+    (shadowRaised(s)?shadowWingGate:0)|
     (a.marketReceipt&&finished(s,counterRoom)?foilGate.reopened:0)|
     (finished(s,'LampCinema')&&finished(s,'Landscape')?doubleGate:0)|
     (s.tide.chronicle?.paperInvite&&finished(s,'Registry')?paperGates.reaching:0)|

@@ -1,11 +1,13 @@
 import {mountProjectedLamp} from './jury-lamp-set.js';
+import {mountMasks} from './jury-mask-set.js';
 import * as T from '../../vendor/three.min.js';
 import {juryRoom,juryLights,tribunalBeat} from './jury-director.js';
 import {ahead,PI} from '../land.js';
 import {jurySwitchoff} from './jury-coda.js';
 
-export function mountJury(o,batch,mat,group){
+export function mountJury(o,batch,mat,group,legacy){
  if(o.id!==juryRoom)return ()=>{};
+ const masks=mountMasks(o,batch,mat,group,legacy);
  const rails=[],projected=batch(),actor=new T.Group();
  group.add(actor);
  // This is a mask silhouette dropped across the cloth; it never enters
@@ -65,6 +67,7 @@ export function mountJury(o,batch,mat,group){
  }
  return (s,frame)=>{
   const active=s.id===juryRoom,q=frame.juryTheatre||tribunalBeat(s,frame.reduced),after=active&&jurySwitchoff(s);
+  masks(s,after,frame.reduced);
   for(const [i,lamp] of rails.entries()){
    const lit=active&&(after?after.index===i:q.lamp===i);
    const [x,y]=juryLights[i];
@@ -94,7 +97,10 @@ export function mountJury(o,batch,mat,group){
    beams.attributes.position.needsUpdate=true;
    beam.material.opacity=.19;
   }else if(beam.visible){
-   const z=q.activeLine,[lx,ly]=juryLights[q.lamp],tip=ahead(z,z.a,z.reach);
+   // Only light the physical shutter-to-floor connection here. A
+   // diminishing triangle along the full stroke would contradict the
+   // parallel danger lines and shine into the mask's shelter.
+   const z=q.activeLine,[lx,ly]=juryLights[q.lamp],tip=z;
    const left=ahead(tip,z.a+PI*.5,-z.r),right=ahead(tip,z.a+PI*.5,z.r);
    const origin=[lx,1.47,ly],a=[left.x-o.x,.073,left.y-o.y],b=[right.x-o.x,.073,right.y-o.y];
    coords.set([...origin,...a,...b,...origin,...b,...a]);

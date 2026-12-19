@@ -28,13 +28,35 @@ function natural(id,opts,kind,[u,v]){
  const original=passage({...opts,stop:id+'-won',snap:[id+'-world']});
  assert.ok(original.bouts.some(x=>x.id===id&&x.won),'ordinary full fight retained');
  const origin=original.images[0][1],j=go(origin),s=j.s,o=areas[id];
+ // With no remaining flask, standing through two copied quick cuts and
+ // a seal can leave fewer than 38 HP before the beads even appear. Walk
+ // across the torn paper's locked heading, then return to the same spot.
+ const dry=id==='DebtStall'&&s.p.flasks===0,avoided=new Set();
+ let firstHP;
  for(let n=0;n<2100&&s.fight&&!s.death;n++){
   if(s.p.hp<57&&s.p.flasks>0&&n%87===0)j.press('heal');
-  const dx=o.x+u-s.p.x,dy=o.y+v-s.p.y,d=Math.hypot(dx,dy);
+  const copy=dry&&s.fight.counterfoil?.last;
+  let dx=o.x+u-s.p.x,dy=o.y+v-s.p.y;
+  if(copy?.key==='quick'){
+   const pair=s.fight.strokes.filter(z=>z.foilCast===copy.turn&&z.foilVerb==='quick'&&!z.hit&&!z.cut);
+   if(pair.length){
+    for(const z of pair)avoided.add(z);
+    dx+=Math.sin(copy.a)*2.35;dy-=Math.cos(copy.a)*2.35;
+   }
+  }
+  const d=Math.hypot(dx,dy);
   j.step(d>.45?{x:dx/d,y:dy/d}:{});
-  if(present(kind,s).length&&s.p.hp>=38&&!s.shots.some(q=>!q.ally))return pack(s,id+'-organic');
+  if(!present(kind,s).length)continue;
+  firstHP??=s.p.hp;
+  if(s.p.hp>=38&&!s.shots.some(q=>!q.ally)){
+   if(dry){
+    assert.equal(s.p.flasks,0);
+    assert.ok(avoided.size>=2&&[...avoided].every(z=>!z.hit&&z.t>=z.life),'both preceding cuts missed on foot');
+   }
+   return pack(s,id+'-organic');
+  }
  }
- assert.fail('ordinary input did not call '+kind);
+ assert.fail(firstHP==null?'ordinary input did not call '+kind:kind+' appeared at '+firstHP+' HP without a valid comparison window');
 }
 
 for(const [id,opts,kind,target] of plans)test(id+' naturally produces a different attack; the actual escape is still a plain walk',()=>{

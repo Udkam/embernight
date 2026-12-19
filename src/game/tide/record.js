@@ -49,6 +49,7 @@ import { wards } from './wards.js';
 import {groveAllowed} from './grove-bank.js';
 import {skiffReady} from './medicine-skiff.js';
 import { streets,kilnSupport,legacyKilnFloor,gradeSupport,legacyGradeFloor,legacyAxleFoot } from './ground.js';
+import {surveyFoot} from '../terrain.js';
 import { scenes, enemyAt, roomAt } from './script.js';
 import { tideLand, inside, areas } from '../land.js';
 import { limit } from './keeper.js';
@@ -252,6 +253,8 @@ export function validState(s) {
       !s.seen.Flue||!finished(s,'Flue')))return false;
   if(t.arc?.coldEarBowl!=null&&(t.arc.coldEarBowl!==true||!s.seen.Biscuit&&!s.seen.Flue))return false;
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
+  if(t.arc?.freightLoose!=null&&(t.arc.freightLoose!==true||!s.seen.Firetrail||!finished(s,'Firetrail')))return false;
+  if(t.arc?.shadowRaised!=null&&(t.arc.shadowRaised!==true||!s.seen.Judges||t.ledger?.undertowJudges!=='won'))return false;
   if(t.arc?.wickRoster!=null&&(t.arc.wickRoster!==true||!finished(s,'Wick')))return false;
   if(t.arc?.washAccount!=null&&(t.arc.washAccount!==true||!finished(s,'Washbank')))return false;
   if(t.arc?.canvasMemo!=null&&(t.arc.canvasMemo!==true||!finished(s,'Wings')))return false;
@@ -261,7 +264,7 @@ export function validState(s) {
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||
      !declared(t.arc?.bankFinds,id=>t.arc?.openedBanks?.includes(id)))return false;
   if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 && !raisedTown(s,p) && !raisedWharf(s,p) && legacyKilnFloor(s)==null &&
-        (b||cut||Math.abs(p.floor-(kilnSupport(p)?.floor??gradeSupport(p)?.floor??-99))>.02) ||
+        (b||cut||Math.abs(p.floor-(kilnSupport(p)?.floor??gradeSupport(p)?.floor??surveyFoot(p,.02,p.floor,crossWays(s))?.floor??-99))>.02) ||
       !['ns', 'ew'].includes(p.bridge) || !list(p.buffer, 16) || (p.swing &&
         (!known(moves, p.swing.key) || !list(p.swing.beats, 20) ||
           p.swing.tempo39!=null&&(p.swing.tempo39!==true||!isDelta(s.id)||!t.chronicle?.modern))) || (!p.hp && !s.death)) return false;

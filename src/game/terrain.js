@@ -1,9 +1,13 @@
 // Streets are measured independently of the places where the story advances.
 // Coordinates are absolute metres, +y towards the bottom of the town plan.
 // Both the floor layer and the walking queries consume these same cut lines.
+import {festivalYard} from './ebb/festival-yard.js';
+import {millYard} from './ebb/mill-yard.js';
+import {theaterYard} from './ebb/theater-yard.js';
+import {porcelainYard} from './ebb/porcelain-yard.js';
 import {upperYard} from './tide/upper-yard-layout.js';
 
-export const districts=[upperYard];
+export const districts=[festivalYard,millYard,upperYard,theaterYard,porcelainYard];
 const {min,max,abs,hypot,floor}=Math;
 export const rectangle=(l,t,r,b)=>[[l,t],[r,t],[r,b],[l,b]];
 export function extent(ring){

@@ -5,6 +5,7 @@ import {voice,ring,word,answerTone} from '../contact.js';
 import {drawStroke,lane,lineAcross,halo,echoFoot,cable,ash} from './strokes.js';
 import {keepsake} from './delta.js';
 import {beginSharkWake} from './shark-wake.js';
+import {quenchLink} from './glass-runnel.js';
 const {min,max,abs,hypot}=Math;
 const aim=(s,q,r=.56)=>nearestSafe(s.id,q,r);
 function letter(s,e,p,a,r,wind,spare,second=false){
@@ -135,9 +136,10 @@ export function playOuter(s,e,a){
       const side=e.flank*PI*.489;
       const q=aim(s,ahead(p,d+side,2.369));
       const v=aim(s,ahead(p,d-side,2.369));
-      drawStroke(s,e,'bead',q,1.313,w+.252,.259,12);
+      const first=drawStroke(s,e,'bead',q,1.313,w+.252,.259,12);
       drawStroke(s,e,'bead',v,1.313,w+1.016,.259,12);
-      lane(s,e,'refraction',q,direction(q,v),dist(q,v),.37,w+.783,.253,12);
+      const line=lane(s,e,'refraction',q,direction(q,v),dist(q,v),.37,w+.783,.253,12);
+      quenchLink(s,first,line);
       break;
     }
     case 'mirrorCast':if(!a.verbBeat)glass(s,e,p,d,w+.723,1.567,1);break;

@@ -5,6 +5,7 @@ import {headAt,aperture,flashHit,rolls,shutters,clickAt} from '../src/game/ebb/p
 import {bearings} from '../src/game/ebb/exposure.js';
 import {last,reel,islands,deltaWaves} from '../src/game/ebb/delta.js';
 import {Crossing} from '../src/game/ebb/crossing.js';
+import {deepTask} from '../src/game/ebb/passage.js';
 import {validCheckpoint,checkpoint} from '../src/game/tide/record.js';
 import {passage} from './ebb-pilot.mjs';
 const {PI}=Math;
@@ -49,7 +50,26 @@ const direct={seed:214,order:[2,4,5,1],collect:false,slots:[0,1,3,5],ending:'let
   darkroom:true,back:true,counterplay:true};
 test('the darkroom needs a completed answer, not a new map ID or a free seal',()=>{
   const snap=['answer','negative','Pinhole-shade11','Reelrunner-roll1','Apparitor-shade22','portrait'];
-  const run=passage({...direct,snap,lose:reel});
+  // Keeping the old film gap does not block the actor's red dash. On
+  // retry, use an ordinary sidestep before returning to the old image.
+  let dodged=false;
+  function sideStep({s,command}){
+    if(s.fight.key!==reel)return;
+    const e=s.enemies.find(q=>q.hp&&q.model==='Apparitor');
+    const a=e?.attack,p=s.p;
+    if(a?.id!=='longCape'||!a.locked||a.stage!=='wind'||a.left>.22)return;
+    const c=Math.cos(a.a),d=Math.sin(a.a);
+    const side=(p.y-e.y)*c-(p.x-e.x)*d;
+    if(Math.abs(side)>1.85)return;
+    const sign=side<0?-1:1;
+    if(!p.dodge&&!p.dashCD&&p.steps&&!p.buffer.some(t=>t.key==='dash')){
+      if(deepTask(s).includes('退幕'))dodged=true;
+      command('dash');
+    }
+    return {x:-sign*d,y:sign*c};
+  }
+  const run=passage({...direct,snap,lose:reel,skirmish:sideStep});
+  assert.ok(dodged);
   assert.equal(run.images.length,snap.length);
   assert.deepEqual(run.bouts.slice(-2).map(z=>z.won),[false,true]);
   assert.equal(run.j.s.tide.arc.epilogue,'letgo');

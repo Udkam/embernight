@@ -101,6 +101,8 @@ export function sceneCaption(s){
   const c=s.cut;
   if(!c)return null;
   const row=c.rows[c.index];
+  if(c.name==='juryArrival'&&c.index===1&&s.tide?.chronicle?.modern)
+    return ['判词照过来，躲到木面具投下的影里。',row[3]];
   // Captions are a presentation layer; keep the signed prologue rows
   // unchanged so saves made during any of the four shots still resume.
   const prologue=s.tide?.arc&&c.name==='kindle'?[

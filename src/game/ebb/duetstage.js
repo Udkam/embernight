@@ -1,50 +1,64 @@
 // Textile pleats and furnace porcelain. No second collision state: the
 // only inputs are the actual lines, holder, lock and charge from duet.js.
-import {ahead,TAU,PI,sin,clamp} from '../land.js';
+import {ahead,TAU,PI,clamp} from '../land.js';
 import {hearthHit} from './duet.js';
 
 const tie='#96ffe6',ivory='#fff3cf',edge='#29171a';
 
-function knot(d,x,y,u,open){
-  const {shape,circle,segment}=d;
-  d.group(()=>{
-    shape([[-17,-7],[-6,-8],[-1,-3],[0,2],[-3,6],[-16,9],[-11,0]],'#b43b30',edge,1.3);
-    shape([[17,-7],[6,-8],[1,-3],[0,2],[3,6],[16,9],[11,0]],'#b43b30',edge,1.3);
-    circle(0,0,10.4,open?'#6e241f':'#15352e',open?ivory:tie,1.557);
-    segment(-5,u===1?0:-2.5,5,u===1?0:-2.5,ivory,2.48);
-    if(u===2)segment(-5,2.5,5,2.5,ivory,2.48);
-  },x,y);
+// The cloth is already three-dimensional. Draw only its contact hem
+// on the floor: a soft outline for the following beat, a solid hem for
+// the imminent one. The shuttle closes across the entire seam at once.
+export function apronLive(z){
+  return ['stageWeight','curtain','wire','shuttle'].includes(z.kind)&&
+   !z.cut&&!z.hit&&z.t>=z.wind&&z.t<z.life&&(!z.verbBeat||!!z.verbThrown);
+}
+function laneFrame(z,point,pad){
+  const lo=-pad,hi=z.reach+pad,w=z.r+pad;
+  return [point(lo,-w),point(hi,-w),point(hi,w),point(lo,w)];
+}
+export function paintStageWire(d,z,point,pad){
+  if(z.cut||z.t>=z.life)return;
+  const cut=z.cuttable&&z.t<z.wind+.159;
+  const live=apronLive(z),tone=cut?'#95ead7':'#ffc68c';
+  // An evaded wire can still be crossed to pull a panel until .159 s.
+  // The reverse also occurs: a spent dash window on a still-live wire.
+  if(!z.hit){
+    const frame=laneFrame(z,point,pad);
+    d.shape(frame,live?'#d4824754':null,live?'#ffe7ab':'#78624f',live?2.15:1.11);
+  }
+  if(!cut)return;
+  const a=point(0,0),b=point(z.reach,0);
+  d.segment(...a,...b,'#152d30',4.31);
+  d.segment(...a,...b,tone,2.18);
+  for(const x of [.2,.8])d.diamond(...point(z.reach*x,0),3.81,'#182f32',tone,1.38);
 }
 
-export function revealStage(d,z,point,t,ready,thick){
-  const {shape,segment,diamond}=d,len=z.reach,h=z.r;
-  if(z.kind==='curtain'){
-    const side=z.side;
-    const dark=ready?'#c72a245c':'#c33c3137';
-    const colour=ready?'#fff09d':t>.782?'#ffd0a3':'#f47655';
-    const edgeAt=(u,x)=>point(x*len,side*u*h);
-    const outer=x=>edgeAt(1,x),inner=x=>edgeAt(-1,x);
-    shape([inner(0),inner(1),outer(1),outer(0)],dark,colour,thick+.363);
-    const drop=t*t*1.747;
-    for(let j=0;j<14;j++){
-      const x=j/14,y=(j+1)/14,at=(x+y)/2;
-      const lip=1-drop-.094*sin(j*.911+t*3.16);
-      const l=outer(x),r=outer(y),end=edgeAt(lip,at);
-      shape([l,r,edgeAt(lip+.061,y),end,edgeAt(lip+.061,x)],
-        j%2?'#b9292e62':'#7431445d',null);
-      segment(...l,...edgeAt(lip+.061,x),'#f9c5799a',1.12);
-      if(!(j%2))diamond(...end,3.22,ivory,edge,.674);
+export function revealStage(d,z,point,t,ready,thick,pad=0){
+  const {shape,segment}=d,len=z.reach,h=z.r;
+  if(z.kind==='curtain'||z.kind==='shuttle'){
+    if(z.hit||z.cut||z.t>=z.life)return true;
+    const frame=laneFrame(z,point,pad),live=apronLive(z),near=z.wind-z.t<.51;
+    const rim=live?'#fff0b7':near?'#ffc78a':'#ba8b65';
+    const width=live?2.51:near?1.87:1.12;
+    if(near)shape(frame,null,'#291d2b',width+1.95);
+    shape(frame,live?'#e8864847':near?'#cc8a5020':null,rim,width);
+    if(z.kind==='curtain'){
+      const hem=(z.side<0?-1:1)*(h+pad);
+      // The same one/two teeth as the left and right mechanical brakes.
+      for(const x of [.18,.82])for(const n of z.beat===2?[-.15,.15]:[0]){
+        const q=x*len+n;
+        segment(...point(q,hem),...point(q,hem*.86),rim,near?3.2:2.13);
+      }
+    }else{
+      const half=(h+pad)*(near?.84:.41);
+      for(const x of [.18,.34,.5,.66,.82]){
+        segment(...point(x*len-.29,-half),...point(x*len+.29,half),rim,width);
+        segment(...point(x*len-.29,half),...point(x*len+.29,-half),rim,width);
+      }
     }
-    const little=ready?'#ffffff':'#ffc986';
-    for(let j=0;j<5;j++){
-      const x=(j+.5)/5;
-      segment(...edgeAt(-.752,x-.016),...edgeAt(-.883,x),little,1.59);
-      segment(...edgeAt(-.752,x+.016),...edgeAt(-.883,x),little,1.59);
-    }
-    for(const x of [.264,.736])knot(d,...outer(x),z.beat,ready);
     return true;
   }
-  if(z.kind==='shuttle'||z.kind==='firing'){
+  if(z.kind==='firing'){
     const kiln=z.kind==='firing',colour=ready?'#fff3ac':kiln?'#ff9450':'#ff6265';
     shape([point(0,-h),point(len,-h),point(len,h),point(0,h)],ready?'#d7463387':'#cb3d3134',colour,thick);
     const teeth=Math.max(3,Math.floor(len/(kiln?.827:1.25)));
