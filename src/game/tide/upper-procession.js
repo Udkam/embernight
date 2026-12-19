@@ -9,6 +9,7 @@ import {beam,upperPieces} from './upper-craft.js';
 import {quayWash,soak} from '../shore-pigment.js';
 import {pierChannels} from './pier-watch-stage.js';
 import {mountTurningWell} from './turning-well.js';
+import {mountHaven} from './haven.js';
 
 // Static parts share the existing colour/lighting batch. The two animated
 // shutters use their own hinges, with no meshes created in the draw loop.
@@ -139,6 +140,7 @@ export function mountUpperProcession(scene,light,batch,parts){
  }
  const awning=canopy();
  const piece=upperPieces(scene,batch,mat);
+ const drawHaven=mountHaven(piece,parts,light);
  const drawWell=mountTurningWell(piece,parts,light);
  const channels=pierChannels(piece);
  const ferry=piece('MedicineSkiff',b=>buildMedicineSkiff(b,0)),back=piece('HoundSluice',gateFrame);
@@ -161,6 +163,7 @@ export function mountUpperProcession(scene,light,batch,parts){
  const doors=[-1,1].map(k=>piece('SluiceLeaf'+k,b=>gateLeaf(b,k)));
  return (s,t,f,lights)=>{
   const well=drawWell(s,t,f,lights);
+  drawHaven(s,t,f,lights);
   const c=f.center,active=!!s.tide?.voyage&&s.run&&!f.wardrobe&&f.mode!=='title';
   const near=(x,y,r)=>Math.abs(c.x-x)<c.w*.5+r&&Math.abs(c.z-y)<c.depth+r;
   const dock=!!(active&&s.tide.chronicle?.modern&&!s.cut&&near(0,55,17));

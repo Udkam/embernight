@@ -48,6 +48,18 @@ export function fitCrossing(scene,parts,mat) {
     const rock=.034*sin(t*2.28);
     toy.position.set(.098+rock,.433+rock+.041*knock,.288);
     toy.rotation.set(.042*cos(t*2),-.262,.147*sin(t*2.28)+knock*.37);
+    if(q.voyage&&q.chronicle?.modern&&!s.cut&&q.route==='turn'&&q.atFair){
+      // The ferry stays tucked inside the cape; their hands hold bowls now.
+      toy.position.set(-.217,.433,.067);
+      toy.rotation.set(-.323,-.616,.274);
+      return;
+    }
+    if(q.voyage&&q.chronicle?.modern&&!s.cut&&!(q.route==='turn'&&q.atFair)){
+      const hand=Child0.rotation.x;
+      toy.position.set(.091,.46+hand*.21,.327+Math.max(0,hand)*.363);
+      toy.rotation.set(-.167-hand*.512,-.262,Child0.rotation.z*.523);
+      return;
+    }
     Child0.rotation.x+=knock*.215;
     Child0.rotation.y+=.202*sin(t*2.058);
     Child1.rotation.x-=.081*sin(t*1.889)+(strand?.strain||0)*.172;

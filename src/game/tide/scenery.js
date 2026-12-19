@@ -34,6 +34,13 @@ function crossings(parts, s, t, f, lights) {
     const q = m.position;
     if (market) {
       Barge.visible = true;
+      if(s.tide.voyage&&s.tide.chronicle?.modern&&!s.cut){
+        const listen=s.p.sluice&&s.tide.ledger.hunt;
+        const tilt=f.reduced?0:.037*sin(s.now*2.223+2.7*j);
+        q.set(-2.754+j*.892-Barge.position.x,.021-Barge.position.y,-.811+.363*j-Barge.position.z);
+        m.rotation.set(.032+tilt,(j?-1:1)*(.136+tilt),(j?-1:1)*(listen?.083+tilt:.033));
+        continue;
+      }
       q.set(-2.586 + j * 0.773 - Barge.position.x, -Barge.position.y, -0.831 - Barge.position.z + 0.398 * j);
       m.rotation.set(0, 1.326 + lean, lean * 0.67);
     } else {

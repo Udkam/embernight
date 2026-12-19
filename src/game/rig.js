@@ -5,6 +5,7 @@ import {tubeGesture} from './tide/pipe-echo.js';
 import {splitLive} from './tide/first-fork.js';
 import {wharfLook} from './tide/wharf-set.js';
 import {pierPalette} from './tide/pier-pigment.js';
+import {havenFixtures} from './tide/haven-refit.js';
 import {refitOilCourt} from './tide/upper-yard.js';
 import {oilFixtures,oilClearance,pressLantern} from './tide/oil-clearance.js';
 import {trimTownCanopy,townGalleries,oldThresholdRails} from './tide/town-clearance.js';
@@ -666,6 +667,7 @@ export function mount(scene, model, light, stage) {
   });
   let neckOpen=false;
   const retiredOil=oilFixtures(nodes),openPress=oilClearance(nodes,stage.parts);
+  const market=havenFixtures(nodes);
   const retiredPier=new Set();
   for(const prop of [nodes.DocksProp0,nodes.DocksProp1,nodes.DocksProp2,
     nodes.DocksFoundation,nodes.DocksFresco,nodes.DocksStone])
@@ -680,6 +682,7 @@ export function mount(scene, model, light, stage) {
       const retiredNeckLamp=o===nodes.Way10||o.parent===nodes.Way10||o.parent?.parent===nodes.Way10;
       const oldOilLamp=retiredOil.has(o);
       const oldPierLamp=retiredPier.has(o);
+      const oldMarket=market.masks.get(o)||0;
       const a = o.geometry.attributes;
       for (let k = 0; k < a.position.count; k += 3) {
         const g = 1 - a.uv.getY(k);
@@ -687,8 +690,8 @@ export function mount(scene, model, light, stage) {
         v.fromBufferAttribute(a.position, k).applyMatrix4(o.matrixWorld);
         if (v.y < -0.95) continue;
         const cool = a.color.getZ(k) > a.color.getX(k) * 1.37;
-        const key = [Math.round(v.x / 1.726), Math.round(v.z / 1.79), Math.round(v.y / 2.776),+cool,+retiredNeckLamp,+oldOilLamp,+oldPierLamp].join('/');
-        if (!clusters.has(key)) clusters.set(key, { x: 0, y: 0, z: 0, cool, n: 0, retiredNeckLamp, oldOilLamp, oldPierLamp });
+        const key = [Math.round(v.x / 1.726), Math.round(v.z / 1.79), Math.round(v.y / 2.776),+cool,+retiredNeckLamp,+oldOilLamp,+oldPierLamp,oldMarket].join('/');
+        if (!clusters.has(key)) clusters.set(key, { x: 0, y: 0, z: 0, cool, n: 0, retiredNeckLamp, oldOilLamp, oldPierLamp, oldMarket });
         const q = clusters.get(key);
         q.x += v.x;
         q.y += v.z;
@@ -704,6 +707,7 @@ export function mount(scene, model, light, stage) {
     retiredNeckLamp:q.retiredNeckLamp,
     oldOilLamp:q.oldOilLamp,
     oldPierLamp:q.oldPierLamp,
+    oldMarket:q.oldMarket,
     w: (q.cool ? -1 : 1) * clamp(0.613 + Math.log2(q.n + 1) * 0.162, 0.665, 2.116),
   }));
   const wheels = [
@@ -831,6 +835,7 @@ export function mount(scene, model, light, stage) {
     const refit=wharfLook(s,frame);
     nodes.DocksStone.visible=!refit;
     const modernDock=!!(refit&&s.tide.voyage&&s.tide.chronicle?.modern);
+    const marketCut=market.apply(s,frame);
     pierColour(modernDock);
     if(modernDock)nodes.DocksProp1.visible=false;
     if(originalWinch){
@@ -1280,6 +1285,7 @@ export function mount(scene, model, light, stage) {
       (q) =>
         inView(q.x, q.y, 6) && !(showNeck&&q.retiredNeckLamp) &&
         !(modernDock&&(q.oldPierLamp||Math.abs(q.x)<3.6&&q.y>45.82&&q.y<46.44)) &&
+        !(marketCut&q.oldMarket) &&
         !(oilCourt&&q.oldOilLamp)&&!(pressOpen&&pressLantern(q)) &&
         (!s.tide || !areas.Hunt.walls.some((w, j) => j < 2 && !embers[j] && dist(q, w) < 1.64)) &&
         (!film || (q.y < z + 4.964 && Math.abs(q.x - room.x) < 18 && Math.abs(q.y - room.y) < 16)),
