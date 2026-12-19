@@ -61,7 +61,7 @@ export const festivalYard={
     holes:[wetMarket,millRace,box(185.3,-7.6,189.56,2.9)],blocks:[stalls.drying,stalls.shop,stalls.kitchen,stalls.drums,stalls.wicks,stalls.green,stalls.north,stalls.east]},
   {name:'抬灯街',home:'Firetrail',outline:festivalRoad,finish:'clay',holes:[well],
     blocks:[stalls.house,stalls.arch,stalls.sheds]},
-  {name:'接灯埠',home:'Firetrail',outline:goods,finish:'wood',slope:slipFloor,blocks:[cut],omit:freightGate},
-  {name:'走货穿堂',home:'Firetrail',outline:goods,finish:'wood',slope:slipFloor,gate:freightGate},
+  {name:'接灯埠',home:'Firetrail',outline:goods,finish:'wood',crossStep:.29,slope:slipFloor,blocks:[cut],omit:freightGate},
+  {name:'走货穿堂',home:'Firetrail',outline:goods,finish:'wood',crossStep:.29,slope:slipFloor,gate:freightGate},
  ]
 };

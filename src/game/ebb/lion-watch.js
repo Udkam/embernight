@@ -3,6 +3,7 @@ import {voice} from '../contact.js';
 
 const listen=.388, warn=.243, tooLate=.052, burst=.108;
 export const lionCourt='LongWatch';
+export const yearStringRadius=1.563;
 const near=(s,z)=>dist(s.p,z)<=z.r+s.p.r*.226+.573;
 const mark=z=>z.kind==='fuse'&&!z.cut&&!z.hit;
 export const lionFuseBeat=z=>z.wind-z.t<=0?'burst':z.wind-z.t<=warn?'wick':'laid';

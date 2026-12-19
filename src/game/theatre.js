@@ -3,7 +3,7 @@ import {canalMirror,waterMirror} from './canal-mirror.js';
 import {pierLead} from './tide/pier-read.js';
 import {houndFrame,upperWalkFrame} from './tide/hound-frame.js';
 import {pumpDrain} from './ebb/mill-yard.js';
-import {streetFrame,puppetFrame} from './street-frame.js';
+import {streetFrame,puppetFrame,drumView} from './street-frame.js';
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
 import {fairBridgeFrame} from './ebb/fair-bridge-frame.js';
 import {seedbedFrame,seedhouseLook} from './ebb/seedhouse.js';
@@ -756,6 +756,7 @@ export async function theatre(canvas) {
       x = follow.x = x + clamp((follow.x - x) * (1 - k), -w * 0.213, w * 0.213);
       z = follow.z = z + clamp((follow.z - z) * (1 - k), (-w / ratio) * 0.268, (w / ratio) * 0.268);
       w = follow.w = mix(follow.w, w, snap ? 1 : 1 - Math.exp(-step * 4.21));
+      z = follow.z = drumView(s,ratio,x,z,phi,theta,w);
       if (!view.reduced) {
         const force = s.kick.power * (view.shake / 100),
           j = s.kick.t,

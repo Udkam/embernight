@@ -2,6 +2,10 @@ import {construction,openEaves,celadon,ink} from './harbour-house.js';
 import {carpentry,frame} from './festival-joinery.js';
 import {cargoSlack,lineKnot,storeDoor,fairDoors} from './festival-yard.js';
 import {fallenBell} from './fallen-bell.js';
+import {drumPress,fitDrum} from './sluice-drum.js';
+import {fitPost} from './post-sluice.js';
+import {fitGallery} from './waiting-hall.js';
+import {Group} from '../../vendor/three.min.js';
 
 const {min,sin,PI}=Math;
 const amber=(x,y,z,w)=>({x,y,z,w});
@@ -11,15 +15,18 @@ const amber=(x,y,z,w)=>({x,y,z,w});
 function dryEnd(b,lamps){
  const {body,bay,roof,face,beam,cord,lamp,lathe}=construction(b);
  const loft=frame(169.04,0,15.59);
- body(loft,5.95,4.94,-1.928,5.42,'70503b');
+ body(loft,5.95,4.94,-1.928,3.819,'70503b');
  bay(loft,-1.34,2.47,.67,2.94,2.51,'lit');
  bay(loft,1.32,2.47,.35,2.94,2.57,'closed');
- bay(loft,0,2.47,3.25,4.65,5.33,'silk');
- roof(loft,6.04,5.01,5.38,1.96,{run:1.34,wing:.89,lift:.61,swatch:celadon});
+ // A single low drying loft. The southern wick must be visible from
+ // every playable spot on the drum, even at the reduced-motion pitch.
+ roof(loft,6.04,5.01,3.808,1.014,{run:.538,wing:.526,lift:.172,swatch:celadon});
  const side=frame(169.04,0,15.59,-PI/2);
  bay(side,-.13,2.991,1.08,2.86,4.27,'lit');
- bay(side,.0,2.993,3.69,4.89,3.88,'open');
- // A rack projects from the second storey. Paper curls where its edge is
+ beam(side(.98,3.39,2.943),side(2.021,5.255,2.157),.174,.163,'634336');
+ beam(side(2.021,5.255,2.157),side(2.021,3.18,2.16),.144,.131,'543323');
+ beam(loft(2.516,3.421,1.77),loft(2.57,5.81,2.491),.151,.151,'543528');
+ // A rack projects from the eaves. Paper curls where its edge is
  // still saturated; the lower leaves cast onto the floor beneath it.
  for(const u of [-2.27,-.03,2.25])beam(side(u,3.312,2.77),side(u,3.312,3.63),.177,.146,'493326');
  beam(side(-2.35,3.412,3.533),side(2.3,3.412,3.533),.11,.102,'805332');
@@ -35,7 +42,7 @@ function dryEnd(b,lamps){
  const east=frame(161.45,0,16.48,-PI/2);
  bay(east,1.372,3.92,.99,2.83,5.55,'dark');
  // The pulley line returns to its own timber, never into open air.
- const tow=cord(loft(.82,4.08,3.02),dry(.94,3.15,4.86),.843,.048,'51352b',19);
+ const tow=cord(loft(.82,3.48,2.494),dry(.94,3.15,4.86),.717,.048,'51352b',19);
  for(const k of [.12,.37]){
   const p=tow(k);lamp(p,.71);lamps.push(amber(p[0],p[2],p[1]-.536,.96));
  }
@@ -96,10 +103,37 @@ function workFront(b,lamps){
  lamp(inn(1.98,2.99,3.58),.95);lamps.push(amber(200.35,31.38,2.3,1.26));
  // A beam, not a painted mark, is what severing the rope releases.
  const q=frame(187.82,0,storeDoor-.26);
- const westPier=frame(184.21,0,-2.327,-PI/2);
- body(westPier,11.54,2.05,-1.99,3.516,'48362e');
- roof(westPier,11.54,2.05,3.51,1.31,{swatch:ink,wing:.574,run:.353});
- bay(westPier,.53,1.044,.79,2.6,9.34,'closed');
+ // The post house sorts damp lantern cloth on a sloping bamboo table.
+ // Drop its silhouette beside the hoist. The opposite side alone has tiles.
+ const rack=frame(184.21,0,-2.327,-PI/2);
+ body(rack,11.54,2.05,-1.99,1.018,'48362e');
+ const channel=(u,v,h=0)=>rack(u,1.734-.061*u+.343*v+h,v);
+ for(const v of [-.958,.958]){
+  beam(rack(-5.76,.746,v),rack(5.76,.746,v),.188,.177,'302226');
+  beam(channel(-5.77,v),channel(5.77,v),.164,.237,'74432a');
+  for(const u of [-5.406,-2.358,1.04,3.78,5.459])
+    beam(rack(u,.043,v),channel(u,v,.123),.129,.161,'4c3022');
+ }
+ for(let i=0;i<61;i++){
+  const u=-5.536+.184*i;
+  beam(channel(u,-.912),channel(u,.925),.172,.108,i%4?'6b4b33':'855735');
+ }
+ const {lathe}=carpentry(b);
+ for(const [u,span,tint,r] of [[-5.073,3.631,'756249',.283],[.681,2.188,'394648',.219]]){
+   const pin=(x,v,z)=>channel(u+x,v,z+r+.052);
+   lathe(pin,[[-1.039,.092],[-.79,.089,'a27343'],[-.766,r,'775439'],[.795,r,tint],
+    [.846,.101,'5e4132'],[1.046,.091,'bb9050']],13);
+   for(const v of [-.781,.744]){
+    beam(channel(u,v,-.061),pin(0,v,.026),.133,.193,'37261f');
+    cord(pin(-.083,v,r),pin(.212,v,r*.78),.03,.046,'997948',4);
+   }
+   const cloth=(x,v)=>channel(u+span*x+.05*sin(v*4.3)*x,v,
+     .087+2*r*(1-x)**7+.036*sin(v*13.8+1.07*x));
+   for(let i=0;i<9;i++)for(let j=0;j<8;j++){
+    const a=i/9,d=(i+1)/9,l=-.706+j*.176,k=l+.176;
+    face([cloth(a,l),cloth(a,k),cloth(d,k),cloth(d,l)],j===7||j===0?'876536':tint,0,.921+.063*sin(j*4.71));
+   }
+ }
  const eastWall=frame(192.1,0,-.32,-.34);
  body(eastWall,1.875,12.086,-1.9,4.103,'3b352b');
  roof(eastWall,1.9,12.1,4.07,1.081,{wing:.63,run:.45,swatch:ink});
@@ -113,14 +147,14 @@ function workFront(b,lamps){
  const spindle=[188.86,3.81,storeDoor-.19];
  beam(spindle,[188.78,2.467,7.5],.189,.222,'6c4730');
  beam([188.86,3.09,storeDoor-.21],[188.775,2.441,7.52],.148,.153,'574032');
- cord(spindle,[185.19,3.45,1.01],.205,.06,'412926');
+ cord(spindle,[185.245,3.45,storeDoor-.156],.205,.06,'412926');
  lamp(q(-2.131,3.15,.49),.525,false);
 }
 
 // Seen from the drum court. Its north side is a room built into the
 // embankment. The ring and the three drums still belong to the ritual.
 function hallSide(b,lamps){
- const {body,bay,roof,beam,lamp,lathe,cord}=construction(b);
+ const {body,bay,roof,beam,lamp,cord}=construction(b);
  const oven=frame(161.86,0,-14.18);
  body(oven,8.94,8.09,-2.11,5.27,'5b4032');
  roof(oven,8.94,8.06,5.26,1.734,{swatch:ink,wing:1.26});
@@ -129,30 +163,18 @@ function hallSide(b,lamps){
  bay(shop,-.28,2.083,.66,2.46,4.28,'lit');
  roof(shop,5.41,4.33,3.04,.81,{swatch:celadon,run:1.3,wing:.62});
  const hall=frame(171.366,0,-18.28);
- body(hall,5.47,8.67,-1.94,8.93,'63352b');
- bay(hall,0,4.35,.47,4.22,4.73,'closed');
- bay(hall,0,4.35,5.6,8.33,4.91,'lit');
- roof(hall,5.68,8.81,8.87,2.932,{swatch:ink,run:1.77,wing:1.77,lift:.83});
- roof(hall,6.16,9.14,4.75,1.426,{swatch:celadon,run:1.77,wing:1.681,lift:.51});
- const span=cord(hall(-3.58,4.84,6.23),shop(2.42,2.93,2.68),1.48,.038,'442b23');
- for(const k of [.19,.71]){
-  const p=span(k);lamp(p,.897);
-  lamps.push(amber(p[0],p[2],p[1]-.46,1.63));
+ body(hall,5.47,8.67,-1.94,6.741,'583429');
+ bay(hall,0,4.35,.47,4.22,4.73,'open');
+ bay(hall,0,4.35,4.431,6.473,4.91,'lit');
+ roof(hall,5.68,8.81,6.67,1.887,{swatch:ink,run:1.351,wing:1.227,lift:.513});
+ const eave=hall(-2.574,4.29,4.48);
+ beam(hall(-3.088,4.29,4.48),hall(3.088,4.29,4.48),.627,.344,'68472d');
+ const span=cord(eave,shop(2.42,2.93,2.68),1.342,.038,'442b23');
+ for(const k of [.25,.82]){
+  const p=span(k);lamp(p,.816);
+  lamps.push(amber(p[0],p[2],p[1]-.46,1.319));
  }
- // A resonating skin faces down the slope. Its undercut rim remains
- // visible through the upper arcade once the player reaches the hall.
- const skin=frame(171.36,0,-12.81);
- const circle=(x,h,z)=>skin(x,2.623+z*.972+h*.236,h*.972-z*.236);
- lathe(circle,[[-1.35,1.62],[-1.031,1.82,'502c26'],[-.635,1.97,'863d29'],
-  [.24,1.94,'803427'],[.69,1.84,'713424'],[.72,1.89,'c7864d'],
-  [.84,1.863,'9b552e'],[.97,1.74,'634026'],[1.012,1.66,'c0844a'],
-  [1.034,1.5,'e0b471'],[1.041,1.42,'cd9b63']],32);
- for(const x of [-1,1]){
-  beam(skin(x*1.896,-.52,.15),skin(x*2.31,4.718,.15),.35,.39,'532e23');
-  beam(skin(0,.33,.15),skin(x*2.02,1.884,.15),.273,.361,'4f3327');
- }
- beam(skin(-2.712,.33,.15),skin(2.712,.33,.15),.516,.343,'77412e');
- lamps.push(amber(171.56,-11.2,2.43,1.72));
+ lamps.push(amber(170.381,-13.091,1.61,1.235));
 }
 function shutters(b){
  const {beam,face}=carpentry(b);
@@ -191,17 +213,34 @@ export function mountMarket(root,batch,light){
   const groups=[
    [167,19,14,12,bake('抄纸坊',dryEnd)],
    [196,12,16,24,bake('运灯栈',workFront)],
-   [166,-15,15,14,bake('鼓院北阁',hallSide)],
+   [166,-15,15,14,bake('北阁拣信窗',hallSide)],
    [194,14,7,6,bake('钟坠入闸',fallenBell)]
   ];
-  return {sight,groups,gate:bake('穿堂货闩',shutters).mesh,cable:bake('卸灯绳',latch).mesh};
+  function device(x,y,w,h,make){
+   const holder=new Group();
+   holder.name='水邮 · '+make.name;root.add(holder);
+   let last;
+   const draw=make((name,shape,reuse=false)=>{
+    if(!reuse){
+     const b=batch();shape(b);
+     last=b.bake(sight.material);
+    }
+    const mesh=reuse?last.clone(false):last;
+    mesh.name=name;holder.add(mesh);
+    return mesh;
+   },holder,sight.material);
+   return {x,y,w,h,holder,draw};
+  }
+  const devices=[device(172,1,5.8,5.8,fitDrum),device(173,-11,6,5,fitPost),
+    device(188,-36,13,5,fitGallery)];
+  return {sight,groups,devices,gate:bake('穿堂货闩',shutters).mesh,cable:bake('卸灯绳',latch).mesh};
  }
  return (s,t,f)=>{
   const {x,z,w,depth}=f.center;
   const near=(u,v,dx,dz)=>Math.abs(x-u)<dx+w*.56+6&&Math.abs(z-v)<dz+depth+7;
   if(!kit&&!near(184,6,32,41))return [];
   kit??=init();
-  const {sight,groups,gate,cable}=kit,lamps=[];
+  const {sight,groups,gate,cable,devices}=kit,lamps=[];
   sight.update(s,f);
   for(const [u,v,dx,dz,piece] of groups){
    const show=near(u,v,dx,dz);
@@ -215,6 +254,11 @@ export function mountMarket(root,batch,light){
   gate.visible=inReach&&progress<1;
   gate.position.y=4.11*(1-(1-progress)**3);
   cable.visible=inReach&&!open;
+  let press;
+  for(const p of devices){
+   p.holder.visible=near(p.x,p.y,p.w,p.h);
+   if(p.holder.visible)p.draw(press??=drumPress(s),f.reduced,lamps,s,t);
+  }
   return lamps;
  };
 }

@@ -5,7 +5,8 @@ import {moonStation,moonMeridianModel} from './moon-meridian-set.js';
 import {mountSwallowLetter} from './swallow-letter-set.js';
 import {posthouseLetter} from './posthouse-letter-set.js';
 import {swallowLetterRoom,swallowLetterRack} from './swallow-letter.js';
-import {watchGong,watchGongModel} from './watchgong-set.js';
+import {watchGongModel} from './watchgong-set.js';
+import {setEnsemble} from './lion-ensemble.js';
 import {drumRoom,layHourDrum} from './hour-drum.js';
 import {layReceiptSill} from './receipt-sill.js';
 import {mountRehearsalFixture} from './rehearsal-plate.js';
@@ -500,6 +501,7 @@ function mountCourt(o,colors,parts,mat,spliceMat){
   if(debt)group.add(debt.group);
   const localGong=o.id===lionCourt?watchGongModel(batch,mat):null;
   if(localGong)group.add(localGong.group);
+  const playDrums=localGong?setEnsemble(group,batch,mat):null;
   if(o.id===moonStation.id)group.add(moonMeridianModel(batch,mat));
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
@@ -514,7 +516,7 @@ function mountCourt(o,colors,parts,mat,spliceMat){
       continue;
     }
     if(debt&&dist({x:o.x+x,y:o.y+y},debtReceipt)<.02)continue;
-    if(localGong&&x===watchGong.x&&y===watchGong.y)continue;
+    if(localGong)continue; // three struck drums and one swinging gong
     if(o.id===moonStation.id&&x===moonStation.x&&y===moonStation.y)continue;
     if(o.id===swallowLetterRoom&&x===swallowLetterRack[0]&&y===swallowLetterRack[1])continue;
     if(o.id==='Shardgate'&&x===fittingProp[0]&&y===fittingProp[1])continue;
@@ -712,7 +714,10 @@ function mountCourt(o,colors,parts,mat,spliceMat){
       if(leaf){leaf.position.y=witnessed?.echo?.length ? .087 : .178;leaf.rotation.x=witnessed?.rubbed ? .134 : 0;}
     }
     if(debt)debt.draw(s,t);
-    if(localGong)localGong.draw(s,frame.reduced);
+    if(localGong){
+      localGong.draw(s,frame.reduced);
+      playDrums(s,frame.reduced);
+    }
     swallowLetter.draw(s,frame);
     if(central?.visible){
       if(o.id===rookRoom)settleRookHub(s,central,rookHubCog,t,!!frame.reduced);
@@ -820,7 +825,9 @@ export function mountDelta(scene,kit,light,stage){
     if(spliceMat)spliceMat.uniforms.printGain={value:0};
     // The old paper print projects masks and footlights through the
     // working ropes. Keep the shared scene lighting and real cast shadows.
-    const puppet=id==='Apron',surface=puppet||id===glassRoom?light.material():mat;
+    const puppet=id==='Apron',watch=id===drumRoom||id===lionCourt;
+    const surface=puppet||id===glassRoom||watch?light.material():mat;
+    if(watch)surface.uniforms.printGain={value:0};
     if(id===glassRoom){
       surface.uniforms.printGain={value:0};
       surface.uniforms.bakedClay={value:.311};

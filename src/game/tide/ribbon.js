@@ -20,6 +20,25 @@ const plate = (d,x,y,w,h) => {
   const { linear, rect } = d;
   rect(x,y,w,h,linear(x,y,x,y+h,[[0,'#05101900'],[.35,'#030a14ae'],[1,'#030914e7']]));
 };
+// Prompts use the same centre for text, backing and hit region. At a lip
+// the work surface can be a metre below the player's standing floor.
+export function promptCentre(anchor,feet,head,scale,L,lower){
+  const x=clamp(anchor.x,117,L.w-117);
+  const y=clamp(anchor.y-13,101,L.h-96);
+  const half=123+.81*scale;
+  const clearance=39+.278*scale;
+  if(Math.abs(feet.x-x)>half||y<=head.y-clearance||y>=feet.y+clearance)
+    return {x,y};
+  const above=head.y-clearance;
+  const ribbon=topLayout(L);
+  const guard=x-135<ribbon.end||x+135>L.w-165?ribbon.captionY+33:101;
+  if(above>=guard)return {x,y:above};
+  if(feet.y+clearance<=lower-28)return {x,y:feet.y+clearance};
+  // Rare short displays with the avatar against the top edge.
+  const side=feet.x<L.w/2?feet.x+half:feet.x-half;
+  if(side>116&&side<L.w-116)return {x:side,y};
+  return {x,y:max(79,above)};
+}
 export function topLayout(L) {
   const { portrait, cozy, w, small } = L;
   const scale = min(portrait ? .839 : cozy ? .886 : 1, (w-169)/394);

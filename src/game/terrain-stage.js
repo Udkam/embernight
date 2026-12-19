@@ -1,6 +1,6 @@
 import {lots,oldBanks,oldDecks,activeLot,courses,borders,within} from './terrain.js';
 import {crossings,islands} from './ebb/delta.js';
-import {stain} from './ebb/festival-joinery.js';
+import {stain,interp} from './ebb/festival-joinery.js';
 import {CanvasTexture} from '../vendor/three.min.js';
 import {pigments,soak} from './shore-pigment.js';
 import {porcelainGround} from './ebb/porcelain-ground.js';
@@ -15,7 +15,7 @@ const finish={
  terracotta:'735148',
 };
 const floors={
- Firetrail:'clay',HourDrum:'clay',Clappers:'clay',LongWatch:'wood',UnlitToll:'clay',
+ Firetrail:'clay',HourDrum:'clay',Clappers:'clay',LongWatch:'clay',UnlitToll:'clay',
  Catch:'pine',Winder:'pine',Counter:'pine',Turret:'pine',Pendula:'pine',Bells:'wood',
  Judges:'hemp',Props:'wood',Apron:'wood',
  Silt:'terracotta',Spin:'terracotta',Biscuit:'terracotta',Flue:'terracotta',
@@ -40,6 +40,8 @@ const stageSkin=`
    vec2 axis=press?vec2(.392,-.920):mill?vec2(.935,.354):vec2(.823,-.568);
    if(load)axis=vec2(.995,-.10);
    if(p.y<-7.&&!mill&&!press)axis=vec2(.76,.65);
+   bool court=!load&&p.x>152.&&p.x<206.&&p.y<14.&&p.y>-36.;
+   if(court)axis=vec2(.186,-.98255);
    if(playhouse)axis=load?vec2(.955,-.297):vec2(.358,.934);
    if(pulpWood)axis=vec2(.059,.99826);
    vec2 g=vec2(dot(p,axis),dot(p,vec2(-axis.y,axis.x)));
@@ -48,7 +50,7 @@ const stageSkin=`
    float warp=(off-.5)*.064+(split-.5)*.034;
    float broad=grit(p*.101+off*.102);
    vec2 size=stone?vec2(1.94,1.161):iron?vec2(2.24,1.43):
-      pulpWood?vec2(6.47,.633):
+      pulpWood?vec2(6.47,.633):court?vec2(7.19,.685):
       press?vec2(3.48,.496):mill?vec2(5.87,.67):vec2(4.36,.504);
    vec2 timber=(g+vec2(.03*split,warp))/size;
    float row=floor(timber.y);
@@ -107,8 +109,30 @@ const stageSkin=`
      pool=load?max(.67*door,.78*screen):.94*amber;
      if(load)board=board*vec3(.89,1.09,1.1)+vec3(.018,.047,.047)+sky*vec3(.063,.037,.018);
      else board=mix(board,board*vec3(1.24,1.18,1.06),amber);
-   }else if(!mill&&!press){
-     pool=max(pool,1.-smoothstep(.08,1.28,length((p-vec2(171.4,.1))/vec2(7.7,8.5))+.14*(split-.5)));
+   }else if(court){
+     // One strip spills down the post chute from the western roof gap.
+     // A second, cold shaft under the shutters picks out the actual sill.
+     vec2 slip=p-vec2(169.63,-8.54);
+     float run=smoothstep(-4.,.4,slip.y)*(1.-smoothstep(7.3,18.,slip.y+.7*split));
+     float beam=abs(slip.x-.324*slip.y)/max(1.7,2.64+.14*slip.y);
+     float jail=1.-smoothstep(.39,.52,abs(fract(.8*(slip.x-.324*slip.y))-.5));
+     float paper=run*(1.-smoothstep(.36,1.35,beam+.155*(off-.5)))*(.74+.19*jail);
+     float shore=1.-smoothstep(.31,1.24,length((p-vec2(174.7,-8.8))/vec2(6.82,3.14))+.16*split);
+     vec2 hall=p-vec2(190.3,-21.51);
+     float ash=1.-smoothstep(.3,1.34,length(hall/vec2(10.47,10.93))+.12*(broad-.5));
+     // Boards recede into the rear benches. Scuffs and carbonised arcs
+     // follow the lion's turns without projecting a second combat ring.
+     float shuffle=grit(vec2(1.713*length(hall*vec2(.83,1.)),.156*(hall.x-hall.y))+.112*off);
+     float lee=smoothstep(-3.,5.,hall.x+.32*hall.y+1.42*broad);
+     float litDoor=1.-smoothstep(.13,1.32,length((p-vec2(181.4,-10.9))/vec2(3.12,5.41)));
+     float footlights=1.-smoothstep(.51,1.14,length((p-vec2(190.1,-35.87))/vec2(12.4,5.76))+.26*split);
+     float sidelight=1.-smoothstep(.07,1.14,length((hall-vec2(-5.,-4.))/vec2(9.2,10.18))+.13*off);
+     board=board*vec3(.83,.898,.891)+vec3(.008,.024,.031);
+     board=mix(board,board*vec3(.49,.738,.819)+vec3(.064,.047,.038)*(.47+.65*shuffle),ash);
+     board+=vec3(.029,.081,.07)*shore;
+     pool=max(max(.59*paper,.493*litDoor),max(.516*footlights,.433*sidelight));
+     pool=max(pool,.167*ash*(1.-.73*lee));
+     damp=max(damp,.81*shore);
    }else if(mill){
      vec2 sluice=p-vec2(270.,20.62);
      float fan=abs(sluice.x-.38*sluice.y)/max(.5,2.12+.218*sluice.y);
@@ -121,7 +145,7 @@ const stageSkin=`
    vec3 moon=vec3(.32,.48,.716)+pale*vec3(.26,.19,.096);
    vec3 kiln=vec3(1.5,1.051,.566);
    vec3 lightwash=mix(moon,kiln,pool);
-   float value=.72+.15*off+.32*torch+.19*pool;
+   float value=.72+.15*off+(court?.15:.32)*torch+.19*pool;
    c=board*lightwash*value*(.41+.59*sun);
    c+=vec3(.113,.045,.006)*warm+vec3(.019,.086,.103)*cold;
    c+=vec3(.056,.026,.006)*pool*sun*(.65+.32*off);
@@ -189,9 +213,21 @@ function top(mesh,name){
 }
 function raised(b,poly,lot,h){
  const c=stain(tileColour(lot.finish,poly[0][0],poly[0][1]));
- if(!lot.slope)b.cap(poly,h+lot.floor,c);
- else b.facet(poly.map(([x,y])=>[x,h+lot.slope(y,x),y]),c,true);
+ if(!lot.slope){b.cap(poly,h+lot.floor,c);return;}
+ const surface=([x,y])=>[x,h+lot.slope(y,x),y];
+ // Across the landing, the cargo floor curls up to the turning ramp.
+ // A single plane between the two banks used to slice through the treads.
+ if(lot.crossStep&&poly.length===4){
+  const [a,d,e,f]=poly;
+  const n=ceil(maxWidth(a,d,e,f)/lot.crossStep);
+  let lo=surface(a),hi=surface(f);
+  for(let k=1;k<=n;k++){
+    const u=surface(interp(a,d,k/n)),v=surface(interp(f,e,k/n));
+    b.facet([lo,u,v,hi],c,true);lo=u;hi=v;
+  }
+ }else b.facet(poly.map(surface),c,true);
 }
+const maxWidth=(a,d,e,f)=>Math.max(abs(d[0]-a[0]),abs(e[0]-f[0]));
 // A foundation continues below the wet band and meets the same water plane
 // as the reflection pass. Leave the playable surface free of perimeter rails.
 function faceBank(b,a,v,h,u,water,tint){

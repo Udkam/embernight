@@ -6,9 +6,10 @@ const market=[
  [181.1,18.2,8.55,10,-2.92,5.36,.51,26.83,.178],
  [188.63,13.36,6.82,9.45,.58,3.52,.671,22.09,-.025],
  [187.43,4.92,5.47,8.28,.26,2.12,.817,19.26,-.041],
- [172.3,1.3,13,15,.27,1.54,.782,23.91,-.109],
+ [172.3,1.3,13,15,.27,1.54,.767,24.71,-.109],
+ [172.7,-8.9,7.32,7.881,.71,2.09,.512,20.88,.128],
  [165.7,28.47,13.7,17.53,.52,3.41,.635,25.46,-.194],
- [189,-16.92,15,12,.39,4.24,.563,30.74,.047],
+ [189,-19.95,16,14,.59,6.59,.506,31.18,.065],
  [208.21,14.16,13.52,11,2.81,2.62,.621,28.51,-.148],
 ];
 const machines=[
@@ -49,15 +50,35 @@ export function streetFrame(s,ratio,home,reduced=false){
  if(sum<1e-5)return home;
  const rail=p.x>400?clamp(((p.floor||0)-.23)/.79):0;
  const weight=clamp(sum)*(1-rail*rail*(3-2*rail)),mix=(a,b)=>a+weight*(b-a);
+ // At the service drum, frame the *instrument*. With full travel lead
+ // the southern aperture used to coincide with the two-line hint. Keep
+ // the whole hit radius steady, then ease into the gate's sightline.
+ const lock=clamp((5.67-Math.hypot(p.x-172,p.y-1))/3.88);
+ const dial=lock*lock*(3-2*lock);
  const span=width/sum;
  const w=portrait?max(15.37,span*.67,ratio*span):max(span*.802,ratio*span*.5625);
  const lead=portrait?.64:1;
  return {
-  x:mix(home.x,p.x+lead*dx/sum),z:mix(home.z,p.y-(portrait?.88:1)*dz/sum),
+  x:mix(home.x,(p.x+lead*dx/sum)*(1-dial)+172.16*dial),
+  z:mix(home.z,(p.y-(portrait?.88:1)*dz/sum)*(1-dial)+(portrait?.89:1.231)*dial),
   w:mix(home.w,w),phi:mix(home.phi,reduced?(portrait?.91:.764):angle/sum*(portrait?.71:1)+(portrait?.324:0)),
   theta:reduced?0:yaw*weight/sum*(portrait?.49:1)
  };
 }
+// A camera arriving from the north can still be easing over the sluice
+// when interaction becomes available. Constrain the *projected floor*
+// after that easing so the lit southern number clears the message bar.
+export function drumView(s,ratio,x,z,phi,theta,w){
+ if(s.id!=='HourDrum'||s.cut||s.fight||!s.tide?.arc||
+    s.tide.arc.workshops?.includes('HourDrum'))return z;
+ const k=clamp((3.083-Math.hypot(s.p.x-172,s.p.y-1))/1.55);
+ if(!k)return z;
+ const clearance=(w/ratio)*(ratio<.928?.211:.237);
+ const right=abs((172-x)*sin(theta));
+ const minZ=5.5-(clearance-.593*cos(phi)-right*sin(phi))/(sin(phi)*cos(theta));
+ return z+max(0,minZ-z)*k*k*(3-2*k);
+}
+
 // The upper puppet can be twice as high as the traveller. A level tilt
 // when the two face each other would project the mask over the sword.
 // Pitch only, never yaw: the two hand cranks keep their screen sides.

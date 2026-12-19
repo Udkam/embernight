@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
-import {buildStreets,streetPigment} from './festival-street.js';
+import {buildStreets,streetPigment,lineOpacity} from './festival-street.js';
 import {stain} from './festival-joinery.js';
 import {openEaves} from './harbour-house.js';
 const {abs,cos,sin,hypot,min,max}=Math;
@@ -12,7 +12,7 @@ function processionPigment(o,p,rim){
  return start.map((c,i)=>Math.round(c+(end[i]-c)*x).toString(16).padStart(2,'0')).join('');
 }
 
-export function lanternArcadeMesh(ground,structure,canopy,way){
+export function lanternArcadeMesh(ground,structure,canopy,way,wire=canopy){
  const o=way.lantern,market=o.kind==='fire awning',procession=o.kind==='procession threshold',ticket=o.kind==='ticket quay';
  const [a,c,d,e]=o.bounds;
  const gong=o.kind==='gong wagon';
@@ -44,7 +44,7 @@ export function lanternArcadeMesh(ground,structure,canopy,way){
   }
  });
  if(ticket)return {rows:[],supports:[]};
- if(market)return buildStreets(ground,structure,canopy,o);
+ if(market)return buildStreets(ground,structure,canopy,o,wire);
  if(procession){
   const a=o.points[0],b=o.points.at(-1),l=hypot(b[0]-a[0],b[1]-a[1]),u=(b[0]-a[0])/l,v=(b[1]-a[1])/l;
   const at=(x,w,h=.044)=>[a[0]+u*x+v*w,h,a[1]+v*x-u*w];
@@ -102,7 +102,8 @@ export function lanternArcadeMesh(ground,structure,canopy,way){
 export function mountLanternArcade(way,batch,light){
  const g=new T.Group(),floor=batch(),structure=batch(),canopy=batch();
  g.name=way.slug;
- const {lights}=lanternArcadeMesh(floor,structure,canopy,way);
+ const wire=way.lantern.kind==='fire awning'?batch():canopy;
+ const {lights,top}=lanternArcadeMesh(floor,structure,canopy,way,wire);
  const deck=light.material(),supports=light.material();
  if(way.lantern.unload||way.lantern.kind==='procession threshold'||way.lantern.kind==='gong wagon'){
    deck.uniforms.printGain={value:0};
@@ -111,10 +112,20 @@ export function mountLanternArcade(way,batch,light){
  g.add(floor.bake(deck),structure.bake(supports));
  if(way.lantern.kind!=='fire awning'){g.userData.drawLantern=()=>[];return g;}
  const mask=openEaves(light),roof=canopy.bake(mask.material);
- g.add(roof);
+ const line=light.material();
+ line.uniforms.printGain={value:0};line.uniforms.hanging={value:1};
+ line.transparent=true;line.depthWrite=false;
+ if(line.fragmentShader){
+  line.fragmentShader='uniform float hanging;\n'+line.fragmentShader.replace('vec4(c,cutaway*fade','vec4(c,hanging*cutaway*fade');
+ }
+ const thread=wire.bake(line);
+ thread.name='穿檐灯绳';thread.renderOrder=2;
+ g.add(roof,thread);
  g.userData.drawLantern=(s,f)=>{
   mask.update(s,f);
-  return lights;
+  const alpha=lineOpacity(top,s.p,f);
+  line.uniforms.hanging.value=alpha;
+  return alpha===1?lights:lights.map((q,i)=>i?{...q,w:q.w*alpha}:q);
  };
  return g;
 }

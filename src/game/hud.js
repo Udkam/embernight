@@ -14,7 +14,7 @@ import { primary } from './layout.js';
 import { coach } from './training.js';
 import * as W from './land.js';
 import { moves, styleNames } from './catalog.js';
-import { topLayout, gauge, portraitHUD, keysHUD, touchHUD, messageBox } from './tide/ribbon.js';
+import { topLayout, promptCentre, gauge, portraitHUD, keysHUD, touchHUD, messageBox } from './tide/ribbon.js';
 import { stroke } from './tide/woodcut.js';
 import { limit } from './tide/keeper.js';
 import { names as deepPlaces, isDelta, islands } from './ebb/delta.js';
@@ -397,8 +397,7 @@ function guide(d, s, view, L, opts, g) {
         a.y=clamp(min(north.y-58,brow.y-23),105,h-96);
       }
       if (interact && a.y > 61 && a.y < h - 61) {
-        const x = clamp(a.x, 117, w - 117),
-          y = clamp(a.y - 13, 101, h - 96);
+        const {x,y}=promptCentre(a,project(p,p.z||0),project(p,(p.z||0)+1.916),px,L,low);
         const key=s.tide?.city?.trial?.id==='Radio'?'guard':'interact';
         shade(x, y, 274, 44, 0.957);
         text(

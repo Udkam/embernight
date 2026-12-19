@@ -1,4 +1,4 @@
-import {areas} from '../land.js';
+import {areas,inside} from '../land.js';
 import {activeLot,within,surveyFoot,plat,districts,lots} from '../terrain.js';
 import {townFoot,freightRoad,marketRoad} from '../tide/town-layout.js';
 import {lower} from '../tide/ground.js';
@@ -98,7 +98,13 @@ export function plotTitle(s){
 }
 function withinOrigin(s,q){
  const o=areas[s.id];
- return q.home===s.id&&o&&hypot(s.p.x-o.x,s.p.y-o.y)<8.91;
+ if(!o)return false;
+ // One surveyed apron can span several named places. Let the playable
+ // room own its name up to its real edge. A basement, slip or raised
+ // lane can pass below the same coordinates and still needs its sign.
+ if(!q.slope&&q.zone?.id!=='upper'&&q.zone?.rooms.includes(s.id)&&
+    abs((s.p.floor||0)-q.floor)<.035&&inside(o,s.p))return true;
+ return q.home===s.id&&hypot(s.p.x-o.x,s.p.y-o.y)<8.91;
 }
 function regionFill(d,q,xy,c){
  // Use the winding of an individual hole only within its own lot.

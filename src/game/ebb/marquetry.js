@@ -70,11 +70,13 @@ function freight(d,s,h){
   }
 }
 function drum(d,s,h){
-  const {at,line,m,reduced}=h,beat=beatAt(s),t=beat.part;
+  const {at,m,reduced}=h,beat=beatAt(s),t=beat.part;
+  // At a distance the brass apertures are the preview. Never bury a
+  // projected number in a corner button while crossing the street.
+  if(!withinDock(s.p,m.docks[0]))return;
   for(let j=0;j<4;j++){
-    const a=TAU*j/4-PI/2,done=m.v&(1<<j),active=!done&&beat.n===j;
+    const done=m.v&(1<<j),active=!done&&beat.n===j;
     const pt=lampAt(j);
-    line([1.73*cos(a),1.73*sin(a)],pt,done?'#a3c2ac99':'#c8985a9e',2.439);
     const [x,y]=at(...pt);
     const hot=active&&beat.open;
     if(active&&!reduced)d.glow(x,y,56,hot?'#ffd878ac':'#fea55932');

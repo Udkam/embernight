@@ -6,6 +6,7 @@ import {drawStroke,lane,lineAcross,halo,echoFoot,cable,ash} from './strokes.js';
 import {keepsake} from './delta.js';
 import {beginSharkWake} from './shark-wake.js';
 import {quenchLink} from './glass-runnel.js';
+import {yearStringRadius} from './lion-watch.js';
 const {min,max,abs,hypot}=Math;
 const aim=(s,q,r=.56)=>nearestSafe(s.id,q,r);
 function letter(s,e,p,a,r,wind,spare,second=false){
@@ -105,7 +106,7 @@ export function court(s,e,n){
       const q=ahead(ahead(p,a,i*2.23),dir,late?1.624*(j%2):.619*abs(i));
       // Keep the missing third source on a real stroke, never as a hazard.
       if(spare&&j===2){snipped=aim(s,q);continue;}
-      fuse(s,e,q,1.061+j*.231,j+1,1.563,j===3?snipped:null);
+      fuse(s,e,q,1.061+j*.231,j+1,yearStringRadius,j===3?snipped:null);
     }
     if(late)halo(s,e,'gong',e,4.832,2.741,.311,19,dir+step*1.618,0,.759);
     return late?4.902:4.571;
