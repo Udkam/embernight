@@ -241,10 +241,18 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false,limits=null
    }
   }else{
    const live=[pr(a,-r),pr(b,-r),pr(b,r),pr(a,r)];
-   d.shape(live,'#b97b55b5',ink,4.1);
-   d.shape(live,null,copper,2.15);
-   d.segment(...pr(dir>0?b:a,-r),...pr(dir>0?b:a,r),'#fff1cb',reduced?2.8:4.1);
-   for(const v of [-.65,0,.65])d.segment(...pr(a,v*r),...pr(b,v*r),ink,1.85);
+   const back=dir<0,lip=back?'#dbf6ff':'#fff1cb';
+   if(z.hit||z.cut){
+    d.shape(live,null,back?'#b2dbde66':'#c6976866',1.32);
+   }else{
+    d.shape(live,back?'#65bbca33':'#b97b5542',ink,3.81);
+    d.shape(live,null,back?'#9dc9d5':copper,1.82);
+    d.segment(...live[back?0:1],...live[back?3:2],lip,reduced?2.8:3.76);
+    if(back){
+     const echo=a+Math.min(.161,(b-a)*.32);
+     d.segment(...pr(echo,-r),...pr(echo,r),'#d8f5ffcd',1.46);
+    }
+   }
   }
   return true;
  }

@@ -34,6 +34,9 @@ import {balanceWitness} from './ebb/counter-scale.js';
 import { poseLow, lowerSocket } from './ebb/kinetics.js';
 import {poseRulekeeper} from './ebb/rulekeeper-pose.js';
 import {poleStarRead,posePoleStar,poleStarSocket,lightPoleStar} from './ebb/pole-star-motion.js';
+import {poseWhale,whaleSocket,ventWhale} from './ebb/whale-motion.js';
+import {poseBell,bellSocket,lightAnswer} from './ebb/carillon-motion.js';
+import {coatInstruments} from './ebb/whale-bell-patina.js';
 import {halfBowlPose} from './ebb/flue-performance.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
@@ -512,7 +515,7 @@ function drawHeat(item, e, pose, windups, beams) {
     a = e.attack;
   u.wick.value.w = 0;
   if (!e.hp || !a || a.stage === 'recover') return;
-  if(a.contact&&(e.model==='SiltWarden'||e.model==='StarSurveyor'))return;
+  if(a.contact&&(e.model==='SiltWarden'||e.model==='StarSurveyor'||e.model==='BrassWhale'||e.model==='Carillon'))return;
   const spec = patterns[a.id];
   const cue = !!a.cue && !a.red;
   const power = cue ? 1.26 : a.red ? pose.heat * 1.18 : pose.heat * 0.666;
@@ -520,7 +523,8 @@ function drawHeat(item, e, pose, windups, beams) {
   let heel, tip;
   root.updateMatrixWorld(true);
   const blade = m[w === 'Glass' ? 'Moonblade' : w === 'Warden' ? 'LastMoon' : w + 'Fang'];
-  const joint=poleStarSocket(e,m,place)||lowerSocket(e,m,place)||(sockets[w]&&joints(e,m,place));
+  const joint=poleStarSocket(e,m,place)||whaleSocket(e,m,place)||bellSocket(e,m,place)||
+    lowerSocket(e,m,place)||(sockets[w]&&joints(e,m,place));
   if(joint) ({heel,tip}=joint);
   else if (blade && !(w === 'Bastion' && a.id === 'bash')) {
     const l = w === 'Warden' ? 1.62 : w === 'Glass' ? 1 : 0.777;
@@ -620,6 +624,7 @@ export function mount(scene, model, light, stage) {
     const prototype=bestiary[name]?.delta ? stage.parts[name] : nodes[name] || stage.parts[name];
     if(!prototype) throw Error('Missing Sculta prototype '+name);
     const root = prototype.clone(true);
+    if(kind===1&&(name==='BrassWhale'||name==='Carillon'))coatInstruments(root,name);
     root.visible = true;
     const parts = {},
       mat = light.material(kind);
@@ -1007,6 +1012,11 @@ export function mount(scene, model, light, stage) {
       act(e, item, t, pose,frame.reduced,opening&&s.fight?.key==='pier',
         s.id==='Hunt'&&s.fight?.key==='watch');
       if(e.model==='KilnOx')halfBowlPose(e,item);
+      if(e.model==='BrassWhale'){
+        const outlets=poseWhale(s,e,item,frame.reduced);
+        if(outlets)ventWhale(item,outlets,beams,place);
+      }
+      const answer=e.model==='Carillon'&&poseBell(s,e,item,frame.reduced);
       if(frame.houndArrival&&e.model==='Hound'&&!e.arrivalPose){
         const q=frame.houndArrival,m=item.parts,plant=q.land;
         const gather=q.load*(1-q.push);
@@ -1031,6 +1041,7 @@ export function mount(scene, model, light, stage) {
         m.HoundHead.rotation.x -= .32*paw(1.94)+.303*rise;
       }
       drawHeat(item, e, pose, windups, beams);
+      if(answer)lightAnswer(item,answer,beams,place);
       if(pose.mark)lightPoleStar(s,e,item,pose.mark,beams,place);
       if(e.model==='Ark' && e.hp) {
         item.root.updateMatrixWorld(true);

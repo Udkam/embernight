@@ -2,6 +2,8 @@ import {keepTell,reactionLook} from './strike-read.js';
 import { threads } from './tide/threads.js';
 import {sentryStrike,palmImpact} from './tide/sluice-threads.js';
 import {poleStarEcho} from './ebb/pole-star-echo.js';
+import {paintRamWake,whaleSplash} from './ebb/whale-wake.js';
+import {paintReedVibration} from './ebb/carillon-echo.js';
 import {millShut} from './tide/upper-yard-layout.js';
 import { bellPulse } from './tide/sparks.js';
 import * as T from '../vendor/three.min.js';
@@ -296,6 +298,8 @@ export function vapor(scene) {
     const warningWindow=keepTell(s);
     threads(s, t, env, { trace, dye, glow, hot, cyan, white, fire, line, grain, ring,reduced:frame.reduced,tell:warningWindow });
     bellPulse(s, { trace, glow, hot, cyan, white, fire, ring, line, grain });
+    paintRamWake(s,trace,line,frame.reduced,env.lamps,env.windups,dye);
+    paintReedVibration(s,trace,line,frame.reduced,env.lamps);
     const marked=s.fx.filter(f=>f.response&&f.target&&f.t<.183);
     for (const f of s.fx) {
       trace.base(f.floor);
@@ -310,6 +314,7 @@ export function vapor(scene) {
           continue;
         }
         if(poleStarEcho(s,f,line,frame.reduced))continue;
+        if(whaleSplash(s,f,trace,dye,frame.reduced))continue;
         const nearby=f.kind==='cut'&&marked.some(q=>dist(f,q)<(f.r||0)+.52);
         slash(f,nearby?(frame.reduced?.56:warningWindow?.63:.773):1);
       }
