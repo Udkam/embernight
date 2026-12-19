@@ -18,6 +18,7 @@ import {splitLive} from './first-fork.js';
 
 import {townFreight} from './town-layout.js';
 import {westFreight} from './port-quarter.js';
+import {applySkiffAccess} from './medicine-skiff.js';
 
 const span = 432;
 export function quiesce(s) {
@@ -113,6 +114,7 @@ export class TideJourney extends Journey {
     if(s.tide.trail)s.tide.trail=[];
     if(westFreight(s))s.p.westWing=true;
     s.p.freight=townFreight(s);
+    applySkiffAccess(s);
     s.locked=0;
     s.assist = !!this.settings.assist;
     s.aimHelp = this.settings.aimHelp;
@@ -315,6 +317,8 @@ export class TideJourney extends Journey {
     const s = this.s, t = s.tide, p = s.p;
     pressTick(s);
     if (t.pressure) return;
+    // A return trip can supply a new player body after the bell has fallen.
+    if(t.drop&&!p.skiff)applySkiffAccess(s);
     const id = tideLand.site(p, 0.393);
     if (id && id !== s.id) { this.arrive(id); return; }
     if (s.id === 'Docks' && id === 'Docks' && !t.ledger.pier && p.y < pierTrigger && inside(areas.Docks,p,.48) &&

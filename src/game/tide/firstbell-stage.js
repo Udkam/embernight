@@ -20,9 +20,11 @@ export function mountLanding(scene,parts){
   return (s,t,f,lights)=>{
     const seen=activeChronicle(s)&&s.run&&!f.wardrobe&&f.mode!=='title'&&
       (s.id==='Docks'||Math.abs(f.center.x-11.74)<16&&Math.abs(f.center.z-57.49)<17);
-    roof.visible=salt.visible=tally.visible=!!seen;
+    const wreck=!!(s.tide?.voyage&&!s.cut);
+    roof.visible=salt.visible=!!(seen&&!wreck);
+    tally.visible=!!seen;
     if(seen){parts.RationSeal.visible=false;page.visible=!s.tide.letter;}
-    if(!seen)return;
+    if(!seen||wreck)return;
     const open=s.tide.chronicle.trace?.326:.073;
     if(flap)flap.rotation.x=.079*sin(t*1.67)+open;
     if(lamp)lamp.rotation.z=.073*sin(t*1.72)+.039*sin(t*3.06);

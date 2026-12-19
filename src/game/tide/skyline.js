@@ -49,7 +49,12 @@ export function skyline(parts,s,t,f,lights,active,near) {
       // the roof line of the nearer district while crossing behind it.
       const north=s.p.y-o.y;
       const lowerRoof=!s.cut && north< -7.36 && north>-37 && Math.abs(s.p.x-o.x)<(id==='Keel'?39:19);
-      const weight=lowerRoof ? smooth((-north-7.36)*.245)*smooth((37+north)*.163) : 0;
+      // Ink's front includes an east spur 23 metres from the district.
+      // At the screw press its peak covers the player from behind. Keep
+      // the original Ink view and lower this facade from the Grove only.
+      const eastSpur=id==='Ink'&&s.p.groveRoot&&(s.id==='Grove'||s.id==='Hunt')?
+       smooth((s.p.x+60.04)/4.46)*smooth((18.51-s.p.y)/4.82):0;
+      const weight=Math.max(eastSpur,lowerRoof ? smooth((-north-7.36)*.245)*smooth((37+north)*.163) : 0);
       facade.position.y=id==='Falls'?fallsSink(s):-weight*15.16;
       facade.visible=weight<.997 || id==='Tram';
       if (id==='Tram') {

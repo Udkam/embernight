@@ -15,7 +15,9 @@ export function beastCutProfile(base,x,y){
 }
 export function beastEarth(p){
  const w=clamp((5.71-p.edge)/4.26),v=clamp(.26+(.47+.43*cos(p.y*.86+p.x*1.12))*w);
- return {colour:v>.73?'565849':v>.42?'4d5950':'43544f',shade:.868+.052*sin(p.x*.944+p.y*.824)+.025*cos(p.y*2.22-p.x*.13)};
+ const dry=clamp((6.32-p.y)/6.48)*(.86+.14*cos(p.x+p.y*.78));
+ const colour=dry>.64?'846a48':dry>.31?'695a43':v>.73?'565849':v>.42?'4d5950':'43544f';
+ return {colour,shade:.868+.052*sin(p.x*.944+p.y*.824)+.025*cos(p.y*2.22-p.x*.13)};
 }
 export function beastCrownObstructs([left,bottom,near,right,top,far],project){
  if(right<-37.28||left>-31.23||far<-.83||near>8.04||top<1.93||bottom>5.2)return false;

@@ -47,6 +47,7 @@ import { mainCalls, wardCalls } from './bills.js';
 import { woven, below } from './traces.js';
 import { wards } from './wards.js';
 import {groveAllowed} from './grove-bank.js';
+import {skiffReady} from './medicine-skiff.js';
 import { streets,kilnSupport,legacyKilnFloor,gradeSupport,legacyGradeFloor,legacyAxleFoot } from './ground.js';
 import { scenes, enemyAt, roomAt } from './script.js';
 import { tideLand, inside, areas } from '../land.js';
@@ -120,6 +121,7 @@ function raisedTown(s,p){
 }
 function validMotion(s) {
   const p=s.p, b=s.fight, g=p.swing;
+  if(Object.prototype.propertyIsEnumerable.call(p,'skiff'))return false;
   if(p.freight!=null&&p.freight!==townFreight(s)||p.westWing!=null&&p.westWing!==westFreight(s))return false;
   if (!finite(s.cash,s.next,s.serial,s.locked,s.kick.t,s.kick.power,s.kick.a,s.freeze,s.slow,s.chill,
       s.transition,s.formShift,p.maxFlasks,p.reload,p.dashCD,p.walk,p.speed,p.stun,p.hurt,p.guardCD,
@@ -145,7 +147,7 @@ function validMotion(s) {
         !rosterOK(s,enemyAt[b.key])) return false;
   } else {
     // Probe a copy. The support check resolves stair height in place.
-    const q={...p,freight:townFreight(s),westWing:westFreight(s),groveRoot:groveAllowed(s)};
+    const q={...p,freight:townFreight(s),westWing:westFreight(s),groveRoot:groveAllowed(s),skiff:skiffReady(s)};
     const axle=legacyAxleFoot(s);
     const older=axle?.floor??legacyKilnFloor(s)??legacyGradeFloor(s);
     if(axle)Object.assign(q,axle);

@@ -3,17 +3,12 @@ import { decorate } from './scenery.js';
 import { origins } from './pivots.js';
 import { clamp, mix, PI } from '../land.js';
 import { brake } from './pressure.js';
+import {hoist} from './wreck-lines.js';
 import { hubY } from './ground.js';
+import {bridgePose} from './well-layout.js';
+export {bridgePose};
 
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
-export function bridgePose(bridge, tick) {
-  const spin = ease((tick - 120) / 300), wind = ease(tick / 108);
-  return {
-    yaw: (bridge === 'ew' ? 1 - spin : spin) * PI * 0.5,
-    rotation: (bridge === 'ew' ? -1 : 1) * wind * PI * 2,
-    lift: 0.8 * (wind - spin),
-  };
-}
 
 export function tideStage(scene, model, light) {
   const parts = {}, groups = [], obsolete = new Set(), plain = light.material();
@@ -85,20 +80,23 @@ export function tideStage(scene, model, light) {
         0.15 * Math.sin(tide.turn / 14.6) * Math.sin(PI * tide.turn / 432);
       roof.uniforms.peel.value = p.floor < -0.35 ? p.floor : 0;
       const lamps = p.floor < -1.9 ? [...below, ...upper] : upper;
-      for (const l of lamps) if (Math.hypot(l.x - x, l.y - z) < 13.4) lights.push(l);
+      const well=s.run&&tide.voyage&&tide.chronicle?.modern&&!s.cut&&!f.home&&!f.river;
+      for (const l of lamps) if (!(well&&shoreLamps.includes(l))&&Math.hypot(l.x - x, l.y - z) < 13.4) lights.push(l);
       lights.sort((a, b) => (a.x - x) ** 2 + (a.y - z) ** 2 - (b.x - x) ** 2 - (b.y - z) ** 2);
     }
     Harbor.visible = active && Math.abs(z - brake.y) < depth + 6 && Math.abs(x - brake.x) < w / 2 + 3;
     if (Harbor.visible) {
       const a = tide.pressure?.tick || 0;
-      const pull = 0.61 * ease(a / 150) - 1.37 * ease((a - 216) / 24) + 0.76 * ease((a - 268) / 102);
+      const pull = hoist(a);
+      const wreck = !!(s.run&&s.tide.voyage&&s.tide.chronicle?.modern&&!s.cut);
+      parts.Frame.visible=Fallbell.visible=DockChain.visible=Pulley.visible=!wreck;
       Fallbell.position.y = 2.43 + pull;
       DockChain.scale.y = 1 - pull / 1.51;
       Pulley.rotation.z = pull * 3.2;
       BrakeFins.position.y = 0.523 * ease((a - 48) / 24) * (1 - ease((a - 280) / 64));
       const flash = Math.max(0, (a >= 216 && a <= 240 ? 1 : 0) + 0.2 * Math.sin(t * 2.4));
       moving.uniforms.flash.value = flash;
-      lights.push({ ...brake, z: 1.42 + pull, w: 1.14 + flash * 1.8 });
+      if(!wreck||a)lights.push({ ...brake, z: 1.42 + pull, w: 1.14 + flash * 1.8 });
     }
     decorate(parts, s, t, f, lights);
     return lights;

@@ -6,6 +6,7 @@ import { ferries, inlets } from './inlets.js';
 import { quays } from './paths.js';
 import {dykeInspection,inspectionLine,inspectionFoot} from './dyke-inspection.js';
 import {wharfPassages} from './wharf-survey.js';
+import {skiffFloor} from './medicine-skiff.js';
 import {harborGrade,harborLower} from './harbor-layout.js';
 
 import {freightRoad,marketRoad} from './town-layout.js';
@@ -78,7 +79,17 @@ export function spans(p) {
     lines.push([start,...(travel[name]?.before || []),...way.points,...(travel[name]?.after || []),...(end ? [end] : [])]);
   }
   lines.push([V,...xyz(marketRoad).slice(1),[3.02,4.92],H]);
+  if(p.skiff){
+    const seam=[-4.55,39.41];
+    lines.push([...berths.drop,[-5.14,50.42],[-5.12,44.21],
+      [-5.03,42.13,skiffFloor(-5.03,42.13)],seam,U],[seam,berths.turn[0]]);
+  }
   if(p.freight)lines.push([[ -8,29,-3.6],...xyz(freightRoad),[-8.67,51.16],[-7.42,54.86],[-5,59.419],A]);
+  if(p.groveRoot){
+    const mouth=[-47.93,-.72],turn=[-42.21,11.99];
+    lines.push([G,turn,[-47.15,10.63],[-50.63,8.19],[-51.07,4.12],[-50.38,.42],mouth,[-48.11,-2.89],B]);
+    lines.push([mouth,[-44.18,.39],[-43.61,4.36],[-41.21,7.51],[-38.4,7]]);
+  }
   const heights=points=>points.map(([x,y])=>[x,y,goodsGrade({x,y}).floor]);
   if(p.westWing)lines.push([A,[-5,59.419],...heights([...westernJoin,...westernReturn.slice(2)]),[-39.41,58.63],[-40.58,54.67],annex.Keel]);
   if(p.sluice){
@@ -135,7 +146,7 @@ function height(p, v) {
   let floor = p.floor;
   for (let k = 1; k <= n; k++) {
     const q = { x: p.x + (v.x - p.x) * k / n, y: p.y + (v.y - p.y) * k / n };
-    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice, freight:p.freight,westWing:p.westWing,groveRoot:p.groveRoot })) return null;
+    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice, freight:p.freight,westWing:p.westWing,groveRoot:p.groveRoot,skiff:p.skiff })) return null;
     floor = q.floor;
   }
   return floor;
@@ -172,7 +183,7 @@ function approach(p,nodes) {
   const ranked = order(p), direct = attach(p,ranked);
   if (direct) return direct;
   for (const pitch of [1.63,0.61]) {
-    const seen = new Set(), candidates = [{ ...p, ticks:0, cost:0 }];
+    const seen = new Set(), candidates = [{ ...p, skiff:p.skiff,groveRoot:p.groveRoot, ticks:0, cost:0 }];
     for (let n=0; candidates.length && n<96; n++) {
       candidates.sort((a,b)=>b.cost-a.cost);
       const q = candidates.pop();
@@ -190,7 +201,7 @@ function approach(p,nodes) {
       }
       for (let x=-1;x<=1;x++) for(let y=-1;y<=1;y++) {
         if (!x&&!y) continue;
-        const v = { x:q.x+pitch*x, y:q.y+pitch*y, floor:q.floor, r:p.r, bridge:p.bridge, sluice:p.sluice, freight:p.freight,westWing:p.westWing };
+        const v = { x:q.x+pitch*x, y:q.y+pitch*y, floor:q.floor, r:p.r, bridge:p.bridge, sluice:p.sluice, freight:p.freight,westWing:p.westWing, skiff:p.skiff,groveRoot:p.groveRoot };
         const key = Math.round(v.x/pitch)+'/'+Math.round(v.y/pitch)+'/'+Math.round(q.floor);
         if (seen.has(key)) continue;
         // Ramps change height more than a single step. Connect in short
@@ -210,7 +221,7 @@ function approach(p,nodes) {
 const cache = new WeakMap();
 export function trace(p, goal) {
   if (!Object.hasOwn(seats,goal)) return [];
-  const key = p.bridge + (p.sluice ? '+' : '-') + (p.freight ? 'f' : '-') + (p.westWing ? 'w' : '-') + goal;
+  const key = p.bridge + (p.sluice ? '+' : '-') + (p.freight ? 'f' : '-') + (p.westWing ? 'w' : '-') + (p.skiff?'s':'-') + (p.groveRoot?'g':'-') + goal;
   const last = cache.get(p);
   if (last?.key === key && dist(last, p) < 0.52 && Math.abs(last.floor - p.floor) < 0.35 &&
       last.line.length && (dist(last,p) < 0.00001 || (dist(p,last.line[0])>0.832 && sight(p,last.line[0])))) return last.line;

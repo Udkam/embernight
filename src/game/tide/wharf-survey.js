@@ -1,3 +1,5 @@
+import {skiffFoot} from './medicine-skiff.js';
+
 // X, Y, elevation in metres; +Y south. Old deck and Reed joins remain at
 // precisely the Tide-1 heights. One descriptor backs collision, art and guide.
 export const wharfPassages = {
@@ -7,8 +9,9 @@ export const wharfPassages = {
 const {hypot,min,max}=Math;
 const segments=Object.entries(wharfPassages).flatMap(([id,q])=>q.points.slice(1)
  .map((p,i)=>({id,a:q.points[i],b:p,half:q.width*.5})));
-export function wharfSurface(p,r,floor){
- if(p.x< -25.0||p.x>26.2||p.y<54.9||p.y>74.1)return null;
+export function wharfSurface(p,r,floor,skiff=p.skiff){
+ if(p.y<54.9)return skiff===true?skiffFoot(p,r,floor):null;
+ if(p.x< -25.0||p.x>26.2||p.y>74.1)return null;
  let best=null, nearest=Infinity;
  for(const {id,a,b,half} of segments){
   const dx=b[0]-a[0],dy=b[1]-a[1],n=dx*dx+dy*dy;

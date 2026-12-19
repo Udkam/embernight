@@ -36,7 +36,7 @@ export function buildHarborSkin(batch){for(const _ of harborSkinSteps(batch)){} 
 export function mountHarbor(scene,parts,light,batch){
  const group=new T.Group(),mat=light.material();
  group.name='WorkingHarbor101';group.visible=false;scene.add(group);
- mat.uniforms.bakedClay.value=.183;
+ mat.uniforms.bakedClay.value=.077;
  let built=false,line=null,job=null;
  function attach(id){
   const obj=parts[id].clone(true);
@@ -45,7 +45,11 @@ export function mountHarbor(scene,parts,light,batch){
  function* prepare(){
    const batches=batch();
    yield* harborSkinSteps(batches);
-   group.add(batches.bake(mat));
+   // The ground previously used display-space colours directly as linear
+   // light. Keep the stone and damp mortar darker than the working deck.
+   const stone=batches.bake(mat),color=stone.geometry.attributes.color.array;
+   for(let i=0;i<color.length;i++)if(i%4!==3)color[i]=color[i]**1.58;
+   group.add(stone);
    line=attach('HarborDerrick101').getObjectByName('HarborLoadLine101');
    attach('HarborTally101');
    attach('HarborPunt101');

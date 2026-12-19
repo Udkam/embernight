@@ -1,3 +1,4 @@
+import {surveyFoot} from '../terrain.js';
 import {starShaft,shaftRooms,rookTailrace} from '../ebb/machine-cut.js';
 import {starSeedCourse} from '../ebb/nursery-way.js';
 import {axleRim,formerAxle,lungRooms} from '../ebb/iron-lung-way.js';
@@ -300,7 +301,7 @@ export function district(areas, roads, inside) {
     }
     const grade=gradedGround(gradedWays,q,r,foot.floor||0,foot.openRoutes||0);
     if(grade){q.floor=grade.floor;return true;}
-    const walk=wharfSurface(q,r,foot.floor||0);
+    const walk=wharfSurface(q,r,foot.floor||0,foot.skiff);
     if(walk){if(wharfObstruction(q,r))return false;q.floor=walk.floor;return true;}
     const harbor=harborSurface(q,r,foot.floor||0);
     if(harbor){if(harborBlocked(q,r,harbor.floor))return false;q.floor=harbor.floor;return true;}
@@ -308,6 +309,8 @@ export function district(areas, roads, inside) {
     if(west){if(goodsBlocked(q,r,west.floor,foot.westWing))return false;q.floor=west.floor;return true;}
     const inspection=inspectionFoot(q,r,foot.floor||0,foot.sluice);
     if(inspection){q.floor=inspection.floor;return true;}
+    const street=!room&&surveyFoot(q,r,foot.floor||0,foot.openRoutes||0,foot);
+    if(street){q.floor=street.floor;return true;}
     if(!thresholdFoot(q,r,foot.floor||0)&&(abs(foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0)))return false;
     q.floor=0;return true;
   }

@@ -4,6 +4,9 @@ import {pierBell} from './tide/pier-watch-layout.js';
 import {tubeGesture} from './tide/pipe-echo.js';
 import {splitLive} from './tide/first-fork.js';
 import {wharfLook} from './tide/wharf-set.js';
+import {pierPalette} from './tide/pier-pigment.js';
+import {refitOilCourt} from './tide/upper-yard.js';
+import {oilFixtures,oilClearance,pressLantern} from './tide/oil-clearance.js';
 import {trimTownCanopy,townGalleries,oldThresholdRails} from './tide/town-clearance.js';
 import {beastCrossing,beastNeckLive,beastCrownObstructs} from './tide/beast-apron.js';
 import {section} from './tide/town-layout.js';
@@ -613,6 +616,8 @@ export function mount(scene, model, light, stage) {
     if (o.name) nodes[o.name] = o;
   });
   scene.add(model);
+  const originalWinch=nodes.Winch?.position.clone();
+  const pierColour=pierPalette(nodes);
   nodes.Actors.visible = false;
   const minuteMat = light.material(0);
   nodes.VigilMinute.traverse((o) => {
@@ -663,6 +668,11 @@ export function mount(scene, model, light, stage) {
     }
   });
   let neckOpen=false;
+  const retiredOil=oilFixtures(nodes),openPress=oilClearance(nodes,stage.parts);
+  const retiredPier=new Set();
+  for(const prop of [nodes.DocksProp0,nodes.DocksProp1,nodes.DocksProp2,
+    nodes.DocksFoundation,nodes.DocksFresco,nodes.DocksStone])
+    prop?.traverse(o=>{if(o.isMesh)retiredPier.add(o);});
   const clusters = new Map(),
     v = new T.Vector3();
   for (const part of model.children) {
@@ -671,6 +681,8 @@ export function mount(scene, model, light, stage) {
       if (!o.isMesh || o.parent === nodes['Way' + lift.id] ||
           (o.parent?.name?.startsWith('Way') && !lanes.includes(Number(o.parent.name.slice(3))))) return;
       const retiredNeckLamp=o===nodes.Way10||o.parent===nodes.Way10||o.parent?.parent===nodes.Way10;
+      const oldOilLamp=retiredOil.has(o);
+      const oldPierLamp=retiredPier.has(o);
       const a = o.geometry.attributes;
       for (let k = 0; k < a.position.count; k += 3) {
         const g = 1 - a.uv.getY(k);
@@ -678,8 +690,8 @@ export function mount(scene, model, light, stage) {
         v.fromBufferAttribute(a.position, k).applyMatrix4(o.matrixWorld);
         if (v.y < -0.95) continue;
         const cool = a.color.getZ(k) > a.color.getX(k) * 1.37;
-        const key = [Math.round(v.x / 1.726), Math.round(v.z / 1.79), Math.round(v.y / 2.776),+cool,+retiredNeckLamp].join('/');
-        if (!clusters.has(key)) clusters.set(key, { x: 0, y: 0, z: 0, cool, n: 0, retiredNeckLamp });
+        const key = [Math.round(v.x / 1.726), Math.round(v.z / 1.79), Math.round(v.y / 2.776),+cool,+retiredNeckLamp,+oldOilLamp,+oldPierLamp].join('/');
+        if (!clusters.has(key)) clusters.set(key, { x: 0, y: 0, z: 0, cool, n: 0, retiredNeckLamp, oldOilLamp, oldPierLamp });
         const q = clusters.get(key);
         q.x += v.x;
         q.y += v.z;
@@ -693,6 +705,8 @@ export function mount(scene, model, light, stage) {
     y: q.y / q.n,
     z: q.z / q.n,
     retiredNeckLamp:q.retiredNeckLamp,
+    oldOilLamp:q.oldOilLamp,
+    oldPierLamp:q.oldPierLamp,
     w: (q.cool ? -1 : 1) * clamp(0.613 + Math.log2(q.n + 1) * 0.162, 0.665, 2.116),
   }));
   const wheels = [
@@ -819,10 +833,20 @@ export function mount(scene, model, light, stage) {
     if (s.tide) nodes.DocksProp0.visible = false;
     const refit=wharfLook(s,frame);
     nodes.DocksStone.visible=!refit;
+    const modernDock=!!(refit&&s.tide.voyage&&s.tide.chronicle?.modern);
+    pierColour(modernDock);
+    if(modernDock)nodes.DocksProp1.visible=false;
+    if(originalWinch){
+      if(refit&&s.tide?.voyage)nodes.Winch.position.set(-9.41,1.955,-8.61);
+      else nodes.Winch.position.copy(originalWinch);
+    }
     nodes.DocksFoundation.visible=nodes.DocksFresco.visible=!(refit&&s.tide.voyage);
     if (splitLive(s)&&!film&&!title) nodes.GroveProp3.visible=false;
     const embers = s.fight?.lamps || (s.tide?.ledger.hunt ? [0, 0] : [1, 1]);
     for (let j = 0; j < 2; j++) huntFires[j].visible = !!embers[j];
+    const oilCourt=refitOilCourt(s,frame,nodes);
+    const pressOpen=showNeck&&!!s.p.groveRoot;
+    openPress(pressOpen,showNeck&&!s.panel&&!s.fight&&(s.id==='Steps'||s.id==='Grove'||s.id==='Haven'));
     const bell = nodes.Chime;
     const end = s.cut?.name === 'strike' || s.cut?.name === 'sever' || s.cut?.name === 'whisper';
     // Each hand has a real Sculta pivot. The clock winds back after the bells
@@ -1169,7 +1193,7 @@ export function mount(scene, model, light, stage) {
     for (const [key, item] of Object.entries(propsItems)) {
       const o = spot(key);
       item.root.visible =
-        !frame.wardrobe && (!s.tide || (key === 'Docks' && !film)) &&
+        !frame.wardrobe && (!s.tide || (key === 'Docks' && !film&&!modernDock)) &&
         inView(o.x, o.y) &&
         (!s.fight || s.fight.id !== key) &&
         (key !== 'Crown' || s.done.Crown);
@@ -1215,7 +1239,7 @@ export function mount(scene, model, light, stage) {
       const j = s.jars[i];
       if (!ceramics[i]) ceramics.push(make('Pitcher'));
       const q = ceramics[i];
-      q.root.visible = !j.cracked && inView(j.x, j.y) && !subject;
+      q.root.visible = !j.cracked && inView(j.x, j.y) && !subject && !(oilCourt&&j.site==='Hunt');
       q.root.position.set(j.x, 0.01, j.y);
       q.root.scale.setScalar(j.hot ? 1.16 : 0.931);
       q.mat.uniforms.flash.value = j.hot ? 0.221 + 0.201 * sin(t * 6.055 + i) : 0;
@@ -1256,6 +1280,8 @@ export function mount(scene, model, light, stage) {
     const activeLamps = frame.wardrobe ? [] : lamps.filter(
       (q) =>
         inView(q.x, q.y, 6) && !(showNeck&&q.retiredNeckLamp) &&
+        !(modernDock&&(q.oldPierLamp||Math.abs(q.x)<3.6&&q.y>45.82&&q.y<46.44)) &&
+        !(oilCourt&&q.oldOilLamp)&&!(pressOpen&&pressLantern(q)) &&
         (!s.tide || !areas.Hunt.walls.some((w, j) => j < 2 && !embers[j] && dist(q, w) < 1.64)) &&
         (!film || (q.y < z + 4.964 && Math.abs(q.x - room.x) < 18 && Math.abs(q.y - room.y) < 16)),
     );

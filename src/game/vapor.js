@@ -1,5 +1,6 @@
 import {keepTell,reactionLook} from './strike-read.js';
 import { threads } from './tide/threads.js';
+import {millShut} from './tide/upper-yard-layout.js';
 import { bellPulse } from './tide/sparks.js';
 import * as T from '../vendor/three.min.js';
 import { breathe } from './breath.js';
@@ -230,6 +231,7 @@ export function vapor(scene) {
     // It drops on the last kill, across all five directions of the gallery.
     if (frame.mode === 'play') {
       for (const path of room.paths) {
+        if(path.to==='Grove'&&millShut(s,frame))continue;
         const sealed = !roadOpen(s, path);
         if (!s.fight && !sealed) continue;
         const origin = path.start;

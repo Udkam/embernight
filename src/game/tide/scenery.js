@@ -1,4 +1,5 @@
 import { skyline } from './skyline.js';
+import {wellPassengers,hullWidth} from './well-boat.js';
 import { PI, sin, cos, clamp, mix, dist } from '../land.js';
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
@@ -23,7 +24,10 @@ function crossings(parts, s, t, f, lights) {
     36.026 - 2.947 * spill);
   Ointment.rotation.set(-spill * 2.67, -0.247, 1.328 * spill);
   const market = loaded && s.tide.atFair;
-  for (const [j, m] of [Child0, Child1].entries()) {
+  const rescue=s.run&&s.tide.voyage&&s.tide.chronicle?.modern&&!s.cut&&!market;
+  parts.Hull.scale.x=rescue?hullWidth:1;
+  if(rescue)wellPassengers(parts,s,f);
+  else for (const [j, m] of [Child0, Child1].entries()) {
     // Move the same models to the market after the rescue.
     const jump = first ? ease((v - 0.626 - j * 0.132) / 0.217) : +loaded;
     const lean = 0.067 * sin(t * 4.1 + j);
@@ -42,7 +46,7 @@ function crossings(parts, s, t, f, lights) {
   parts.Hull.visible = parts.Station.visible && !s.tide.relaying;
   if (!parts.Station.visible) return;
   for (const x of [-1.549, 1.546]) lights.push({
-    x: Barge.position.x + x, y: Barge.position.z, z: Barge.position.y + 1.36, w: 1.198,
+    x: Barge.position.x + x*parts.Hull.scale.x, y: Barge.position.z, z: Barge.position.y + 1.36, w: 1.198,
   });
   if (f.center.x > 5) lights.push({ x: 9.211, y: 32.72, z: 1.091, w: -1.69 });
 }

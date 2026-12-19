@@ -127,6 +127,11 @@ export class Crossing extends LowJourney {
     const s=this.s,a=s.tide?.arc;
     if (!a||prev!==s||!s.run||s.panel||s.death||s.cut||s.countdown) return;
     watchWake(s);
+    if(s.fight?.key==='hunt'&&s.toast?.msg===guardTips.hunt&&s.tide.chronicle?.modern){
+      const hound=s.enemies.find(e=>e.model==='Hound'&&e.hp);
+      const act=hound?.attack;
+      if(!hound||hound.stun>0||hound.phase>1||act&&(act.id!=='houndSpring'||act.stage!=='wind'))s.toast=null;
+    }
     if(s.fight){this.stageWave();return;}
     // Parked encounters survive leaving the room and saving.
   }

@@ -2,6 +2,10 @@ import * as T from '../../vendor/three.min.js';
 import {beastCrossing,beastEarth,beastNeckLive,buildBeastShoulder} from './beast-apron.js';
 import {groveBank,groveAllowed,groveStone,buildRootOverlook} from './grove-bank.js';
 import {contourSkin} from '../terrain-skin.js';
+import {oilFloorMaterial} from './oil-surface.js';
+import {beam} from './upper-craft.js';
+import {quayWash} from '../shore-pigment.js';
+import {tubePose} from './pipe-echo.js';
 import {freightRoad,marketRoad,townBounds,section,townFreight,freightGate,marketHall,marketPosts} from './town-layout.js';
 
 const {sin,cos,hypot,abs,min,max}=Math;
@@ -38,23 +42,52 @@ function ledge(b,way,sign){
   b.facet([[f[0],a[2]-1.11,f[1]],[t[0],z[2]-1.11,t[1]],[t[0],zH,t[1]],[f[0],aH,f[1]]], '494f46',false,0,.93);
  }
 }
+// Follow the actual grade at every edge, including the uneven seams to
+// the old quay. The course crowns remain flush with the foot survey.
+function courses(b,way){
+ const path=way.points;
+ const tiles=way===marketRoad?['6f6a57','756552','736757','786a57']:['40524b','48554d','46514c','48544d'];
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],q=path[i],dx=q[0]-a[0],dz=q[1]-a[1],d=hypot(dx,dz);
+  const count=Math.ceil(d/(way.guard?1.23:.69));
+  const point=(u,v)=>{
+   const w=(((1-u)*a[3]+u*q[3])-.151)*v;
+   const x=a[0]+u*dx+w*dz/d,z=a[1]+u*dz-w*dx/d;
+   return [x,section(way,x,z).floor+.006,z];
+  };
+  for(let j=0;j<count;j++){
+   const start=(j+.014)/count,end=(j+.986)/count;
+   const cut=.267*sin(1.373*i+2.12*j);
+   for(const [k,m] of [[-1,cut-.009],[cut+.009,1]]){
+    const p=point(start,k),r=point(start,m),s=point(end,m),u=point(end,k);
+    quad(b,p,r,s,u,tiles[(i+j+(m===1?2:0))%4],1+.031*sin(i+j*2.64));
+   }
+  }
+ }
+}
 function freightSet(frame,leaf){
  ledge(frame,freightRoad,1);
  const {x,y,floor,half}=freightGate;
  for(const v of [-half-.16,half+.16]){
-  post(frame,x,y+v,floor-.24,floor+3.218,.32,.346,'675b49');
-  post(frame,x,y+v,floor+.71,floor+.91,.343,.377,'796d55');
+  post(frame,x,y+v,floor-.24,floor+1.815,.253,.166,'483930');
+  post(frame,x,y+v,floor+1.443,floor+1.621,.291,.202,'b6874c');
  }
- post(frame,x,y,floor+2.91,floor+3.331,.41,half+.44,'584d42');
- // Real rack and rolled chain housing. The tread gate lifts along the rack,
- // never swings through anyone standing at the mouth.
- post(frame,x-.086,y-1.90,floor+2.51,floor+3.39,.145,.254,'715c44');
- post(frame,x+.048,y-1.90,floor+3.27,floor+3.46,.20,.26,'877254');
- for(const v of [-1.44,-1.074,-.718,-.36,0,.36,.718,1.074,1.44])
-   post(leaf,x,y+v,floor+.105,floor+2.724,.085,.073,'655343');
- for(const h of [.22,1.21,2.61])post(leaf,x,y,floor+h,floor+h+.106,.115,half,'7d654c');
+ // A sliding grille stows in the north wall. Keep the lintel out of this
+ // oblique sightline; seen edge-on it hid even the open passage.
+ const pocket=y-half-.295;
+ post(frame,x,pocket,floor-.081,floor+1.841,.421,.297,'34453f');
+ for(const v of [-1.423,-.949,-.474,0,.474,.949,1.423])
+   post(leaf,x,y+v,floor+.072,floor+1.467,.092,.069,'463528');
+ for(const h of [.132,1.36])post(leaf,x,y,floor+h,floor+h+.152,.149,half,'b88142');
+ for(const j of [-1,1]){
+  beam(leaf,[x+.097,floor+.842,y],[x+.097,floor+1.373,y+j*1.47],.087,'bf8e52',.093,5);
+  frame.line([x+j*.168,y-half],[x+j*.168,y+half],.083,floor+.013,'4c4030');
+ }
+ post(leaf,x,y,floor+.618,floor+1.497,.281,.326,'534338');
+ post(leaf,x,y,floor+1.485,floor+1.557,.318,.366,'ad7040');
+ leaf.ring([x,y],.224,.129,floor+1.563,'ebbf79',9,.229);
  // Lanterns belong on the pin and entrance, not ad hoc line markers.
- for(const [px,py,h] of [[-11.78,30.74,-1.22],[-15.81,36.89,-2.37]]){
+ for(const [px,py,h] of [[-11.78,30.74,-1.675],[-15.81,36.89,-2.37]]){
   post(frame,px,py,h-.2,h+.038,.129,.107,'4f4c40');
   frame.cap([[px-.089,py-.08],[px+.089,py-.08],[px+.089,py+.08],[px-.089,py+.08]],h+.044,'d7a97b',.569);
  }
@@ -93,8 +126,17 @@ function hallSet(frame,roof){
   }
   quad(roof,[A[0],A[1]-.1,A[2]],A,B,[B[0],B[1]-.1,B[2]],'4e4035');
  }
- const [px,,py]=hall(-1.45,1.46,0);
- post(frame,px,py,2.56,2.79,.11,.11,'c38b60');
+ for(const x of [-2.02,2.02]){
+  beam(frame,hall(x,-2.553,3.49),hall(x,2.55,3.49),.111,'553928',.134,5);
+  beam(roof,hall(x*1.32,-2.813,eave),hall(x*1.32,2.815,eave),.132,'462f24',.137,6);
+ }
+ beam(roof,hall(.22,-2.967,crest),hall(.22,2.976,crest),.162,'483c35',.149,6);
+ for(const [x,k] of [[-1.624,2.11],[1.635,-1.974]]){
+  beam(frame,hall(2.021*Math.sign(x),k,3.227),hall(x,k,3.227),.082,'735239');
+  beam(frame,hall(x,k,3.283),hall(x,k,2.784),.032,'71583f');
+  beam(frame,hall(x,k,2.828),hall(x,k,2.42),.192,'f1b661',.172,8,.651);
+  for(const h of [2.423,2.823])beam(frame,hall(x,k,h-.052),hall(x,k,h+.039),.207,'694628',.192,7);
+ }
 }
 export function mountTown(scene,light,batch){
  const root=new T.Group(),mat=light.material(),shade=light.material();
@@ -104,12 +146,21 @@ export function mountTown(scene,light,batch){
  const freight=new T.Group(),market=new T.Group(),grove=new T.Group();const beast=new T.Group();root.add(freight,market,grove,beast);
  let neckBuilt=false;
  let woodBuilt=false;
- let gate=null,roof=null,newGate=0,priorSignal=null;
+ let gate=null,roof=null;
  function build(group,way,shape){
    const ground=batch(),superstructure=batch(),moving=batch();
    buildTownSurface(ground,way);shape(superstructure,moving);
    const piece=moving.bake(way.guard?mat:shade);
-   group.add(ground.bake(mat),superstructure.bake(mat),piece);
+   const lined=way===marketRoad||way===freightRoad;
+   if(lined)courses(ground,way);
+   const surface=way===beastCrossing?oilFloorMaterial(light,true):lined?light.material():mat;
+   if(lined)quayWash(surface,false);
+   const feet=ground.bake(surface),body=superstructure.bake(mat);
+   if(lined)for(const mesh of [feet,body,piece]){
+    const rgb=mesh.geometry.attributes.color.array;
+    for(let i=0;i<rgb.length;i++)if(i%4!==3)rgb[i]=rgb[i]**2.2;
+   }
+   group.add(feet,body,piece);
    return piece;
  }
  return (s,t,f,lights)=>{
@@ -121,15 +172,13 @@ export function mountTown(scene,light,batch){
    if(freight.visible){
      if(!gate)gate=build(freight,freightRoad,freightSet);
      const signal=townFreight(s);
-     if(signal&&!priorSignal&&priorSignal!=null)newGate=t;
-     // The grille stacks to the lintel inside the bank. Stowing a solid
-     // three-metre leaf up through the deck would block the upper crossing.
-     const settle=!f.reduced&&signal&&priorSignal!=null&&newGate>0?max(0,1-(t-newGate)/.54):0;
-     gate.scale.y=signal?.065+.017*settle*sin(settle*15.7):1;
-     gate.position.y=(freightGate.floor+2.724)*(1-gate.scale.y);
-     priorSignal=signal;
+     // Follow the actual third knock, including after a frame skip.
+     // At the turn into the gate and on restore the gate is already clear.
+     const opening=!signal?0:f.reduced||p.x< -8?1:tubePose(s)?.leaves[2]??1;
+     gate.scale.z=1-.954*opening;
+     gate.position.z=(freightGate.y-freightGate.half-.295)*(1-gate.scale.z);
      if(p.floor<-1.27&&hypot(p.x+11.8,p.y-29)<8)
-       lights.push({x:-11.78,y:30.74,z:-1.22,w:.94},{x:-15.81,y:36.89,z:-2.37,w:.73});
+       lights.push({x:-11.78,y:30.74,z:-1.675,w:.94},{x:-15.81,y:36.89,z:-2.37,w:.73});
    }
    grove.visible=groveAllowed(s)&&abs(c.x+57.6)<c.w*.5+12&&abs(c.z-19.5)<c.depth+12;
    if(grove.visible&&!woodBuilt){
@@ -145,7 +194,10 @@ export function mountTown(scene,light,batch){
      const cross=abs(.906*dx-.423*dy),along=abs(.423*dx+.906*dy);
      const cut=max(0,1-max(cross-1.46,along-1.84,0)/1.12);
      shade.uniforms.fade.value=1-.86*cut;
-     if(hypot(dx,dy)<8)lights.push({x:7.43,y:13.06,z:2.73,w:.94});
+     if(hypot(dx,dy)<8)for(const [u,k] of [[-1.624,2.11],[1.635,-1.974]]){
+      const [x,z,y]=hall(u,k,2.651);
+      lights.push({x,y,z,w:1.168});
+     }
    }
  };
 }

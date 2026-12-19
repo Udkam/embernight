@@ -1,5 +1,6 @@
 import {groveBank,groveAllowed} from './grove-bank.js';
 import {freightRoad,marketRoad,townFoot} from './town-layout.js';
+import {canalFinish,revealGallery} from './well-shade.js';
 import * as T from '../../vendor/three.min.js';
 const {min,max,hypot,PI,cos,sin,atan2}=Math;
 const stations={PierReed:[freightRoad],NightWall:[freightRoad,marketRoad],Houseboats:[freightRoad],ShutterHouse:[freightRoad],
@@ -157,6 +158,8 @@ export function trimTownCanopy(mesh,masks){
 }
 export function mountTownClearance(parts,light){
  const mesh=[],veil=light.material();
+ const wash=canalFinish(light.material(),true),under=revealGallery(canalFinish(light.material(),true));
+ under.depthWrite=false;
  veil.transparent=true;veil.depthWrite=false;
  for(const [name,masks] of Object.entries(townGalleries)){
   const node=parts[name];if(!node)continue;
@@ -165,7 +168,7 @@ export function mountTownClearance(parts,light){
     if(!o.isMesh)return;
     trimTownCanopy(o,masks);
     if(name==='PierReed'||name==='Houseboats'||name==='NightWall'||name==='ShutterHouse')
-      mesh.push({o,mat:o.material});
+      mesh.push({o,mat:o.material,night:name==='NightWall'});
   });
  }
  const mouth=parts.GroveFoundation,switchable=[];
@@ -183,13 +186,19 @@ export function mountTownClearance(parts,light){
    o.geometry=original;
   });
  }
- let prior=false;
+ let prior=false,modern=false,well=false;
  return s=>{
    const open=groveAllowed(s);
    if(open!==woodlandOpen){switchable.forEach(({o,original,open:cut})=>o.geometry=open?cut:original);woodlandOpen=open;}
    const q=s.tide?.voyage&&!s.fight&&!s.cut&&s.p.floor<-1.26&&townFoot(s.p,.045);
    const next=q?.way===freightRoad;
-   if(next!==prior){mesh.forEach(({o,mat})=>o.material=next?veil:mat);prior=next;}
+   const live=!!(s.run&&s.tide?.voyage&&s.tide.chronicle?.modern&&!s.cut);
+   const deep=live&&s.p.floor<-.35&&s.p.x> -24.8&&s.p.x<14.3&&s.p.y>16.6&&s.p.y<41.4;
+   if(next!==prior||modern!==live||deep!==well){
+    mesh.forEach(({o,mat,night})=>o.material=live&&night?(next||deep?under:wash):next?veil:mat);
+    prior=next;modern=live;well=deep;
+   }
    if(next)veil.uniforms.peel.value=s.p.floor;
+   if(next||deep)under.uniforms.peel.value=s.p.floor;
  };
 }

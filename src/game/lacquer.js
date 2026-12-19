@@ -316,7 +316,7 @@ const paint = `
 const post = `
   uniform sampler2D art, zBuffer, bloom;
   uniform sampler2D silhouette, playerZ;
-  uniform float track;
+  uniform float track, nightInk, fighting;
   uniform vec2 texel;
   uniform float grain, wound, blink, ink;
   uniform vec3 puncture;
@@ -342,9 +342,20 @@ const post = `
     float inner=smoothstep(.141,.42,contrast);
     float recess=crease((x+y)*3.51,z)+crease((x-y)*3.51,z)+crease(x*8.73,z)+crease(y*8.73,z);
     c*=1.-recess*vec3(.077,.069,.058);
-    vec3 line=vec3(.046,.047,.057);
-    c=mix(c,line,ink*max(outline*.81,inner*.436));
+    // Fine silhouettes retain pigment. On a bright dry edge a pure
+    // black outline used to eat the whole width of a tassel or string.
+    vec3 line=mix(vec3(.046,.047,.057),vec3(.015,.023,.034)+.205*c,nightInk);
+    c=mix(c,line,ink*max(outline*(.81-.127*nightInk),inner*(.436-.16*nightInk)));
     vec3 b=(e+w+s+n)*.25;
+    if(nightInk>.5){
+      // Blend along the lesser colour gradient, not across the ledge.
+      // Smooth the stair step of a long beam without blurring a fine blade.
+      vec3 ew=abs(e-w),ns=abs(n-s);
+      float gx=dot(ew,vec3(.299,.587,.114)),gy=dot(ns,vec3(.299,.587,.114));
+      vec3 tangent=mix(e+w,n+s,smoothstep(-.041,.041,gx-gy))*.5;
+      float coverage=smoothstep(.052,.192,contrast)*(1.-smoothstep(.31,.62,contrast));
+      c=mix(c,tangent,.197*coverage);
+    }
     c+=max(b-.78,0.)*.042;
     vec3 haze=texture2D(bloom,v).rgb*.23;
     for(int j=0;j<8;j++){
@@ -353,20 +364,33 @@ const post = `
        haze+=texture2D(bloom,v+offset*6.01).rgb*.078;
        haze+=texture2D(bloom,v+offset*14.3).rgb*.033;
     }
-    c+=haze*.256*(1.-.636*c);
+    c+=haze*(.256+.087*nightInk)*(1.-.636*c);
+    if(nightInk>.5){
+      // Copper and paper share a warm shoulder. Keep ink blue only in
+      // the deep shade and let neighbouring shadow planes separate.
+      float luma=dot(c,vec3(.2126,.7152,.0722));
+      float mid=smoothstep(.042,.26,luma)*(1.-smoothstep(.51,.83,luma));
+      float toe=smoothstep(.012,.094,luma)*(1.-smoothstep(.14,.32,luma));
+      c+=vec3(.011,.021,.023)*toe+c*vec3(.124,.109,.071)*mid;
+      c+=vec3(.011,.008,.001)*smoothstep(.54,.86,luma);
+    }
     // A second view of the same posed character supplies colour and distance.
     // Ink only the occluded fragments. Shield glints and trails stay in front.
     if(track>.5){
        float nearest=texture2D(playerZ,v).r;
-       if(nearest<.995 && nearest-z>.00065){
+       if(nearest<.995 && nearest-z>.0004){
           vec3 hidden=texture2D(silhouette,v).rgb;
           vec2 dx=2.332*x,dy=2.332*y;
           float around=max(max(texture2D(playerZ,v+dx).r,texture2D(playerZ,v-dx).r),
                          max(texture2D(playerZ,v+dy).r,texture2D(playerZ,v-dy).r));
           float edge=smoothstep(.006,.019,around-nearest);
-          vec3 spirit=hidden*vec3(.98,.801,.711)+vec3(.043,.22,.245);
-          c=mix(c,spirit,.794);
-          c=mix(c,vec3(.58,1.,.901),.94*edge);
+          // During a clash the traveller keeps their own vermilion and
+          // ivory. A warm contour cannot be confused with cyan parry cues.
+          float firm=nightInk*fighting;
+          vec3 spirit=mix(hidden*vec3(.98,.801,.711)+vec3(.043,.22,.245),
+            hidden*vec3(1.18,1.051,.876)+vec3(.074,.027,.013),firm);
+          c=mix(c,spirit,.794+.156*firm);
+          c=mix(c,mix(vec3(.58,1.,.901),vec3(1.,.874,.55),firm),.94*edge);
        }
     }
     c=pow(max(c,vec3(.003)),vec3(1.051,1.021,.994));
@@ -374,7 +398,7 @@ const post = `
 
     vec2 q=v-.5;
     float shade=smoothstep(.07,.53,dot(q,q));
-    c*=1.-shade*.517;
+    c*=1.-shade*(.517-.171*nightInk);
     c+=vec3(.64,.102,.034)*wound*shade;
     c+=vec3(1.,.718,.362)*blink*.061;
     ${strike}
@@ -475,6 +499,8 @@ export function lighting(renderer) {
     silhouette: field(silhouette.texture),
     playerZ: field(silhouette.depthTexture),
     track: field(0),
+    nightInk: field(0),
+    fighting: field(0),
     bloom: field(mist.texture),
     art: field(art.texture),
     zBuffer: field(art.depthTexture),
@@ -642,6 +668,8 @@ export function lighting(renderer) {
     }
     const hidden = s.run && !s.cut && !s.ending && !s.death;
     finalUniforms.track.value = Number(hidden);
+    finalUniforms.nightInk.value = Number(!!(s.run&&s.tide?.voyage&&!room.river));
+    finalUniforms.fighting.value = Number(!!s.fight);
     if (hidden) {
       camera.layers.set(1);
       renderer.setRenderTarget(silhouette);
