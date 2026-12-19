@@ -1,6 +1,7 @@
 // World-space diagrams; no mouse-only buttons. The small symbols sit on
 // the exact docking points the interaction checks. Every puzzle works muted.
-import {table,twin,beatAt} from './workshops.js';
+import {table,twin,beatAt,designs} from './workshops.js';
+import {finished,islands} from './delta.js';
 import {PI,TAU,cos,sin,dist} from '../land.js';
 import {airCell,airGoal} from './airlock-layout.js';
 import {potsRoom,onTankSide,jugTanks} from './pots-layout.js';
@@ -101,8 +102,25 @@ function garden(d,s,h){
 }
 
 const craft=[null,theatre,pots,freight,drum,garden];
+function portraitAfter(d,s,project){
+  if(s.id!=='Lightwell'||s.cut||s.fight||s.death||!finished(s,'Lightwell'))return;
+  const room=islands.Lightwell;
+  const image=[[-.37,-.24],[-.30,-.39],[-.14,-.42],[-.13,-.60],
+    [.13,-.60],[.14,-.42],[.30,-.39],[.37,-.24],[.32,.02],
+    [.27,.22],[.29,.45],[-.29,.45],[-.27,.22],[-.32,.02]];
+  const seats=designs[room.book].docks.slice(1),outer=[[-.55,-.81],[.55,-.81],[.55,.67],[-.55,.67]];
+  // The original pose works from either stool. What remains is one image
+  // left twice on the old floor, not a record of which seat the player used.
+  for(const [i,pt] of seats.entries()){
+    const place=([x,y])=>project({x:room.x+pt.x+(i?-y:x),y:room.y+pt.y+(i?-x:y)},.081);
+    d.shape(outer.map(place),'#53474a77',null);
+    d.shape(image.map(place),'#c3ab8cb0',null);
+    const left=[[-.44,.60],[-.16,.60]],right=[[.16,.60],[.44,.60]];
+    for(const [a,b] of [left,right])d.segment(...place(a),...place(b),'#b29a7e',1.56);
+  }
+}
 export function inlay(d,s,project){
-  const m=table(s);if(!m)return;
+  const m=table(s);if(!m){portraitAfter(d,s,project);return;}
   const at=(x,y)=>project({x:m.o.x+x,y:m.o.y+y},.082);
   const line=(a,b,col,w)=>d.segment(...at(...a),...at(...b),col,w);
   const tankSide=m.o.id===potsRoom&&onTankSide(s.p,m.o);
