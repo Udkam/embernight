@@ -1,8 +1,6 @@
 import { deepTask } from './passage.js';
-import {pierBell} from '../tide/pier-watch-layout.js';
 import {houndCue} from '../tide/hound-cue.js';
 import { primary } from '../layout.js';
-import { clamp } from '../land.js';
 
 const paper='#f1e5c9',ochre='#f3b864',water='#82e7d8',black='#091421';
 // One live explanation can be reused by the HUD without printing a
@@ -21,7 +19,7 @@ export function tell(d,s,view,L,opts,top) {
   if(!arc||!b||s.death||s.cut)return;
   const {margin,objectiveY,bossY,bossX,width}=top;
   const boss=s.enemies.find(e=>e.boss&&e.hp);
-  const {w,u,h,portrait}=L;
+  const {w,portrait}=L;
   const name=opts.touch?'重击':primary('heavy',opts.pad);
   const n=arc.ring,fill=n===2;
   const bell=b.bells.some(q=>q.answer&&q.hp);
@@ -45,15 +43,8 @@ export function tell(d,s,view,L,opts,top) {
       gem(0,0,0);gem(21,0,1);
       if(!compact)d.text(key,41,0,16.8,fill?ochre:paper,'left','serif',590,171,3.38);
       if(waves)d.text(waves,compact?49:214,0,14.4,water,'left','latin',600,55,3.16);
-    },portrait?w*.5-(compact?39:110):margin+15,objectiveY+(boss?0:30),0,1,portrait?.87:1);
-  }
-  const pier=pierBell(s);
-  for(const q of b.bells.filter(v=>v.answer&&v.hp&&v!==pier)) {
-    const p=view.project(q.x,q.y,3.67),x=clamp(p.x/u,82,w-82),y=clamp(p.y/u,portrait?205:115,h-123);
-    const flash=q.charge<.48;
-    d.shade(x,y,129,34,.82);
-    d.text(flash?'钟波将至':name+'  碎钟',x,y,17,flash?ochre:paper,'center','serif',620,130,3.5);
-    d.diamond(x,y+17,4,ochre,black,1.17);
+    },portrait?(margin+top.end)*.5-(compact?37:99)*.87:margin+15,
+      portrait?top.ringY:objectiveY+(boss?0:30),0,1,portrait?.87:1);
   }
   const instruction=bossNote(s,boss);
   if(instruction){

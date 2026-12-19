@@ -432,7 +432,8 @@ export function hud(d, s, view, L, opts) {
     { w, h, u, mx, my, portrait, small, cozy } = L;
   const { group, text, linear, rect, icon, circle, medallion, region, shade, diamond } = d;
   const e = s.enemies.find((o) => (o.boss || o.mirror) && o.hp > 0);
-  const {margin,top,scale:size,objectiveY}=topLayout(L);
+  const head=topLayout(L);
+  const {margin,top,scale:size,objectiveY}=head;
   const vanish = s.death ? clamp(1 - s.death * 4) : 1;
   group(
     () => {
@@ -470,8 +471,8 @@ export function hud(d, s, view, L, opts) {
         }
       } else group(() => portraitHUD(d,s,opts), margin, top, 0, 1, size);
       needle(d,s,L,opts);
-      if (e&&!lockMeters(d,s,L,topLayout(L),gauge)&&!pairMeters(d,s,L,topLayout(L),gauge)) boss(d, s, L, e);
-      if (s.tide?.arc) tell(d,s,view,L,opts,topLayout(L));
+      if (e&&!lockMeters(d,s,L,head,gauge)&&!pairMeters(d,s,L,head,gauge)) boss(d, s, L, e);
+      if (s.tide?.arc) tell(d,s,view,L,opts,head);
       if (s.fight?.lesson) lessonRibbon(d, s, L, opts);
       chapterInk(d,s,L,opts);
       const cue = pilotLine(s,nearby(s),portrait);
@@ -483,7 +484,8 @@ export function hud(d, s, view, L, opts) {
             )
           : objective(s));
         const x = portrait ? mx : margin + 9;
-        const y = objectiveY;
+        // The map seal extends below its compass rose on narrow canvases.
+        const y = portrait ? s.tide?.arc&&s.fight?head.captionY:max(135,objectiveY) : objectiveY;
         if (portrait) shade(x, y, 471, 30, 0.754);
         if (!portrait) stroke(d,x+2,y,5,19,'#f4553d',.21);
         text(

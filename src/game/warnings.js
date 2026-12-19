@@ -1,5 +1,7 @@
 import { PI, TAU, clamp, sin, cos, max, min, abs, dist, ahead, mix } from './land.js';
 import { bells } from './contact.js';
+import {primary} from './layout.js';
+import {pierBell} from './tide/pier-watch-layout.js';
 import { drawStrikeMark } from './strike-mark.js';
 import { keepTell } from './strike-read.js';
 import {lockWitness} from './lock-memory.js';
@@ -39,6 +41,21 @@ export function placeLabels(labels, occupied, w, h) {
     result.push({ ...item, ...choice });
   }
   return result;
+}
+// The bell may still be fully in shot when its top would lie under the
+// health bar. Try the free cheek of the bell before using an edge arrow.
+export function bellLabel(s,b,at,px,L,runtime) {
+  const top=at(b,3.721),body=at(b,1.31);
+  const y0=L.portrait?198:119,y1=L.h-(runtime.touch?(L.portrait?296:147):123);
+  const inView=body.x>=9&&body.x<=L.w-9&&body.y>=y0-69&&body.y<=y1+35;
+  if(!inView)return null;
+  const wing=clamp(px*1.24,38,79)+54,side=body.x<L.w/2?1:-1;
+  const actors=[s.p,...s.enemies.filter(e=>e.hp)].map(q=>at(q,.93));
+  const room=q=>q.x>=64&&q.x<=L.w-64&&q.y>=y0&&q.y<=y1;
+  const tries=[top,...[side,-side].map(sign=>({x:body.x+wing*sign,y:clamp(body.y-15,y0,y1)}))]
+    .filter(room);
+  return tries.find(q=>actors.every(a=>abs(a.x-q.x)>58+px*.65||abs(a.y-q.y)>24+px*.91))
+    ||tries[0]||{x:clamp(top.x,64,L.w-64),y:clamp(top.y,y0,y1)};
 }
 export function combatArt(d, s, view, L, runtime) {
   const { group, shape, circle, arc, diamond, glow, text, icon, rect } = d;
@@ -104,33 +121,46 @@ export function combatArt(d, s, view, L, runtime) {
       );
     }
   }
+  const labels = [], occupied = [];
+  const reserve = (x, y, a, b) => occupied.push({ x, y, a, b });
+  const pier=pierBell(s);
   for (const b of bells(s)) {
-    const a = at(b, 2.57),
-      p = at(b, 3.721);
+    const a = at(b, 2.57);
+    // Each bell owns both its local action and its off-screen marker. Give
+    // the impending wave priority over the key cap, including at the edge.
+    const answer=s.tide?.arc&&b.answer&&b!==pier;
+    const flash=answer&&b.charge<.48;
+    const name=flash?'钟波将至':answer?(runtime.touch?'重击':primary('heavy',runtime.pad))+'  碎钟':b.name;
+    const margin=answer?68:50;
+    const p=answer?bellLabel(s,b,at,px,L,runtime):at(b,3.721);
     const minY = portrait ? 198 : 119,
       maxY = h - (runtime.touch ? (portrait ? 296 : 147) : 123);
-    if (p.x < 50 || p.x > w - 50 || p.y < minY || p.y > maxY) {
+    if (!p || !answer&&(p.x < margin || p.x > w - margin || p.y < minY || p.y > maxY)) {
       const hero = at(s.p, 0.777),
         dx = a.x - hero.x,
         dy = a.y - hero.y;
       const screen = clamp(min((w * 0.412) / (abs(dx) + 0.01), (h * 0.311) / (abs(dy) + 0.01)));
-      const x = clamp(hero.x + dx * screen, 57, w - 57),
+      const x = clamp(hero.x + dx * screen, margin+7, w-margin-7),
         y = clamp(hero.y + dy * screen, minY, maxY);
       glow(x, y, 29, '#fb984875');
       diamond(x, y, 14, ink, gold, 1.338);
       icon('arrow', x, y, 9.413, pale, Math.atan2(dy, dx));
-      text(b.name, x, y + 23, 15, pale, 'center', 'serif', 650, null, 3.117);
+      text(flash?name:b.name, x, y + 23, 15, flash?gold:pale, 'center', 'serif', 650, margin*2, 3.117);
+      reserve(x,y+7,margin,28);
     } else {
-      text(b.name, p.x, p.y - 13, 15, pale, 'center', 'serif', 650, null, 3.117);
+      if(answer&&abs(p.x-a.x)>50){
+        const sign=p.x>a.x?-1:1;
+        d.segment(p.x+sign*37,p.y+2,p.x+sign*54,p.y+2,flash?gold:pale,1.3);
+        diamond(p.x+sign*55,p.y+2,3.5,flash?gold:pale);
+      }
+      text(name,p.x,p.y-14,answer?17:15,flash?gold:pale,'center','serif',650,margin*2-6,3.117);
       rect(p.x - 31, p.y, 62, 5, ink);
       rect(p.x - 30, p.y + 1, (60 * b.hp) / b.maxHp, 3, gold);
+      reserve(p.x,p.y-9,margin,18);
     }
   }
-  const labels = [],
-    occupied = [];
-  const reserve = (x, y, a, b) => occupied.push({ x, y, a, b });
   const boss = s.enemies.some((e) => e.hp && (e.boss || e.mirror));
-  reserve(w * 0.5, 0, w * 0.5, portrait ? (boss ? 191 : 122) : boss ? 94 : 79);
+  reserve(w * 0.5, 0, w * 0.5, portrait ? (boss ? 191 : s.tide?.arc?168:140) : boss ? 94 : 79);
   if (p.combo >= 2 && p.chain > 0.001)
     reserve(portrait ? w - 40 : w - 71, portrait ? h * 0.283 : L.small ? 164 : 223, 59, 62);
   const body = at(p, 1.215);

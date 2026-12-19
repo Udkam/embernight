@@ -29,7 +29,12 @@ export function topLayout(L) {
   const end = margin + 384*scale;
   const right = w - (small || cozy ? 202 : 228);
   const width = stack ? min(w*.73,512) : min(548,right-end-57);
-  return {scale, margin, top, end, objectiveY:top+105*scale+18,
+  // Put the two ink charges directly under the health sash, in the gap
+  // beside the compass. The instruction gets its own row under both.
+  const objectiveY=top+105*scale+18;
+  const ringY=objectiveY-3;
+  return {scale, margin, top, end, objectiveY, ringY,
+    captionY:portrait?max(135,ringY+36):objectiveY,
     bossX:stack ? w*.5 : min(right-width*.5, max(w*.54,end+44+width*.5)),
     bossY:stack ? top+scale*105+40 : small ? 47 : 58, width};
 }
@@ -127,13 +132,13 @@ export function activeMoves(s) {
 // space at the lower edge for three keys, or a fourth once a seal is obtained.
 export function commandLayout(L,count) {
   const {w,h,small,portrait} = L;
-  const step = min(small ? 111 : 121, (w-(portrait ? 12 : 42))/count);
-  const r=min(small ? 40.7 : 45.67, step*.373);
+  const step = min(small ? 98 : portrait ? 107 : 108, (w-(portrait ? 12 : 42))/count);
+  const r=min(small ? 23 : portrait ? 26 : 28, step*.283);
   const right=portrait ? .5*(w-step*count) : small ? 15 : 21;
   const left=w-right-step*count;
-  const bottom=small ? 30 : 37;
+  const bottom=small ? 23 : 27;
   return { step, r, left, center:left+step*count*.5, right,
-    y:h-bottom-r-23, labelY:h-bottom, lip:h-bottom-2*r-38 };
+    y:h-bottom-r-15, labelY:h-bottom, lip:h-bottom-2*r-24 };
 }
 
 function notes(d,s,L,opts,layout) {
@@ -171,15 +176,18 @@ export function keysHUD(d,s,L,opts) {
   const {w,h}=L;
   const moves=activeMoves(s), layout=commandLayout(L,moves.length);
   const {step,r,left,y,labelY}=layout;
-  plate(d,0,h-102,w,102);
+  plate(d,0,h-68,w,68);
   const diagram=s.id===foldRoom&&s.fight;
   if(!diagram)notes(d,s,L,opts,layout);
-  const size=min(20.1,step*.183);
-  stroke(d,left+step*moves.length*.6,y+9,step*(moves.length+.4),78,'#040a12',-.077,.57);
+  const size=min(18.8,step*.186);
+  stroke(d,layout.center,y+9,step*(moves.length+.06),r*1.89,'#040a12',-.031,.51);
   for(let i=0;i<moves.length;i++){
     const a=moves[i], key=shortcut(a.key,opts.pad), press=opts.held.has(a.key);
     const x=left+step*(i+.5);
-    ability(d,a,x,y,r,opts,s.now);
+    const accent=a.cast>0||press||a.seconds>0||a.ready&&a.key==='interact';
+    // The ink cut can be quieter without shrinking the pointer target or
+    // fading the active parry and the cooldown countdown.
+    d.group(()=>ability(d,a,x,y,r,opts,s.now),0,0,0,accent?1:s.fight?.82:.673);
     const wide=/[^\u0000-\u00ff]/.test(key);
     const labelWidth=size*a.label.length;
     const keyWidth=clamp((wide?17:13.7)*key.length,16,step-labelWidth-14);
@@ -191,7 +199,7 @@ export function keysHUD(d,s,L,opts) {
         'center',wide?'serif':'latin',670,keyWidth+2,2.13);
       d.text(a.label,start+keyWidth+9,labelY,size,paper,'left','serif',630,labelWidth,3.16);
     }
-    d.region(a.key,x-step*.458,y-r-4,step*.916,labelY+20-y+r,a.label);
+    d.region(a.key,x-step*.458,y-r-8,step*.916,labelY+24-y+r,a.label);
   }
 }
 export function touchSize(L) {
@@ -268,8 +276,10 @@ export function touchHUD(d,s,L,opts) {
     const {key,hint,x,y,label}=a;
     const down=opts.held.has(key);
     const xx=x, yy=y+n*.639;
-    ability(d,a,x,y-n*.144,n*a.scale,opts,s.now);
     const bright=down || a.cast>0 || (key==='lock'&&s.locked);
+    const size=(key==='light'||key==='heavy')?.885:.811;
+    group(()=>ability(d,a,x,y-n*.111,n*a.scale*size,opts,s.now),
+      0,0,0,bright||a.seconds>0?1:.88);
     stroke(d,xx,yy,n*1.337,n*.482,bright?'#ba3823':'#060e17',-.038,bright?.962:.824);
     text(hint,xx,yy,L.small?17.05:17.45,paper,'center','serif',613,n*1.296,2.35);
     region(key,x-n*.934,y-n*.948,1.868*n,1.896*n,label);

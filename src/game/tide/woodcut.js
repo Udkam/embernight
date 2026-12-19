@@ -220,7 +220,7 @@ export function ability(d,a,x,y,r,opts,time,shade=true) {
       });
       stroke(d,0,46,79,3.2,'#f6eed85a',-.055);
       if(q>.01)stroke(d,-39*(1-q),46+2*(1-q),79*q,3.7,tint,-.055);
-      if(seconds>0)text(seconds,1,3,29,moon,'center','latin',670,72,5.1);
+      if(seconds>0)text(seconds,1,3,min(38,max(29,970/r)),moon,'center','latin',670,81,5.1);
     }
     if(bright) {
       const v=min(1,cast);
