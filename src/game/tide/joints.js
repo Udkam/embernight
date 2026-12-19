@@ -1,5 +1,6 @@
 import { PI, sin, cos, abs, clamp, wrap, direction } from '../land.js';
 import { crane } from './traces.js';
+import {foldUmbrella,liftSpindle} from './sluice-motion.js';
 const either=[['L',-1],['R',1]];
 
 function legs(m,key,walk,moving,dip) {
@@ -11,7 +12,7 @@ function legs(m,key,walk,moving,dip) {
     m[joint+'Foot'].rotation.z=k*(-.571*lift+dip*.327);
   }
 }
-export function streetPose(e,{root,parts:m},t,pose,walk,move,down) {
+export function streetPose(e,{root,parts:m},t,pose,walk,move,down,watch=false) {
   const {load,release,cast,drive,twist,follow}=pose;
   const a=e.attack, id=a?.id, pulse=sin(t*3.2+e.id), step=move*sin(walk);
   const f=e.phaseTime?sin(e.phaseTime/e.leap*PI):0;
@@ -65,6 +66,7 @@ export function streetPose(e,{root,parts:m},t,pose,walk,move,down) {
       m.BrollyGrip.rotation.set(.214*step+.527*cast,.366*twist,.236*e.flank*move);
       m.BrollySilk.scale.set(open,1.543-open*.568,open);
       m.BrollySilk.rotation.y=.788*t+follow*(load*1.26+PI*release);
+      if(watch)foldUmbrella(e,m);
       return true;
     }
     case 'Koi': {
@@ -74,6 +76,7 @@ export function streetPose(e,{root,parts:m},t,pose,walk,move,down) {
       m.KoiTail.rotation.y=.526*sin(w-1.13)+.79*twist;
       m.KoiFan.rotation.y=.573*sin(w-2.1)-.516*cast;
       for(const [side,k] of either)m['KoiFin'+side].rotation.z=k*(.461*cos(w+.291)+.293*load);
+      if(watch)liftSpindle(m,a,pose);
       return true;
     }
 

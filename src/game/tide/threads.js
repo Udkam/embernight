@@ -5,6 +5,7 @@ import { cable,lampPosts } from './foes.js';
 import {clawPrint,houndGround} from './hound-stage.js';
 import {reactionLook} from '../strike-read.js';
 import {gateTrack} from './gate-strikes.js';
+import {palmsAtGate,recoilSluice} from './sluice-threads.js';
 import {cableRead,groveWinch} from './haul-cue.js';
 
 const china = [0.46, 0.689, 0.83], sun = [1, 0.707, 0.191], rust = [0.456, 0.122, 0.036];
@@ -109,6 +110,7 @@ export function threads(s, t, env, tools) {
   trace.base(0);
   weather(s,t,tools);
   playhouse(s,t,env,tools);
+  recoilSluice(s,tools);
   houndGround(s,tools);
   for (const f of s.fx) {
     if(f.pawStamp){if(heldPaw(s,f))clawPrint(f,tools);}
@@ -182,6 +184,7 @@ export function threads(s, t, env, tools) {
       const head = point(1);
       glow(head, head.z, 0.366, post ? hot : white, amp * 0.887);
     }
+    if(palmsAtGate(s,e,a,accents,tools))continue;
     if (a.id === 'floodgate') {
       if(!reduced)for(const hand of accents)for(let i=0;i<5;i++){
         const age=(grain(i+67)+t*1.53)%1, dir=TAU*grain(i+7);

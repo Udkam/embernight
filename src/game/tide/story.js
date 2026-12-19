@@ -4,6 +4,7 @@ import { cargo, chime, drain, crank, stall, challenge } from './script.js';
 import { trace } from './survey.js';
 import { districtNote, cityTask } from './errands.js';
 import { counterTarget } from './undertow.js';
+import {sluiceHint} from './sluice-cues.js';
 import { nextTip } from './bills.js';
 import {houndCue} from './hound-cue.js';
 import { brake } from './pressure.js';
@@ -136,6 +137,7 @@ export function task(s) {
   if (t.relaying) return t.relaying.primed ? '往右走，到青灯下开闸' : '阿釜   ·   往右走，拧开铜管';
 
   if (pierBell(s)?.hp) return '应声钟在照亮铁剪，砸钟或还声';
+  const watch=sluiceHint(s);if(watch)return watch;
   if (t.arc && s.fight?.bells?.some(b=>b.answer&&b.hp)) return '碎钟破甲   ·   波纹也能弹反';
   if (t.arc && s.fight?.key==='pier' && !s.fight.index){
     if(!pierMeet(s))return '看翅尖收紧，闪金时弹反';
@@ -146,7 +148,6 @@ export function task(s) {
     return '引灯蛾 · 等收翅，再接第一刀';
   }
   if (t.arc && s.fight?.key==='tow') return splitLive(s)?'侧走离开绳路 · 树桩能卡住钩索':'绕开钩索，先断折纸蝠';
-  if (t.arc && s.fight?.key==='watch' && !s.fight.index) return '断青线，再绕到伞背';
   if (t.voyage && s.fight) {
     if (counterTarget(s)) return '弹反成功   ·   可用回澜';
     if(s.fight.key==='hunt'&&t.chronicle?.modern&&!s.assist&&

@@ -269,7 +269,7 @@ function rival(e, item, t) {
   item.mat.uniforms.flash.value = 0.758 * clamp(e.flash * 9);
   if (e.stagger > 0) item.parts.Mantle.rotation.x += 0.588;
 }
-function act(e, item, t, pose,reduced=false, first=false) {
+function act(e, item, t, pose,reduced=false, first=false,watch=false) {
   item.opening=null;
   if (e.model === 'Glass') {
     rival(e, item, t);
@@ -321,7 +321,7 @@ function act(e, item, t, pose,reduced=false, first=false) {
     return;
   }
   if (poseLow(e,item,t,pose,step,moving,down,reduced))return;
-  if (streetPose(e,item,t,pose,step,moving,down))return;
+  if (streetPose(e,item,t,pose,step,moving,down,watch))return;
   if (riverPose(e, item, t, pose, step, moving, down, reduced)) return;
   if (model === 'Moth' || model === 'Crane') {
     const crane = model === 'Crane',
@@ -1018,7 +1018,8 @@ export function mount(scene, model, light, stage) {
         pose={...pose,load:loaded*(1-drive*.75),drive:drive*(coiling?.18:.91),
           twist:loaded*(coiling?-.54:.92),release:drive,follow:drive*.6};
       }
-      act(e, item, t, pose,frame.reduced,opening&&s.fight?.key==='pier');
+      act(e, item, t, pose,frame.reduced,opening&&s.fight?.key==='pier',
+        s.id==='Hunt'&&s.fight?.key==='watch');
       if(e.model==='KilnOx')halfBowlPose(e,item);
       if(frame.houndArrival&&e.model==='Hound'&&!e.arrivalPose){
         const q=frame.houndArrival,m=item.parts,plant=q.land;

@@ -1,5 +1,6 @@
 import { PI, sin, cos, abs, clamp } from '../land.js';
 import { gateHands } from './gate-strikes.js';
+import {pressSluice} from './sluice-motion.js';
 import { houndPose } from './hound-motion.js';
 
 const sides = [['L', -1], ['R', 1]];
@@ -75,6 +76,7 @@ export function riverPose(e, { root, parts: m }, t, pose, walk, moving, down, re
         fist.rotation.z = k * (.082 + (dark ? .21 * plant - .37 * drive : striking ? .36 * load - .18 * drive : -.31 * brace));
         fist.rotation.x = .12 * breathe + (dark ? .23 * plant - .36 * cast : striking ? .19 * load - .41 * cast : .26 * brace);
       }
+      pressSluice(e,root,m,pose,reduced);
       return true;
     }
     default: return false;

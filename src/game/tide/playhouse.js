@@ -2,6 +2,7 @@
 // stitch between two bobbins, the marks left in wet ink and a paper fold.
 import { PI, TAU, clamp, sin, cos, lerp, ahead, dist, direction, mix } from '../land.js';
 import { safeOnDeck, darts, edge, crane, charged } from './traces.js';
+import {weaveSluice} from './sluice-threads.js';
 
 const ink=[.019,.031,.076],rose=[1,.063,.271],linen=[1,.857,.641],aqua=[.059,.737,1],
   lacquer=[.379,.049,.074],red=[1,.116,.041],violet=[.692,.174,.991];
@@ -161,6 +162,7 @@ export function playhouse(s,t,env,tools){
       }
     }
     if(a.id==='swell')swelling(h,t,tools);
+    if(weaveSluice(s,h,tools))continue;
     if(a.lines)tapestry(a,pose,t,tools);
     else if(darts.has(a.id)||a.id==='fold')pin(h,t,tools);
   }

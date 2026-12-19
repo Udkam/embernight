@@ -1,5 +1,6 @@
 import {keepTell,reactionLook} from './strike-read.js';
 import { threads } from './tide/threads.js';
+import {sentryStrike,palmImpact} from './tide/sluice-threads.js';
 import {millShut} from './tide/upper-yard-layout.js';
 import { bellPulse } from './tide/sparks.js';
 import * as T from '../vendor/three.min.js';
@@ -302,6 +303,11 @@ export function vapor(scene) {
       const k = f.t / f.time,
         c = color(f.tone);
       if (f.kind === 'cut' || f.kind === 'wave'){
+        const palm=sentryStrike(s,f);
+        if(palm){
+          palmImpact(s,f,palm,{trace,dye,reduced:frame.reduced});
+          continue;
+        }
         const nearby=f.kind==='cut'&&marked.some(q=>dist(f,q)<(f.r||0)+.52);
         slash(f,nearby?(frame.reduced?.56:warningWindow?.63:.773):1);
       }

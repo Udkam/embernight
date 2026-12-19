@@ -5,6 +5,7 @@ import { patterns } from '../catalog.js';
 import { planks, safeOnDeck, below, darts, woven, seam, touches, crane,
   swingEta, foldEta, edge, tipLine, inkTwin, charged } from './traces.js';
 import { phaseNames } from './bills.js';
+import {snapUmbrella} from './sluice-motion.js';
 
 const cues={
   winch:['keel',.967],bale:['hatch',.739],holdfast:['swell',.657],
@@ -125,9 +126,10 @@ function stitch(s,e,a) {
   s.fight.snipped=(s.fight.snipped||0)+snips;
   voice(s,'fracture',.823,1.242+snips*.139,s.p);
   shards(s,s.p,'mint',13+snips*4,.792,s.p.a);
-  word(s,s.p,snips>1?'断丝 ×'+snips:'断丝','mint',1.91,.532);
+  const snap=word(s,s.p,snips>1?'断丝 ×'+snips:'断丝','mint',1.91,.532);
   impact(s,e,{damage:29*snips,stagger:47*snips,cast:true,bypass:true,dir:direction(s.p,e)});
   if(e.attack===a && e.hp && !e.transform && !e.stagger && a.lines.length===count && a.lines.every(l=>l.cut))stagger(s,e);
+  snapUmbrella(s,e,a,snap);
 }
 
 function footsteps(s,e,a) {

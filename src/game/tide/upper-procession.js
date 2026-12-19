@@ -9,6 +9,7 @@ import {beam,upperPieces} from './upper-craft.js';
 import {quayWash,soak} from '../shore-pigment.js';
 import {pierChannels} from './pier-watch-stage.js';
 import {mountTurningWell} from './turning-well.js';
+import {mountSluiceSeat} from './sluice-seat.js';
 import {mountHaven} from './haven.js';
 
 // Static parts share the existing colour/lighting batch. The two animated
@@ -142,6 +143,7 @@ export function mountUpperProcession(scene,light,batch,parts){
  const piece=upperPieces(scene,batch,mat);
  const drawHaven=mountHaven(piece,parts,light);
  const drawWell=mountTurningWell(piece,parts,light);
+ const seat=mountSluiceSeat(piece);
  const channels=pierChannels(piece);
  const ferry=piece('MedicineSkiff',b=>buildMedicineSkiff(b,0)),back=piece('HoundSluice',gateFrame);
  const floor=light.material(),boards=light.material();
@@ -196,6 +198,7 @@ export function mountUpperProcession(scene,light,batch,parts){
   if(boat)lights.push({x:-5.94,y:41.77,z:.62,w:.34+.65*open});
   const hall=!!(active&&(!s.cut||f.houndArrival)&&near(-43,-22,15));
   back(hall);
+  seat(s,f,hall);
   const u=f.houndArrival?ease((s.cut.elapsed-1.18)/1.51):s.fight?.key==='hunt'||s.tide?.ledger?.hunt?1:0;
   for(const [i,door] of doors.entries()){
    const leaf=door(hall);
