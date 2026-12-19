@@ -8,6 +8,7 @@ import {canvasSlip,canvasMemo} from './canvas-yard.js';
 import {washShelf,washRecord} from './wash-shelf.js';
 import {coldSignal} from './kiln-way.js';
 import {draftSignal,allowDraft,draftDoor} from './kiln-spine.js';
+import {teaSignal} from './tea-service.js';
 import {gradeSupport,kilnSupport} from '../tide/ground.js';
 import {mirrorHint} from './silver-pane.js';
 import {whaleBrief} from './whale-pressure.js';
@@ -111,6 +112,7 @@ export function deepSignal(s,far=false) {
   const post=cinemaLetter(s);
   if(post&&finished(s,s.id)&&!a.reelStory&&dist(s.p,post)<(far?7:1.96))
     return {id:'reelLetter',name:'被剪的家书',action:'翻开',pos:post};
+  const tea=teaSignal(s);if(tea)return tea;
   if(o.quiet&&!finished(s,id))return workSignal(s,far)||null;
   const offers=[];
   function add(key,name,action,z,r=2.399){

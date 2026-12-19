@@ -5,6 +5,7 @@ import {canvasMemo} from './canvas-yard.js';
 import {washRecord} from './wash-shelf.js';
 import {coldBench,coldNote,coldSignal} from './kiln-way.js';
 import {draftSignal} from './kiln-spine.js';
+import {handleTea,tendTea,clearTeaNote} from './tea-service.js';
 import {canShowJury,juryArrival} from './jury-director.js';
 import {canShowFlue,flueArrival} from './flue-director.js';
 import {kilnJoin} from './kiln-director.js';
@@ -76,7 +77,7 @@ const verdict={
 };
 export class LowJourney extends RiverJourney {
   resume(){
-    const result=super.resume();applyGroveAccess(this.s);
+    const result=super.resume();applyGroveAccess(this.s);clearTeaNote(this.s);
     applyReceiptFoot(this.s,tideLand.support);
     applySeatFoot(this.s,islands[heart],tideLand.support);
     if(this.s.tide?.arc)this.s.p.openRoutes=crossWays(this.s);
@@ -94,6 +95,7 @@ export class LowJourney extends RiverJourney {
     if(this.s.tide.arc)this.s.p.openRoutes=crossWays(this.s);
     const s=this.s,prev={id:s.id,x:s.p.x,y:s.p.y};
     const value=super.step(input);
+    tendTea(s,prev);
     reverseBeat(s);
     const cold=stepColdTurn(s,input,prev);
     if(cold){
@@ -353,6 +355,7 @@ export class LowJourney extends RiverJourney {
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
+    if(q.id==='teaWork')return handleTea(s);
     if(q.id==='kilnDraft'&&draftSignal(s,finished(s,'Flue'))){
       a.kilnDraftAt=s.now;
       s.p.openRoutes=crossWays(s);
@@ -565,6 +568,7 @@ export class LowJourney extends RiverJourney {
       const result=practice(s,q.k);if(!result)return;
       if(result.done){
         this.restock();this.sound('rise',.573,.942);
+        if(s.id==='TwinPots'&&s.toast?.msg===result.b.objective(result.v))s.toast=null;
         if(s.id===petalRoom){
           // Let the bowl carry the result, not the stale progress ribbon
           // or a flash at the actor.

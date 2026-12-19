@@ -1,4 +1,5 @@
 import {potsRoom} from './pots-layout.js';
+import {stain} from './festival-joinery.js';
 const {hypot,min,max,sin,cos}=Math;
 export const spillSlug='PotWarmTail',spillGate=131072,spillEnd='Wither';
 export const spillBends=[[406.8,135.09],[400.21,129.46],[393.05,122.77],[388.44,117.15]];
@@ -69,20 +70,41 @@ export function mountSpillMouth(o,group,batch,mat,way,isOpen){
  if((o.id!==potsRoom&&o.id!==spillEnd)||!way)return ()=>{};
  const {r,m,cleats}=spillMouthLip(o,way);
  const frame=batch(),gate=batch();
+ // A pair of low, tapered stone shoes hold a removable plank dam. They
+ // follow the real edge of each mouth, including its two angled corners.
  for(const side of [-1,1]){
-  const s=r*side,d=side*.43;
-  frame.facet([m(.055,s,-2.81),m(.055,s+d,-2.81),m(.055,s+d,1.48),m(.055,s,1.48)],'786d5c',false,0,.97);
-  frame.facet([m(.055,s,-2.81),m(.71,s,-2.81),m(.71,s,1.46),m(.055,s,1.46)],'7c7060',false,0,.90);
-  frame.facet([m(.055,s,1.48),m(.055,s+d,1.48),m(.71,s+d,1.46),m(.71,s,1.46)],'9e8d75',true,0,.94);
+  const at=(d,k,h)=>m(k,side*(r+d),h);
+  const courses=[[-2.41,.53,.683],[-.147,.524,.663],[.282,.474,.615],
+   [.566,.391,.552],[.63,.44,.596],[.764,.311,.473]];
+  const corners=([h,w,d])=>[at(0,.055,h),at(w,.055,h),at(w,d,h),at(0,d,h)];
+  for(let j=1;j<courses.length;j++){
+   const foot=corners(courses[j-1]),head=corners(courses[j]);
+   for(let i=0;i<4;i++){
+    const k=(i+1)%4;
+    frame.facet([foot[i],foot[k],head[k],head[i]],stain(['2d3532','544636','675b47','463a2a','847358'][j-1]),false,0,.943);
+   }
+  }
+  frame.facet(corners(courses.at(-1)),stain('a0845d'),true);
  }
+ const slats=[-1.319,-.252,.039,.297,.529,.733],wood=['332b26','524533','744c2d','88633b','785532'];
  for(let i=1;i<cleats.length;i++){
-   const a=cleats[i-1],b=cleats[i];
-   const four=[m(.086,a,-.99),m(.086,b,-.99),m(.086,b,1.18),m(.086,a,1.18)];
-   gate.facet(four,'4d4e45',false,0,.99);gate.facet(four.toReversed(),'4d4e45',false,0,.99);
+  const a=cleats[i-1],b=cleats[i];
+  for(let j=1;j<slats.length;j++){
+   const top=slats[j],bottom=slats[j-1],depth=.086+j%2*.016;
+   const four=[m(depth,a,bottom),m(depth,b,bottom),m(depth,b,top),m(depth,a,top)];
+   gate.facet(four,stain(wood[j-1]),false);
+   gate.facet(four.toReversed(),stain(wood[j-1]),false,0,.813);
+   gate.facet([m(depth,a,top),m(depth,b,top),m(.179,b,top+.009),m(.179,a,top+.009)],stain('b68c52'),true);
+  }
  }
- for(let i=0;i<7;i++){
-  const w=(i/3-1)*r*.97,beam=[m(.084,w,-.85),m(.084,w+.068,-.85),m(.084,w+.067,1.14),m(.084,w,1.14)];
-  gate.facet(beam,'8d775b',false,0,.91);gate.facet(beam.toReversed(),'8d775b',false,0,.91);
+ for(const v of [-.918,-.343,.371,.926]){
+  const w=v*r;
+  for(const d of [.062,.185]){
+   const at=(u,h)=>m(d,w+u,h);
+   gate.facet([at(-.093,-1.041),at(.093,-1.041),at(.093,.782),at(-.093,.782)],stain('432c1f'),false);
+   for(const h of [.162,.534])gate.facet([m(d-.005,w-.09,h),m(d-.005,w+.09,h),
+    m(d-.005,w+.09,h+.066),m(d-.005,w-.09,h+.066)],stain('be985e'),false);
+  }
  }
  const close=gate.bake(mat);close.name='FourMeasureShutter';group.add(frame.bake(mat),close);
  return s=>{close.visible=!isOpen(s);};

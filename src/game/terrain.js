@@ -4,10 +4,11 @@
 import {festivalYard} from './ebb/festival-yard.js';
 import {millYard} from './ebb/mill-yard.js';
 import {theaterYard} from './ebb/theater-yard.js';
+import {teaYard} from './ebb/tea-yard.js';
 import {porcelainYard} from './ebb/porcelain-yard.js';
 import {upperYard} from './tide/upper-yard-layout.js';
 
-export const districts=[festivalYard,millYard,upperYard,theaterYard,porcelainYard];
+export const districts=[festivalYard,millYard,upperYard,theaterYard,porcelainYard,teaYard];
 const {min,max,abs,hypot,floor}=Math;
 export const rectangle=(l,t,r,b)=>[[l,t],[r,t],[r,b],[l,b]];
 export function extent(ring){

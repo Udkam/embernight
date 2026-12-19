@@ -39,6 +39,11 @@ import {mountTownForecourts} from '../tide/town-threshold-stage.js';
 import {mountUpperProcession} from '../tide/upper-procession.js';
 import {mountUpperYard} from '../tide/upper-yard.js';
 import {mountMillYard} from './mill-yard-set.js';
+import {teaRooms} from './tea-yard.js';
+import {teaFixture,ashFlues} from './tea-fixtures.js';
+import {teaCoat,teaApproach} from './tea-atlas.js';
+import {mountTeaYard} from './tea-yard-set.js';
+import {mountTeaCut} from './tea-cellar.js';
 import {mountTerrain} from '../terrain-stage.js';
 import {mountMarket} from './market-set.js';
 import {oldBanks,oldDecks,inApron} from '../terrain.js';
@@ -262,6 +267,14 @@ function court(o,mat,colors,axleRails=null){
     // mechanism in this room, not a generic arena, compass or rim.
     layRookFloor(o,b);
     if(o.id===drumRoom)layHourDrum(b);
+    if(teaRooms.includes(o.id)){
+      if(o.id!==potsRoom)for(const [x,z,r] of o.props)teaFixture(b,o.id,x,z,r);
+      if(axleRails){
+        // Keep the existing axle entrance and its two route-dependent rails.
+        apron(o,batch(),colors,null,axleRails);
+        ashFlues(b);
+      }
+    }
     return b.bake(mat);
   }
   const sheet=o.id==='Landscape',puppet=o.id==='Apron',orrery=o.id===orreryRoom;
@@ -506,7 +519,7 @@ function mountCourt(o,colors,parts,mat,spliceMat){
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
-  for(const [x,y,r] of [paperHomeRoom,potsRoom,glassRoom].includes(o.id)?[]:o.props){
+  for(const [x,y,r] of [paperHomeRoom,glassRoom].includes(o.id)||teaRooms.includes(o.id)?[]:o.props){
     if(o.id===saltRiteRoom){mountSaltObstruction(group,batch,mat,x,y,r);continue;}
     if(putPropRoomPiece(o,[x,y,r],batch,group,mat))continue;
     if(putClayFixture(o,[x,y,r],batch,group,spliceMat||mat))continue;
@@ -544,6 +557,7 @@ function mountCourt(o,colors,parts,mat,spliceMat){
   const orchardBeds=[];
   for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shoreArt){
     if(o.id==='Apron'&&q.type==='LyricQuay')continue; // The rear stage owns this bay.
+    if(o.id===lockCourt&&q.type===0)continue; // Keep the axle mouth clear of the ornamental BronzeLock.
     const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
     if(o.id===orchardRoom&&orchardBed(q)){
       orchardBeds.push(mountOrchardBeds(o,q,batch,mat,group));
@@ -768,6 +782,7 @@ export function mountDelta(scene,kit,light,stage){
   const drawTheaterYard=mountTheaterYard(root,batch,light);
   const drawPulp=mountPulpYard(root,batch,light);
   const drawPorcelain=mountPorcelainYard(root,batch,light);
+  const drawTea=mountTeaYard(root,batch,light);
   const drawEgret=mountEgret(root,light);
   const drawMarket=mountMarket(root,batch,light);
   const gillwheel=mountGillWheel(root,batch,light);stage.gillScene=gillwheel.inspect;
@@ -826,7 +841,8 @@ export function mountDelta(scene,kit,light,stage){
     // The old paper print projects masks and footlights through the
     // working ropes. Keep the shared scene lighting and real cast shadows.
     const puppet=id==='Apron',watch=id===drumRoom||id===lionCourt;
-    const surface=puppet||id===glassRoom||watch?light.material():mat;
+    const tea=teaRooms.includes(id),surface=puppet||id===glassRoom||watch||tea?light.material():mat;
+    if(tea)teaCoat(surface);
     if(watch)surface.uniforms.printGain={value:0};
     if(id===glassRoom){
       surface.uniforms.printGain={value:0};
@@ -863,9 +879,12 @@ export function mountDelta(scene,kit,light,stage){
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
-        q.v=way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
+        q.v=way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
           glassLanding(way,batch,light)||walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
         q.render=way.lung||way.clock?(()=>[]):way.supply?(q.v.userData.drawTea||(()=>[])):way.reed?q.v.userData.drawReedBank:way.measure?q.v.userData.drawMeasure:way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
+        if(['WitherToSnowdrift','ShardgateToTeaBarges','VitrifyToTeaBarges'].includes(way.slug)){
+          teaApproach(q.v,way.slug==='WitherToSnowdrift');
+        }
         root.add(q.v);
         bridgeCount++;
       }
@@ -875,7 +894,7 @@ export function mountDelta(scene,kit,light,stage){
       if(lights?.length&&(q.way.kiln||q.way.observatory||q.way.lantern?.unload||
         q.way.machine?.kind==='reedGallery'||q.way.ink||q.way.silk))kilnLamps.push(...lights);
     }
-    const lamps=[...kilnLamps,...drawMill(s,t,f),...drawMarket(s,t,f),...drawTheaterYard(s,f),...drawPulp(s,f),...drawPorcelain(s,t,f)];
+    const lamps=[...kilnLamps,...drawMill(s,t,f),...drawMarket(s,t,f),...drawTheaterYard(s,f),...drawPulp(s,f),...drawPorcelain(s,t,f),...drawTea(s,t,f)];
     for(const id of names){
       const o=islands[id],visible=(!folded||id===foldRoom)&&Math.abs(o.x-x)<w*.5+21&&Math.abs(o.y-z)<depth+23;
       if(!visible){const q=built.get(id);if(q)q.group.visible=false;continue;}

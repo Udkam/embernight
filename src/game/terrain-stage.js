@@ -3,6 +3,8 @@ import {crossings,islands} from './ebb/delta.js';
 import {stain,interp} from './ebb/festival-joinery.js';
 import {CanvasTexture} from '../vendor/three.min.js';
 import {pigments,soak} from './shore-pigment.js';
+import {teaPigment} from './ebb/tea-atlas.js';
+import {teaGround} from './ebb/tea-ground.js';
 import {porcelainGround} from './ebb/porcelain-ground.js';
 import {washCourt} from './ebb/pulp-ground.js';
 
@@ -12,7 +14,7 @@ import {washCourt} from './ebb/pulp-ground.js';
 const finish={
  basalt:'655c53',pine:'514239',brick:'514239',wood:'714c38',clay:'714c38',hemp:'625045',
  snow:'95afb1',jade:'446365',iron:'424843',paper:'916951',sand:'816444',
- terracotta:'735148',
+ terracotta:'735148',tea:'705e49',
 };
 const floors={
  Firetrail:'clay',HourDrum:'clay',Clappers:'clay',LongWatch:'clay',UnlitToll:'clay',
@@ -20,6 +22,7 @@ const floors={
  Judges:'hemp',Props:'wood',Apron:'wood',
  Silt:'terracotta',Spin:'terracotta',Biscuit:'terracotta',Flue:'terracotta',
  Shardgate:'terracotta',Vitrify:'terracotta',
+ TeaBarges:'tea',Wither:'tea',TwinPots:'tea',Simmer:'tea',
 };
 const {min,ceil,floor,abs,hypot}=Math;
 const edgeNoise=(x,z)=>{const f=Math.sin(x*31.323+z*17.153)*47379.362;return f-floor(f);};
@@ -178,12 +181,16 @@ const stageSkin=`
      ${washCourt}
    }
    ${porcelainGround}
+   ${teaGround}
+ }else if(abs(rough-.837)<.004){
+   float damp=smoothstep(-.91,.16,world.y+.267*(coarse-.53));
+   c=mix(vec3(.064,.074,.061),vec3(.211,.151,.101),damp)*(.62+.27*coarse+.24*fine)*(.64+.36*h);
  }
 `;
-const skinFor=name=>({wood:.571,iron:.609,pine:.647,brick:.647,clay:.685,hemp:.799,terracotta:.761})[name]||.723;
+const skinFor=name=>({wood:.571,iron:.609,pine:.647,brick:.647,clay:.685,hemp:.799,terracotta:.761,tea:.837})[name]||.723;
 function terrainCoat(light){
  const material=light.material();
- pigments(material);
+ pigments(material);teaPigment(material);
  material.uniforms.printGain={value:0};
  material.uniforms.tideLion={value:null};
  material.uniforms.hasPrint={value:0};
@@ -286,7 +293,19 @@ export function mountTerrain(scene,batch,light){
   const kind=floors[id]||'basalt',loop=o.edge.map(([x,y])=>[x+o.x,y+o.y]);
   entry(id,null,o.x,o.y,23,23,b=>{
    b.cap(loop,-.007,stain(tileColour(kind,o.x,o.y)));
-   for(const {a,b:q} of borders(loop))faceBank(b,a,q,-.007,-.007,-1.103,'4d4242');
+   for(const {a,b:q} of borders(loop)){
+    if(kind!=='tea'){
+     faceBank(b,a,q,-.007,-.007,-1.103,'4d4242');continue;
+    }
+    // Buried tea-room walls used to draw a dotted black semicircle
+    // through the drying table where the old and new floors overlap.
+    const count=ceil(hypot(q[0]-a[0],q[1]-a[1])/.259);
+    for(let i=0;i<count;i++){
+     const [x,y]=interp(a,q,(i+.5)/count);
+     if(lots.some(lot=>lot.zone.id==='tea'&&within(lot,x,y,.052)))continue;
+     faceBank(b,interp(a,q,i/count),interp(a,q,(i+1)/count),-.007,-.007,-1.103,'4d4242');
+    }
+   }
   },kind);
  }
  for(const slug of oldDecks){

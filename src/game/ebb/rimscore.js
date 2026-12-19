@@ -6,6 +6,7 @@ import {drawStroke,lane,lineAcross,halo,echoFoot,cable,ash} from './strokes.js';
 import {keepsake} from './delta.js';
 import {beginSharkWake} from './shark-wake.js';
 import {quenchLink} from './glass-runnel.js';
+import {steamCadence,steamRadius,secondLeafDelay} from './tea-steam.js';
 import {yearStringRadius} from './lion-watch.js';
 const {min,max,abs,hypot}=Math;
 const aim=(s,q,r=.56)=>nearestSafe(s.id,q,r);
@@ -71,17 +72,17 @@ export function court(s,e,n){
     return late?4.888:5.317;
   }
   if(e.model==='Brewer'){
-    const radius=spare?3.116:2.692;
+    const radius=steamRadius(spare);
     const q=aim(s,ahead(p,dir+step*1.148,4.679),radius+.172);
-    const make=(sites,wind)=>drawStroke(s,e,'steam',o,19.17,wind,.348,22,{shape:'saucer',
+    const make=(sites,wind)=>drawStroke(s,e,'steam',o,19.17,wind,steamCadence.span,22,{shape:'saucer',
       leaves:sites.map((h,i)=>({u:h.x-o.x,v:h.y-o.y,r:radius,index:i+1}))});
-    const next=aim(s,ahead(q,direction(q,o)+step*.692,4.439),radius+.173);
-    const cue=make([q],1.831);
+    const next=aim(s,ahead(q,direction(q,o)+step*.692,steamCadence.stride),radius+.173);
+    const cue=make([q],steamCadence.first);
     if(late){
       // The gift shows the second leaf as soon as the first, rather than
       // requiring the player to wait until the steam begins to lift.
-      const second=make([next],3.784);
-      second.veiled=spare?0:1.656;
+      const second=make([next],steamCadence.second);
+      second.veiled=secondLeafDelay(spare);
       second.leaves[0].index=2;
     }else{
       cue.leaves.push({u:next.x-o.x,v:next.y-o.y,r:radius,index:1});
