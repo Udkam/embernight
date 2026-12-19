@@ -13,6 +13,10 @@ import {displayPostFlight} from './postflight-set.js';
 import {paintBossVerb} from './boss-verb-set.js';
 import {paintReceipt,receiptLive} from './receipt-stroke.js';
 import {paintMooring,paintShutter} from './orrery-harbor-set.js';
+import {skyContact,paintSkyContact,skyMark} from './sky-strike.js';
+import {paintEclipse,lunarFront} from './eclipse-tide.js';
+import {paintOrreryTrack} from './orrery-track.js';
+export {lunarFront};
 // Hand-brushed domain tells. All samples originate from paint.js' collision
 // footprint. Alpha is held below the red coat and the final gold guard flash.
 import { islands, creeks, books, finished, heart, last, isDelta, roadAllowed } from './delta.js';
@@ -75,8 +79,9 @@ const fog='#06111be0';
 function faces(c,s,project,scale,w,h,both){
   const actors=both?[s.p,...s.enemies.filter(x=>x.boss&&x.hp)]:[s.p];
   for(const q of actors){
-    const [x,y]=project(q,(q.z||0)+(q.boss?1.61:1.19));
-    const rx=scale*(q.boss?1.092:.663),ry=scale*(q.boss?.936:.821);
+    const tall=q.boss&&(s.id==='Epicycle'&&q.model==='Orrery'||s.id==='Umbra'&&q.model==='Eclipse');
+    const [x,y]=project(q,(q.z||0)+(tall?2.43:q.boss?1.61:1.19));
+    const rx=scale*(q.boss?1.092:.663),ry=scale*(tall?1.298:q.boss?.936:.821);
     c.beginPath();c.rect(-5,-5,w+10,h+10);
     c.moveTo(x+rx,y);c.ellipse(x,y,rx,ry,0,0,TAU,true);c.clip();
   }
@@ -86,15 +91,6 @@ let previewPlate=null;
 export const latestRehearsal=()=>previewPlate?{
   t:previewPlate.t,wind:previewPlate.wind,started:!!previewPlate.pose,print:!!previewPlate.shade,fixed:!!previewPlate.fixed
 }:null;
-export function lunarFront(room,layers){
- if(room!=='Umbra')return null;
- let first=null;
- for(const q of layers){
-  if(q.kind!=='umbra'||q.shape!=='wedge'||q.cut||q.t>=q.life||q.veiled>q.t)continue;
-  if(first===null||q.wind-q.t<first.wind-first.t)first=q;
- }
- return first;
-}
 
 export function strokeLayer(d,s,view,L,opts,route=null){
   if(!isDelta(s.id)){previewPlate=null;rehearsalFrame(s);return;}
@@ -295,18 +291,21 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     const voucherLive=s.id==='DebtStall'&&receiptLive(z);
     const shadowLive=s.id==='Judges'&&ready&&(litCast(z)||z.kind===juryFold&&!z.hit);
     const glass=glassMark(s,z);
-    c.save();c.globalAlpha*=lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
+    const skyLive=ready&&!z.hit&&skyMark(s.id,z);
+    c.save();c.globalAlpha*=skyLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
     const thick=ready?3.14:urgent?2.78:1.61;
     const circular=(r,a0=0,span=TAU,n=44)=>Array.from({length:n+1},(_,j)=>project(ahead(z,a0+span*j/n,r)));
     function polyline(pts,col,size){shape(pts,null,col,size,false);}
     const path=(x,y)=>box(z,a,x,y);
     // Preserve an unobstructed face and armour rim in large fields; ground
     // markings remain visible between and behind the feet.
-    if(glass||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
+    if(glass||skyMark(s.id,z)||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
       z.shape===juryFold||z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||z.glazeTrack!=null||brush)
       faces(c,s,project,scale,w,h,true);
     else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
     if(glass){paintGlass(d,s,z,path,circular,opts.reduced,project);c.restore();continue;}
+    if(s.id==='Umbra'&&paintEclipse(d,z,front,project,circular,opts.reduced,s.p.r*.226)){c.restore();continue;}
+    if(s.id==='Epicycle'&&paintOrreryTrack(d,z,path,project,circular,opts.reduced,s.p.r*.226)){c.restore();continue;}
     if(s.id==='Apron'&&z.kind==='wire'){
       paintStageWire(d,z,path,stagePad);c.restore();continue;
     }
@@ -358,30 +357,6 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       const [x,y]=project(z);
       text(z.kind==='syllable'?(z.side<0?'日':'月'):'印',x,y,max(17,width*scale*.943),ready?'#ffead5':'#941b13','center','serif',760,1.77*width*scale,.76);
       if(!ready)shape(corners(width*(.921+.271*(1-t))),null,'#f2c396b8',2.112);
-    }else if(s.id==='Umbra'&&z.kind==='umbra'&&z.shape==='wedge'){
-      // The dark side, bright cut and contracting fringe all follow the locked hit sector.
-      const origin=project(z),start=a-z.reach,span=2*z.reach;
-      const edge=circular(width,start,span),outline=[origin,...edge];
-      if(front&&front!==z){
-        // The opposite eclipse is a forecast. It cannot darken the escape side
-        // while the earlier shadow is still active.
-        for(const angle of [start+span*.18,start+span*.34,a,start+span*.66,start+span*.82]){
-          const from=project(ahead(z,angle,width*.122)),to=project(ahead(z,angle,width*.181));
-          segment(...from,...to,'#91a5c1a6',2.15);
-        }
-        for(let i=1;i<edge.length-1;i+=3)segment(...edge[i],...edge[i+1],'#a3b4d8a5',1.6);
-        c.restore();
-        continue;
-      }
-      shape(outline,ready?'#090c21b9':'#0d132b89','#0a0d24e8',5.4);
-      shape(outline,null,ready?'#fff1ca':'#e2e6ff',ready?3.3:2.15);
-      const inside=width*(opts.reduced?.72:.83-.21*t);
-      polyline(circular(inside,start,span),ready?'#eecd9ca8':'#c0c8fca8',1.65);
-      // Small radial strokes stay inside the shadow, even when its far arc is off camera.
-      for(const angle of [start+span*.23,a,start+span*.77]){
-        const from=project(ahead(z,angle,width*.12)),to=project(ahead(z,angle,width*.29));
-        segment(...from,...to,'#cad5f8ab',1.7);
-      }
     }else if(z.shape==='wedge'){
       const side=circular(width,a-z.reach,2*z.reach);
       shape([project(z),...side],fill,tint,thick);
@@ -435,6 +410,11 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       }else diamond(x,y,ready?7.1:5.11,tint);
     }
     c.restore();
+  }
+  const sky=skyContact(s);
+  if(sky){
+    c.save();faces(c,s,project,scale,w,h,true);
+    paintSkyContact(d,sky,project,opts.reduced);c.restore();
   }
   if(b.furnace){
     c.save();faces(c,s,project,scale,w,h,false);

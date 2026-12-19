@@ -1044,7 +1044,7 @@ function bellTime(s, dt) {
 
 // Project only as far as first contact. Arrows pass over pits and use a
 // smaller collision radius against masonry than against the traveller.
-function shotBlocked(place, shot, end = null) {
+export function shotBlocked(place, shot, end = null) {
   return place.walls.some(
     (w) => w.type !== 'pit' && (end ? W.lineDist(w, shot, end) : dist(shot, w)) < w.r + shot.r * 0.47,
   );

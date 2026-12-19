@@ -1,6 +1,8 @@
 import {proofNote} from './receipt.js';
 import {curtainCue} from './apron-brake.js';
 import {juryHint} from './jury-mask.js';
+import {eclipseHint} from './eclipse-tide.js';
+import {orreryHint} from './orrery-track.js';
 import {mailWaypoint} from './postmark.js';
 import {traceKind} from './borrowed-ink-trace.js';
 import {seedhouseRoad,seedhouseSignal} from './seedhouse.js';
@@ -184,6 +186,8 @@ export function deepTask(s){
     const glass=glassCue(s);if(glass)return glass;
     const pottery=porcelainCue(s);if(pottery)return pottery;
     const theater=filmLine(s);if(theater)return theater;
+    const eclipse=eclipseHint(s,boss);if(eclipse)return eclipse;
+    const orrery=orreryHint(s,boss);if(orrery)return orrery;
     const cloth=shadeBrief(s);if(cloth)return cloth;
     const authored=bankLine(s)||docketHint(s)||iceHint(s)||scaleClue(s)||mirrorHint(s)||whaleBrief(s);if(authored)return authored;
     const crossing=ferryBeat(s);
