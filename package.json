@@ -5,6 +5,8 @@
   "description": "断钟长夜 · Embernight — 3D 近战动作冒险序幕",
   "type": "module",
   "scripts": {
+    "neon": "node scripts/studio/neon-advisor.mjs",
+    "carbon": "node scripts/studio/neon-advisor.mjs --advisor carbon",
     "check": "node scripts/check.mjs",
     "test": "node --test tests/*.test.mjs",
     "build": "node build.mjs"

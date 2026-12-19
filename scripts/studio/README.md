@@ -1,3 +1,35 @@
+# 文字顾问 · Gemini 4 Carbon 与 Neon
+
+在仓库根目录用 Node 24 运行 [neon-advisor.mjs](neon-advisor.mjs)。无需安装依赖。顾问只读这一轮主动提供的文字摘要。项目文件、存档、截图和上轮对话都不会自动发送。顾问没有工具权限，返回的文字不执行、不写入游戏。由本地团队独立评审、讨论取舍、实现和验收。
+
+```powershell
+# 离线预览，不需要密钥
+'灯廊允许跨轮击鼓。怎样避免玩家以为必须连续命中？' | node scripts/studio/neon-advisor.mjs --advisor carbon --stage plan
+
+# 用 Carbon High 做美术指导，首轮从构图开始
+npm.cmd run carbon -- --send --session --stage art
+
+# 用 Neon xhigh 独立评议方案
+npm.cmd run neon -- --send --session --stage plan
+```
+
+在隐藏提示处输入密钥。输入摘要后另起一行写 `.` 并回车，检查预览，按屏幕提示输入两位数才会发送。回车取消。每轮结束时选择下一阶段或直接回车退出。会话只在进程中复用密钥，下一轮需要自己带上已核实的前提。去掉 `--session` 即为单轮。未带 `--send` 时始终只预览。
+
+| 阶段 | 提供给顾问 | 本地团队负责 |
+|---|---|---|
+| `art` | 角色与镜位、地形、明暗和交互的实际观察 | 对照实机画面独立取舍，制作后回到同一机位复核 |
+| `plan` | 玩家目标、候选方案与不能改变的规则 | 先独立判断，再比较顾问意见与维持原状的代价 |
+| `review`（默认） | 已选方案、真实操作、反例和疑点 | 核实问题，记录采纳或否决理由，执行修改 |
+| `verify` | 修改前后观察、失败路径、未验范围 | 核查证据和回归，区分引擎数据、目视、实听与玩家反馈 |
+
+**给脚本使用。** 在 PowerShell 设置 `$OutputEncoding = [System.Text.UTF8Encoding]::new($false)`。通过 UTF-8 管道提供纯文本，用 `node scripts/studio/neon-advisor.mjs --stage review --json` 预览。管道加 `--send` 会直接发出一次请求，须由调用进程安全提供 `GEMINI_API_KEY`。PowerShell 管道调用 npm 时使用 `npm.cmd run --silent neon --` 后接同样参数。成功时 JSON 含 `stage`、`model`、`thinking_level`、`usage` 和 `advice`。失败返回非零退出码，诊断走标准错误。
+
+**选择模型。** `--advisor carbon` 对应 [Gemini 4 Carbon](https://aistudio.google.com/docs/models/gemini-4-carbon) 的 `high`，`--advisor neon` 对应 Gemini 4 Neon 的 `xhigh`。两种[思考级别](https://aistudio.google.com/docs/thinking)分别固定。为兼容旧命令，直接调用脚本且未指定模型时默认使用 Neon。会话内不换模型。
+
+**边界与用量。** 摘要最多 6000 字符。过滤器只能识别部分凭据、路径、网址、源码与存档特征，发送前仍须人工核对。不要把密钥写进正文、参数、文件或命令历史。固定使用 Google [Interactions API](https://aistudio.google.com/docs/interactions-overview)，设置 `store: false`，不保留可续接的远端对话。每次发送都可能[计费](https://aistudio.google.com/docs/pricing#gemini-4-carbon)，32768 个输出 token 上限包含推理开销。回复未完成、超时、取消或模型不符时均不自动重试或降档。用 `node --test tests/neon-advisor.test.mjs` 可离线检查，不消耗 API 用量。
+
+---
+
 # 潮骨 12 制作补充
 
 要重打完整离线包，用[根目录步骤](../../README.md)。下城原始场景、人物、机关、暗房及开场附加装配由 archipelago.py 引入的各独立模块生成。已配置同版 Sculta 与建模工具箱时，在源码根目录运行 `python scripts/studio/archipelago.py --cli <sculta.exe 绝对路径> --out <新的构建目录绝对路径>`，默认装配完整 city.glb；只选模块或 --only 只适合看局部，不可拿残集覆盖正式资产。先比对 archipelago.json、关节和材质再在工作副本替换 src/game/ebb/city.glb。音源与补录方法见[乐谱](../../docs/六桥夜航-乐谱与声源.md)。成品重打包无需重新生成模型或录制乐谱。
