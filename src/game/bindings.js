@@ -1,5 +1,5 @@
 // The input readers, lesson prompts and control guide share the active layout.
-import { layout, namesFor, primary } from './layout.js';
+import { layout, menuShortcut, namesFor, primary } from './layout.js';
 import {pierTip} from './tide/pier-watch.js';
 export { keymap, directions, mouseActions, padActions } from './layout.js';
 
@@ -26,7 +26,9 @@ const entries = [
   ['art', 'moon', '武技', [null, null, '武技图标'], '弹反后按，绕背还击'],
   ['heal', 'oil', '灯油', [null, null, '油'], '用一盏恢复生命'],
   ['interact', 'hand', '交互', [null, null, '交互'], '靠近后按提示操作'],
-  ['map', 'map', '夜图·行囊·设置', [null, null, '右上小图'], [() => primary('dash') + ' 或滚轮缩放', 'X 缩放夜图', '双指缩放，拖动看图']],
+  ['map', 'map', '夜图·行囊·设置', [null, null, '右上小图'], [
+    () => [menuShortcut('dash'), '点右上细览'].filter(Boolean).join(' 或'),
+    () => menuShortcut('map', true) + ' 合上，X 缩放', '点地点，再点细览']],
   ['path', 'pin', '追踪 / 传送', ['Enter / T', 'A / Y', '追踪 / 传送'], '脱战后传到已安定处'],
   ['pages', 'bag', '切换页签', ['← →', '十字键 ← →', '顶部页签'], ['设置里按回车调整', '设置里按 A 调整', '点页签，或左右滑动']],
   ['manual', 'wave', '按键与刀谱', [null, null, '设置 › 更多'], ['回车切换刀谱', 'A 切换刀谱', '点上方换栏']],
@@ -71,8 +73,10 @@ function primer(device) {
       action('wing', chainText(['dash', 'light'], device) + ' 追斩'),
       action('heavy', chainText(['light', 'heavy', 'light'], device) + ' 挑空落斩'),
     ],
-    pierGuard: [action('guard', device===2?'收翅闪金 · 点弹反':keys.guard+' 闪金时弹反')],
-    pierAnswer: [action('guard', device===2?'波纹到脚边 · 点弹反':keys.guard+' 波纹到脚边时弹回')],
+    pierGuard: [action('guard', '收翅 · 等闪金')],
+    pierAnswer: [action('guard', '等波纹到脚边')],
+    pierDeflect: [action('guard', device===2?'点弹反':keys.guard+' 弹反')],
+    pierCounter: [action('moon', device===2?'点回澜':keys.art+' 回澜')],
     pierBell: [action('heavy', device===2?'点重击砸钟':keys.heavy+' 砸钟')],
     read: [
       action('guard', device === 2 ? '闪金点弹反' : '闪金按 ' + keys.guard + ' 弹反'),

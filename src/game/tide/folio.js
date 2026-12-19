@@ -1,7 +1,7 @@
 import { nightChart } from '../ebb/chart.js';
 import { isDelta } from '../ebb/delta.js';
 import { areas, clamp } from '../land.js';
-import { primary } from '../layout.js';
+import { menuShortcut } from '../layout.js';
 import { etching } from './engrave.js';
 import { copperplate, quarter } from './cartography.js';
 import { stroke } from './woodcut.js';
@@ -38,7 +38,7 @@ export function tabs(d, s, L, opts) {
   const x=portrait?36:51;
   d.icon('back',x,y,16.6,opts.hover==='back'?gold:ivory);
   const show=!opts.touch&&!portrait&&w>=892;
-  if(show)d.text(primary('map',opts.pad)+'   合上',x+28,y,17.7,'#d5d9cb','left','serif',590,80);
+  if(show)d.text(menuShortcut('map',opts.pad)+'   合上',x+28,y,17.7,'#d5d9cb','left','serif',590,80);
   d.region('back',x-31,y-31,show?138:62,62,'合上');
 }
 function compass(d, x, y, r) {
@@ -62,7 +62,7 @@ const directions={
   Steps:'转桥改道。青灯旁有下层楼梯。',
   Grove:'西岸歇着曳索工的缆车。',
   Haven:'热汤摊收货签，也教武技。',
-  Hunt:'小心灯座。它在等第三声。',
+  Hunt:'两口旧油炉之间，能敲响第三声。',
   Keel:'船坞里，潮水托起过一座庙。',
   Ink:'月照水面，身后还有一双蹄印。',
   Loom:'伞转过一圈，檐下多了一根丝。',
@@ -382,7 +382,7 @@ export function chart(d,s,L,opts) {
   region('magnify',x-27,y-29,portrait?60:93,58,z===1?'放大夜图':'返回全图');
   const cy=h-(portrait?24:L.short?19:28);
   const move=opts.pad?'十字键': '↑ ↓';
-  const zoom=opts.pad?'X': primary('dash')+' / 滚轮';
+  const zoom=opts.pad?'X': [menuShortcut('dash'),'滚轮'].filter(Boolean).join(' / ');
   const note=opts.touch?(z===1?'点选地点    ·    双指缩放    ·    左右换页':'拖动看图    ·    双指缩放    ·    点顶部换页'):
     move+'   选地点        '+zoom+'   缩放        ← →   换页';
   text(note,mx,cy,small?16.2:17.131,mute,'center','body',530,w-39);

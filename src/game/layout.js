@@ -34,7 +34,7 @@ export function keyName(code) {
 
 export const slots = actions.flatMap(([action, label, keyboard, pad]) =>
   [keyboard, pad].flatMap((codes, device) => codes.map((code, index) => ({
-    id: action + '.' + device + '.' + index, action, label, device, code,
+    id: action + '.' + device + '.' + index, action, label, device, code, index,
   }))),
 );
 export const standard = Object.fromEntries(slots.map((s) => [s.id, s.code]));
@@ -57,6 +57,10 @@ export function validLayout(layout) {
 
 export function propose(layout, slot, code) {
   if (code === 'ShiftRight') code = 'ShiftLeft';
+  if (!slot.device && (Object.hasOwn(menuKeys, code) || Object.hasOwn(arrows, code)))
+    return { error: '菜单固定使用方向键、回车、Esc、T 和 1–4，请换一个键。' };
+  if (axes[slot.action] && typeof code === 'string' && code.startsWith('Mouse'))
+    return { error: '移动方向需使用键盘。' };
   if (!validFor(slot, code)) return { error: '这个按键不可用，请换一个。' };
   const other = slots.find((q) => q.id !== slot.id && layout[q.id] === code);
   const next = { ...layout, [slot.id]: code };
@@ -102,7 +106,8 @@ export function applyLayout(next) {
     }
   }
   nextNames[0].pause.unshift('Esc');
-  nextNames[0].move = [['up', 'left', 'down', 'right'].map((a) => nextNames[0][a][0]).join(''), '方向键'];
+  const movement = ['up', 'left', 'down', 'right'].map((a) => nextNames[0][a][0]);
+  nextNames[0].move = [movement.join(movement.every(k => /^[A-Z0-9]$/.test(k)) ? '' : '·'), '方向键'];
   layout = { ...next };
   keymap = keys;
   directions = dirs;
@@ -117,4 +122,17 @@ export function namesFor(action, device) {
 }
 export function primary(action, pad = false) {
   return names[pad ? 1 : 0][action][0];
+}
+
+// The folio reserves the face buttons, MENU and D-pad. VIEW always closes it.
+export function folioButton() {
+  const button = layout['map.1.0'];
+  return [4, 5, 6, 7, 10, 11].includes(button) ? button : 8;
+}
+
+// Mouse buttons click the current menu instead of invoking their gameplay action.
+export function menuShortcut(action, pad = false) {
+  if (pad) return action === 'map' ? keyName(folioButton()) : action === 'dash' ? 'X' : 'B';
+  const key = slots.find(s => !s.device && s.action === action && !layout[s.id].startsWith('Mouse'));
+  return key ? keyName(layout[key.id]) : action === 'dash' ? '' : 'Esc';
 }

@@ -6,7 +6,7 @@ import {canFerry} from './ferry.js';
 import {deepTask} from './passage.js';
 import {nightPassage} from './night-passage.js';
 import {plateLabels,onPlate} from './chart-markers.js';
-import { primary } from '../layout.js';
+import { menuShortcut } from '../layout.js';
 import {coldBench} from './kiln-way.js';
 import {allowDraft} from './kiln-spine.js';
 const {PI,cos,sin}=Math;
@@ -194,13 +194,15 @@ export function nightChart(d,s,L,opts){
   }
   if(!portrait){
     text('→ 步行    × 封口    ◇ 守门人    □ 工坊    红角 余信',width*.5,end+24,15.4,grey,'center','serif',551,width-21);
-    text(opts.touch?'点选地点，再引路或摆渡':(opts.pad?'十字键 选择 · X':'↑ ↓ 选择 · '+primary('dash'))+' 切近景',p,h-46,16.331,grey,'center','serif',526,sw);
+    const zoom=menuShortcut('dash',opts.pad);
+    const toggle=zoom ? zoom+(detail?' 返回全图':' 切近景') : '点右上角'+(detail?'全图':'细览');
+    text(opts.touch?'点选地点，再引路或摆渡':(opts.pad?'十字键':'↑ ↓')+' 选择 · '+toggle,p,h-46,16.331,grey,'center','serif',526,sw);
   }
   if(warning){
     const y=edge+19;
     rect(0,edge,w,36,'#152d36');rule(mx,edge+36,w,'#75bcac',.72);
     text(warning,mx,y,portrait?17:19,ivory,'center','serif',650,w-32);
   }
-  region('magnify',w-109,edge-70,94,50,'查看分区');
+  region('magnify',w-109,edge-70,94,50,detail?'返回全图':'查看分区');
   text(detail?'全图':'细览',w-62,edge-42,17,teal,'center','serif',600);
 }

@@ -66,6 +66,6 @@ export function pressTick(s) {
   }
   if (a.tick >= timings.rest) {
     t.pressure = null;
-    hint(s, ({ return: '钟声倒卷，缆绳松了。', hit: '下次看准链条闪金的一刻。', brake: '挡板接住了整座码头的重量。', evade: '浪头从脚下穿过。' })[a.result]);
+    hint(s, ({ return: '钟声倒卷，缆绳松了。', hit: '落钟已过。沿北桥去百灯阶。', brake: '挡板接住了整座码头的重量。', evade: '浪头从脚下穿过。' })[a.result]);
   }
 }

@@ -2,10 +2,12 @@ import { actions, slots, standard, layout, keyName, propose, applyLayout } from 
 
 export const leftoverTap=(opening,click,now)=>!!opening&&now-opening.at<650&&
   Math.hypot(opening.x-click.clientX,opening.y-click.clientY)<18;
+const slotName = slot => slot.label + (slot.index ? ' 备用键 ' + slot.index : ' 主键');
 
 // This modal sits over the paused settings screen. Its own navigation stays
 // available even when every gameplay key has been changed.
 export function bindingEditor(dialog, save, clear) {
+  const document = dialog.ownerDocument;
   const find = (id) => dialog.querySelector('#' + id);
   const list = find('key-list'), status = find('key-status');
   const ask = find('key-question'), yes = find('key-yes'), no = find('key-no');
@@ -25,17 +27,18 @@ export function bindingEditor(dialog, save, clear) {
       const name = document.createElement('span');
       name.textContent = label;
       row.append(name);
-      for (const [index, slot] of fields.entries()) {
+      for (const slot of fields) {
         const key = document.createElement('button');
         key.type = 'button';
         key.dataset.slot = slot.id;
         const caption = keyName(layout[slot.id]);
         key.textContent = caption.replace('十字键 ', '');
-        key.setAttribute('aria-label', label + (index ? ' 备用键 ' : ' 主键 ') + caption);
+        key.setAttribute('aria-label', slotName(slot) + '，当前 ' + caption);
         key.onclick = () => {
           origin = slot.id;
           capture = slot;
-          question('更改' + label, device ? '按下新的手柄键' : '按新键，或在此处按鼠标键');
+          question('更改' + slotName(slot), '当前 ' + caption + '。' +
+            (device ? '按一个手柄键，再按 A 确认或 B 取消。' : '按新键，或在此处按鼠标键。Esc 取消。'));
         };
         row.append(key);
       }
@@ -51,7 +54,7 @@ export function bindingEditor(dialog, save, clear) {
     if (answer) yes.textContent = answer;
     ask.hidden = false;
     find('key-content').inert = true;
-    focus(answer ? yes : no);
+    focus(answer && origin ? yes : no);
   }
   function dismiss() {
     capture = proposed = null;
@@ -76,15 +79,21 @@ export function bindingEditor(dialog, save, clear) {
       find('key-detail').textContent = error;
       return;
     }
-    if (!other || other.action === capture.action) return commit(next);
-    const name = keyName(layout[other.id]);
+    if (layout[capture.id] === next[capture.id]) {
+      dismiss();
+      status.textContent = '按键未变，保留原设置。';
+      return;
+    }
+    if (!other && !device) return commit(next);
+    const name = keyName(next[capture.id]);
     proposed = next;
-    question(
-      '互换按键？',
-      name + ' 已用于' + other.label + '。互换后，' + capture.label + '用 ' + name +
-        '，' + other.label + '用 ' + keyName(layout[capture.id]) + '。',
-      '互换',
-    );
+    if (other) {
+      question('互换按键？', slotName(capture) + ' 改为 ' + name + '，' +
+        slotName(other) + ' 改为 ' + keyName(layout[capture.id]) + '。', '互换');
+    } else {
+      question('使用新按键？', slotName(capture) + ' 从 ' + keyName(layout[capture.id]) +
+        ' 改为 ' + name + '。按 B 可取消。', '使用');
+    }
     capture = null;
   }
   function back() {
@@ -99,6 +108,18 @@ export function bindingEditor(dialog, save, clear) {
       !b.closest('[inert]') && b.getClientRects().length);
     const current = document.activeElement;
     if (!buttons.includes(current)) return focus(buttons[0]);
+    if (dy && current.dataset.slot) {
+      // Hidden rows outside the scroll port still have rectangles. Follow the
+      // actual grid column, clamping the slot when the next row has fewer keys.
+      const row = current.parentElement;
+      const left = row.getBoundingClientRect().left;
+      const column = [...list.children].filter(el => Math.abs(el.getBoundingClientRect().left - left) < 1);
+      const next = column[column.indexOf(row) + dy];
+      if (!next) return dy < 0 ? focus(tabs[device]) : undefined;
+      const index = [...row.querySelectorAll('button')].indexOf(current);
+      const keys = next.querySelectorAll('button');
+      return focus(keys[Math.min(index, keys.length - 1)]);
+    }
     const rect = (el) => {
       const r = el.getBoundingClientRect();
       return [r.left + r.width / 2, r.top + r.height / 2];
@@ -145,12 +166,19 @@ export function bindingEditor(dialog, save, clear) {
   dialog.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'Escape') {
+    const enter = e.code === 'Enter' || e.code === 'NumpadEnter';
+    if (e.repeat && (enter || e.code === 'Space')) {
+      e.preventDefault();
+    } else if (e.code === 'Escape' || (capture && enter)) {
       e.preventDefault();
       if (!e.repeat) back();
     } else if (capture) {
       e.preventDefault();
       if (!device && !e.repeat) bind(e.code);
+    } else if (e.code === 'Home' || e.code === 'End') {
+      e.preventDefault();
+      const keys = list.querySelectorAll('button');
+      if (ask.hidden) focus(keys[e.code === 'Home' ? 0 : keys.length - 1]);
     } else if (e.code.startsWith('Arrow')) {
       e.preventDefault();
       navigate(Number(e.code === 'ArrowRight') - Number(e.code === 'ArrowLeft'),
@@ -168,7 +196,14 @@ export function bindingEditor(dialog, save, clear) {
     },
     get active() { return dialog.open; },
     gamepad(frame, pressed) {
-      if (capture && device && pressed) return bind(Math.log2(pressed & -pressed));
+      if (capture && device && pressed) {
+        const held = frame.buttons ?? pressed;
+        if (held & (held - 1)) {
+          find('key-detail').textContent = '请先松开手柄按键，再只按一个键。';
+          return;
+        }
+        return bind(Math.log2(pressed));
+      }
       if (frame.commands.includes('back')) return back();
       if (frame.nav) navigate(...frame.nav);
       if (frame.commands.includes('accept')) document.activeElement?.click();

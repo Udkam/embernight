@@ -5,6 +5,7 @@ import { trace } from './survey.js';
 import { districtNote, cityTask } from './errands.js';
 import { counterTarget } from './undertow.js';
 import { nextTip } from './bills.js';
+import {houndCue} from './hound-cue.js';
 import { brake } from './pressure.js';
 
 import { isDelta } from '../ebb/delta.js';
@@ -138,6 +139,7 @@ export function task(s) {
   if (t.arc && s.fight?.bells?.some(b=>b.answer&&b.hp)) return '碎钟破甲   ·   波纹也能弹反';
   if (t.arc && s.fight?.key==='pier' && !s.fight.index){
     if(!pierMeet(s))return '看翅尖收紧，闪金时弹反';
+    if(counterTarget(s))return '弹反得手 · 接重击或回澜';
     const volley=mothVolley(s.enemies.find(e=>e.model==='Moth'&&e.hp));
     if(volley?.beat==='second-held')return '第一颗已经飞出 · 还有一颗';
     if(volley)return '看两片翅膀 · 灯珠会连吐两颗';
@@ -150,7 +152,7 @@ export function task(s) {
     if(s.fight.key==='hunt'&&t.chronicle?.modern&&!s.assist&&
       s.enemies.some(e=>e.hp&&e.attack?.id==='nightFall'&&['wind','live'].includes(e.attack.stage)))
       return '落火贴地 · 侧闪，刀术只护起步';
-    if (s.fight.key === 'hunt' && t.stageSeen === 2) return '引它撞向熄灭的灯座';
+    if (s.fight.key === 'hunt' && t.stageSeen === 2) return houndCue(s.enemies.find(e=>e.model==='Hound'&&e.hp));
     return nextTip(s) || ({ pier:'闪金弹反   ·   赤焰冲刺', tow:'贴近避索   ·   侧闪肩撞', shoal:'切断青光，别让蛾续灯', watch:'金光弹反   ·   赤掌侧闪', hunt:'留意落爪的节拍' })[s.fight.key];
   }
   if (s.fight) return s.fight.duel ? '破势后接重击' : '闪金弹反   ·   赤焰冲刺';

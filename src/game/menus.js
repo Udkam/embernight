@@ -6,7 +6,7 @@ import { collection } from './tide/collection.js';
 import { fittingRoom } from './tide/wardrobe.js';
 import { mark, stroke } from './tide/woodcut.js';
 import { chart, tabs } from './tide/folio.js';
-import { primary } from './layout.js';
+import { menuShortcut } from './layout.js';
 import { guideTabs, groups, groupSize, bindings } from './bindings.js';
 import { ink, bone, gold, pale, edge, shadow, silver, mint, ash, rose } from './ink.js';
 import {
@@ -373,21 +373,22 @@ function itemRule(d,x,y,width,h,live=false) {
 // A complete row shares one axis. Descriptions use a reserved line outside the table.
 export function optionGrid(L, count, book=false) {
   const { w, h, mx, small, portrait } = L;
-  const split = small && w >= 756 && count === 9;
+  const split = small && w >= 756 && count >= 8;
   const size = small ? 40 : portrait ? 48 : 56;
   const title = small ? 50 : min(109, h * 0.117);
   const top = book ? small ? 77 : 97 : title + size * 1.26 + (small ? 7 : 15);
   const bottom = h - (book ? small ? 106 : 145 : small ? 86 : portrait ? 131 : 119);
-  const rows = split ? 5 : count;
+  const half = Math.floor(count / 2);
+  const rows = split ? count - half : count;
   const step = min((bottom - top) / rows, portrait ? 75 : 65);
   const first = (top + bottom - (rows - 1) * step) * 0.5;
   const width = min(split ? w * 0.458 : w - 28, split ? 552 : 706);
   const inset = width * 0.109;
   const offset = clamp(width * 0.124, 45, 62);
   const items = Array.from({ length: count }, (_, i) => {
-    const pair = split && i < 8;
-    const center = pair ? mx + (i < 4 ? -1 : 1) * (width * 0.5 + 13) : mx;
-    const y = first + (pair ? i % 4 : split ? 4 : i) * step;
+    const pair = split && i < half * 2;
+    const center = pair ? mx + (i < half ? -1 : 1) * (width * 0.5 + 13) : mx;
+    const y = first + (pair ? i % half : split ? half : i) * step;
     const x = center - width * 0.5;
     const value = x + width - inset - offset;
     return { x, center, y, left: x + inset, value, minus: value - offset, plus: value + offset };
@@ -703,7 +704,7 @@ function controlsBook(d, s, L, opts) {
       (arrows ? '　　 ↑ ↓  翻页' : '') +
       (opts.pad ? '　　 A  ' : '　　 Enter  ') +
       (reading ? '按键' : '刀谱') +
-      (opts.pad ? '　　 B  返回' : '　　 ' + primary('manual') + '  返回');
+      '　　 ' + menuShortcut('manual', opts.pad) + '  返回';
   text(foot, mx, footer, small ? 14.2 : 15.783, silver, 'center', 'body', 500, w - 51);
 }
 

@@ -58,9 +58,10 @@ export function fullscreenControl(doc, button, message, resize) {
     resize();
   }
   doc.addEventListener(standard ? 'fullscreenchange' : 'webkitfullscreenchange', changed);
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (event) => {
     void toggle();
-    button.blur();
+    // A keyboard or assistive-technology click must not discard focus.
+    if (event.detail > 0) button.blur();
   });
   reflect();
   let anchor;
@@ -77,7 +78,10 @@ export function fullscreenControl(doc, button, message, resize) {
         button.style.setProperty('--ring', Math.max(30, 41 * u) + 'px');
       }
       const hidden = panel !== 'title' && panel !== 'pause' && panel !== 'options';
-      if (button.hidden !== hidden) button.hidden = hidden;
+      if (button.hidden !== hidden) {
+        if (hidden && doc.activeElement === button) doc.getElementById('script')?.focus({preventScroll:true});
+        button.hidden = hidden;
+      }
     },
   };
 }
