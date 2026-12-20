@@ -20,6 +20,7 @@ import { warmBerth } from './ebb/night-hull-ink.js';
 import { filmAperture } from './ebb/film-aperture.js';
 import {iceClaspPose} from './ebb/ice-relay.js';
 import {recordHand} from './ebb/record-hand.js';
+import {offerPending} from './ebb/hand-offer.js';
 import {bankPreview} from './ebb/bank-cues.js';
 import {mothVolley} from './moth-volley.js';
 import {task as tideTask,guide as tideGuide,signals as tideSignals} from './tide/story.js';
@@ -620,7 +621,7 @@ function paint(paperOnly=false) {
   const showcase=m?.type==='bag'||m?.type==='folio'&&m.page===1;
   const settled=!!(m&&s.run&&!s.ending&&!showcase&&!s.cut);
   const same=settled&&!worldHeld?.showcase&&!worldHeld?.cut&&worldHeld?.s===s&&worldHeld.id===s.id&&worldHeld.time===s.now&&worldHeld.touch===v.touch&&worldHeld.reduced===v.reduced;
-  const worldDraw=!(same||paperOnly&&worldHeld&&!showcase);
+  const worldDraw=offerPending(s)||!(same||paperOnly&&worldHeld&&!showcase);
   if(worldDraw){
     stage.draw(s,v);
     worldHeld={s,id:s.id,time:s.now,touch:v.touch,reduced:v.reduced,showcase,cut:!!s.cut};

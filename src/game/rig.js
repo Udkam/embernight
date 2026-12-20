@@ -32,6 +32,8 @@ import { origins } from './pivots.js';
 import { areas, roads, places, local, dist, direction, clamp, mix, raised, lift } from './land.js';
 import { moves, patterns, bestiary } from './catalog.js';
 import { turnToThree } from './swordsman.js';
+import {signals as handSignal} from './tide/story.js';
+import {poseOffer} from './ebb/hand-offer.js';
 import { attackFacing } from './readable-motion.js';
 import {mothVolley,mothWings} from './moth-volley.js';
 import {balanceWitness} from './ebb/counter-scale.js';
@@ -981,6 +983,7 @@ export function mount(scene, model, light, stage) {
       hero.parts.ArmL.rotation.x-=.92*rehear;
       hero.parts.Visor.rotation.x+=.24*rehear;
     }
+    poseOffer(s,hero,frame,place,handSignal);
     const twins = s.fx.filter((q) => q.kind === 'ghost').slice(-4);
     ghosts.forEach((g, i) => {
       const f = twins[i];

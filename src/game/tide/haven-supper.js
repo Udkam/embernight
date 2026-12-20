@@ -1,4 +1,5 @@
 import {carpentry,frame,stain} from '../ebb/festival-joinery.js';
+import {handOffer} from '../ebb/hand-offer.js';
 import {bowl,cauldron,mealWave,spareSticks,steamTwist,servingLid,satchel} from './haven-hearth.js';
 
 const {sin,cos,PI,hypot,min,max}=Math;
@@ -9,10 +10,12 @@ export function supperPose(s,reduced=false){
  const rescue=!!(q.atFair&&q.route==='turn');
  const reply=!!(q.atFair&&q.route==='reply');
  const serve=reply?ease((5.196-hypot(s.p.x,s.p.y+1.32))/2.667):1;
- const lifted=!!q.arc?.chapter||s.panel?.type==='talk'&&
+ const held=!!q.arc?.chapter||s.panel?.type==='talk'&&
   s.panel.items?.some(item=>item.key==='receipt'||item.key==='counter');
+ const hand=handOffer(s);
+ const lift=held?1:hand?.confirmed&&hand.kind==='lid'?hand.reach:0;
  return {t,late,rescue,reply,serve,full:!q.meal&&!rescue,
-  raised:rescue&&late,lifted,
+  raised:rescue&&late,lifted:lift>0,lift,
   take:reply?.524-.446*serve:.091,edge:reply?-1.414+.627*serve:-.815};
 }
 
@@ -82,10 +85,10 @@ export function mountSupper(piece,parts,light,mat){
   loss(saved);
   const cover=lid(live);
   if(live){
-   const above=pose.lifted;
-   cover.position.set(cauldron[0]-(above?.394:0),cauldron[1]+(above?.656:.028),
-    cauldron[2]-(above?.471:0));
-   cover.rotation.set(above?1.326:0,0,above?.48:0);
+   const above=pose.lift;
+   cover.position.set(cauldron[0]-.394*above,cauldron[1]+(.028+.628*above),
+    cauldron[2]-.471*above);
+   cover.rotation.set(1.326*above,0,.48*above);
   }
   for(const draw of child)draw(saved,pose,f.reduced);
   feet(saved);sticks(live&&!saved);
@@ -108,7 +111,7 @@ export function mountSupper(piece,parts,light,mat){
    const bowl=i===2,t=pose.t*.521+i*1.078,phase=f.reduced?.414:(t+.12*i)%1;
    const w=bowl?.476:.89;
    const [x,y,z]=bowl?[pose.take,1.207,pose.edge]:cauldron;
-   const vent=bowl||pose.lifted?0:1;
+   const vent=bowl?0:1-pose.lift;
    puff.position.set(x+(i-.83)*.176*w+.081*sin(t*4)+(i?.498:-.497)*vent,
     y+.357*phase+.064*vent,z+.021*i-.077*vent);
    puff.scale.set(w*(1+phase),w*(.82+.389*phase),w);

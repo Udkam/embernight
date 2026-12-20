@@ -1,4 +1,5 @@
 import {swallowLetterRoom,swallowLetterTime} from './swallow-letter.js';
+import {beginOffer} from './hand-offer.js';
 import {bridgeBeat,catchCord,clapperRoom} from './clapper-bridge.js';
 import {proofReceiptCopy} from './receipt.js';
 import {applyGroveAccess} from '../tide/grove-bank.js';
@@ -604,6 +605,7 @@ export class LowJourney extends RiverJourney {
     if(q.id==='letter'){
       if(a.readings.includes(s.id))return;
       a.readings.push(s.id);
+      if(s.id==='Epicycle'||s.id==='Umbra')beginOffer(s,s.id==='Epicycle'?'boat':'letter',q.pos);
       if(s.id===clapperRoom)catchCord(s,q.pos,1,true);
       if(s.id==='Mayfly')s.p.openRoutes=crossWays(s);
       const progress=charmProgress(s);

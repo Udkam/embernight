@@ -7,6 +7,7 @@ import { TideJourney, quiesce } from './route.js';
 import { newCity, districtAction, stepCity } from './errands.js';
 import {backwashAction} from './backwash.js';
 import { signals } from './story.js';
+import {beginOffer} from '../ebb/hand-offer.js';
 import { cargo, chime, drain, crank, routes, scenes, sceneCues, guardTips,
   manifest, account, lastLine, feedback, enemyAt, roomAt } from './script.js';
 import { takeOver, carry, toShore } from './keeper.js';
@@ -224,7 +225,11 @@ export class RiverJourney extends TideJourney {
     s.p.a = direction(s.p,signal.pos);
     if (id === 'ward') return districtAction(this);
     if (id === 'backwash') return backwashAction(this);
-    if (id === 'stall') return this.counter();
+    if (id === 'stall') {
+      const result=this.counter();
+      if(s.panel?.type==='talk')beginOffer(s,'lid',signal.pos);
+      return result;
+    }
     if(id==='marketDawn'){
       const d=dawnState(s);
       if(!d)return;
