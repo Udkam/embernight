@@ -11,6 +11,7 @@ import {pierChannels} from './pier-watch-stage.js';
 import {mountTurningWell} from './turning-well.js';
 import {mountSluiceSeat} from './sluice-seat.js';
 import {mountHaven} from './haven.js';
+import {onLanding} from './harbor-handoff.js';
 
 // Static parts share the existing colour/lighting batch. The two animated
 // shutters use their own hinges, with no meshes created in the draw loop.
@@ -168,7 +169,7 @@ export function mountUpperProcession(scene,light,batch,parts){
   drawHaven(s,t,f,lights);
   const c=f.center,active=!!s.tide?.voyage&&s.run&&!f.wardrobe&&f.mode!=='title';
   const near=(x,y,r)=>Math.abs(c.x-x)<c.w*.5+r&&Math.abs(c.z-y)<c.depth+r;
-  const dock=!!(active&&s.tide.chronicle?.modern&&!s.cut&&near(0,55,17));
+  const dock=!!(active&&s.tide.chronicle?.modern&&onLanding(s)&&near(0,55,17));
   walk(dock);shore(dock);steps(dock);scale(dock);
   foreground(dock);pool(dock);reed(dock);wall(dock);
   const fill=west(s,t,f,dock,dock?rigFade(s,-1,f):1);
@@ -186,7 +187,7 @@ export function mountUpperProcession(scene,light,batch,parts){
    awning.uniforms.fade.value=rigFade(s,1,f);
    awning.depthWrite=awning.uniforms.fade.value>.99;
   }
-  const boat=!!(active&&s.tide.chronicle?.modern&&!s.cut&&near(-5,42,4));
+  const boat=!!(active&&s.tide.chronicle?.modern&&onLanding(s)&&near(-5,42,4));
   ferry(boat);
   const open=openSkiff(s,f.reduced);
   for(const [i,ramp] of ramps.entries()){

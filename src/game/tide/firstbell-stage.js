@@ -2,6 +2,7 @@ import {activeChronicle,landingTrace,sceneHint} from './chronicle.js';
 import {clamp,dist,sin} from '../land.js';
 import {cargo} from './script.js';
 import {eastDikeCoda} from './east-dyke.js';
+import {onLanding} from './harbor-handoff.js';
 const tallySpot={x:cargo.x+.99,y:cargo.y+1.024};
 
 // A two-post canopy eases the eye from the row of dim moorings to the outboard
@@ -20,7 +21,7 @@ export function mountLanding(scene,parts){
   return (s,t,f,lights)=>{
     const seen=activeChronicle(s)&&s.run&&!f.wardrobe&&f.mode!=='title'&&
       (s.id==='Docks'||Math.abs(f.center.x-11.74)<16&&Math.abs(f.center.z-57.49)<17);
-    const wreck=!!(s.tide?.voyage&&!s.cut);
+    const wreck=!!(s.tide?.voyage&&onLanding(s));
     roof.visible=salt.visible=!!(seen&&!wreck);
     tally.visible=!!seen;
     if(seen){parts.RationSeal.visible=false;page.visible=!s.tide.letter;}

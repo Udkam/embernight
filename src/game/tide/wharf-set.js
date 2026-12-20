@@ -2,7 +2,8 @@ import {wharfSurface} from './wharf-survey.js';
 import {mountHarbor} from './harbor-stage.js';
 import {areas} from '../land.js';
 import {formerWestBerth,oldRopeworkTrim,prepareTownCanopy,trimTownCanopy} from './town-clearance.js';
-export const wharfLook=(s,f)=>!!s.tide&&s.run&&!f.wardrobe&&f.mode!=='title'&&!s.cut;
+import {onLanding} from './harbor-handoff.js';
+export const wharfLook=(s,f)=>!!s.tide&&s.run&&!f.wardrobe&&f.mode!=='title'&&onLanding(s);
 export function mountWharf(scene,parts,light,batch){
  const floor=parts.WharfDeck97.clone(true),hall=parts.WharfHall97.clone(true);
  const roof=parts.WharfHallRoof97.clone(true),terrace=parts.WharfTerrace97.clone(true);
@@ -12,8 +13,8 @@ export function mountWharf(scene,parts,light,batch){
  const finishHarbor=mountHarbor(scene,parts,light,batch);
  const raw=floor.getObjectByName('WharfStoneFoundation97');
  let berth=null,last=false,modern=false,job=null,idle=null,harborReady=false;
- // Prepare the one static replacement without changing the mesh shown
- // by the movie. The skip path can always finish precisely the same job.
+ // Prepare the berth during the bridge close-ups. Skipping straight to
+ // play finishes precisely the same job as cutting to the receipt.
  function* traceBerth(){
   const partsToCut=[];
   parts.Houseboats?.updateWorldMatrix(true,true);

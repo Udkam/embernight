@@ -7,6 +7,7 @@ import {hoist} from './wreck-lines.js';
 import { hubY } from './ground.js';
 import {bridgePose} from './well-layout.js';
 import {mountKeelYard} from './keel-yard.js';
+import {onLanding} from './harbor-handoff.js';
 export {bridgePose};
 
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
@@ -81,7 +82,7 @@ export function tideStage(scene, model, light) {
         0.15 * Math.sin(tide.turn / 14.6) * Math.sin(PI * tide.turn / 432);
       roof.uniforms.peel.value = p.floor < -0.35 ? p.floor : 0;
       const lamps = p.floor < -1.9 ? [...below, ...upper] : upper;
-      const well=s.run&&tide.voyage&&tide.chronicle?.modern&&!s.cut&&!f.home&&!f.river;
+      const well=s.run&&tide.voyage&&tide.chronicle?.modern&&onLanding(s)&&!f.home&&!f.river;
       for (const l of lamps) if (!(well&&shoreLamps.includes(l))&&Math.hypot(l.x - x, l.y - z) < 13.4) lights.push(l);
       lights.sort((a, b) => (a.x - x) ** 2 + (a.y - z) ** 2 - (b.x - x) ** 2 - (b.y - z) ** 2);
     }
@@ -89,7 +90,7 @@ export function tideStage(scene, model, light) {
     if (Harbor.visible) {
       const a = tide.pressure?.tick || 0;
       const pull = hoist(a);
-      const wreck = !!(s.run&&s.tide.voyage&&s.tide.chronicle?.modern&&!s.cut);
+      const wreck = !!(s.run&&s.tide.voyage&&s.tide.chronicle?.modern&&onLanding(s));
       parts.Frame.visible=Fallbell.visible=DockChain.visible=Pulley.visible=!wreck;
       Fallbell.position.y = 2.43 + pull;
       DockChain.scale.y = 1 - pull / 1.51;

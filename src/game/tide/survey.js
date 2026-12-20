@@ -9,7 +9,7 @@ import {wharfPassages} from './wharf-survey.js';
 import {skiffFloor} from './medicine-skiff.js';
 import {harborGrade,harborLower} from './harbor-layout.js';
 
-import {freightRoad,marketRoad,section} from './town-layout.js';
+import {freightRoad,marketRoad,section,townBounds} from './town-layout.js';
 import {groveBank,groveBankBounds} from './grove-bank.js';
 import {westernJoin,westernReturn,goodsGrade} from './port-quarter.js';
 import {keelLanes} from './keel-yard-way.js';
@@ -241,7 +241,10 @@ function turningRoom(q){
   const elbow=q.floor===0&&q.x<-18&&q.x>-24.4&&q.y>22.34&&q.y<26.95;
   const saddle=q.reeved&&q.x<-17.6&&q.x>-22.3&&q.y>26.58&&q.y<41;
   const well=q.floor===0&&x>8.29&&x<14.6&&d>7.72&&d<10.91;
-  if(elbow||saddle||well||basinNotch(q)){
+  // On the uppermost east tread the inside corner of the market porch
+  // is still ahead. Leave room for a diagonal step around the jamb.
+  const landing=q.floor===0&&Math.abs(q.x-eastLanding.x)<1.54&&q.y>16.6&&q.y<21.2;
+  if(elbow||saddle||well||landing||basinNotch(q)){
     const body=q.r||.393;
     for(const r of [.814,.624,body+.099]){
       if(r>body&&tideLand.support({x:q.x,y:q.y},r,q))
@@ -326,6 +329,9 @@ const cache = new WeakMap();
 const [left,right,top,bottom]=groveBankBounds;
 const crossesRoot=(a,b)=>Math.max(a.x,b.x)>=left&&Math.min(a.x,b.x)<=right&&
   Math.max(a.y,b.y)>=top&&Math.min(a.y,b.y)<=bottom;
+const [west,east,north,south]=townBounds(marketRoad);
+const crossesMarket=(a,b)=>Math.max(a.x,b.x)>=west&&Math.min(a.x,b.x)<=east&&
+  Math.max(a.y,b.y)>=north&&Math.min(a.y,b.y)<=south;
 
 // A direct sightline between two flat stones can climb a metre over the
 // exposed root. Keep its true changes of grade without adding hundreds of
@@ -346,11 +352,14 @@ function rises(line,steps,start,end){
 // that same heading also needs the height of the tread under it.
 export function followGrade(p,goal){
   const route=trace(p,goal);
-  if(!p.groveRoot&&!p.keelRamp&&!p.reeved)return route;
+  // The sightline from the copper pipe landing can skip both ends of
+  // the market ridge. The pilot only previews the next 5.45 metres.
+  const porch=p.x>west-5.5&&p.x<east+5.5&&p.y>north-5.5&&p.y<south+5.5;
+  if(!porch&&!p.groveRoot&&!p.keelRamp&&!p.reeved)return route;
   const line = [];
   for (const q of route) {
     const a=line.at(-1)||p;
-    if(p.groveRoot&&crossesRoot(a,q)||p.keelRamp&&Math.min(a.x,q.x)<-22&&Math.max(a.x,q.x)>-36&&
+    if(porch&&crossesMarket(a,q)||p.groveRoot&&crossesRoot(a,q)||p.keelRamp&&Math.min(a.x,q.x)<-22&&Math.max(a.x,q.x)>-36&&
         Math.min(a.y,q.y)<51&&Math.max(a.y,q.y)>34||
         p.reeved&&Math.min(a.x,q.x)<-18&&Math.max(a.x,q.x)>-22&&
         Math.min(a.y,q.y)<37.1&&Math.max(a.y,q.y)>30.3){

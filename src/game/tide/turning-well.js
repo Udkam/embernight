@@ -4,6 +4,7 @@ import {mountLock} from './well-lock.js';
 import {wellShade,revealGallery} from './well-shade.js';
 import {hubY} from './ground.js';
 import {soak,quayWash} from '../shore-pigment.js';
+import {onLanding} from './harbor-handoff.js';
 
 // Local replacements share the actual GLB hinges and the actual turn.
 // The opening cut, earlier versions and the market preserve their cast.
@@ -26,7 +27,7 @@ export function mountTurningWell(piece,parts,light){
  const former=old.map(p=>p.visible);
  let replaced=false;
  return (s,t,f,lights)=>{
-  const modern=!!(s.run&&s.tide?.voyage&&s.tide.chronicle?.modern&&!s.cut&&!f.wardrobe&&
+  const modern=!!(s.run&&s.tide?.voyage&&s.tide.chronicle?.modern&&onLanding(s)&&!f.wardrobe&&
    f.mode!=='title'&&!f.home&&!f.river&&parts.Station.visible);
   if(replaced!==modern){
    for(let i=0;i<old.length;i++)old[i].visible=modern?false:former[i];

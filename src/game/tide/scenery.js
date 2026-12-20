@@ -1,5 +1,6 @@
 import { skyline } from './skyline.js';
 import {wellPassengers,hullWidth} from './well-boat.js';
+import {onLanding} from './harbor-handoff.js';
 import { PI, sin, cos, clamp, mix, dist } from '../land.js';
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
@@ -24,7 +25,7 @@ function crossings(parts, s, t, f, lights) {
     36.026 - 2.947 * spill);
   Ointment.rotation.set(-spill * 2.67, -0.247, 1.328 * spill);
   const market = loaded && s.tide.atFair;
-  const rescue=s.run&&s.tide.voyage&&s.tide.chronicle?.modern&&!s.cut&&!market;
+  const rescue=s.run&&s.tide.voyage&&s.tide.chronicle?.modern&&onLanding(s)&&!market;
   parts.Hull.scale.x=rescue?hullWidth:1;
   if(rescue)wellPassengers(parts,s,f);
   else for (const [j, m] of [Child0, Child1].entries()) {

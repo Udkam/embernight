@@ -843,7 +843,7 @@ export function mount(scene, model, light, stage) {
     }
     // Long bridges have separate pivots and a shared metre-space parent.
     for (const link of roads)
-      nodes['Way' + link.id].visible = !(showNeck&&link.id===10) && !film && !title && (!s.tide || lanes.includes(link.id)) && inView(link.center.x, link.center.y, 13.6);
+      nodes['Way' + link.id].visible = !(showNeck&&link.id===10) && (!film||frame.quay===true&&link.id===0) && !title && (!s.tide || lanes.includes(link.id)) && inView(link.center.x, link.center.y, 13.6);
     const span = nodes['Way' + lift.id];
     if (frame.sluice != null) span.visible = true;
     span.position.y = (raise - 1) * 7.315;
@@ -1281,7 +1281,7 @@ export function mount(scene, model, light, stage) {
       if (!ceramics[i]) ceramics.push(make('Pitcher'));
       const q = ceramics[i];
       const rinsing=wood&&j.site==='Grove';
-      const onBank=!j.cracked&&inView(j.x,j.y)&&!subject;
+      const onBank=!j.cracked&&inView(j.x,j.y)&&(!subject||frame.quay===true&&j.site==='Docks');
       q.root.visible=onBank&&!rinsing&&!(oilCourt&&j.site==='Hunt');
       q.root.position.set(j.x, 0.01, j.y);
       q.root.scale.setScalar(j.hot ? 1.16 : 0.931);
@@ -1344,7 +1344,7 @@ export function mount(scene, model, light, stage) {
     const loads=dock(s,t,frame,beams);
     const glows = beams.concat(stage.draw(s, t, frame), activeLamps);
     clearBank.draw(s,frame,showNeck,wood);
-    hangLantern(stage.parts,p,keeper,t,s,frame,glows);
+    hangLantern(stage.parts,p,keeper,t,s,frame,glows,hero,merchant);
     return {
       p,
       room: frame.wardrobe ? { ...room, id:'Inkwell', walls:[] } : frame.river

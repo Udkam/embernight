@@ -12,6 +12,7 @@ import {kilnJoin,kilnJoinFrame} from '../ebb/kiln-director.js';
 import {paperScore} from '../ebb/paper-road.js';
 import {wakeChoice,wakeFrame} from '../ebb/farewell.js';
 import {lockShiftName,shiftFrame} from '../ebb/lock-director.js';
+import {onLanding,receiptShot,handoffShot,passWick} from './harbor-handoff.js';
 const ease = (u) => clamp(u) ** 2 * (3-2*clamp(u));
 const span = (t,a,b) => ease((t-a)/(b-a));
 
@@ -67,6 +68,8 @@ export function prologue(s, subject, actor, ratio, reduced, view) {
   }
   if (c.name === 'kindle') {
     const modern=activeChronicle(s);
+    if(onLanding(s))return c.index===2?receiptShot(frame,u,portrait):
+      handoffShot(s,frame,subject,ratio,reduced,view);
     if(modern&&c.index===2){
       // Same playable eastern landing; the medicine light stays in the
       // frame as the next passage, not a separate decorated cinematic room.
@@ -131,7 +134,7 @@ export function keep(s, frame, p) {
   }
   return keeperStation(s,p);
 }
-export function hangLantern(parts, p, pose, t, s, frame, lights) {
+export function hangLantern(parts, p, pose, t, s, frame, lights,hero,merchant) {
   if (!s.tide?.voyage || frame.hide || frame.wardrobe || s.tide.relaying || !s.run) return;
   // Keep the old amber lamp in the cook's hand as the blue lamp swings
   // away from the wheel. The courier wears that same joint afterwards.
@@ -162,6 +165,7 @@ export function hangLantern(parts, p, pose, t, s, frame, lights) {
   }
   part.rotation.set(.09*sin(t*3.35)+k*.528, -p.a, (.164+.446*k)*sin(t*6.1)+transfer*.216,'YXZ');
   part.scale.setScalar((swap ? .934 : 1)*(.91+k*.039));
+  if(frame.handoff&&hero&&merchant)passWick(frame,p,hero,merchant,part);
   lights.unshift({ x:part.position.x,y:part.position.z,z:part.position.y-.29,
     w:swap ? -.986 : .936+.48*transfer });
 }
