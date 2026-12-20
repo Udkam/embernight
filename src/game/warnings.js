@@ -5,6 +5,7 @@ import {pierBell} from './tide/pier-watch-layout.js';
 import { drawStrikeMark } from './strike-mark.js';
 import { keepTell } from './strike-read.js';
 import {lockWitness} from './lock-memory.js';
+import {combatFeedback,staggerNotice} from './combat-feedback.js';
 import { ink, bone, gold, pale, mint, rose } from './ink.js';
 const hue = { violet: '#e6aeff', red: '#ff6551', fire: '#ff8a3f', mint, ivory: bone, gold };
 const random = (n) => {
@@ -229,7 +230,7 @@ export function combatArt(d, s, view, L, runtime) {
         y: u.y - 18,
         a: 41,
         b: 13,
-        msg: (runtime.touch ? '重' : runtime.pad ? 'Y' : 'L') + '  处决',
+        msg: staggerNotice(s,e,runtime),
         size: 16.78,
         tone: '#ffdf8a',
         font: 'body',
@@ -362,7 +363,7 @@ export function combatArt(d, s, view, L, runtime) {
       }
     }
   }
-  for (const it of placeLabels(labels, occupied, w, h)) {
+  for (const it of combatFeedback(placeLabels,labels,occupied,s,at,px,L,d)) {
     group(
       () => {
         if (it.rank === 0) d.shade(0, 0, 101, 25, 0.83);
