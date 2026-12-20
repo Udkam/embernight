@@ -177,7 +177,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     }
     if(s.id===heart)procession(d,s,project,opts.reduced);
     if(s.id===last)drawBellThreshold(d,s,project,L);
-    const phases=s.id===pendulaRoom?null:puzzle(s);
+    const phases=s.id===pendulaRoom||s.id==='Arcade'?null:puzzle(s);
     if(phases)for(const q of phases.posts){
       const [x,y]=project(q),lit=phases.order.indexOf(q.k)<phases.step;
       const r=1.233*scale;

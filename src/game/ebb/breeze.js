@@ -10,6 +10,9 @@ export function breeze(d,s,L,opts,project,scale){
   const {w,h,portrait}=L,t=opts.reduced?0:s.now;
   const {shape,segment,diamond,glow,circle,c}=d;
   const k=o.book<0?s.fight?.memory??6:o.book;
+  // On the inkstone the only points of light belong to the chart,
+  // the three valves and the lamp riding the water.
+  if(s.id==='Arcade')return;
   const phase=s.fight&&s.enemies.some(q=>q.boss&&q.phase>1);
   const amount=[37,39,61,127,36,53,47][k];
   const unit=scale/48,own=project(s.p,1.127);

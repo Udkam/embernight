@@ -91,7 +91,8 @@ import {mountGlasshouse,glassLanding} from './glasshouse-set.js';
 import {glassRoom} from './glass-runnel.js';
 import {orreryRoom} from './orrery-harbor.js';
 import {mooringPoints} from './orrery-mooring.js';
-import {mountStarRoad} from './star-road-set.js';
+import {mountRiverTable} from './river-table.js';
+import {quarryOutlet} from './quarry-outlets.js';
 import {mountInkFlow} from './ink-flow.js';
 import {mountMoonPool} from './moon-pool.js';
 import {mountSkyKeel} from './sky-keel.js';
@@ -447,6 +448,8 @@ function walkway(link,mat,colors,light){
   if(sounding)return sounding;
   const [,,,floor,side,trim,gilt,lamp]=colors,b=batch(),seed=rnd(178);
   const beach=ferryMouth(link,batch,light);
+  const outlet=quarryOutlet(link,batch,light,beach);
+  if(outlet)return outlet;
   const lettering=dewWays(link,batch,light,beach);
   if(lettering)return lettering;
   for(let i=1;i<link.points.length;i++){
@@ -500,7 +503,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     axleMouth[1].visible=false;group.add(...axleMouth);
   }
   let sheet;
-  if(o.boss&&!slip&&!oldBanks.has(o.id)&&o.id!==driftId&&!['Apron','Arcade',lockCourt].includes(o.id)){
+  if(o.boss&&!slip&&!oldBanks.has(o.id)&&o.id!==driftId&&!['Apron',lockCourt].includes(o.id)){
     const fine=batch();fine.cap(o.edge,.027,colors[3],0,.9);
     sheet=fine.bake(mat);sheet.visible=false;group.add(sheet);
   }
@@ -602,7 +605,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const orchardBeds=[];
   for(const q of kilnWorks(o)||[huntRoom,exchangeRoom].includes(o.id)?[]:shoreArt){
     if(o.id==='Apron'&&q.type==='LyricQuay')continue; // The rear stage owns this bay.
-    const id=o.id==='Arcade'&&q.type==='MoonQuay'?'StarRoofGallery':typeof q.type==='string'?q.type:colors[q.type];
+    const id=typeof q.type==='string'?q.type:colors[q.type];
     if(o.id===orchardRoom&&orchardBed(q)){
       orchardBeds.push(mountOrchardBeds(o,q,batch,mat,group));
       if(q.type!=='DawnBower')continue; // replace the unrelated standing orrery
@@ -677,7 +680,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
       put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
   }
-  const renderApronPleats=mountApronPleats(o,group,batch,mat),renderStarRoad=mountStarRoad(o,batch,mat,group);
+  const renderApronPleats=mountApronPleats(o,group,batch,mat);
   return {group,lamps,gong:localGong?.inspect,swallowLetter:swallowLetter.inspect,draw(s,t,frame){
     if(glass)glass(s,t,frame);
     if(drawClappers)drawClappers(s,frame,lamps);
@@ -686,7 +689,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
       const open=roadAllowed(s,axleWay);
       axleMouth[0].visible=!open;axleMouth[1].visible=open;
     }
-    renderApronPleats(s,frame);renderStarRoad(s);orchardBeds.forEach(draw=>draw(s));
+    renderApronPleats(s,frame);orchardBeds.forEach(draw=>draw(s));
     renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderSplice(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
@@ -874,6 +877,11 @@ export function mountDelta(scene,kit,light,stage){
   };
   const build=(id)=>{
     const o=islands[id];
+    if(id==='Arcade'){
+      const obj=mountRiverTable(o,batch,light);
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     if(id===orreryRoom){
       const obj=mountSkyKeel(o,batch,light,letter(id));
       built.set(id,obj);root.add(obj.group);
@@ -1053,7 +1061,10 @@ export function mountDelta(scene,kit,light,stage){
         if(f.wake.beat===0)lamps.unshift({x:o.x+4.224,y:o.y+17.562,z:1.173,w:1.912});
       }
       if(o.id===pendulaRoom)lamps.push(...ferryLights(s));
-      else for(const p of puzzle(s)?.posts||[])lamps.push({x:p.x,y:p.y,z:.747,w:p.k?1.83:-2.018});
+      else if(o.id==='Arcade'){
+        const slot=puzzle(s),next=slot?.posts[slot.order[slot.step]];
+        if(next)lamps.push({x:next.x,y:next.y,z:.319,w:next.k?.165:-.124});
+      }else for(const p of puzzle(s)?.posts||[])lamps.push({x:p.x,y:p.y,z:.747,w:p.k?1.83:-2.018});
     }
     lamps.sort((a,b)=>dist(a,s.p)-dist(b,s.p));
     return lamps.slice(0,9);
