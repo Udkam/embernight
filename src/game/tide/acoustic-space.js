@@ -1,4 +1,5 @@
 import {rookTailrace,starShaft,shaftRooms} from '../ebb/machine-cut.js';
+import {waterlineBed} from '../ebb/waterline-sound.js';
 import {rigSill} from '../ebb/backstage.js';
 import {starSeedCourse} from '../ebb/nursery-way.js';
 import {gradeSupport} from './ground.js';
@@ -22,9 +23,16 @@ const lungBanks=['Airlock','Bronchus'];
 export function acousticShelter(s){
  const p=s.p;
  if(!p||p.floor>-.112||s.fight||s.cut||s.death||s.tide?.relaying||
-   !shaftRooms.includes(s.id)&&!['Gills','Turret','Vitrify','TeaBarges','Pendula','Clappers','Epicycle','Petals','Judges','Props',...lungBanks].includes(s.id))return empty;
+   !shaftRooms.includes(s.id)&&!['Gills','Turret','Vitrify','TeaBarges','Pendula','Clappers','Epicycle','Petals','Judges','Props','Snowdrift','Crystal',...lungBanks].includes(s.id))return empty;
  const q=gradeSupport(p,.053,p.floor);
  if(!q||Math.abs(q.floor-p.floor)>.029)return empty;
+ if(q.way.slug==='SnowdriftToCrystal'&&(s.id==='Snowdrift'||s.id==='Crystal')){
+  // The ice path descends to six centimetres above the eastern water.
+  // Screen the wind behind the western fracture, never submerge it.
+  const depth=snap(clamp((-p.floor-.112)/.928),20);
+  return {place:'snow-cut',depth,water:snap(.095+.061*depth),score:1,
+   wind:6855-144*Math.round(depth*20),pan:snap(.219*depth,32)};
+ }
  if(q.way.slug===lungTrench&&lungBanks.includes(s.id)){
   // The open, dry duct is below the two steel rims, not under water.
   // Only the existing wind bed is screened; do not duck or restart its score.
@@ -67,6 +75,8 @@ export function acousticShelter(s){
 export function passageAcoustics(s,movement,desk){
  const q=!desk&&acousticShelter(s);
  if(q?.place)return q;
+ const shore=!desk&&waterlineBed(s);
+ if(shore)return shore;
  const wet=s.p.floor<-.741||!!s.tide.relaying;
  return {place:wet?'water':null,score:1,wind:wet?1409:s.fight?1625:6855,
   water:desk?0:wet?.572:movement==='kindle'?.442:s.fight?.057:

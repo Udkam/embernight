@@ -127,11 +127,11 @@ export function turtleCast(s,e,n){
   q.casts++;q.side=q.axle?0:(n%2?1:-1);q.tilt=q.axle?0:1.76;
   if(q.phase===2&&q.cords!==7){
     q.floodMark=1.319;
-    voice(s,'keel',.511,.731,s.p);
+    voice(s,'keel',.511,.731,driftRefuge(s)?.goal?.z||s.p);
   }else{
     const z={x:dx+q.side*5.63,y:dy-9.51};
     lane(s,e,'tidePush',z,PI/2,19.1,1.1,1.148,.335,21,{driftWake:true});
-    voice(s,'hatch',.49,.803,e);
+    voice(s,'hatch',.49,.803,z);
   }
   if(q.axle){
     const target=copy(s.p);

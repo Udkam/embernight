@@ -1,5 +1,6 @@
 import {reelTail} from './ebb/reel-tail.js';
 import {passageAcoustics} from './tide/acoustic-space.js';
+import {stoveNote,waterlineNote} from './ebb/waterline-sound.js';
 import { rawBytes } from './embedded.js';
 import {routeCue,admitStrike,maskFor,scoreBreath} from './readable-sound.js';
 import { marks } from './ebb/earmarks.js';
@@ -124,7 +125,8 @@ export class Concert {
       this.out = limiter;
       this.master = gain(limiter, 0.867);
       this.score = gain(this.master, 0);
-      this.duck = gain(this.score, 1);
+      this.hearthRoom = gain(this.score, 1);
+      this.duck = gain(this.hearthRoom, 1);
       this.voices = gain(this.master, 0);
       this.atmos = gain(this.master, 0);
       this.contextual = gain(this.voices, 1);
@@ -151,7 +153,9 @@ export class Concert {
     filter.type='lowpass';
     filter.frequency.value=5536;
     filter.Q.value=.33;
-    filter.connect(this.atmos);
+    const flow=a.createStereoPanner();
+    filter.connect(flow).connect(this.atmos);
+    this.flowPan=flow.pan;
     this.wind=filter.frequency;
     this.bank('estuary').then((b)=>{
       if (!b) return;
@@ -275,7 +279,7 @@ export class Concert {
   }
   play(event) {
     const { clip, vol, pitch, pan, delay } = event;
-    const route=routeCue(clip),sample=route.clip;
+    const route=routeCue(clip),sample=event.sample||route.clip;
     const mark=Object.hasOwn(marks,sample), field=Object.hasOwn(ironwork,sample);
     const entry=mark ? marks[sample] : field ? ironwork[sample] : cuts[sample];
     if (!this.ctx || !this.enabled || !entry || this.muted) return;
@@ -306,18 +310,28 @@ export class Concert {
     const v=vol*(important?.816:.746)*(trim[clip]??trim[sample]??1)*route.grade*(route.metal?blend.strike:1);
     g.gain.value = v;
     p.pan.value = pan;
-    src.connect(g).connect(p).connect(route.metal?this.metal:this.contextual);
-    const take=Math.min(len,route.tail*rate);
-    if(route.metal){
+    const filter=event.filter?a.createBiquadFilter():null;
+    if(filter){
+      filter.type=event.filter;
+      filter.frequency.value=event.hz;
+      filter.Q.value=.737;
+      if(event.db!=null)filter.gain.value=event.db;
+      src.connect(filter).connect(g);
+    }else src.connect(g);
+    g.connect(p).connect(route.metal?this.metal:this.contextual);
+    const take=Math.min(len,(event.tail??route.tail)*rate);
+    if(route.metal||event.tail){
       const finish=t+take/rate;
-      g.gain.setValueAtTime(v,t);
-      g.gain.setValueAtTime(v,Math.max(t,finish-.068));
+      g.gain.setValueAtTime(event.rise?0:v,t);
+      if(event.rise)g.gain.linearRampToValueAtTime(v,t+event.rise);
+      g.gain.setValueAtTime(v,Math.max(t,finish-(event.release??.068)));
       g.gain.linearRampToValueAtTime(.00001,finish);
-      this.counters.strikeKept++;
+      if(route.metal)this.counters.strikeKept++;
     }
     src.start(t,off,take);
     src.onended = () => {
       src.disconnect();
+      filter?.disconnect();
       p.disconnect();
       g.disconnect();
       this.fx.delete(src);
@@ -325,6 +339,13 @@ export class Concert {
     this.fx.add(src);
     this.counters.voices++;
     this.heard[clip]=(this.heard[clip]||0)+1;
+    // The two halves of a grate closing sit on either side of a dash.
+    // Give them one short opening, independent of the strike envelope.
+    if(clip==='grate'){
+      const level=this.hearthRoom.gain;
+      under(level,.764,a.currentTime);
+      level.setTargetAtTime(1,t+.048,.067);
+    }
     if (important) {
       const param = this.duck.gain;
       const pocket=scoreBreath(clip)??(clip==='ready'?.86:mark?(clip==='homecall'?.547:clip==='peg'?.782:.711):field?.691:clip==='loss'?.746:.91);
@@ -341,7 +362,8 @@ export class Concert {
     const quiet = desk ? (desk.silent?0:1) : menu ? .438 : s.death ? .604 : s.panel?.type==='spoils' ? .698 : 1;
     const acoustics=passageAcoustics(s,name,desk);
     const {water,score,wind}=acoustics;
-    const key=[opts.music,opts.sound,name,quiet,this.muted,water,score,wind].join('-');
+    const pan=acoustics.pan||0;
+    const key=[opts.music,opts.sound,name,quiet,this.muted,water,score,wind,pan,acoustics.place].join('-');
     if (key!==this.mixKey) {
       this.mixKey=key;
       this.acoustics=acoustics;
@@ -350,6 +372,7 @@ export class Concert {
       set(this.voices.gain,(opts.sound/100)*.78,t);
       set(this.atmos.gain,(opts.sound/100)*water*quiet,t,.416);
       set(this.wind,wind,t,.374);
+      set(this.flowPan,pan,t,.227);
       set(this.metal.frequency,maskFor(name).lowpass,t,.11);
     }
     const tail=reelTail(this.reelTail,s,name,this.request===this.playing?this.playing:null,t,this.origin);
@@ -361,7 +384,10 @@ export class Concert {
       for (const key of next) this.bank(key);
       this.shrink();
     }
-    for (const event of events) this.play(event);
+    const stove=stoveNote(s,this.stove);
+    this.stove=stove.pending;
+    if(stove.notes&&!desk&&opts.sound>0)events.push(...stove.notes);
+    for (const event of events) this.play(waterlineNote(s,event));
   }
   blur(away) {
     if (!this.ctx) return;
