@@ -49,7 +49,7 @@ import {addDesk,recognition,collect,workshopPost,handleMail,ringHome,showHomeVer
 import {invite,envelopes,mailWaypoint} from './postmark.js';
 import {closing} from './testimony.js';
 import {practice} from './workshops.js';
-import {petalRoom,petalSeat} from './petal-workbench.js';
+import {petalRoom,petalSeat,catchPetalDew} from './petal-workbench.js';
 import {dewCopyRoom,dewCopyReply} from './dew-copy.js';
 import {airlockRoom} from './airlock-layout.js';
 import {stitchRoom,stitchReply} from './lung-letter.js';
@@ -585,6 +585,7 @@ export class LowJourney extends RiverJourney {
         this.restock();this.sound('rise',.573,.942);
         if(s.id==='TwinPots'&&s.toast?.msg===result.b.objective(result.v))s.toast=null;
         if(s.id===petalRoom){
+          catchPetalDew(s,q.k);
           // Let the bowl carry the result, not the stale progress ribbon
           // or a flash at the actor.
           if(s.toast?.msg===result.b.objective(result.v))s.toast=null;

@@ -2,6 +2,9 @@ import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {mountSeedhouse} from './seedhouse.js';
+import {mountSeedRun} from './petal-seedway.js';
+import {dawnEarth,dawnSlope} from './petal-landing.js';
+import {stain} from './festival-joinery.js';
 import {seedReturn,seedTerrace,rainTerrace,starSeedCourse} from './nursery-way.js';
 const {sin,cos,abs,hypot}=Math;
 
@@ -213,15 +216,22 @@ export function seedRelief(b,way,warm){
  }
 }
 export function mountNursery(way,batch,light){
+ if(way.slug===starSeedCourse)return mountSeedRun(way,batch,light,nurserySurface);
  const root=new T.Group(),b=batch();
  root.name=way.slug;
  nurserySurface(b,way);
- root.add(b.bake(light.material()));
+ const floor=light.material();
+ if(way.slug===seedTerrace){
+  const bank=batch();dawnSlope(way.nursery,bank);dawnEarth(floor);
+  root.add(bank.bake(light.material()));
+ }
+ root.add(b.bake(floor));
  if([seedTerrace,rainTerrace].includes(way.slug)){
   const grave=batch(),visible=batch();seedRelief(grave,way,false);seedRelief(visible,way,true);
   const dull=grave.bake(light.material()),awake=visible.bake(light.material());root.add(dull,awake);
   root.userData.drawNursery=s=>{const done=s.tide.arc?.workshops?.includes('Petals');dull.visible=!done;awake.visible=!!done;return [];};
  }
- const house=mountSeedhouse(way,batch,light);if(house)root.add(house);
+ const timber=()=>{const b=batch();return {facet:(p,c,...args)=>b.facet(p,stain(c),...args),bake:m=>b.bake(m)};};
+ const house=mountSeedhouse(way,way.slug===seedTerrace?timber:batch,light);if(house)root.add(house);
  return root;
 }

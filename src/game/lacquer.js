@@ -587,7 +587,7 @@ export function lighting(renderer) {
     // At the steeping well keep the dried tea print, but yield contrast to
     // the actual temporary green leaf refuges when the breather is live.
     const print=room.id==='Simmer'?(battle?.key?.endsWith('Simmer')?.58:.78):room.id==='TwinPots'?.77:1;
-    common.printGain.value=film?1:['Biscuit','Flue'].includes(room.id)?.10:print;
+    common.printGain.value=film?1:room.id==='Petals'?0:['Biscuit','Flue'].includes(room.id)?.10:print;
     const hanging=room.id==='Landscape'&&!film;
     common.panelStretch.value.set(hanging?.774:1,hanging?.923:1);
     const voyage=s.tide?.voyage && s.run && !room.river;

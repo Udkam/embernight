@@ -9,6 +9,7 @@ import {orreryHint} from './orrery-track.js';
 import {mailWaypoint} from './postmark.js';
 import {traceKind} from './borrowed-ink-trace.js';
 import {seedhouseRoad,seedhouseSignal} from './seedhouse.js';
+import {petalLanding} from './petal-workbench.js';
 import {canvasSlip,canvasMemo} from './canvas-yard.js';
 import {washShelf,washRecord} from './wash-shelf.js';
 import {coldSignal} from './kiln-way.js';
@@ -80,6 +81,7 @@ export function letter(id) {
 export function deepSignal(s,far=false) {
   const {id,p,tide:{arc:a}}=s,o=islands[id];
   if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death||s.countdown)return null;
+  if(far&&petalLanding(s))return null;
   const evidence=proofNote(s,far);if(evidence)return evidence;
   const seed=!far&&seedhouseSignal(s);if(seed)return seed;
   const cold=coldSignal(s,far),vent=draftSignal(s,finished(s,'Flue'),far);if(cold||vent)return cold||vent;
@@ -395,6 +397,7 @@ function gradedShoreGuide(s,goal,clue){
 }
 
 export function deepGuide(s){
+  if(petalLanding(s)&&!deepSignal(s))return null;
   return approachStreet(s,nextGuide(s));
 }
 function nextGuide(s){

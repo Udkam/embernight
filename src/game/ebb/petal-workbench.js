@@ -51,15 +51,37 @@ export function petalReadySignal(s,site){
 const dewDelay=(slot,last)=>slot===last?.102:.016+((slot-last+7)%7)*.017;
 export const petalDewTime=.788;
 
+// The commitment precedes the landing. Keep the final lever and water
+// clock out of the save, but let the route and the basin share both.
+const landings=new WeakMap();
+export function catchPetalDew(s,key){
+ landings.set(s,{at:s.now,key});
+}
+export function petalLanding(s){
+ const q=landings.get(s);
+ if(!q)return null;
+ const age=s.now-q.at;
+ if(s.id!==petalRoom||age<0||age>=petalSeat||s.fight||s.death||s.cut){
+  landings.delete(s);return null;
+ }
+ return q;
+}
+
 // Water crosses the real leaf spokes before joining seats in the old basin.
 // This is presentation only: authority is the original, already saved
 // workshop flag, never the visibility of a drop or a renderer clock.
 export function petalDews(t,last=6,reduced=false){
  return petalDocks.map((_,k)=>{
   const began=dewDelay(k,last),lifetime=k===last?.679:.601;
-  const u=clamp((t-began)/lifetime),a=petalAngle(k)+.091*sin(u*PI)*(k%2?1:-1);
-  const r=mix(4.45,.223,u*u*(2-u));
-  const y=mix(.267,.108,u)+.035*sin(u*PI*2)**2;
-  return {x:r*cos(a),y,z:r*sin(a),u,visible:!reduced&&t>=began&&t<began+lifetime};
+  const u=clamp((t-began)/lifetime);
+  return {...petalFlow(k,u),u,visible:!reduced&&t>=began&&t<began+lifetime};
  });
+}
+export function petalFlow(k,u){
+ const a=petalAngle(k)+.091*sin(u*PI)*(k%2?1:-1);
+ const r=mix(4.45,.223,u*u*(2-u));
+ // The paired leaves are still rotating as the first beads cross the
+ // inside edge. Lift them over the hinge before settling into the groove.
+ const y=mix(.342,.108,u)+.106*sin(u*PI);
+ return {x:r*cos(a),y,z:r*sin(a)};
 }
