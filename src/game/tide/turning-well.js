@@ -12,7 +12,7 @@ export function mountTurningWell(piece,parts,light){
  const upper=[false,true,null].map(wood=>{
   const mat=light.material();
   revealGallery(mat,wood===true);
-  if(wood!=null)quayWash(mat,wood);
+  if(wood!=null)quayWash(mat,wood,true);
   return mat;
  });
  const lower=light.material();

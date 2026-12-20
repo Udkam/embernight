@@ -6,6 +6,27 @@ export const reflection = `
       smoothstep(0.,.108,age)*(1.-smoothstep(.61,3.51,age));
   }
   vec3 tideWater(vec3 c,vec2 p,float s,float w,float f) {
+    // The two mills cast long banks of shadow over the working harbour.
+    // Farther south the blades of moonlight are broken up by the waves.
+    // House, quay and real lantern reflections are added independently.
+    vec2 yard=p-vec2(-22.61,42.38);
+    float quay=(1.-smoothstep(19.,42.,abs(yard.x)))*
+               (1.-smoothstep(14.,32.,abs(yard.y)));
+    if(quay>.001){
+      vec2 dir=vec2(.714,.7)*yard.x+vec2(.7,-.714)*yard.y;
+      float curl=sin(dot(yard,vec2(.277,.436))-.18*moment)+
+         .673*sin(.667*yard.y-.177*yard.x+.234*moment);
+      float band=.38+.181*curl+.127*cos(.391*yard.y-.311*yard.x-.13*moment);
+      float current=dir.x+1.327*curl+.317*sin(dir.y*.87+.327*s);
+      float chop=sin(current*2.37+.594*curl+.366*w-.813*moment);
+      float light=smoothstep(.573,1.,sin(1.8*current+.456*s-.621*moment));
+      float scud=smoothstep(.384,.979,chop+.162*curl);
+      vec3 harbor=mix(vec3(.038,.083,.108),vec3(.113,.212,.222),band);
+      float moon=smoothstep(.017,.654,s*.519+band-.41);
+      harbor+=vec3(.043,.073,.071)*(.257*w+.262*s+.494*(f-.5));
+      harbor+=vec3(.143,.163,.137)*light*scud*moon*band;
+      c=mix(c,harbor,quay);
+    }
     vec2 delta=p-vec2(4.858,69.278);
     float age=rings-.461;
     float ring=wake(delta,age)+wake(delta,age-.698)+wake(delta,age-1.633);
@@ -23,7 +44,11 @@ export const reflection = `
     c+=vec3(.97,.46,.11)*windows*bright*(.38+.148*w+.341*f+.071*ripples);
     c+=vec3(.974,.722,.453)*ring*(.36+.482*f);
     vec2 lock=p-vec2(.618,28.796);
-    float neon=1.-smoothstep(10.8,16.1,abs(lock.y));
+    // Shop windows belong to Signs and the eastern tram, not every
+    // stretch of water that happens to be at the same latitude.
+    float source=min(length((p-vec2(77.1,44.6))*vec2(.947,1.06)),
+                     length((p-vec2(107.2,24.1))*vec2(1.13,.94)));
+    float neon=1.-smoothstep(12.8,22.7,source);
     float signpost=abs(fract(shaft*.467+.193)-.5);
     float glint=(.326+.269*w+.293*f)*neon;
     c+=mix(vec3(.018,.32,.341),vec3(.449,.097,.24),step(.39,s))*

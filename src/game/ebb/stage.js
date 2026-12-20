@@ -40,6 +40,7 @@ import {mountPipeEcho} from '../tide/pipe-echo-set.js';
 import {mountGroveSnag} from '../tide/haul-set.js';
 import {mountWharf} from '../tide/wharf-set.js';
 import {mountTown} from '../tide/town-stage.js';
+import {drawRopewalk} from '../tide/ropewalk.js';
 import {mountTownClearance} from '../tide/town-clearance.js';
 import {mountGoods} from '../tide/port-quarter-stage.js';
 import {mountTownForecourts} from '../tide/town-threshold-stage.js';
@@ -969,6 +970,7 @@ export function mountDelta(scene,kit,light,stage){
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     drawTerrain(s,f,root.visible,root.visible&&measuring(s.fight));
     stage.keel?.(s,t,f,original,batch);
+    drawRopewalk(scene,stage.parts,light,batch,s,f,original);
     visibleBridges=0;
     gillwheel.draw(s,t,f);
     if(!root.visible)return original;

@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three.min.js';
 import {areas} from '../land.js';
 import {contourSkin} from '../terrain-skin.js';
+import {loadingLip} from './ropewalk-bank.js';
 import {goodsGrade,goodsShore,westHouses,houseWalls,housePoint,westPosts,goodsLatch,goodsGate,goodsReturnHalf,westFreight} from './port-quarter.js';
 
 const {abs,sin,cos,min,max,hypot}=Math;
@@ -107,6 +108,7 @@ export function mountGoods(scene,light,batch){
  group.name='DockWorkQuarter104';group.visible=false;scene.add(group);
  mat.uniforms.bakedClay.value=.30;
  mat.uniforms.quay.value=1;
+ const lip=loadingLip(mat);
  for(const q of tops){q.transparent=true;q.depthWrite=false;q.side=T.DoubleSide;q.uniforms.quay.value=2;}
  let gate=null,stages=[];
  return (s,t,f,pool)=>{
@@ -114,6 +116,7 @@ export function mountGoods(scene,light,batch){
   group.visible=!!s.tide?.voyage&&s.run&&!s.cut&&!f.wardrobe&&f.mode!=='title'&&
     abs(c.x+25.3)<c.w*.5+19&&abs(c.z-62.3)<c.depth+11;
   if(!group.visible)return;
+  lip.value=s.tide.chronicle?.modern?1:0;
   if(!gate){
    const wall=batch(),leaf=batch();buildGoodsFloor(wall);gateShape(wall,leaf);
    for(let i=0;i<westHouses.length;i++){
