@@ -8,6 +8,8 @@ import {teaGround} from './ebb/tea-ground.js';
 import {porcelainGround} from './ebb/porcelain-ground.js';
 import {washCourt} from './ebb/pulp-ground.js';
 import {rookFooting} from './ebb/rook-bastion-footing.js';
+import {wickGround} from './ebb/wick-ground.js';
+import {gradeProfile} from './ebb/graded-path.js';
 
 // A carpenter lays one continuous floor, irrespective of the shape
 // of the old encounter underneath. The boards share a sawing axis and
@@ -15,12 +17,12 @@ import {rookFooting} from './ebb/rook-bastion-footing.js';
 const finish={
  basalt:'655c53',pine:'514239',brick:'514239',wood:'714c38',clay:'714c38',hemp:'625045',
  snow:'95afb1',jade:'446365',iron:'424843',paper:'916951',sand:'816444',
- terracotta:'735148',tea:'705e49',towpath:'674d37',
+ terracotta:'735148',tea:'705e49',towpath:'674d37',wick:'795b4a',
 };
 const floors={
  Firetrail:'clay',HourDrum:'clay',Clappers:'clay',LongWatch:'clay',UnlitToll:'clay',
  Catch:'pine',Winder:'pine',Counter:'pine',Turret:'pine',Pendula:'pine',Bells:'wood',
- Judges:'hemp',Props:'wood',Apron:'wood',
+ Judges:'hemp',Props:'wood',Apron:'wood',Wick:'wick',Wings:'wick',Tint:'wick',
  Silt:'terracotta',Spin:'terracotta',Biscuit:'terracotta',Flue:'terracotta',
  Shardgate:'terracotta',Vitrify:'terracotta',
  TeaBarges:'tea',Wither:'tea',TwinPots:'tea',Simmer:'tea',
@@ -284,6 +286,7 @@ function fallbackRoad(b,way,h,finish){
 
 export function mountTerrain(scene,batch,light){
  const material=terrainCoat(light),entries=[];
+ let screenWood;
  let printed=false;
  function entry(id,region,x,y,w,z,build,kind){
   entries.push({id,region,x,y,w,z,build,kind,mesh:null});
@@ -298,7 +301,7 @@ export function mountTerrain(scene,batch,light){
   entry(id,null,o.x,o.y,23,23,b=>{
    b.cap(loop,-.007,stain(tileColour(kind,o.x,o.y)));
    for(const {a,b:q} of borders(loop)){
-    if(kind!=='tea'){
+    if(kind!=='tea'&&kind!=='wick'){
      faceBank(b,a,q,-.007,-.007,-1.103,'4d4242');continue;
     }
     // Buried tea-room walls used to draw a dotted black semicircle
@@ -306,7 +309,10 @@ export function mountTerrain(scene,batch,light){
     const count=ceil(hypot(q[0]-a[0],q[1]-a[1])/.259);
     for(let i=0;i<count;i++){
      const [x,y]=interp(a,q,(i+.5)/count);
-     if(lots.some(lot=>lot.zone.id==='tea'&&within(lot,x,y,.052)))continue;
+     if(lots.some(lot=>lot.zone.id===kind&&within(lot,x,y,.052)))continue;
+     // Both ends of the fly walk enter under a flat board. A vertical
+     // fascia across the ramp would show as a dotted line at glancing angles.
+     if((id==='Wick'||id==='Wings')&&gradeProfile(crossings.WickToWings.silk,x,y).edge>.036)continue;
      faceBank(b,interp(a,q,i/count),interp(a,q,(i+1)/count),-.007,-.007,-1.103,'4d4242');
     }
    }
@@ -333,7 +339,8 @@ export function mountTerrain(scene,batch,light){
    if(!show){if(row.mesh)row.mesh.visible=false;continue;}
    if(!row.mesh){
     const b=batch();row.build(b);
-    row.mesh=top(b.bake(material),row.kind);row.mesh.name='Street · '+id;scene.add(row.mesh);
+    const coat=row.kind==='wick'?(screenWood??=wickGround(light)):material;
+    row.mesh=top(b.bake(coat),row.kind);row.mesh.name='Street · '+id;scene.add(row.mesh);
    }
    row.mesh.visible=true;
   }

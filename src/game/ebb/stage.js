@@ -21,7 +21,7 @@ import {mountCairnSpur} from './wolf-cairn-spurs.js';
 import {mountHeadgate} from './reed-return-set.js';
 import {debtReceipt,mountReceipt} from './receipt.js';
 import {mountCounterReturn} from './measure-return-set.js';
-import {canvasApron,canvasBench,mountWashCord} from './canvas-yard.js';
+import {canvasBench,mountWashCord} from './canvas-yard.js';
 import {washStone,paintWashRunnels,washVat} from './wash-shelf.js';
 import * as T from '../../vendor/three.min.js';
 import {foldRoom,foldBoss,measuring} from './folded-measure.js';
@@ -64,6 +64,7 @@ import {mountInspection} from '../tide/dyke-inspection-set.js';
 import {basinNote,underLedger,basinWitness} from './under-ledger.js';
 import {mountTideMarket} from './sounding-market.js';
 import {mountMarketStreet} from './sounding-street.js';
+import {mountWickStage} from './wick-stage.js';
 import {pageMark,paperPractice,paperScore} from './paper-road.js';
 import {mountInkWitness} from './ink-witness-set.js';
 import {mountWake} from './farewell-set.js';
@@ -73,6 +74,8 @@ import {mountKilnTrace} from './kiln-trace-set.js';
 import {scrollHem} from './landscape-sheet.js';
 import {mountInkWaterway} from './ink-waterway-set.js';
 import {mountBackstageWay,paintWickRoster} from './backstage-set.js';
+import {mountCompany} from './wick-company.js';
+import {mountDyeRun} from './wick-freight.js';
 import {putPropRoomPiece} from './prop-room-set.js';
 import {mountPorcelainYard,putClayFixture} from './porcelain-yard-set.js';
 import {paperSilkStone} from './backstage.js';
@@ -301,6 +304,7 @@ function court(o,mat,colors,axleRails=null){
     // The plot owns the continuous floor. Retain only marks used by a
     // mechanism in this room, not a generic arena, compass or rim.
     layRookFloor(o,b);
+    if(o.id==='Wick')paintWickRoster(b);
     if(o.id===drumRoom)layHourDrum(b);
     if(teaRooms.includes(o.id)){
       if(o.id!==potsRoom)for(const [x,z,r] of o.props)teaFixture(b,o.id,x,z,r);
@@ -368,9 +372,7 @@ function court(o,mat,colors,axleRails=null){
   }
   chapelStone(o,b);layRookFloor(o,b);
   if(puppet)apronAnswerBoard(b);
-  if(o.id==='Wick')paintWickRoster(b);
   if(o.id==='Washbank')paintWashRunnels(b);
-  if(o.id==='Wings')canvasApron(b);
   if(kettleRim(o.id))kettleSettlingBed(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
@@ -444,7 +446,9 @@ function court(o,mat,colors,axleRails=null){
   return b.bake(mat);
 }
 function walkway(link,mat,colors,light){
-  const street=mountMarketStreet(link,batch,light);
+  if(link.slug==='TintToProps'||link.slug==='TintToJudges')return mountDyeRun(link,batch,light);
+  const landing=link.end==='Wick'?mountWickStage:null;
+  const street=mountMarketStreet(link,batch,light,landing);
   if(street)return street;
   const silver=silverApproach(link,batch,light);
   if(silver)return silver;
@@ -574,10 +578,11 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   if(localGong)group.add(localGong.group);
   const playDrums=localGong?setEnsemble(group,batch,mat):null;
   const shadeKeepers=[];
+  const drawCompany=mountCompany(o,group,batch,light,lamps,shadeKeepers);
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of [paperHomeRoom,glassRoom,lockCourt].includes(o.id)||teaRooms.includes(o.id)?[]:o.props){
-    if(o.id===pendulaRoom)continue;
+    if(drawCompany||o.id===pendulaRoom)continue;
     if(o.id===rookRoom)continue;
     if(slip){
       if(x===stitchFoot[0]&&y===stitchFoot[1])lungValve=slip.valve;
@@ -682,6 +687,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     if(glass)glass(s,t,frame);
     if(drawClappers)drawClappers(s,frame,lamps);
     if(slip)slip.draw(s,t,frame);
+    if(drawCompany)drawCompany(s,t,frame);
     if(axleMouth){
       const open=roadAllowed(s,axleWay);
       axleMouth[0].visible=!open;axleMouth[1].visible=open;

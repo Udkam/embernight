@@ -1,10 +1,22 @@
+import {carpentry} from './festival-joinery.js';
 export function mountWashCord(o,batch,group,mat,isOpen){
  if(o.id!=='Wings')return ()=>{};
- const coil=batch(),run=batch(),tone='a0725d',s=[.63,8.78],p=[-.32,8.54];
- coil.ring(s,.31,.08,.07,tone,19,.11);coil.line([s[0]-.18,s[1]+.21],p,.081,.063,tone,.13);
- const laid=[p,[.24,10.50],[.04,11.88],[-.21,12.48]];
- for(let i=1;i<laid.length;i++)run.line(laid[i-1],laid[i],.121,.071,tone,.12);
- const a=coil.bake(mat),b=run.bake(mat);group.add(a,b);
+ const coil=batch(),run=batch(),pin=batch(),p=[-.32,.044,8.54];
+ const reel=carpentry(coil),rope=carpentry(run),hook=carpentry(pin);
+ // Keep the same foot and elbow. The loose spiral becomes a taut
+ // laid line when the actual far shutter has taken its weight.
+ const loose=t=>{
+  const a=2.23+t*Math.PI*5.52,r=.338-.236*t;
+  return [.63+r*Math.cos(a),.039+.018*t,8.78+r*Math.sin(a)];
+ };
+ hook.beam([-.64,.017,8.66],[-.114,.017,8.327],.114,.061,'6e452e');
+ hook.beam([-.38,.049,8.472],[-.279,.062,8.612],.078,.098,'a37a48');
+ reel.beam(p,loose(0),.066,.064,'9e5e3d');
+ for(let i=0;i<45;i++)reel.beam(loose(i/45),loose((i+1)/45),.063,.057,i%3?'9d6340':'bb814d');
+ const laid=[p,[.24,.04,10.50],[.04,.038,11.88],[-.21,.038,12.48],[-.25,.035,12.80]];
+ for(let i=1;i<laid.length;i++)rope.beam(laid[i-1],laid[i],.074,.067,'a7653a');
+ const a=coil.bake(mat),b=run.bake(mat);a.name='Wings · 盘绳';b.name='Wings · 出绳';
+ group.add(pin.bake(mat),a,b);
  return s=>{const open=isOpen(s);a.visible=!open;b.visible=open;};
 }
 // The side company's enclosed work end sits upstage, away from the three

@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.min.js';
+import {wickEstuary} from './ebb/wick-water.js';
 
 // Mirror actual piers and roofs about the waterline before the water pass.
 // A tiny unlit target is enough for torn silhouettes. No second shadow map,
@@ -117,6 +118,7 @@ export const waterMirror=`
     vec2 wave=vec2(.31*grain+.19*rip+.21*chop,rip+.3*chop);
     vec2 uv=gl_FragCoord.xy*bankSize;
     vec2 warp=wave*vec2(.0067,.0093);
+    ${wickEstuary}
     float theatre=smoothstep(398.,410.,v.x)*(1.-smoothstep(463.,478.,v.x))*
       smoothstep(-80.,-66.,v.y)*(1.-smoothstep(-23.,-12.,v.y));
     vec3 pool=vec3(.042,.125,.133)*(.91+.139*grain+.16*rip);

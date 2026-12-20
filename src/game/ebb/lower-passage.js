@@ -11,6 +11,7 @@ const channel=new Map([
  [spillSlug,'四合低渠'],['VitrifyToTeaBarges','茶篓低道'],
  ['AirlockToBronchus','进气道'],['DewfallToAurora','雨沟'],
  ['PaperGoesHome','归家桥'],['UnrolledCinema','方票木桥'],
+ ['WingWashLane','贴水洗布巷'],
 ]);
 const length=points=>points.reduce((d,[x,y],i)=>i?d+Math.hypot(x-points[i-1][0],y-points[i-1][1]):0,0);
 
