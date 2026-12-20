@@ -6,6 +6,7 @@ import { brake } from './pressure.js';
 import {hoist} from './wreck-lines.js';
 import { hubY } from './ground.js';
 import {bridgePose} from './well-layout.js';
+import {mountKeelYard} from './keel-yard.js';
 export {bridgePose};
 
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
@@ -101,7 +102,7 @@ export function tideStage(scene, model, light) {
     decorate(parts, s, t, f, lights);
     return lights;
   }
-  return { draw, parts };
+  return { draw, parts,keel:mountKeelYard(scene,parts,light) };
 }
 
 export function turningCamera(s, info, portrait) {

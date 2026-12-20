@@ -1309,6 +1309,7 @@ export function mount(scene, model, light, stage) {
     const activeLamps = frame.wardrobe ? [] : lamps.filter(
       (q) =>
         inView(q.x, q.y, 6) && !(showNeck&&q.retiredNeckLamp) &&
+        !stage.keel?.retiredLight?.(s,frame,q) &&
         !(modernDock&&(q.oldPierLamp||Math.abs(q.x)<3.6&&q.y>45.82&&q.y<46.44)) &&
         !(marketCut&q.oldMarket) &&
         !(wood&&q.oldWood||showNeck&&q.oldWood===2&&groveAllowed(s)) &&

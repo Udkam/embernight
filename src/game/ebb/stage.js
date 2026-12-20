@@ -961,6 +961,7 @@ export function mountDelta(scene,kit,light,stage){
     drawOil(s,t,f,original);
     root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     drawTerrain(s,f,root.visible,root.visible&&measuring(s.fight));
+    stage.keel?.(s,t,f,original,batch);
     visibleBridges=0;
     gillwheel.draw(s,t,f);
     if(!root.visible)return original;

@@ -3,6 +3,7 @@
 import { PI, TAU, clamp, sin, cos, lerp, ahead, dist, direction, mix } from '../land.js';
 import { safeOnDeck, darts, edge, crane, charged } from './traces.js';
 import {weaveSluice} from './sluice-threads.js';
+import {refugeLayout} from './keel-yard-raft.js';
 
 const ink=[.019,.031,.076],rose=[1,.063,.271],linen=[1,.857,.641],aqua=[.059,.737,1],
   lacquer=[.379,.049,.074],red=[1,.116,.041],violet=[.692,.174,.991];
@@ -58,18 +59,21 @@ function plankStorm(s,env,a,t,tools) {
   const progress=clamp(a.winded/a.wind);
   const heat=clamp((progress-.578)*2.66);
   const foam=clamp(1-a.live/.45);
-  for(const q of a.rafts){
+  for(const berth of refugeLayout(a.rafts)){
+    if(!berth)continue;
+    const {q,outside,lamps}=berth;
     const strength=clamp(progress*8)*foam;
-    for(let i=0;i<35;i++){
+    for(let i=0;i<18;i++){
       const theta=TAU*grain(i*8+q.x);
       const u=(t*(.63+grain(i)*.421)+i*.318)%1;
-      const p=ahead(q,theta,1.975+.09*sin(t*7+i));
-      const h=.122+(i%3===2?1.91:.794)*u;
+      const p=ahead(q,theta,q.r-.106+.054*sin(t*7+i));
+      if(!outside(p.x-q.x,p.y-q.y,.134))continue;
+      const h=.142+(i%3===2?.973:.581)*u;
       const k=sin(PI*u)*strength;
       glow(p,h,.115,cyan,k,.309);
       cord(trace,up(p,h),up(p,h-.213),.014,white,k);
     }
-    glow(q,.671,3.487,cyan,.24*strength,1.697);
+    for(const [x,y] of lamps)glow({x:q.x+x,y:q.y+y},.461,.81,cyan,.47*foam,1.183);
   }
   if(safeOnDeck(s.p,a))glow(s.p,1.199,1.911,cyan,.412);
   for (const q of env.loads) {

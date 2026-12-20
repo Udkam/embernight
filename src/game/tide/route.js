@@ -19,6 +19,7 @@ import {splitLive} from './first-fork.js';
 import {townFreight} from './town-layout.js';
 import {westFreight} from './port-quarter.js';
 import {applySkiffAccess} from './medicine-skiff.js';
+import {applyKeelAccess} from './keel-yard-way.js';
 
 const span = 432;
 export function quiesce(s) {
@@ -115,6 +116,7 @@ export class TideJourney extends Journey {
     if(westFreight(s))s.p.westWing=true;
     s.p.freight=townFreight(s);
     applySkiffAccess(s);
+    applyKeelAccess(s);
     s.locked=0;
     s.assist = !!this.settings.assist;
     s.aimHelp = this.settings.aimHelp;
@@ -319,6 +321,7 @@ export class TideJourney extends Journey {
     if (t.pressure) return;
     // A return trip can supply a new player body after the bell has fallen.
     if(t.drop&&!p.skiff)applySkiffAccess(s);
+    if(!p.keelRamp)applyKeelAccess(s);
     const id = tideLand.site(p, 0.393);
     if (id && id !== s.id) { this.arrive(id); return; }
     if (s.id === 'Docks' && id === 'Docks' && !t.ledger.pier && p.y < pierTrigger && inside(areas.Docks,p,.48) &&
@@ -461,6 +464,7 @@ export class TideJourney extends Journey {
     if (areas[s.id]?.furniture) makeRoom(p,s.id);
     s.tide.revision++;
     this.afterBattle(b, won);
+    if(b.key==='ark')applyKeelAccess(s);
     this.present();
     this.save(true);
   }

@@ -1,6 +1,7 @@
 // Rafts and falling loads are real, reusable Sculta assemblies. The same
 // world coordinates drive the ink silhouettes and the player contact test.
-import { sin, cos, ahead, dist, clear, areas, clamp } from '../land.js';
+import { sin, cos, dist, clear, areas, clamp } from '../land.js';
+import {refugeLayout,setRefuge} from './keel-yard-raft.js';
 
 export function rainPositions(a) {
   const drops=[];
@@ -30,23 +31,24 @@ export function rigDock(make) {
     m.visible=true;
     return m;
   };
-  return function dock(s,t,frame,beams){
+  return function dock(s,t,frame){
     for(const list of [fleet,crates,floats,drums])for(const m of list)m.visible=false;
     const a=!frame.wardrobe && s.fight?.key==='ark' && s.enemies[0]?.attack;
-    if(a?.id!=='holdfast'){storm=null;return [];}
-    if(storm!==a){loads=rainPositions(a);storm=a;}
-    const remain=a.stage==='wind'?a.left:a.stage==='live'?-a.live:-1;
-    if(remain<-.421)return [];
-    for(const [i,q] of a.rafts.entries()){
-      const u=clamp(a.winded/.367)*clamp((remain+.42)/.301);
+    if(a?.id!=='holdfast'||a.stage==='recover'){storm=null;return [];}
+    const fresh=storm!==a.rafts;
+    if(fresh){loads=rainPositions(a);storm=a.rafts;}
+    // The damage test runs through the last live tick (.425 on the
+    // 120 Hz clock). Fade the cargo on its own clock, never the refuge.
+    const remain=a.stage==='wind'?a.left:-a.live;
+    for(const [i,layout] of refugeLayout(a.rafts).entries()){
       const board=show(floats,i,'Raft');
-      board.position.set(q.x,.024+.01*sin(t*5.722+i)-.541*(1-u)**2,q.y);
-      board.rotation.y=Math.PI-.124;
-      board.scale.setScalar(.867+.133*u);
-      for(const dir of [-1,1]){
-        const pt=ahead(q,-board.rotation.y,dir*1.851);
-        beams.push({...pt,z:1.06,w:-1.336});
-      }
+      if(fresh)setRefuge(board,layout);
+      if(!layout){board.visible=false;continue;}
+      const {q}=layout;
+      const drift=frame.reduced?0:.008*sin(t*4.63);
+      board.position.set(q.x,.031+drift,q.y);
+      board.rotation.y=0;
+      board.scale.setScalar(1);
     }
     let ship=0, cargo=0, tun=0;
     if(remain<.721)for(const q of loads){

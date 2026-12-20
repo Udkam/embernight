@@ -47,6 +47,7 @@ import { mainCalls, wardCalls } from './bills.js';
 import { woven, below } from './traces.js';
 import { wards } from './wards.js';
 import {groveAllowed} from './grove-bank.js';
+import {keelDelivered} from './keel-yard-way.js';
 import {skiffReady} from './medicine-skiff.js';
 import { streets,kilnSupport,legacyKilnFloor,gradeSupport,legacyGradeFloor,legacyAxleFoot } from './ground.js';
 import {surveyFoot} from '../terrain.js';
@@ -129,7 +130,7 @@ function raisedTown(s,p){
 }
 function validMotion(s) {
   const p=s.p, b=s.fight, g=p.swing;
-  if(Object.prototype.propertyIsEnumerable.call(p,'skiff'))return false;
+  if(Object.prototype.propertyIsEnumerable.call(p,'skiff')||Object.prototype.propertyIsEnumerable.call(p,'keelRamp'))return false;
   if(p.freight!=null&&p.freight!==townFreight(s)||p.westWing!=null&&p.westWing!==westFreight(s))return false;
   if (!finite(s.cash,s.next,s.serial,s.locked,s.kick.t,s.kick.power,s.kick.a,s.freeze,s.slow,s.chill,
       s.transition,s.formShift,p.maxFlasks,p.reload,p.dashCD,p.walk,p.speed,p.stun,p.hurt,p.guardCD,
@@ -155,7 +156,7 @@ function validMotion(s) {
         !rosterOK(s,enemyAt[b.key])) return false;
   } else {
     // Probe a copy. The support check resolves stair height in place.
-    const q={...p,freight:townFreight(s),westWing:westFreight(s),groveRoot:groveAllowed(s),skiff:skiffReady(s)};
+    const q={...p,freight:townFreight(s),westWing:westFreight(s),groveRoot:groveAllowed(s),skiff:skiffReady(s),keelRamp:keelDelivered(s)};
     const axle=legacyAxleFoot(s);
     const older=axle?.floor??legacyKilnFloor(s)??legacyGradeFloor(s);
     if(axle)Object.assign(q,axle);
@@ -271,7 +272,7 @@ export function validState(s) {
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||
      !declared(t.arc?.bankFinds,id=>t.arc?.openedBanks?.includes(id)))return false;
   if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 && !raisedTown(s,p) && !raisedWharf(s,p) && legacyKilnFloor(s)==null &&
-        (b||cut||Math.abs(p.floor-(kilnSupport(p)?.floor??gradeSupport(p)?.floor??surveyFoot(p,.02,p.floor,crossWays(s))?.floor??-99))>.02) ||
+        (b||cut||Math.abs(p.floor-(kilnSupport(p)?.floor??gradeSupport(p)?.floor??surveyFoot(p,.02,p.floor,crossWays(s),{keelRamp:keelDelivered(s)})?.floor??-99))>.02) ||
       !['ns', 'ew'].includes(p.bridge) || !list(p.buffer, 16) || (p.swing &&
         (!known(moves, p.swing.key) || !list(p.swing.beats, 20) ||
           p.swing.tempo39!=null&&(p.swing.tempo39!==true||!isDelta(s.id)||!t.chronicle?.modern))) || (!p.hp && !s.death)) return false;

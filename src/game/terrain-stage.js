@@ -253,6 +253,7 @@ function faceBank(b,a,v,h,u,water,tint){
 // Never accumulate the identities of unrelated lots into a visible step.
 const flatElevation=-.013;
 export function layPlot(b,lot){
+ if(lot.pave)return lot.pave(b,courses(lot),faceBank);
  const h=lot.slope?-.009:lot.gate?-.011:flatElevation;
  const water=lot.zone.id==='upper'?-4.246:-1.103;
  for(const quad of courses(lot,lot.slope?.35:0))raised(b,quad,lot,h);
