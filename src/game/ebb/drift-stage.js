@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three.min.js';
 import {paintOnlyLayer} from '../lacquer.js';
-import {mooringId,driftId,deckBoundary,roofs,roofSurvey,cables,axle,crankLocal,driftNoteLocal} from './drift-layout.js';
+import {driftId,deckBoundary,roofs,roofSurvey,cables,axle,crankLocal,driftNoteLocal} from './drift-layout.js';
+import {frame,interp,carpentry,stain} from './festival-joinery.js';
 import {deckPose,driftActions} from './drift.js';
 import {clamp} from '../land.js';
 
@@ -38,40 +39,115 @@ export function berthRig(way,x,y){
    closed:[spool,[4.18,.11,-2.32],grooved,[4.28,.027,-1.84],[4.04,.027,-1.98],
    [4.06,.027,-2.23],[4.32,.027,-2.46],[4.58,.027,-2.37]]};
 }
-function rigLine(b,points,tint){
- const r=.064;
+function rigLine(b,points,open){
+ const {beam}=carpentry(b);
  for(let i=1;i<points.length;i++){
-   const a=points[i-1],z=points[i],dx=z[0]-a[0],dy=z[2]-a[2],d=Math.hypot(dx,dy),x=-dy/d*r,y=dx/d*r;
-   const a0=[a[0]+x,a[1],a[2]+y],a1=[a[0]-x,a[1],a[2]-y],z0=[z[0]+x,z[1],z[2]+y],z1=[z[0]-x,z[1],z[2]-y];
-   b.facet([a0,z0,z1,a1],tint,true,.08,.98);
-   b.facet([a1,z1,[z[0],z[1]-.056,z[2]],[a[0],a[1]-.056,a[2]]],'6b513e',false,0,.88);
+  const a=points[i-1],z=points[i];
+  const n=Math.max(1,Math.round(Math.hypot(z[0]-a[0],z[2]-a[2])/.228));
+  for(let j=0;j<n;j++){
+   const c=open?['e1b674','f6d68d','dab67a']:['986a39','ce9554','b98046'];
+   beam(interp(a,z,j/n),interp(a,z,(j+1)/n),.122,.102,c[j%3],.036);
+  }
  }
 }
-export function mountTrestleRig(o,group,put,mat,batch,way,isOpen){
- if(o.id!==mooringId)return ()=>{};
- const wheel=put('TurtleCounterweight',crankLocal.x,crankLocal.y,.91,-.359).getObjectByName('TurtleCounterweightLid');
- const at=berthRig(way,o.x,o.y), off=batch(),on=batch(),guide=batch();
- rigLine(off,at.closed,'c9a277');rigLine(on,at.open,'ecd39d');
- const plate=([x,h,y],r)=>{
-   guide.ring([x,y],r,.067,h-.017,'b88d62',12,.15);
-   guide.line([x-r,y],[x+r,y],.072,h-.024,'605048');
- };
- plate(at.grooved,.23);plate(at.throat,.26);
- // The line ends in a low forged cleat in the already rail-side part of
- // the landing, not in the air or across the clear walking centre.
- const [x,h,y]=at.anchor;
- guide.ring([x,y],.146,.062,h+.014,'a77c56',12,.07);
- guide.ring([x,y],.146,.065,h-.082,'625143',12);
- guide.line([x-.1,y],[x+.1,y],.084,h+.012,'d3aa73',.1);
- const loose=off.bake(mat),taut=on.bake(mat);group.add(loose,taut,guide.bake(mat));
- let before=null,start=0;
- return (s,frame)=>{
-   const open=isOpen(s);if(before===false&&open)start=s.now;
-   if(!open)start=0;
-   before=open;loose.visible=!open;taut.visible=open;
-   if(wheel){const u=start&&!frame.reduced?clamp((s.now-start)/.78):1;
-     wheel.rotation.x=open?.88+(u*u*(3-2*u))*Math.PI*2:0;
+// The strop winds over a horizontal axle just above the service hatch.
+// Both grips clear the player's body at the operating point. One rests
+// high on the left cheek. The other hangs over the hauling eye.
+function windlass(group,batch,mat){
+ const a=.354,base=frame(crankLocal.x,0,crankLocal.y,a);
+ const feet=batch(),drum=batch();
+ const {beam,face}=carpentry(feet);
+ const spin=carpentry(drum);
+ for(const side of [-1,1]){
+  const u=side*.933;
+  for(const dz of [-.424,.424]){
+   beam(base(u,.083,dz),base(u,.593,.0),.207,.218,'87512e');
+   beam(base(u,.113,dz*1.064),base(u,.169,dz),.236,.245,'c59348');
+  }
+  beam(base(u,.172,-.565),base(u,.172,.565),.21,.209,'553320');
+  beam(base(u,.619,-.231),base(u,.619,.231),.251,.192,'60432a');
+  for(const offset of [-.105,.105]){
+   const pt=(t,r)=>base(u+offset,.57+Math.cos(t)*r,Math.sin(t)*r);
+   for(let k=0;k<6;k++){
+    const t=2.48*(k/6-.5),n=t+2.48/6;
+    face([pt(t,.213),pt(n,.213),pt(n,.143),pt(t,.143)],'d59745');
+    if(offset>0)face([pt(t,.213),pt(n,.213),base(u-offset,.57+Math.cos(n)*.213,Math.sin(n)*.213),base(u-offset,.57+Math.cos(t)*.213,Math.sin(t)*.213)],'bb8143');
    }
+  }
+ }
+ // Geometry in the moving component is relative to the spindle centre.
+ const shaft=(u,t,r)=>[u,r*Math.cos(t),r*Math.sin(t)];
+ spin.beam([-1.263,0,0],[1.264,0,0],.181,.183,'96663c');
+ const barrel=(layers,n)=>{
+  for(let k=0;k<n;k++){
+   const t=2*Math.PI*k/n,p=2*Math.PI*(k+1)/n;
+   for(let j=1;j<layers.length;j++){
+    const [x,h]=layers[j-1],[y,r,c,lit=0]=layers[j];
+    spin.face([shaft(x,t,h),shaft(y,t,r),shaft(y,p,r),shaft(x,p,h)],c,lit,.971+.095*Math.sin(2.31*k));
+   }
+  }
+ };
+ barrel([[-.829,.11],[-.829,.306,'714227'],[-.736,.311,'b58149'],[-.685,.182,'844625'],[.699,.182,'42281d'],[.734,.321,'7d4826'],[.826,.321,'d5a058'],[.826,.106,'56341d']],12);
+ for(let j=0;j<12;j++){
+  const x=j*.112-.664;
+  barrel([[x,.185],[x+.035,.248,'7a542f'],[x+.093,.254,'d39e58'],[x+.111,.185,'966337']],12);
+ }
+ for(const side of [-1,1]){
+  const u=side*1.186;
+  const at=(t,r)=>shaft(u,t,r);
+  for(let k=0;k<12;k++){
+   const t=k*Math.PI/6,n=t+Math.PI/6;
+   spin.beam(at(t,.462),at(n,.462),.097,.127,'d49744');
+   if(k%2===0)spin.beam(at(t,.043),at(t,.439),.057,.066,'b4813e');
+  }
+  const handle=side<0?-.286:2.46;
+  spin.beam(at(handle,.396),at(handle,.538),.093,.132,'704120');
+  spin.beam(at(handle,.538),shaft(u+side*.471,handle,.538),.159,.151,'efb149',.127);
+  spin.beam(shaft(u+side*.426,handle,.538),shaft(u+side*.538,handle,.538),.193,.188,'e7ca83',.31);
+ }
+ const cheeks=feet.bake(mat),spindle=drum.bake(mat),orientation=new T.Group();
+ cheeks.name='WinchCheeks';spindle.name='HaulDrum';
+ orientation.position.set(...base(0,.572,0));
+ orientation.rotation.y=-a;orientation.add(spindle);
+ group.add(cheeks,orientation);
+ return spindle;
+}
+
+export function mountTrestleRig(o,group,mat,batch,way){
+ const spindle=windlass(group,batch,mat);
+ const at=berthRig(way,o.x,o.y),off=batch(),on=batch(),guide=batch(),eye=batch();
+ rigLine(off,at.closed,false);rigLine(on,at.open,true);
+ const plate=(b,[x,h,y],r)=>{
+   b.ring([x,y],r,.067,h-.017,stain('c48852'),12,.035);
+   b.line([x-r,y],[x+r,y],.072,h-.024,stain('605048'));
+ };
+ plate(guide,at.grooved,.23);plate(eye,at.throat,.26);
+ // Only the eye in the actual landing can carry this strop. When the
+ // berth is submerged there is no visible fitting suspended in the air.
+ const [x,h,y]=at.anchor;
+ eye.ring([x,y],.146,.062,h+.014,stain('b38b51'),12,.035);
+ eye.ring([x,y],.146,.065,h-.082,stain('735139'),12);
+ eye.line([x-.1,y],[x+.1,y],.084,h+.012,stain('d3aa73'),.064);
+ const loose=off.bake(mat),taut=on.bake(mat),landing=eye.bake(mat);
+ loose.name='CoiledPainter';taut.name='PaidPainter';landing.name='LandingEye';
+ group.add(loose,taut,landing,guide.bake(mat));
+ const attr=taut.geometry.attributes.position,rest=attr.array.slice();
+ let last=0;
+ return ({open,pull})=>{
+   loose.visible=!open;taut.visible=landing.visible=open;
+   spindle.rotation.x=open?-pull*(Math.PI*2+.697):0;
+   // The slack is taken up along the length of the paid line. Pin both
+   // ends, even halfway through a rapid input, and settle without drift.
+   const slack=open?1-pull:0;
+   if(slack===last)return;
+   last=slack;
+   for(let i=0;i<rest.length;i+=3){
+    const t=clamp((rest[i+2]-at.grooved[2])/(at.anchor[2]-at.grooved[2]));
+    const swing=4*t*(1-t)*slack;
+    attr.array[i]=rest[i]-.59*swing;
+    attr.array[i+1]=rest[i+1]+.39*swing;
+   }
+   attr.needsUpdate=true;
  };
 }
 

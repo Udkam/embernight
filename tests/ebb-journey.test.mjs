@@ -92,6 +92,10 @@ test('every lower district has a walkable way in both directions; every crossing
       else if(path.clock)assert.ok(excursion>.75&&excursion<.88,path.slug+' stays at the surveyed recessed height');
       else if(path.slug==='CalibrationWalk')assert.ok(low===0&&high>1.91&&high<1.94,'the ridge falls back into the star hollow');
       else if(path.slug==='ReedTowpath')assert.ok(low===0&&high>.61&&high<.63,'the towpath rises to the sedge shelf');
+      else if(path.slug==='AirlockToWharfTrestle')assert.ok(low===0&&high>1.22&&high<1.25,'the steam bed follows the timber curve');
+      else if(path.slug==='CrystalToAirlock')assert.ok(low===0&&high>.80&&high<.83,'the exposed shoulder of the meltwater cut');
+      else if(path.slug==='GillsToAirlock')assert.ok(low===0&&high>.68&&high<.71,'the high gear housing clears the gutter');
+      else if(path.slug==='KeelboneToAirlock')assert.ok(low===0&&high>1.36&&high<1.39,'the rib haulers rise to a second landing');
       else assert.equal(excursion,0,path.slug+' remains as surveyed');
     }
   }

@@ -121,9 +121,17 @@ export function routeMarker(p,g,project,{w,h,portrait},low){
   // A short first segment must never grow into a ray through a shop.
   // Walk the polyline for a few metres. If it bends, use the local tangent.
   const hero=project(p);
-  for(let range=portrait?4.1:5.12;range>1;range-=.39){
+  // On a completed trial the next destination becomes live immediately,
+  // while the box is still entering the cradle. Search *along the actual
+  // route* for dry stone first. No arrow is better than a sign on the seal.
+  const chamber=islands.Airlock;
+  const clear=q=>Math.max(abs(q.x-chamber.x),abs(q.y-chamber.y));
+  const atPool=clear(p)<9.17&&!g.local&&line.length&&clear(line.at(-1))>5.45;
+  const far=portrait?4.1:5.12;
+  for(let range=atPool?15.97:far;range>1;range-=.39){
     const q=lead(p,line,range);
     if(!q)return null;
+    if(atPool&&(clear(q)<5.42||clear(q)>8.77&&range>far))continue;
     const point=project(q,.091),{x,y}=point;
     if(x<33||x>w-33||y<(portrait?151:x<409?165:92)||y>min(h-86,low)-27)continue;
     const v=lead(p,line,range+.38),z=v&&project(v,.091);

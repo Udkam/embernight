@@ -33,6 +33,10 @@ const theatre=[
  [431.73,-56.76,15.63,10.22,1.03,1.47,.854,24.74,.224],
 ];
 const valley=[
+ [274,141,16.8,16.7,0,.32,.769,29.22,0],
+ [287.23,151.63,11.84,10.99,1.64,2.07,.649,24.79,-.167],
+ [293.66,159.37,9.48,9.65,1.08,1.98,.516,22.93,-.196],
+ [302,169.94,14.12,13.12,1.57,4.74,.663,29.86,.121],
  [292.3,174.23,7.1,9.4,-2.4,2.53,.807,23.4,-.119],
  [285.3,178.86,7.31,8.6,-3.11,3.21,.491,21.1,-.248],
  [277.23,181.1,9.35,10.2,-2.12,2.12,.739,23.77,-.103],
@@ -73,12 +77,26 @@ export function streetFrame(s,ratio,home,reduced=false){
  const span=width/sum;
  const w=portrait?max(15.37,span*.67,ratio*span):max(span*.802,ratio*span*.5625);
  const lead=portrait?.64:1;
- return {
+ const frame={
   x:mix(home.x,(p.x+lead*dx/sum)*(1-dial)+172.16*dial),
   z:mix(home.z,(p.y-(portrait?.88:1)*dz/sum)*(1-dial)+(portrait?.89:1.231)*dial),
   w:mix(home.w,w),phi:mix(home.phi,reduced?(portrait?.91:.764):angle/sum*(portrait?.71:1)+(portrait?.324:0)),
   theta:reduced?0:yaw*weight/sum*(portrait?.49:1)
  };
+ // Leave the four cardinal handles on their screen axes. Panning with
+ // a side handle used to carry the opposite one beyond a phone's glass.
+ // Use the same composition on departure, including after the last pull.
+ const r=Math.hypot(p.x-274,p.y-141);
+ if(r<14.43){
+   const u=clamp((14.43-r)/7.23),k=u*u*(3-2*u);
+   const w=portrait?max(17.23,ratio*26.64):max(23.93,ratio*16.54);
+   frame.x+=k*(274+(p.x-274)*(portrait?.044:.131)-frame.x);
+   frame.z+=k*(141+(portrait?.02:1.48)+(p.y-141)*.041-frame.z);
+   frame.w+=k*(w-frame.w);
+   frame.theta*=1-k;
+   if(!reduced)frame.phi+=k*((portrait?1.124:.813)-frame.phi);
+ }
+ return frame;
 }
 // During a cast, clear a landing hidden by the health sash. The eyes
 // follow only the real star. No turn or shift of the input axes. The

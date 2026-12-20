@@ -26,7 +26,7 @@ import {wickRoster} from './backstage.js';
 import {winterLedger,winterOpen} from './winter-banks.js';
 import {reelExit,setReelExit,affirmReelExit} from './reel-exit.js';
 import {bankCache,outerCaches} from './bank-cues.js';
-import {driftAct,driftOutcome,trestleCrank,driftStory} from './drift.js';
+import {driftAct,driftOutcome,trestleCrank,driftStory,recordHaulIn,readMooring} from './drift.js';
 import {driftId} from './drift-layout.js';
 import {marketWindow,marketPost} from './foil.js';
 import {counterRoom} from './foil-layout.js';
@@ -500,9 +500,10 @@ export class LowJourney extends RiverJourney {
       if(gate){hint(s,gate,3.72);return;}
       if(!a.driftRig){
         a.driftRig=true;s.done[s.id]=true;s.p.openRoutes=crossWays(s);s.pin=driftId;
+        recordHaulIn(s);
         voice(s,'hatch',.488,.879,q.pos);
         hint(s,'船已靠稳。沿绷紧的泊绳登船。',4.38);this.save(true);
-      }else hint(s,'绳仍搭在肩头，灯在水面。',3.429);
+      }else hint(s,readMooring(s),4.561);
       return;
     }
     if(q.id==='driftStory'&&driftStory(s)&&!a.driftMail&&a.driftResult){

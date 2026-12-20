@@ -4,6 +4,7 @@ import {gradeProfile} from './graded-path.js';
 import {stain,carpentry,frame} from './festival-joinery.js';
 import {reedFan} from './reed-margin.js';
 import {sedgeApron} from './slough-water.js';
+import {shipway} from './shipyard-earth.js';
 
 const {sin,cos,min,max,hypot,abs}=Math;
 const sat=x=>min(1,max(0,x));
@@ -130,6 +131,8 @@ export function outerSkin(bank,bed,hem){
 }
 
 export function mountOuterBank(way,batch,light){
+ const yard=shipway(way,batch,light);
+ if(yard)return yard;
  const group=new Group(),bed=batch(),hem=batch(),mat=light.material(),bedMat=light.material();
  group.name=way.slug;
  if(mat.uniforms)mat.uniforms.printGain={value:0};

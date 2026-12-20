@@ -98,6 +98,10 @@ export function deepSignal(s,far=false) {
   if(foil&&finished(s,s.id)&&!a.marketReceipt&&dist(s.p,foil)<(far?10:1.92))
     return {id:'marketPost',name:'撤账收据',action:'翻看收据',pos:foil};
   const crank=trestleCrank(s);
+  // Once the gangway is out, the mooring and its journal are optional
+  // close readings. A second gold beacon behind the player competes
+  // with the actual berth at the bend.
+  if(crank&&a.driftRig)far=false;
   if(crank&&dist(s.p,crank)<(far?10:2.02))
     return {id:'trestleCrank',name:'泊船绞柄',action:a.driftRig?'看灯绳':'把船绞过来',pos:crank};
   if(crank&&!finished(s,s.id))return null;

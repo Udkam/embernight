@@ -8,6 +8,28 @@ import {crestContact,crestWalk} from './drift-refuge.js';
 const [dx,dy]=driftPos;
 const pole=q=>({x:dx+q.x,y:dy+q.y});
 const slot=(s)=>s.fight?.drift;
+// Store only the time of the actual pull, never a new save flag. A fresh
+// import observes the resolved state and cannot wind the winch a second time.
+const pulls=new WeakMap();
+export function recordHaulIn(s){
+ pulls.set(s,s.now);
+}
+export function quayAction(s,open,reduced){
+ const stage=s.tide?.arc?.driftResult||null;
+ const at=pulls.get(s);
+ const moving=open&&!stage&&s.id===mooringId&&!reduced&&Number.isFinite(at)&&s.now>=at;
+ const time=moving?Math.min(3,s.now-at):3;
+ const u=Math.min(1,time/1.294);
+ const pull=!open?0:u*u*(3-2*u);
+ return {open,pull,time,stage};
+}
+export function readMooring(s){
+ const stage=s.tide.arc.driftResult;
+ if(stage==='fast')return '三窗都糊上了新纸。往船的低舷走，赶得上百汤井的早市。';
+ if(stage==='lights')return '三扇窗都开了。沿着水上的屋脊，能走到葬雪礼堂。';
+ if(stage==='still')return '船还停在岸边。有人把茶端到了窗前。';
+ return '船身低下来，灯绳才松。趁那一刻解开它。';
+}
 export const trestleCrank=s=>s.id===mooringId?{x:mooringPos[0]+crankLocal.x,y:mooringPos[1]+crankLocal.y}:null;
 export const driftStory=s=>s.id===driftId?pole(driftNoteLocal):null;
 const enabled=s=>s.id===driftId&&[turtleKey,'encore'+driftId].includes(s.fight?.key);

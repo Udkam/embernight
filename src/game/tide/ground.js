@@ -139,7 +139,7 @@ export function legacyAxleFoot(s){
 export function legacyGradeFloor(s){
  const root=legacyRootFloor(s);
  if(root!=null)return root;
- if(s.p.floor===0&&!s.fight&&!s.cut&&!s.death&&['ReedWeir','WharfTrestle','StarExchange','Epicycle'].includes(s.id)){
+ if(s.p.floor===0&&!s.fight&&!s.cut&&!s.death&&['ReedWeir','WharfTrestle','StarExchange','Epicycle','Airlock','Gills','Keelbone','Crystal'].includes(s.id)){
    // Migrate only the footprint of the former *flat* crossing. Neither
    // the new shoulders nor an unrelated quay gets this exemption.
    const q=gradeSupport(s.p,.02,null);

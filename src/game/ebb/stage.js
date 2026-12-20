@@ -117,7 +117,8 @@ import {mountReelExit} from './reel-exit-set.js';
 import {mountReelSplice} from './reel-splice-set.js';
 import {mountBackwash} from '../tide/backwash-set.js';
 import {shadeRoom,shadeLampPosts} from './shade-lamp.js';
-import {driftId} from './drift-layout.js';
+import {driftId,mooringId} from './drift-layout.js';
+import {quayAction} from './drift.js';
 import {counterEntry,counterRoom,counterStand,ticketPoint} from './foil-layout.js';
 import {mountLedger} from './foil-stage.js';
 import {doubleId} from './pair-layout.js';
@@ -132,6 +133,8 @@ import {mountSkySight,mountSkyBridge} from './sky-sight-set.js';
 import {mountIceHearth} from './ice-hearth-set.js';
 import {mountWhaleBaffles} from './whale-baffle-set.js';
 import {mountAirlock} from './airlock-set.js';
+import {mountTrialBasin} from './trial-basin.js';
+import {mountShipwright,lightPaper} from './shipwright-quay.js';
 import {mountLungLetter} from './lung-letter-set.js';
 import {stitchRoom,stitchFoot} from './lung-letter.js';
 import {lionCourt} from './lion-watch.js';
@@ -461,7 +464,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const axleRails=o.id===axleWay.end;
   const glass=mountGlasshouse(o,batch,mat,group,clip,creeks[o.id]);
   const slip=o.id===stitchRoom&&mountWhaleSlip(o,group,batch,light);
-  if(!glass&&!slip&&o.id!==driftId&&o.id!==lockCourt)group.add(court(o,mat,colors,axleRails));
+  if(!glass&&!slip&&o.id!==driftId&&o.id!==lockCourt&&o.id!==airlockRoom&&o.id!==mooringId)group.add(court(o,mat,colors,axleRails));
   const axleMouth=axleRails&&mountLockMouth(o,batch,light);
   if(axleMouth){
     axleMouth[0].name='AxleRimClosedRail';axleMouth[1].name='AxleRimOpenRail';
@@ -484,8 +487,20 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     return item;
   };
   const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':o.id===pendulaRoom?'PendulaInvertedBell71':kilnWorks(o)?'KilnAshTrough100':colors[2],side=(o.slot+o.book)%2?1:-1;
+  if(o.id===airlockRoom){
+    lightPaper();
+    const water=mountTrialBasin(o,group,batch,light),pull=mountAirlock(o,put,group,batch,light);
+    return {group,lamps,draw(s,t,f){water(s,f);pull(s,f);}};
+  }
+  if(o.id===mooringId){
+    const yard=mountShipwright(o,group,batch,light);
+    const renderTrestle=mountTrestleRig(o,group,yard.wood,batch,crossings.DriftMooring);
+    return {group,lamps,draw(s,t,f){
+      const action=quayAction(s,roadAllowed(s,crossings.DriftMooring),f.reduced);
+      renderTrestle(action);yard.draw(s,f,action);
+    }};
+  }
   const floating=mountDrift(o,group,put,mat,batch),clockGate=mountClockBank(o,group,batch,mat);
-  const renderTrestle=mountTrestleRig(o,group,put,mat,batch,crossings.DriftMooring,s=>roadAllowed(s,crossings.DriftMooring));
   if(o.id===counterEntry){
     put('ReceiptCounter',counterStand.x,counterStand.y,.81,-.41);
     put('NightTillParcels',counterStand.x-1.43,counterStand.y+1.73,.68,.107);
@@ -553,7 +568,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
       w:o.id===lionCourt?.563:o.book===3||o.book===5?-1.773:1.311});
   }
   const renderSpyglass=mountSkySight(o,put,spyglass),renderIceHearth=mountIceHearth(o,put),renderThreshold=mountBellThreshold(o,put),renderScale=mountCounterScale(o,paperScale),renderShade=mountShadeLamps(o,put,shadeKeepers);
-  const renderBaffles=mountWhaleBaffles(o,put),renderAirlock=mountAirlock(o,put,group,batch,light),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put,group,batch,mat);
+  const renderBaffles=mountWhaleBaffles(o,put),renderBloom=mountAuroraBloom(o,put),renderPetals=mountPetalWorkshop(o,put,group,batch,mat);
   const shore=banks[o.id];
   const shoreArt=slip||oldBanks.has(o.id)||o.id===lockCourt?[]:shoreProps(o);
   const orchardBeds=[];
@@ -644,7 +659,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
       axleMouth[0].visible=!open;axleMouth[1].visible=open;
     }
     renderApronPleats(s,frame);renderStarRoad(s);drawEclipseLeaf(s);orchardBeds.forEach(draw=>draw(s));
-    renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderSplice(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderAirlock(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
+    renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderSplice(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
       const sheet=docket.getObjectByName('DocketProofPaper');
@@ -672,7 +687,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     }
     renderBloom(s,frame);renderPetals(s,frame);drawDewCopy(s,frame);renderMayfly(s,t,frame);
     const here=s.id===o.id,combat=here&&!!s.fight;
-    floating?.draw(s,frame);renderTrestle(s,frame);clockGate(s);
+    floating?.draw(s,frame);clockGate(s);
     renderLockGear(combat?s.fight.lockWatch?.scene:null,here?frame.lockShift:null);
     renderLockYard(s,frame);
     for(const [i,part] of pairs.entries()){
