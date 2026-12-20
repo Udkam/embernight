@@ -77,6 +77,8 @@ import {mountClockBank,mountClockBackchannel} from './clock-backchannel-set.js';
 import {mountLanternArcade} from './lantern-arcade-set.js';
 import {mountObservatory} from './observatory-set.js';
 import {mountMachineWay,mountWeightYard} from './machine-set.js';
+import {mountReedHall,reedRoom} from './reed-hall.js';
+import {reedLanding} from './reed-hall-ways.js';
 import {mountJury} from './jury-set.js';
 import {mountGlasshouse,glassLanding} from './glasshouse-set.js';
 import {glassRoom} from './glass-runnel.js';
@@ -418,6 +420,8 @@ function court(o,mat,colors,axleRails=null){
   return b.bake(mat);
 }
 function walkway(link,mat,colors){
+  const sounding=reedLanding(link,batch,mat);
+  if(sounding)return sounding;
   const [,,,floor,side,trim,gilt,lamp]=colors,b=batch(),seed=rnd(178);
   for(let i=1;i<link.points.length;i++){
     const p=link.points[i-1],q=link.points[i],dx=q[0]-p[0],dy=q[1]-p[1],length=hypot(dx,dy);
@@ -820,6 +824,11 @@ export function mountDelta(scene,kit,light,stage){
   };
   const build=(id)=>{
     const o=islands[id];
+    if(id===reedRoom){
+      const obj=mountReedHall(o,batch,light,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     if(id===huntRoom||id===exchangeRoom){
       const obj=id===huntRoom?mountWeir(o,batch,light):mountSummit(o,batch,light);
       built.set(id,obj);root.add(obj.group);
