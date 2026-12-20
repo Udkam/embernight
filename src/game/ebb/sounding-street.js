@@ -8,7 +8,7 @@ import {laneFrame} from './sounding-lane.js';
 const {cos,sin,ceil}=Math;
 const scheme={
  Wick:['8a5740','703d31','bd8252','55372f'],
- Silt:['a96144','a97759','926649','7c4734'],
+ Silt:['62625b','87765c','777161','675b4e'],
  Crust:['8e9996','6d8487','527179','778d93'],
  Catch:['5c554b','75695d','635249','504d46'],
  Dust:['82715a','635849','6f6251','8a705a']
@@ -95,8 +95,14 @@ function nearTrade(id,b,at,len,tail,w){
   const cols=[-w,-1.317,-.23,.845,1.923,w];
   for(let j=1;j<cols.length;j++)span(a,z,cols[j-1],cols[j]-.018,-.01,tones[(i+j*5)%4],.88+.13*sin(i*2+j));
  }
- crossDrain(b,at,len+3.748,w,'967356');
- crossDrain(b,at,len+6.287,w,'795845');
+ if(id==='Silt'){
+  // Beyond the fold the west shoulder enters the potter's floor first.
+  // Don't draw a transverse grate on top of the wet workshop floor.
+  crossDrain(b,at,len+1.469,w,'786854');
+ }else{
+  crossDrain(b,at,len+3.748,w,'967356');
+  crossDrain(b,at,len+6.287,w,'795845');
+ }
 }
 export function mountMarketStreet(link,batch,light,landing){
  if(link.street!==heart||!scheme[link.end])return;

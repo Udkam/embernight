@@ -77,7 +77,7 @@ function dryingYard(b){
  const band=(shape,lo,hi,colour)=>{
   for(let i=0;i<shape.length;i++){
    const j=(i+1)%shape.length;
-   b.facet([row(shape,i,lo),row(shape,j,lo),row(shape,j,hi),row(shape,i,hi)],colour,false);
+   b.facet([row(shape[i],i,lo),row(shape[j],j,lo),row(shape[j],j,hi),row(shape[i],i,hi)],colour,false);
   }
  };
  band(deck,[-1.48,-1.51,-1.60,-1.55],shelf,'675740');

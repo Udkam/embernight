@@ -11,7 +11,7 @@ export const skiffs=['飞白','牵丝','温碗','拾手套','留一刻','引七�
 const aims=[
  '穿过三道笔锋里没上墨的窄处',
  '沿桥冲过绷紧的提线，两根都要剪断',
- '在纹碗圈停下接热汤，步行送到金边碗',
+ '在青花碗上停步接汤，走到金边碗上放下',
  '到绳尾拾手套，沿绳折回雪地的掌印',
  '立进齿轮圈，指针过顶的缺口时按交互',
  '踩过三颗亮星，循星线到对岸',
@@ -65,6 +65,12 @@ function light(s,st){
   st.stage++;ring(s,s.p,1.271,'mint',.382);voice(s,'peg',.518,.818+st.stage*.129,s.p);
 }
 const atop=(u,z,[x,y],r=1.12)=>hypot(u-x,z-y)<r;
+// The glaze and the drill share one footprint, including the return trip.
+export const soupRadius=1.12;
+export function soupInHand(s){
+  const st=tried.get(s);
+  return st?.lane.k===2&&st.stage===1&&!canFerry(s,st.lane.destination)&&laneAt(s)?.lane===st.lane?st.wait:0;
+}
 export function drill(s,save){
   const info=laneAt(s);
   if(!info){tried.delete(s);return;}
@@ -88,9 +94,13 @@ export function drill(s,save){
       else if(!st.failed){restart();voice(s,'stave',.474,.747,s.p);}
     }
   }else if(k===2){
-    const on=atop(u,z,kiln[st.stage]||kiln[1]);
-    if(st.stage&&(s.p.dodge||st.wait===0))restart();
-    else if(on){
+    const on=atop(u,z,kiln[st.stage]||kiln[1],soupRadius);
+    if(st.stage&&(s.p.dodge||st.wait===0)){
+      st.spilt=!!s.p.dodge;restart();
+    }
+    // Leaving the first dish with a dash used to refill the bowl for
+    // one tick, suppressing the spill message before the next frame.
+    else if(on&&!s.p.dodge){
       st.failed=false;st.hold=min(1,st.hold+1/(120*(st.stage?.313:.615)));
       if(st.hold>=1){
         st.hold=0;light(s,st);st.wait=4.915;
@@ -135,8 +145,9 @@ export function courseText(s){
     const side=strips[st.stage][0]>0?'右':'左';
     return '折渡   ·   第'+'一二三'[st.stage]+'笔穿过'+side+'侧留白';
   }
-  if(st.failed)return k===2?'汤凉了，回纹碗处重接':'可直接过桥，或退回桥头再试';
-  const next=k===2&&st.stage?'步行送到另一只碗   ·   '+st.wait.toFixed(1)+' 秒':
+  if(st.failed&&k===2)return (st.spilt?'冲刺洒了汤':'汤凉了')+'，回青花碗处重接';
+  if(st.failed)return '可直接过桥，或退回桥头再试';
+  const next=k===2&&st.stage?'走到金边碗上停步   ·   '+st.wait.toFixed(1)+' 秒':
      k===3&&st.stage?'拿到手套。折回红绳起点':k===4&&st.wait?'还差一点。再等下一圈':aims[k];
   return '折渡   ·   '+next;
 }
@@ -177,17 +188,28 @@ export function brushTrial(d,s,project,scale){
       diamond(...at(sign*off,d0),6.751,jade,blue,1.82);
     }
   }
-  if(k===2||k===3){
-    const posts=k===2?kiln:snow;
-    segment(...at(...posts[0]),...at(...posts[1]),blue,4.626);
-    segment(...at(...posts[0]),...at(...posts[1]),k===3?'#eb5954':amber,2.722);
-    posts.forEach((p,i)=>{
+  if(k===2){
+    // Both bowls are inlaid in the step. Only draw progress, on its lip.
+    const pos=kiln[st.stage];
+    if(!pos)return;
+    const [x,y]=pos;
+    glow(...at(x,y),scale*.984,st.stage?'#ffb35561':'#fff4c944');
+    if(st.hold>0){
+      const lip=Array.from({length:37},(_,n)=>{
+        const t=PI*(n*st.hold/18-.5);
+        return at(x+soupRadius*cos(t),y+soupRadius*sin(t));
+      });
+      shape(lip,null,blue,5.91,false);
+      shape(lip,null,jade,3.22,false);
+    }
+  }
+  if(k===3){
+    segment(...at(...snow[0]),...at(...snow[1]),blue,4.626);
+    segment(...at(...snow[0]),...at(...snow[1]),'#eb5954',2.722);
+    snow.forEach((p,i)=>{
       under(p,i<st.stage);
       const [x,y]=p;
-      if(k===2){
-        const col=i?amber:paper;shape([at(x-.62,y+.27),at(x-.286,y-.371),at(x+.29,y-.371),at(x+.62,y+.27)],col,blue,1.43);
-        if(i===st.stage&&st.hold>0)shape(Array.from({length:37},(_,n)=>at(x+1.136*cos(PI*n*st.hold/18),y+1.136*sin(PI*n*st.hold/18))),null,jade,4.854,false);
-      }else if(i===0){
+      if(i===0){
         shape([[.29,.481],[-.18,.699],[-.436,.32],[-.279,-.534],[.29,-.434],[.56,.031],[.47,.24],[.277,.088]].map(([u,v])=>at(x+u,y+v)),'#e43735',paper,1.79);
       }else{
         circle(...at(x,y-.16),scale*.29,paper);

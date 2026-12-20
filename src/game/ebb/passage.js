@@ -64,7 +64,7 @@ import {doubleId} from './pair-layout.js';
 import {inkResidue,inkLanding,ferryBeat} from './ink-borrow.js';
 import {bells} from './postmark.js';
 import {table,workSignal} from './workshops.js';
-import { courseText,dockPrompt,ferrySlip } from './ferry.js';
+import { courseText,dockPrompt,ferrySlip,soupInHand } from './ferry.js';
 import {canalCrossing,canalKey,canalRoom,canalRoute} from './machine-guide.js';
 import {nightPassage} from './night-passage.js';
 import {yardTrip,tripGuide,approachStreet} from './yard-guide.js';
@@ -153,7 +153,7 @@ export function deepSignal(s,far=false) {
   const dock=inkLanding(s);
   if(dock)add('inkboat','卷边逆渡','登船回退潮台',dock,1.912);
   const shelf=bankCache(s);
-  if(shelf)add('bankCache',shelf.name,id===dewCopyRoom?'收取碎金':'翻开暗匣',shelf.pos,1.817);
+  if(shelf)add('bankCache',shelf.name,id==='Spin'?'翻看皮围裙':id===dewCopyRoom?'收取碎金':'翻开暗匣',shelf.pos,1.817);
   if(id===heart)add('sound','退潮台','听钟与摆渡',o,3.152);
   else if(!done&&!rally(s,o.key)?.held)add('challenge',o.zh,keyhole(s,id)||(o.boss?'叩门':'迎战'),o,3.417);
   else if(done){
@@ -423,7 +423,7 @@ function gradedShoreGuide(s,goal,clue){
 
 export function deepGuide(s){
   if(!s.pin&&(offeredSeal(s)||followingInk(s)))return null;
-  if(hauling(s))return null;
+  if(hauling(s)||soupInHand(s))return null;
   if(petalLanding(s)&&!deepSignal(s))return null;
   return approachStreet(s,paperReturn(s,nextGuide(s)));
 }

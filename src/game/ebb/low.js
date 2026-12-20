@@ -85,6 +85,7 @@ const verdict={
   remember:['刻名','把下城写回航簿','天亮之前，你把每一个名字都写回去。河工歇下船桨。两岸的人轮流念，念到最后一个，天已大亮。'],
   answer:['代响','六印与六件信物俱全','你把六件信物放回六只碗，借它们敲出最后一声。铜管里传来六个孩子的声音，参差不齐地说：「回来啦。」'],
 };
+const apronHint='东窗下的地柜开了。皮围裙里有碎金。';
 export class LowJourney extends RiverJourney {
   resume(){
     const result=super.resume();applyGroveAccess(this.s);clearTeaNote(this.s);
@@ -288,7 +289,9 @@ export class LowJourney extends RiverJourney {
     if(b.inkSet?.bank?.opening&&outerCaches[s.id]){
       const led=a.openedBanks??=[];
       if(!led.includes(s.id))led.push(s.id);
-      hint(s,outerCaches[s.id].name+'已打开。',5.2);
+      if(s.id==='Spin'){
+        if(!a.bankFinds?.includes(s.id))hint(s,apronHint,5.2);
+      }else hint(s,outerCaches[s.id].name+'已打开。',5.2);
     }
     if(s.id===driftId&&!a.driftResult){
       const cords=b.drift?.cords;
@@ -516,6 +519,7 @@ export class LowJourney extends RiverJourney {
     if(q.id==='bankCache'){
       const c=bankCache(s);if(!c)return;
       (a.bankFinds??=[]).push(s.id);s.cash+=c.coin;s.stats.coins+=c.coin;
+      if(s.id==='Spin'&&s.toast?.msg===apronHint)s.toast=null;
       menu(this,c.name,c.story,[option('resume','收好碎金','碎金 +'+c.coin)]);
       voice(s,'crock',.544,.82,c.pos);this.save(true);return;
     }

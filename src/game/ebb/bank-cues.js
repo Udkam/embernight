@@ -7,6 +7,7 @@ import {crossingKind,bankExit,bankWind as beats} from './bank-layout.js';
 import {betweenCut,leaveInk,inkResidue,takeInk} from './ink-borrow.js';
 import {dewPair,acceptsDew,dewTransfer} from './dew-bloom.js';
 import {inkRun} from './ink-run.js';
+import {chargeReady,moves} from '../catalog.js';
 
 const residues={kiln:'axle',lens:'prism',mirror:'reflection',bloom:'petal'};
 const alive=s=>s.enemies.filter(e=>e.hp>0&&e.gather<.18);
@@ -16,7 +17,8 @@ const finite=Number.isFinite;
 const ease=x=>x*x*(3-2*x);
 const unit=x=>Math.max(0,Math.min(1,x));
 const safe=(s,p,r=.56)=>nearestSafe(s.id,p,r);
-export const bankReceiver=s=>{const kind=crossingKind(s);return kind?safe(s,local(s.id,bankExit[kind]),.68):null;};
+export const cachePoint=(id,kind)=>nearestSafe(id,local(id,bankExit[kind]),.68);
+export const bankReceiver=s=>{const kind=crossingKind(s);return kind?cachePoint(s.id,kind):null;};
 const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
 const rail=(s,start,end,eps=.33)=>dist(start,end)>1.2&&lineFree(s.id,start,end,eps);
 const ledger=s=>s.fight.inkSet.bank??={calls:0,finished:0,broken:0,borrowed:0,turns:0,next:.72,scene:null,play:null,
@@ -55,6 +57,9 @@ function wheelRun(s,e,trip,speed,redirect=false){
   const d1=dist(a,m),d2=dist(m,z);
   const time=Math.min(.98,(d1+d2)/speed), split=d1/(d1+d2);
   q.play={id:e.id,at:b.timer,ends:b.timer+time,points:trip,ratio:split,redirect};
+  // A borrowed cart has changed its line of travel. Resuming its old
+  // lunge after rounding the bend would strike from the abandoned origin.
+  if(redirect){e.attack=null;e.next=null;}
   e.a=direction(a,m);e.windCD=Math.max(e.windCD,1.17);
   b.attacker=Math.max(b.attacker,time+.22);
   if(!redirect){
@@ -73,7 +78,10 @@ function drive(s,q,dt){
   e.a=direction(...segment);e.speedNow=7.45;
   s.fight.attacker=Math.max(.25,s.fight.attacker);
   if(k>=1){
-    if(p.redirect&&dist(e,c)<.733){q.opening=true;effect(s,'smash',c,.719,{tone:'gold',r:2.17});voice(s,'hatch',.491,.769,c);}
+    if(p.redirect&&dist(e,c)<.733){
+      if(!q.opening)q.doorAt=t;
+      q.opening=true;effect(s,'smash',c,.719,{tone:'gold',r:2.17});voice(s,'hatch',.491,.769,c);
+    }
     q.play=null;return null;
   }
   return e.id;
@@ -115,9 +123,70 @@ function complete(s,kind,f,q,a,b){
 }
 
 export function sightOfBank(s){return s.fight?.inkSet?.bank;}
+// The closest active cart owns the tow. A stunned cart, a blocked turn
+// or an expired axle is not an invitation to spend a charge.
+function cartTow(s,m,recovery=0){
+  const carts=alive(s).filter(e=>e.model==='Wheel'&&Math.max(e.stun||0,e.stagger||0)<=recovery&&dist(m,e)<7.8)
+    .sort((a,b)=>dist(m,a)-dist(m,b));
+  for(const e of carts){
+    const trip=formTrack(s,e,bankReceiver(s));
+    if(trip)return {e,trip};
+  }
+  return null;
+}
+const bearsAxle=(s,g,d,m)=>onScreenLine(s,s.p,m,.23)&&(
+  inSwing(s.p,g.a,d.reach,d.spread,m,.83)||dist(s.p,m)<=.923||lineDist(m,g.started,s.p)<=.677);
+export function axleOffer(s){
+  if(crossingKind(s)!=='kiln'||s.cut||s.panel||s.death||s.fight.waiting)return null;
+  const q=sightOfBank(s),m=inkResidue(s);
+  if(q?.play?.redirect)return {state:'rolling',points:q.play.points,wheel:actor(s,q.play.id)};
+  if(m?.kind!=='axle'||q?.opening||s.tide?.arc?.openedBanks?.includes('Spin'))return null;
+  const p=s.p,charge=p.charge||0;
+  if(p.dodge)return null;
+  if(p.swing?.key==='quake'){
+    const d=moves.quake,delay=d.beats[0]-p.swing.t;
+    if(delay<0||m.ends<=s.fight.timer+delay||!bearsAxle(s,p.swing,d,m))return null;
+    const tow=cartTow(s,m,delay);
+    return tow?{state:'strike',m,points:tow.trip,wheel:tow.e}:null;
+  }
+  const busy=Math.max(p.stun||0,p.lag||0,p.swing?p.swing.duration-p.swing.t:0);
+  const until=m.ends-s.fight.timer-busy-Math.max(0,chargeReady-charge)-moves.quake.beats[0]-2/120;
+  if(until<=0)return null;
+  const take=charge>=chargeReady;
+  // The second light strike can briefly knock the cart back. If it
+  // recovers before the earliest possible quake, keep the charge cue.
+  const tow=cartTow(s,m)||cartTow(s,m,Math.min(.137,Math.max(0,chargeReady-charge)));
+  if(!tow){
+    const carts=alive(s).filter(e=>e.model==='Wheel');
+    return {state:!carts.length?'empty':carts.every(e=>dist(m,e)>=7.8)?'far':
+      carts.some(e=>dist(m,e)<7.8&&!e.stun&&!e.stagger)?'blocked':'dazed',m};
+  }
+  const angle=charge>0?p.chargeAim??p.a:direction(p,m);
+  const ready=bearsAxle(s,{a:angle,started:p},moves.quake,m);
+  if(!ready)return {state:take?'turn':'near',m};
+  return {state:take?'release':'charge',m,points:tow.trip,wheel:tow.e};
+}
 export function bankLine(s){
   const kind=crossingKind(s),q=kind&&sightOfBank(s),f=q?.scene,m=inkResidue(s);
   if(!kind)return null;
+  if(kind==='kiln'){
+    const offer=axleOffer(s);
+    if(offer)return {
+      rolling:'让陶车滚过弯，别在半路打停',
+      strike:'轮轴已咬合，准备让车过弯',
+      dazed:'车轮还没转起来，等它恢复',
+      far:'等陶车靠近轮轴',
+      blocked:'坯架挡住转弯，等车绕开',
+      empty:'陶车已碎，先躲开碎瓷',
+      near:'靠近地上的轮轴',
+      turn:'蓄力已满，转向轮轴',
+      release:'松开重击，让陶车撞坯门',
+      charge:'在轮轴旁蓄满重击，借车撞坯门',
+    }[offer.state];
+    if(q?.opening&&s.fight.timer-q.doorAt<1.55)return '坯门开了，战后去翻围裙';
+    if(f&&bankPreview(s)?.trace)return '斩断内弯轮迹，或侧身躲车';
+    return null;
+  }
   if(kind==='mirror'&&q?.loose)return '真珠落地。先截住去拾珠的守宫';
   if(kind==='lens'){
     if(f){
@@ -152,12 +221,10 @@ export function bankLine(s){
     return null;
   }
   if(m&&m.kind===residues[kind])return {
-    kiln:'在轮轴边蓄重击，推车撞开坯门',
     mirror:'朝双菱标记蓄重击，引真珠击碎底座',
   }[kind];
   if(!f)return null;
   return {
-    kiln:'风囊鼓起。别后退，切向轮痕内弯',
     mirror:'只追有影子、能压低手腕的真珠',
   }[kind];
 }
@@ -270,13 +337,11 @@ export function cutBankSwing(s,g,d){
 }
 export function borrowBank(s,g,d){
   const kind=crossingKind(s),m=inkResidue(s),b=s.fight;
-  if(!kind||g.key!=='quake'||m?.kind!==residues[kind]||b.timer-m.at<.019||
-    !onScreenLine(s,s.p,m,.23)||
-    !inSwing(s.p,g.a,d.reach,d.spread,m,.83)&&dist(s.p,m)>.923&&lineDist(m,g.started,s.p)>.677)return false;
-  const q=ledger(s),exit=bankReceiver(s);
+  if(!kind||g.key!=='quake'||m?.kind!==residues[kind]||b.timer-m.at<.019||!bearsAxle(s,g,d,m))return false;
+  const q=ledger(s);
   if(kind==='kiln'){
-    const e=alive(s).filter(e=>e.model==='Wheel'&&!e.stun&&!e.stagger&&dist(m,e)<7.8).sort((a,b)=>dist(m,a)-dist(m,b))[0];
-    if(!e||!wheelRun(s,e,formTrack(s,e,exit),10.18,true))return false;
+    const tow=cartTow(s,m);
+    if(!tow||!wheelRun(s,tow.e,tow.trip,10.18,true))return false;
   }else{
     const aim=safe(s,ahead(m,g.a,kind==='lens'?7.8:6.9));
     if(dist(aim,m)<1.5||!rail(s,m,aim))return false;
@@ -300,7 +365,7 @@ export const outerCaches={
 export function bankCache(s){
   const row=outerCaches[s.id],a=s.tide.arc;
   return row&&a?.openedBanks?.includes(s.id)&&!a.bankFinds?.includes(s.id)?
-    {...row,pos:safe(s,local(s.id,bankExit[row.kind]),.68)}:null;
+    {...row,pos:cachePoint(s.id,row.kind)}:null;
 }
 export function validBank(s){
   const b=s.fight,kind=crossingKind(s),q=b?.inkSet?.bank;
@@ -311,6 +376,7 @@ export function validBank(s){
   const f=q.scene,p=q.play;
   return nat(q.calls,4)&&nat(q.finished,12)&&nat(q.broken,12)&&nat(q.borrowed,12)&&nat(q.turns,12)&&
     finite(q.next)&&q.next>=0&&q.next<=b.timer+3.65&&typeof q.opening==='boolean'&&
+    (q.doorAt===undefined||kind==='kiln'&&q.opening&&finite(q.doorAt)&&q.doorAt>=0&&q.doorAt<=b.timer)&&
     (!q.carrier||nat(q.carrier,s.next))&&(!q.pending||near(q.pending))&&(!q.loose||near(q.loose))&&
     (!f||nat(f.a,s.next)&&nat(f.b,s.next)&&f.a!==f.b&&finite(f.at)&&f.at>=0&&f.at<=b.timer&&
       b.timer-f.at<1.21&&near(f.source)&&near(f.bend)&&near(f.foot)&&(!f.front||near(f.front)))&&

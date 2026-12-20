@@ -5,7 +5,8 @@ import {tideLand} from '../src/game/land.js';
 import {onLand,surveyFoot} from '../src/game/terrain.js';
 import {kilnSupport} from '../src/game/tide/ground.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
-import {islands} from '../src/game/ebb/delta.js';
+import {islands,crossings} from '../src/game/ebb/delta.js';
+import {gradeProfile} from '../src/game/ebb/graded-path.js';
 import {kilnDraftGate,kilnDraftSeconds} from '../src/game/ebb/kiln-spine.js';
 import {kilnPlaces,fittingProp} from '../src/game/ebb/kiln-trace.js';
 import {mountPorcelainYard,putClayFixture} from '../src/game/ebb/porcelain-yard-set.js';
@@ -67,6 +68,28 @@ test('the real oven, front recess, millstones, unloading cheeks and joinery have
   }
   assert.ok(samples>2100,[x0,y0,samples]);
  }
+});
+
+test('real west and east landings still have headroom off-centre, including the high shoulder under the throwing loft',()=>{
+ const {get,draw,skin}=scene(),s=body();
+ draw(s);
+ const geometry=skin(),way=crossings.TintToSpin.silk;
+ for(const name of ['ThrowingLights','ClayHeadrace','MillBridgeTree','ApronShutter'])
+  assert.ok(get(name)?.visible,name);
+ let checked=0,raised=0;
+ const clear=(x,y)=>{
+  const p={x,y},grade=gradeProfile(way,x,y);
+  const floor=grade.edge>0&&y<7.4?grade.floor:surveyFoot(p,.04,null,0)?.floor??0;
+  if(!tideLand.support(p,.377,{x,y,floor,openRoutes:0}))return;
+  checked++;
+  if(p.floor>.1)raised++;
+  const hits=geometry.heights(x,y).filter(h=>h>p.floor+.13&&h<p.floor+2);
+  if(hits.length)assert.fail('chest or face clipped by pottery '+JSON.stringify([x,y,p.floor,hits]));
+ };
+ for(const [x,y] of [[385.56,3.75],[384.71,2.653],[386.04,3.18],[404.805,9.3945]])clear(x,y);
+ for(const [x0,y0,x1,y1] of [[336.51,2,365.66,23.38],[379.37,-4.27,406,24.554],[365.58,2,379.88,15.71]])
+  for(let x=x0;x<x1;x+=.09671)for(let y=y0;y<y1;y+=.11293)clear(x,y);
+ assert.ok(checked>80000&&raised>1200,[checked,raised]);
 });
 
 test('the shutter withdraws into its sill, scuffs appear only on the real slope, and a restored closed gate hides them',()=>{

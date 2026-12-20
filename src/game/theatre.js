@@ -9,6 +9,7 @@ import {pumpDrain} from './ebb/mill-yard.js';
 import {streetFrame,puppetFrame,drumView,starView} from './street-frame.js';
 import {silverBasinFrame} from './ebb/silver-basin-frame.js';
 import {beachFrame} from './ebb/fallen-frame.js';
+import {potterView} from './ebb/porcelain-view.js';
 import {fishFrame} from './ebb/sounding-carp.js';
 import {snowChapelFrame} from './ebb/snow-chapel-view.js';
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
@@ -741,6 +742,7 @@ export async function theatre(canvas) {
       ({x,z,phi,w,theta}=streetFrame(s,ratio,{x,z,phi,w,theta},view.reduced));
       if(s.id==='Moonpool')({x,z,phi,w}=silverBasinFrame(s,ratio,{x,z,phi,w},view.reduced));
       if(b&&s.id==='Dust')({x,z,phi,w}=beachFrame(s,ratio,{x,z,phi,w},touch,view.reduced));
+      if(s.tide?.arc)({x,z,phi,w,theta}=potterView(s,ratio,{x,z,phi,w,theta},touch,view.reduced));
       if(!b)({x,z,phi,w}=fishFrame(s,ratio,{x,z,phi,w},view.reduced));
       if(b?.exchange)({x,z,w}=starView(s,ratio,{x,z,w,phi},view.reduced));
       if(b&&s.id==='Apron')({z,phi,w}=puppetFrame(s,target,ratio,{z,phi,w},view.reduced));

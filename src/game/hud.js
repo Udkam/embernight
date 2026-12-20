@@ -55,6 +55,7 @@ export function displayedNotice(s){
   if(s.tide?.arc&&s.fight?.key==='watch'&&s.fight.index===1&&s.toast?.msg===wordOf.watch[1]&&
     s.enemies.some(e=>e.hp&&e.model==='Twins'))return null;
   if((s.id==='Judges'||s.id==='GlassShed')&&s.fight&&s.toast?.msg===islands[s.id].rule)return null;
+  if((s.id==='Silt'||s.id==='Spin')&&s.fight&&s.toast?.msg===islands[s.id].rule)return null;
   if(s.id==='Turret'&&s.fight?.rookRails===1&&s.toast?.msg===islands[s.id].rule)return null;
   if(s.id==='Washbank'&&s.fight&&s.toast?.msg===islands.Washbank.rule)return null;
   if((s.id==='Blotter'||s.id==='Album')&&s.fight&&s.toast?.msg===islands[s.id].rule)return null;
@@ -439,6 +440,7 @@ function guide(d, s, view, L, opts, g) {
         // In the tall view the flowers and the carpenter's hands are
         // directly above the player. Keep the touch and label together.
         const under=s.id==='Sounding'||
+          (s.id==='Spin'&&target.id==='bankCache')||
           (s.id==='Proof'&&['recall','rune','drySheet'].includes(target.id))||
           (s.id==='Dewfall'&&['letter','bankCache'].includes(target.id))||
           portrait&&(target.id==='keelFit'||
@@ -470,6 +472,7 @@ function guide(d, s, view, L, opts, g) {
           text(target.name,a.x,a.y-17,14.12,'#dbcaaa','center','serif',520,105,2.81);
         }
       } else if (!interact&&a.x>=22&&a.x<=w-22&&!(target.id==='turn'&&awake(s))&&
+          !(s.id==='Spin'&&target.id==='bankCache')&&
           !(s.id==='Proof'&&target.id==='rune')&&
           !(s.id===drumRoom&&target.id==='craft')) {
         const k = 4.67 * sin(s.now * 2.77);

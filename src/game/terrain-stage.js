@@ -6,6 +6,7 @@ import {pigments,soak} from './shore-pigment.js';
 import {teaPigment} from './ebb/tea-atlas.js';
 import {teaGround} from './ebb/tea-ground.js';
 import {porcelainGround} from './ebb/porcelain-ground.js';
+import {slurryCoat} from './ebb/pottery-slip-paint.js';
 import {washCourt} from './ebb/pulp-ground.js';
 import {rookFooting} from './ebb/rook-bastion-footing.js';
 import {catchFooting} from './ebb/catch-floor.js';
@@ -289,6 +290,7 @@ function fallbackRoad(b,way,h,finish){
 
 export function mountTerrain(scene,batch,light){
  const material=terrainCoat(light),entries=[];
+ let pottery;
  let screenWood,pressWood;
  let printed=false;
  function entry(id,region,x,y,w,z,build,kind){
@@ -304,7 +306,7 @@ export function mountTerrain(scene,batch,light){
   entry(id,null,o.x,o.y,23,23,b=>{
    b.cap(loop,-.007,stain(tileColour(kind,o.x,o.y)));
    for(const {a,b:q} of borders(loop)){
-    if(kind!=='tea'&&kind!=='wick'&&kind!=='press'){
+    if(kind!=='tea'&&kind!=='wick'&&kind!=='press'&&kind!=='terracotta'){
      faceBank(b,a,q,-.007,-.007,-1.103,'4d4242');continue;
     }
     // Buried tea-room walls used to draw a dotted black semicircle
@@ -312,8 +314,8 @@ export function mountTerrain(scene,batch,light){
     const count=ceil(hypot(q[0]-a[0],q[1]-a[1])/.259);
     for(let i=0;i<count;i++){
      const [x,y]=interp(a,q,(i+.5)/count);
-     if(lots.some(lot=>(lot.zone.id===kind||kind==='press'&&lot.finish===kind)&&
-        !(lot.zone.id==='wick'&&lot.gate)&&within(lot,x,y,.052)))continue;
+     if(lots.some(lot=>(lot.zone.id===kind||(kind==='press'||kind==='terracotta')&&lot.finish===kind)&&
+        !(lot.gate&&(lot.zone.id==='wick'||kind==='terracotta'))&&within(lot,x,y,.052)))continue;
      // Both ends of the fly walk enter under a flat board. A vertical
      // fascia across the ramp would show as a dotted line at glancing angles.
      if((id==='Wick'||id==='Wings')&&gradeProfile(crossings.WickToWings.silk,x,y).edge>.036)continue;
@@ -343,11 +345,13 @@ export function mountTerrain(scene,batch,light){
    if(!show){if(row.mesh)row.mesh.visible=false;continue;}
    if(!row.mesh){
     const b=batch();row.build(b);
-    const coat=row.kind==='wick'?(screenWood??=wickGround(light)):
+    const coat=row.kind==='terracotta'?(pottery??=slurryCoat(terrainCoat(light))).material:
+     row.kind==='wick'?(screenWood??=wickGround(light)):
      row.kind==='press'?(pressWood??=propFloor(light)):material;
     row.mesh=top(b.bake(coat),row.kind);row.mesh.name='Street · '+id;scene.add(row.mesh);
    }
    row.mesh.visible=true;
   }
+  pottery?.draw(s,f);
  };
 }

@@ -12,8 +12,16 @@ test('the same mesh that is drawn has ground but no intersecting scenery under t
  const skin=clearanceMesh();
  const light={material:()=>({uniforms:{fade:{value:1},bakedClay:{value:0}}})};
  const parts=new Proxy({},{get:()=>new Group()});
- const batch=()=>({bake:()=>new Group(),facet:skin.facet});
+ // The vertical sides of the drying shelf never contribute a floor
+ // sample. Validate them before the slope filter can hide broken walls.
+ let cheeks=0;
+ const batch=()=>({bake:()=>new Group(),facet(face,colour,up){
+  for(const v of face)assert.ok(v.length===3&&v.every(Number.isFinite),'invalid kiln vertex '+JSON.stringify(v));
+  if(!up&&face.some(([x,,z])=>x>387&&x<392&&z>51.4&&z<53.4))cheeks++;
+  skin.facet(face,colour,up);
+ }});
  for(const w of ways)mountKilnWay(w,batch,light,parts);
+ assert.ok(cheeks>=16,'missing vertical faces of the clay trays and shelf');
  // The drying canopy and bank-supported table both survive trimming;
  // otherwise good clearance could simply mean the work face was removed.
  const drying=skin.heights(389.51,52.4);

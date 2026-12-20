@@ -488,7 +488,9 @@ export function buildBackstage(b,way){
    }
    // Dovetail the flat end under the first full course of drying boards.
    // Leave both raised spans and the dip to the changing house intact.
-   const end=house?x-394.789:rig?-39.46-y:0;
+   // At the south exit only the level part of the press is a tenon.
+   // Keep both shoulders of the cambered ramp on top of the threshold.
+   const end=house?x-394.789:rig?-39.46-y:dye?min(y-6.48,.417-9.5*abs(p.floor)):0;
    return {...p,floor:p.floor+.032-.081*min(1,max(0,end*2.867))};
   },
   paint(q){
@@ -508,6 +510,26 @@ export function mountBackstageWay(way,batch,light){
  if(way.silk.kind==='sceneCarrier'||way.silk.kind==='flyloft')mat.uniforms.printGain={value:0};
  mat.uniforms.bakedClay.value=['paperSilk','flyloft','audienceUnderwalk','dyePress'].includes(way.silk.kind)?0:.53;mat.uniforms.quay.value=way.silk.kind==='paperSilk'?1:1.14;
  if(way.slug==='AlbumToWings')toneInkSill(mat);
+ if(way.silk.kind==='dyePress'&&mat.fragmentShader){
+  // Slate lower courses take the ochre of the throwing room. Follow
+  // the bend of the press itself, not the north/south screen axis.
+  mat.uniforms.printGain={value:0};
+  const marker='if(wick.w>.001)';
+  mat.fragmentShader=mat.fragmentShader.replace(marker,`{
+    vec2 wax=world.xz-vec2(387.314,.656);
+    float along=wax.y>0.?dot(wax,vec2(.417,.909)):wax.y-.043*wax.x;
+    float across=wax.y>0.?dot(wax,vec2(.909,-.417)):wax.x+.043*wax.y;
+    float sill=smoothstep(-4.6,6.027,along);
+    float straw=grit(vec2(across*.682,along*5.14));
+    float grout=1.-smoothstep(.006,.037,abs(fract(along*1.287+.012*straw)-.5));
+    float plug=1.-smoothstep(.009,.044,abs(abs(across)-1.373));
+    vec3 tread=mix(vec3(.124,.092,.101),vec3(.284,.171,.101),sill);
+    tread*=.688+.211*scuff+.22*straw-.284*grout;
+    tread+=vec3(.086,.062,.027)*plug;
+    tread*=.354+.646*smoothstep(.14,.96,n.y);
+    c=mix(c,tread*(.622+.378*h)+vec3(.143,.076,.038)*warm,.972);
+  }`+marker);
+ }
  const lumber=['sceneCarrier','rigSill','proscenium'].includes(way.silk.kind);
  if(lumber){
   mat.uniforms.printGain={value:0};
