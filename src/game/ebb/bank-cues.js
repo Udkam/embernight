@@ -5,7 +5,7 @@ import {effect,voice,onScreenLine,inSwing} from '../contact.js';
 import {drawStroke,lane} from './strokes.js';
 import {crossingKind,bankExit,bankWind as beats} from './bank-layout.js';
 import {betweenCut,leaveInk,inkResidue,takeInk} from './ink-borrow.js';
-import {dewPair} from './dew-bloom.js';
+import {dewPair,acceptsDew,dewTransfer} from './dew-bloom.js';
 
 const residues={kiln:'axle',lens:'prism',mirror:'reflection',bloom:'petal'};
 const alive=s=>s.enemies.filter(e=>e.hp>0&&e.gather<.18);
@@ -107,7 +107,7 @@ function complete(s,kind,f,q,a,b){
     for(const [i,p] of petals.entries())
       drawStroke(s,i?b:a,'flower',p,p.r,p.wind,p.hold,p.power,{bankPetal:true,a:p.a});
     const ordered=q.pending&&(!f.front||dist(f.front,q.pending)<1e-6);
-    if(ordered){q.pending=null;if(dist(bankReceiver(s),petals[0])<2.18)q.opening=true;}
+    if(ordered){q.pending=null;if(acceptsDew(bankReceiver(s),petals[0]))q.opening=true;}
     return true;
   }
   return false;
@@ -118,12 +118,30 @@ export function bankLine(s){
   const kind=crossingKind(s),q=kind&&sightOfBank(s),f=q?.scene,m=inkResidue(s);
   if(!kind)return null;
   if(kind==='mirror'&&q?.loose)return '真珠落地。先截住去拾珠的守宫';
+  if(kind==='bloom'){
+    const pair=f&&dewPair(s,f,q.pending).length===2?'双芽先后绽开':'白芽将开';
+    if(q?.pending&&!q.opening){
+      const order=dewTransfer(s,q,bankReceiver(s));
+      if(order.queued)return pair+' · 借花在下一轮';
+      if(!order.inside)return f?pair+' · 首芽落在匣外':'首芽落偏 · 避开花圈';
+      return f?pair+' · 避开，留它开匣':'对准花匣了 · 等首芽绽开';
+    }
+    if(m?.kind==='petal'&&!q?.opening&&q?.calls<4)return '靠近余墨，朝双菱蓄重击借花';
+    if(f)return pair+' · 走空处，或断花茎';
+    const live=s.fight.strokes?.filter(z=>z.bankPetal&&!z.cut&&!z.hit&&z.t<z.life);
+    if(live?.length){
+      if(q?.opening)return '花匣已松 · 躲开花圈，胜后取';
+      if(live.length===1)return '避开花圈';
+      return live.every(z=>z.t>=z.wind)?'两朵都开了，离开花圈':'先走出实圈，别踩虚圈';
+    }
+    if(m?.kind==='petal')return q?.opening?'胜后到花匣收取碎金':'花茎已断';
+    return null;
+  }
   if(m&&m.kind===residues[kind])return {
     kiln:'在轮轴边蓄重击，推车撞开坯门',lens:'在棱片旁朝双菱标记蓄重击，让光照到暗匣',
-    mirror:'朝双菱标记蓄重击，引真珠击碎底座',bloom:'朝双菱标记蓄重击，把花移到匣边',
+    mirror:'朝双菱标记蓄重击，引真珠击碎底座',
   }[kind];
   if(!f)return null;
-  if(kind==='bloom')return (dewPair(s,f,q.pending).length===2?'双芽先后绽开':'白芽将开')+' · 走空处，或断花茎';
   return {
     kiln:'风囊鼓起。别后退，切向轮痕内弯',lens:f.front?'光路已定。离开棱角前的亮线':'先看两段光丝',
     mirror:'只追有影子、能压低手腕的真珠',

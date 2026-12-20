@@ -5,6 +5,7 @@ import {mountSeedhouse} from './seedhouse.js';
 import {mountSeedRun} from './petal-seedway.js';
 import {dawnEarth,dawnSlope} from './petal-landing.js';
 import {dawnLanding} from './aurora-water.js';
+import {catchSeeds,dewMouth,setDewWash} from './dew-inlet.js';
 import {stain} from './festival-joinery.js';
 import {seedReturn,seedTerrace,rainTerrace,starSeedCourse} from './nursery-way.js';
 const {sin,cos,abs,hypot}=Math;
@@ -203,6 +204,7 @@ const terracePlan=way=>{
 export function seedRelief(b,way,warm){
  const p=terracePlan(way);
  if(!p)return;
+ if(way.slug===rainTerrace)return catchSeeds(b,p,warm);
  const at=(r,a,h=.014)=>{
    const x=p.x+r*cos(a),y=p.y+r*sin(a),q=gradeProfile(p.grade,x,y);
    return q.edge>.12?[x,q.floor+h,y]:null;
@@ -231,13 +233,15 @@ export function mountNursery(way,batch,light){
  }
  const bank=way.slug===rainTerrace?batch():null;
  dawnLanding(floor,way,bank);
+ dewMouth(floor,way);
  if(bank)root.add(bank.bake(light.material()));
  root.add(b.bake(floor));
  if([seedTerrace,rainTerrace].includes(way.slug)){
   const grave=batch(),visible=batch();seedRelief(grave,way,false);seedRelief(visible,way,true);
   const dull=grave.bake(light.material()),awake=visible.bake(light.material());root.add(dull,awake);
-  root.userData.drawNursery=s=>{const done=s.tide.arc?.workshops?.includes('Petals');dull.visible=!done;awake.visible=!!done;return [];};
+  root.userData.drawNursery=(s,f)=>{const done=s.tide.arc?.workshops?.includes('Petals');dull.visible=!done;awake.visible=!!done;setDewWash(floor,s,f?.reduced);return [];};
  }
+ if(way.slug===seedReturn)root.userData.drawNursery=(s,f)=>{setDewWash(floor,s,f?.reduced);return [];};
  const timber=()=>{const b=batch();return {facet:(p,c,...args)=>b.facet(p,stain(c),...args),bake:m=>b.bake(m)};};
  const house=mountSeedhouse(way,way.slug===seedTerrace?timber:batch,light);if(house)root.add(house);
  return root;

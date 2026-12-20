@@ -422,7 +422,8 @@ function guide(d, s, view, L, opts, g) {
         const feet=project(p,p.z||0);
         // In the tall view the flowers and the carpenter's hands are
         // directly above the player. Keep the touch and label together.
-        const under=portrait&&(target.id==='keelFit'||
+        const under=(s.id==='Dewfall'&&['letter','bankCache'].includes(target.id))||
+          portrait&&(target.id==='keelFit'||
           (s.id==='Aurora'&&['challenge','recall','letter'].includes(target.id)));
         const below=feet.y+43+.28*px;
         const anchor=under&&below<=low-28?{x:feet.x,y:below+13}:a;

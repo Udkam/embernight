@@ -143,7 +143,7 @@ export function deepSignal(s,far=false) {
   const dock=inkLanding(s);
   if(dock)add('inkboat','卷边逆渡','登船回退潮台',dock,1.912);
   const shelf=bankCache(s);
-  if(shelf)add('bankCache',shelf.name,'翻开暗匣',shelf.pos,1.817);
+  if(shelf)add('bankCache',shelf.name,id===dewCopyRoom?'收取碎金':'翻开暗匣',shelf.pos,1.817);
   if(id===heart)add('sound','退潮台','听钟与摆渡',o,3.152);
   else if(!done&&!rally(s,o.key)?.held)add('challenge',o.zh,keyhole(s,id)||(o.boss?'叩门':'迎战'),o,3.417);
   else if(done){

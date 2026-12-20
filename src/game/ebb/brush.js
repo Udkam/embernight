@@ -169,7 +169,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   if(!b){
     brushTrial(d,s,project,scale);inlay(d,s,project,opts.reduced);drawInkBoat(d,s,project);reelExitSigns(d,s,project,L);
     const cache=bankCache(s);
-    if(cache){
+    if(cache&&s.id!=='Dewfall'){
       const [x,y]=project(cache.pos,.17);
       d.shape([[x-9,y-8],[x+8,y-8],[x+12,y+3],[x-10,y+3]],'#232f36','#fed397',1.62);
       diamond(x,y-13,5.02,'#fff1af','#302439',1.52);
@@ -216,7 +216,9 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   }
   drawInkWitness(d,s,project,scale,opts);
   scaleSight(d,s,project);
+  if(s.id==='Dewfall'){c.save();faces(c,s,project,scale,w,h,false);}
   bankSights(d,s,project,scale);
+  if(s.id==='Dewfall')c.restore();
   driftSights(d,s,project,L);rookWarning(d,s,project);
   filmRails(d,s,project,L,opts.reduced);
   if(!s.panel)shadeLampDraw(d,s,project,L);
@@ -306,7 +308,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     const fill=danger?'#fff4c435':wire?'#73eed34f':brush?ready?'#192320ad':'#1f333152':
       dry?ready?'#ce3517a2':'#d9341842':ready?'#f45a4163':'#ed78502f';
     const color=rim[z.book]||'#ffd49c';
-    const alpha=clamp(min(z.t*11,(z.life-z.t)*7))*(z.hit?.571:1);
+    const alpha=z.bankPetal&&!z.hit?.964:clamp(min(z.t*11,(z.life-z.t)*7))*(z.hit?.571:1);
     const lionLive=s.id===lionCourt&&lionDangerLive(z);
     const voucherLive=s.id==='DebtStall'&&receiptLive(z);
     const shadowLive=s.id==='Judges'&&ready&&(litCast(z)||z.kind===juryFold&&!z.hit);
@@ -350,7 +352,10 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       if(z.kind==='gong'){paintLionGong(d,z,circular,a,foot);c.restore();continue;}
     }
     if(s.id==='DebtStall'&&paintReceipt(d,s,z,path,circular,a,opts.reduced)){c.restore();continue;}
-    if(z.bankPetal){dewFlowerSight(d,z,project,t,ready?'open':'bud');c.restore();continue;}
+    if(z.bankPetal){
+      faces(c,s,project,scale,w,h,false);
+      dewFlowerSight(d,z,project,t,ready?'open':'bud',s.p.r*.226);c.restore();continue;
+    }
     if(s.id===orchardRoom){
       if(paintOrchard(d,z,path,t,ready,thick)){c.restore();continue;}
       if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}

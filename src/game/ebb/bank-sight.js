@@ -1,13 +1,15 @@
 import {bankPreview,sightOfBank,bankReceiver} from './bank-cues.js';
 import {inkResidue} from './ink-borrow.js';
 import {ahead,direction,PI} from '../land.js';
-import {dewFlowerSight} from './dew-bloom.js';
+import {dewFlowerSight,dewAim,dewStem,dewTransfer} from './dew-bloom.js';
 
 // The projected echoes below aren't bodies, aim candidates or collision.
 export function bankSights(d,s,proj,scale){
   const cue=bankPreview(s),q=sightOfBank(s);if(!q)return;
   const r=Math.max(4.65,Math.min(11,scale*.28));
-  const goal=inkResidue(s)&&!q.opening&&bankReceiver(s);
+  const bloom=s.id==='Dewfall';
+  const goal=(!bloom?inkResidue(s):q.pending||q.calls<4&&inkResidue(s)?.kind==='petal')&&!q.opening&&bankReceiver(s);
+  const order=bloom&&goal&&dewTransfer(s,q,goal);
   if(goal){
     const [x,y]=proj(goal,.15);
     d.diamond(x,y,10.91,'#15272bca','#f2d79f',1.94);
@@ -19,7 +21,7 @@ export function bankSights(d,s,proj,scale){
     d.diamond(x,y,real?r:r*.76,real?'#fff1c7':'#cbdded5a',real?'#5e242a':'#bfd5db',real?2.61:1.06);
   };
   if(q.loose)pebble(q.loose,true);
-  if(!cue)return;
+  if(!cue){if(order)dewAim(d,proj,order);return;}
   const {kind,a,b,pearl,trace,locked,petals,progress}=cue;
   if(kind==='mirror'&&pearl){
     const n=direction(a,b),shift=.987+progress*1.67;
@@ -30,16 +32,9 @@ export function bankSights(d,s,proj,scale){
     }
   }else if(kind==='bloom'){
     // This is the same span a blade can cut. The dotted stem is not damage.
-    if(trace){
-      const start=trace[0],end=trace[1];
-      for(let i=0;i<8;i+=2){
-        const t=i/8,u=(i+1)/8;
-        const from={x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t};
-        const to={x:start.x+(end.x-start.x)*u,y:start.y+(end.y-start.y)*u};
-        d.segment(...proj(from,.103),...proj(to,.103),'#cfddabce',1.7);
-      }
-    }
-    for(const p of petals)dewFlowerSight(d,p,proj,progress,'seed');
+    if(trace)dewStem(d,proj,trace,progress);
+    for(const p of petals)dewFlowerSight(d,p,proj,progress,'seed',s.p.r*.226);
+    if(order)dewAim(d,proj,order);
   }else if(trace?.length){
     const positions=trace.map(p=>proj(p,.098));
     const shade=kind==='kiln'?'#62442ebd':locked?'#e4b439e6':'#7399a59c';

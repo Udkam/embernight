@@ -157,7 +157,8 @@ import {orchardRoom} from './aurora-bloom.js';
 import {orchardBed,mountOrchardBeds} from './orchard-growing-bank.js';
 import {mountPetalWorkshop} from './petal-workbench-set.js';
 import {mountPetalGarden} from './petal-garden.js';
-import {dewLanding} from './petal-landing.js';
+import {dewWays} from './dew-walkways.js';
+import {mountDewPavilion} from './dew-pavilion.js';
 import {dewCopyRoom} from './dew-copy.js';
 import {mountDewCopy} from './dew-copy-set.js';
 import {mayflyRoom,lampFoot} from './mayfly-plan.js';
@@ -443,13 +444,14 @@ function walkway(link,mat,colors,light){
   if(sounding)return sounding;
   const [,,,floor,side,trim,gilt,lamp]=colors,b=batch(),seed=rnd(178);
   const beach=ferryMouth(link,batch,light);
+  const lettering=dewWays(link,batch,light,beach);
+  if(lettering)return lettering;
   for(let i=1;i<link.points.length;i++){
     if(beach?.leg===i)continue;
     const p=link.points[i-1],q=link.points[i];
     const dx=q[0]-p[0],dy=q[1]-p[1],length=hypot(dx,dy);
     const at=(z,off)=>[p[0]+(dx*z-dy*off)/length,p[1]+(dy*z+dx*off)/length];
     const w=link.width*.5,n=ceil(length/.743);
-    if(link.slug==='DewfallToPetals'&&i===2){dewLanding(b,link,at,length,w,floor);continue;}
     b.cap([at(-.23,-w),at(length+.23,-w),at(length+.23,w),at(-.23,w)],-.26,side);
     for(let j=0;j<n;j++){
       const u=j*length/n,v=(j+1)*length/n-.042;
@@ -893,6 +895,11 @@ export function mountDelta(scene,kit,light,stage){
     }
     if(id===orchardRoom){
       const obj=mountDawnGarden(o,batch,light,stage.parts,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
+    if(id===dewCopyRoom){
+      const obj=mountDewPavilion(o,batch,light,stage.parts,letter(id));
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
