@@ -1,5 +1,11 @@
 import {icePosts,iceFarPosts,iceRoom,iceRoute,iceClaspPose} from './ice-relay.js';
 import {dist} from '../land.js';
+export function liveHearth(s){
+ if(s.id!==iceRoom||!s.fight)return null;
+ // A hit consumes damage once. The same live refuge can still clear
+ // frost until it leaves paint.js's active strokes, even after a miss.
+ return s.fight.strokes?.find(z=>z.kind==='refuge'&&!z.cut&&!z.paperSafe&&z.t>=(z.iceAt||0)&&z.t<z.life)||null;
+}
 export function mountIceHearth(o,put){
  if(o.id!==iceRoom)return ()=>{};
  const nodes=[...icePosts,...iceFarPosts].map((q,k)=>{
@@ -11,12 +17,12 @@ export function mountIceHearth(o,put){
  const jaws=['Left','Right'].map(id=>knot.getObjectByName('IceFurnaceJaw'+id+'75'));
  return (s,frame)=>{
   const match=s.id===iceRoom&&iceRoute(s);
-  const first=match&&s.fight.strokes?.find(z=>z.iceStep&&!z.cut&&!z.paperSafe&&z.t>=(z.iceAt||0));
+  const first=match&&liveHearth(s);
   for(const {q,node,heat} of nodes){
-   // The two outside hearths are real permanent buildings, not circles
-   // that pop underfoot. Only the selected physical grate heats.
+   // The two pairs outside are permanent. A passing first-verse
+   // refuge can warm the paving without lighting a fixed grate.
    node.visible=!!s.tide.chronicle?.modern;
-   if(heat)heat.visible=!!first&&dist(first,q)<.005;
+   if(heat)heat.visible=!!first?.iceStep&&dist(first,q)<.005;
   }
   const m=match&&iceClaspPose(s);
   knot.visible=!!m;

@@ -133,6 +133,8 @@ import {mountLockWater} from './lock-water.js';
 import {mountLockDesk} from './lock-desk.js';
 import {mountSkySight,mountSkyBridge} from './sky-sight-set.js';
 import {mountIceHearth} from './ice-hearth-set.js';
+import {mountSnowChapel} from './snow-chapel.js';
+import {chapelTrack,mountChapelTrack} from './snow-chapel-tracks.js';
 import {mountWhaleBaffles} from './whale-baffle-set.js';
 import {mountAirlock} from './airlock-set.js';
 import {mountTrialBasin} from './trial-basin.js';
@@ -848,6 +850,11 @@ export function mountDelta(scene,kit,light,stage){
   };
   const build=(id)=>{
     const o=islands[id];
+    if(id==='Crystal'){
+      const obj=mountSnowChapel(o,batch,light,stage.parts,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     if(id===gillRoom){
       const obj=mountGillHouse(o,batch,light,letter(id),gillwheel.inspect);
       built.set(id,obj);root.add(obj.group);
@@ -914,7 +921,7 @@ export function mountDelta(scene,kit,light,stage){
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
-        q.v=lockApproach(way)?mountLockApproach(way,batch,light):way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
+        q.v=chapelTrack(way)?mountChapelTrack(way,batch,light):lockApproach(way)?mountLockApproach(way,batch,light):way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
           way.bank?mountOuterBank(way,batch,light):way.slug==='KeelboneToGills'?gillLanding(way,batch,light):
           glassLanding(way,batch,light)||walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
         q.render=way.lung||way.clock?(()=>[]):way.supply?(q.v.userData.drawTea||(()=>[])):way.reed?q.v.userData.drawReedBank:way.measure?q.v.userData.drawMeasure:way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
