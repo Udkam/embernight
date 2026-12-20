@@ -18,6 +18,7 @@ import {retreatDykeGrove} from './tide/dyke-grove-stand.js';
 import {firstPerformance,courierWeight,openingMoth,bootSoleY,settleBoots} from './tide/first-motion.js';
 import {groundLatch,holdPlantedFoot} from './tide/stride-plant.js';
 import {readStride,strideContact,stanceFractions} from './tide/stride-contact.js';
+import {combatGait,landCombatStep} from './combat-stride.js';
 import {spoonLip} from './ebb/seventh-seat.js';
 import * as T from '../vendor/three.min.js';
 import {stoopAtCarrier} from './ebb/theater-stoop.js';
@@ -100,12 +101,12 @@ function motion(g) {
   const swivel = g.key === 'wheel' ? -2 * PI * g.beats.length * clamp(t / (g.duration - 0.056)) : 0;
   return { slash, angle, lean, swivel, recover, lift, side };
 }
-function pilgrim(actor, p, t, size = 1, end = 0, work=null) {
+function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null) {
   const { root, parts: m, mat } = actor;
   const g = p.swing,
     dash = p.dodge,
     run = clamp(p.speed / 5),
-    swinger = sin(p.walk * 2.68),
+    swinger = step?.swing??sin(p.walk * 2.68),
     swing = swinger * run;
   const pulse = sin(t * 2.573),
     hop = abs(swinger) * 0.089 * run;
@@ -893,9 +894,11 @@ export function mount(scene, model, light, stage) {
     nodes.Clapper.position.y = -3.39 - (s.cut?.name === 'sever' ? min(6, s.cut.t * s.cut.t * 3.4) : 0);
     for (let k = 0; k < wheels.length; k++) wheels[k].rotation.z = (k % 2 ? 1 : -1) * t * (0.093 + k * 0.008);
     const opening=firstPerformance(s,frame);
-    pilgrim(hero, p, t, subject?.scale || 1, s.death ? clamp(s.death / 0.68) : 0,opening?courierWeight(p):null);
+    const pace=!opening&&combatGait(s,p,frame);
+    pilgrim(hero, p, t, subject?.scale || 1, s.death ? clamp(s.death / 0.68) : 0,opening?courierWeight(p):null,pace);
     if(!s.fight&&!s.cut&&!s.death)stoopAtCarrier(p,hero);
     hero.stride=null;
+    if(pace)landCombatStep(s,p,hero,pace);
     if(!opening&&readStride(s,p,frame)){
       const legs=[hero.parts.ShinL,hero.parts.ShinR];
       for(const leg of legs)leg.updateWorldMatrix(true,false);
