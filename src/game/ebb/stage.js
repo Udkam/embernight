@@ -1,7 +1,8 @@
 import {juryRoom,juryLights} from './jury-director.js';
 import {eclipseSill} from './observatory-way.js';
 import {gradeProfile as quayGrade} from './graded-path.js';
-import {moonStation,moonMeridianModel} from './moon-meridian-set.js';
+import {mountSilverBasin} from './silver-basin-set.js';
+import {silverApproach} from './silver-basin-banks.js';
 import {mountSwallowLetter} from './swallow-letter-set.js';
 import {posthouseLetter} from './posthouse-letter-set.js';
 import {swallowLetterRoom,swallowLetterRack} from './swallow-letter.js';
@@ -436,6 +437,8 @@ function court(o,mat,colors,axleRails=null){
   return b.bake(mat);
 }
 function walkway(link,mat,colors,light){
+  const silver=silverApproach(link,batch,light);
+  if(silver)return silver;
   if(hingedSill(link))return springSill(link,batch,light);
   const ice=mountCairnSpur(link,batch,light);
   if(ice)return ice;
@@ -555,7 +558,6 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const localGong=o.id===lionCourt?watchGongModel(batch,mat):null;
   if(localGong)group.add(localGong.group);
   const playDrums=localGong?setEnsemble(group,batch,mat):null;
-  if(o.id===moonStation.id)group.add(moonMeridianModel(batch,mat));
   const shadeKeepers=[];
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
@@ -576,7 +578,6 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     }
     if(debt&&dist({x:o.x+x,y:o.y+y},debtReceipt)<.02)continue;
     if(localGong)continue; // three struck drums and one swinging gong
-    if(o.id===moonStation.id&&x===moonStation.x&&y===moonStation.y)continue;
     if(o.id===swallowLetterRoom&&x===swallowLetterRack[0]&&y===swallowLetterRack[1])continue;
     if(o.id==='Shardgate'&&x===fittingProp[0]&&y===fittingProp[1])continue;
     if(o.id==='Wings'&&x===canvasBench[0]&&y===canvasBench[1])continue;
@@ -880,6 +881,11 @@ export function mountDelta(scene,kit,light,stage){
     }
     if(id==='Umbra'){
       const obj=mountMoonPool(o,batch,light,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
+    if(id==='Moonpool'){
+      const obj=mountSilverBasin(o,batch,light,letter(id));
       built.set(id,obj);root.add(obj.group);
       return obj;
     }

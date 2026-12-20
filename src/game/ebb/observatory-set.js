@@ -8,6 +8,7 @@ import {netWalk,netOpen} from './mayfly-net.js';
 import {reedRise} from './mayfly-silt.js';
 import {openWaterEdge} from './moon-pool-plan.js';
 import {causewayMesh} from './sky-causeway.js';
+import {buildSilverCrest,silverCrestMesh} from './silver-basin-path.js';
 const {sin,cos,abs,PI,hypot}=Math;
 function gallery(b,o){
  const at=(r,y,h)=>{
@@ -128,7 +129,8 @@ function eclipseThreshold(b,o){
 }
 export function buildObservatory(b,way){
  const o=way.observatory,[a,c,d,e]=o.bounds,net=way.slug===netWalk,moon=way.slug===moonCrest,cut=way.slug===umbraCut,quay=way.slug===turnQuay,sill=way.slug===eclipseSill;
- contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:sill?'45445a':net?'4e5b56':moon?'535969':cut?'424651':quay?'3b4758':'4c4961',drop:net?1.11:moon?2.34:quay?2.41:3.18,
+ if(moon){buildSilverCrest(b,way);moonMeridian(b,o);return;}
+ contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:sill?'45445a':net?'4e5b56':cut?'424651':quay?'3b4758':'4c4961',drop:net?1.11:quay?2.41:3.18,
   sample:(x,y)=>{
    const q=gradeProfile(o,x,y);
    // The buried circular survey cap of the moon ramp once projected
@@ -140,14 +142,14 @@ export function buildObservatory(b,way){
   },
   paint(tri){
    const p=tri[0],seam=abs(sin((p.x*.782+p.y*.62)*3.481));
-   return {colour:sill?(p.edge<.52?'525663':sillTones[Math.max(0,Math.min(12,Math.round((p.x-234.77)*3.57)))]):net?(p.edge<.53?'4c6259':'566452'):moon?(p.edge<.54?'727888':p.floor>.74?'777984':'666e81'):cut?(p.edge<.64?'626171':p.floor<-.8?'565964':'656a70'):quay?(p.edge<.32?'4e5661':p.edge<.64?'656872':p.floor>.60?'5e6878':'5d6976'):p.edge<.58?'827666':p.floor>1.15?'756d73':'726e67',
+   return {colour:sill?(p.edge<.52?'525663':sillTones[Math.max(0,Math.min(12,Math.round((p.x-234.77)*3.57)))]):net?(p.edge<.53?'4c6259':'566452'):cut?(p.edge<.64?'626171':p.floor<-.8?'565964':'656a70'):quay?(p.edge<.32?'4e5661':p.edge<.64?'656872':p.floor>.60?'5e6878':'5d6976'):p.edge<.58?'827666':p.floor>1.15?'756d73':'726e67',
       shade:quay?
        .91+.078*cos(Math.floor((p.y-p.x*.43)/1.41)*1.77+Math.floor((p.x+p.y*.62)/2.96)*2.104)
         -(Math.abs(Math.sin((p.y-p.x*.43)*PI/1.41))<.10?.12:0)
        :.92+.054*cos(p.x*1.17+p.y*.85)-(seam<.028?.094:0)};
   }
  });
- if(sill)eclipseThreshold(b,o);else if(net)reedEdge(b,o);else if(moon)moonMeridian(b,o);else if(cut)eclipseWall(b,o);else if(!quay)gallery(b,o);
+ if(sill)eclipseThreshold(b,o);else if(net)reedEdge(b,o);else if(cut)eclipseWall(b,o);else if(!quay)gallery(b,o);
 }
 export function mountObservatory(way,batch,light,parts,mat){
  const root=new T.Group(),b=batch();root.name=way.slug;
@@ -178,7 +180,7 @@ export function mountObservatory(way,batch,light,parts,mat){
    }
    lamp={x:p[0],y:p[1],z:h+.998,w:.29};
  }
- root.add(causewayMesh(b,bank?reedRise(light.material()):light.material(),way));
+ root.add(way.slug===moonCrest?silverCrestMesh(b,light.material(),way):causewayMesh(b,bank?reedRise(light.material()):light.material(),way));
  const find=mountSkyBridge(way,root,parts,mat);
  root.userData.drawObservatory=(s)=>{
    find(s);

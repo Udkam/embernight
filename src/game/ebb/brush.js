@@ -16,6 +16,7 @@ import {paintReceipt,receiptLive} from './receipt-stroke.js';
 import {paintMooring,paintShutter} from './orrery-harbor-set.js';
 import {skyContact,paintSkyContact,skyMark} from './sky-strike.js';
 import {paintEclipse,lunarFront} from './eclipse-tide.js';
+import {basinMark,paintBasinMark,paintSilverTurns} from './silver-basin-sight.js';
 import {paintOrreryTrack} from './orrery-track.js';
 export {lunarFront};
 // Hand-brushed domain tells. All samples originate from paint.js' collision
@@ -280,6 +281,10 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     }
   }
   drawReversedRails(d,s,project,opts.reduced);
+  if(s.id==='Moonpool'){
+    c.save();faces(c,s,project,scale,w,h,false);
+    paintSilverTurns(d,s,project);c.restore();
+  }
   const layers=b.strokes||[],front=lunarFront(s.id,layers);
   const firstPrint=s.id==='Arcade'&&nextArcadePrint(s,layers);
   const prints=s.id===wolfRoom?wolfRanks(layers):null;
@@ -294,6 +299,8 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   for(const z of list) {
     if(z.cut||z.veiled>z.t)continue;
     const stamp=s.id==='Arcade'&&arcadePrint(s,z);
+    const silver=s.id==='Moonpool'&&basinMark(s,z);
+    if(silver==='spent')continue;
     if(stamp==='spent')continue;
     if(rookGroundStroke(s,z))continue;
     if(prints&&(z.kind==='paw'||z.kind==='pawline')&&(!prints.has(z)||prints.get(z).hidden))continue;
@@ -314,19 +321,20 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     const shadowLive=s.id==='Judges'&&ready&&(litCast(z)||z.kind===juryFold&&!z.hit);
     const glass=glassMark(s,z);
     const skyLive=ready&&!z.hit&&skyMark(s.id,z);
-    c.save();c.globalAlpha*=(bell||stamp||prints?.has(z))&&ready||skyLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
+    c.save();c.globalAlpha*=(bell||stamp||silver||prints?.has(z))&&ready||skyLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
     const thick=ready?3.14:urgent?2.78:1.61;
     const circular=(r,a0=0,span=TAU,n=44)=>Array.from({length:n+1},(_,j)=>project(ahead(z,a0+span*j/n,r)));
     function polyline(pts,col,size){shape(pts,null,col,size,false);}
     const path=(x,y)=>box(z,a,x,y);
     // Preserve an unobstructed face and armour rim in large fields; ground
     // markings remain visible between and behind the feet.
-    if(bell||stamp||prints?.has(z)||glass||skyMark(s.id,z)||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
+    if(bell||stamp||silver||prints?.has(z)||glass||skyMark(s.id,z)||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
       z.shape===juryFold||z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||z.glazeTrack!=null||brush)
       faces(c,s,project,scale,w,h,true);
     else if(wire||z.kind==='firing'||s.id===orchardRoom&&(z.kind==='graftBud'||z.kind==='dew'))faces(c,s,project,scale,w,h,false);
     if(glass){paintGlass(d,s,z,path,circular,opts.reduced,project);c.restore();continue;}
     if(s.id==='Umbra'&&paintEclipse(d,z,front,project,circular,opts.reduced,s.p.r*.226)){c.restore();continue;}
+    if(silver){paintBasinMark(d,s,z,a,silver,circular,path);c.restore();continue;}
     if(s.id==='Epicycle'&&paintOrreryTrack(d,z,path,project,circular,opts.reduced,s.p.r*.226)){c.restore();continue;}
     if(s.id==='Apron'&&z.kind==='wire'){
       paintStageWire(d,z,path,stagePad);c.restore();continue;
