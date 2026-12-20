@@ -897,7 +897,7 @@ export function mount(scene, model, light, stage) {
     for (let k = 0; k < wheels.length; k++) wheels[k].rotation.z = (k % 2 ? 1 : -1) * t * (0.093 + k * 0.008);
     const opening=firstPerformance(s,frame);
     const pace=!opening&&combatGait(s,p,frame);
-    pilgrim(hero, p, t, subject?.scale || 1, s.death ? clamp(s.death / 0.68) : 0,opening?courierWeight(p):null,pace);
+    pilgrim(hero, stage.keel?.braced?.(s,p,frame)||p, t, subject?.scale || 1, s.death ? clamp(s.death / 0.68) : 0,opening?courierWeight(p):null,pace);
     if(!s.fight&&!s.cut&&!s.death)stoopAtCarrier(p,hero);
     hero.stride=null;
     if(pace)landCombatStep(s,p,hero,pace);
@@ -984,6 +984,7 @@ export function mount(scene, model, light, stage) {
       hero.parts.Visor.rotation.x+=.24*rehear;
     }
     poseOffer(s,hero,frame,place,handSignal);
+    stage.keel?.steady?.(s,hero,frame,place);
     const twins = s.fx.filter((q) => q.kind === 'ghost').slice(-4);
     ghosts.forEach((g, i) => {
       const f = twins[i];

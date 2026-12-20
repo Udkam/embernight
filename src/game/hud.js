@@ -415,7 +415,14 @@ function guide(d, s, view, L, opts, g) {
         a.y=clamp(min(north.y-58,brow.y-23),105,h-96);
       }
       if (interact && a.y > 61 && a.y < h - 61) {
-        const {x,y}=promptCentre(a,project(p,p.z||0),project(p,(p.z||0)+1.916),px,L,low);
+        const feet=project(p,p.z||0);
+        // In the tall view the flowers and the carpenter's hands are
+        // directly above the player. Keep the touch and label together.
+        const under=portrait&&(target.id==='keelFit'||
+          (s.id==='Aurora'&&['challenge','recall','letter'].includes(target.id)));
+        const below=feet.y+43+.28*px;
+        const anchor=under&&below<=low-28?{x:feet.x,y:below+13}:a;
+        const {x,y}=promptCentre(anchor,feet,project(p,(p.z||0)+1.916),px,L,low);
         const key=s.tide?.city?.trial?.id==='Radio'?'guard':'interact';
         shade(x, y, 274, 44, 0.957);
         text(

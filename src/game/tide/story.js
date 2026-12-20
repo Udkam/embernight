@@ -25,6 +25,7 @@ import {wharfEvidence,wharfNote} from './wharf-survey.js';
 import {harborClue,seenHarbor} from './harbor-layout.js';
 import {townIndicator} from './town-layout.js';
 import {goodsLatch,goodsLedger,goodsGrade,westFreight} from './port-quarter.js';
+import {fitCue} from './keel-fit.js';
 export function newTide(s) {
   s.p.bridge = 'ns';
   s.p.floor = 0;
@@ -60,6 +61,10 @@ export function signals(s, far = false) {
     return events[0];
   }
   if (t.voyage) {
+    if(p.keelRamp){
+      const fit=fitCue(s,far);
+      if(fit)return {...fit,d:dist(s.p,fit.pos)};
+    }
     const item=districtNote(s,s.id);
     if (item) add(item.key,item.name,item.action,item.pos,t.city?.trial ? 6.3 : 3.15);
     const wet=backwashSignal(s,far);

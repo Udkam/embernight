@@ -1,4 +1,5 @@
 import {carpentry,frame} from '../ebb/festival-joinery.js';
+import {timberHeel,fittings} from './keel-fit-bench.js';
 const {PI,sin,cos}=Math;
 function glazing(b,x,y,z,w,h,heat){
  const {beam,face}=carpentry(b);
@@ -62,21 +63,14 @@ export function timberLoft(b){
  // in the steam above the stove and reaches the curve of the missing rib.
  beam([-32.84,2.13,34.37],[-28.63,2.13,34.37],.701,.214,'945f35');
  for(const x of [-32.47,-29.06])beam([x,1.301,34.31],[x,2.22,34.31],.303,.691,'4f3828');
- let prev;
- for(let i=0;i<=15;i++){
+ let prev=timberHeel;
+ for(let i=8;i<=15;i++){
   const t=i/15,q=[-32.7+5.54*t,2.319+.833*t**3,34.45-.981*t*t];
-  if(prev)beam(prev,q,.245,.194,'d59d5b');
+  beam(prev,q,.245,.194,'d59d5b');
   prev=q;
  }
- // A single shaving curls over the lip of the bench, flattening at the
- // end of the run. Its tail lies on the same floor as the step outside.
+ fittings(b);
  const heel=frame(-30.01,1.48,34.78);
- const curl=t=>heel(.243*t+.085*sin(t*PI*4),.791*(1-t)+.019*sin(t*PI*3),.329*t-.079*cos(t*PI*4));
- const edge=(t,d)=>{const q=curl(t);q[0]+=d*(.063-.027*t);q[2]+=d*.044*sin(4*PI*t);return q;};
- for(let k=0;k<18;k++){
-  const t=k/18,l=(k+1)/18;
-  face([edge(t,-1),edge(t,1),edge(l,1),edge(l,-1)],k%9<4?'d99240':'f9b860',.27);
- }
  for(const [x,z,d] of [[.244,.247,.52],[.438,.327,.28],[-.153,.266,-.31]]){
   face([heel(x,.003,z),heel(x+d*.621,.012,z-.044),heel(x+d,.015,z+.059),
    heel(x+d*.271,.011,z+.096)],'e7a657',.171);
@@ -87,6 +81,18 @@ export function timberLoft(b){
   const p=rope(.172+k*.21),q=rope(.372+k*.21);
   const low=v=>[v[0]-.106,v[1]-1.062+.046*k,v[2]+.212];
   face([p,q,low(q),low(p)],k===2?'98724b':'ad9162');
+ }
+}
+export function shaving(b){
+ const {face}=carpentry(b);
+ // A single shaving curls over the lip of the bench, flattening at the
+ // end of the run. Its tail lies on the same floor as the step outside.
+ const heel=frame(-30.01,1.48,34.78);
+ const curl=t=>heel(.243*t+.085*sin(t*PI*4),.791*(1-t)+.019*sin(t*PI*3),.329*t-.079*cos(t*PI*4));
+ const edge=(t,d)=>{const q=curl(t);q[0]+=d*(.063-.027*t);q[2]+=d*.044*sin(4*PI*t);return q;};
+ for(let k=0;k<18;k++){
+  const t=k/18,l=(k+1)/18;
+  face([edge(t,-1),edge(t,1),edge(l,1),edge(l,-1)],k%9<4?'d99240':'f9b860',.27);
  }
 }
 export function smith(b){

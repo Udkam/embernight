@@ -22,6 +22,7 @@ import { forms } from '../catalog.js';
 import {lockKey} from '../ebb/lock-layout.js';
 import {lockShiftName} from '../ebb/lock-director.js';
 import {dawnState,markDawn} from './market-dawn.js';
+import {takeFit,stepFit,dropFit} from './keel-fit.js';
 
 const receiptCost = 4;
 const choices = {
@@ -222,6 +223,7 @@ export class RiverJourney extends TideJourney {
     const signal = signals(s);
     if (!signal) return super.interact();
     const id = signal.id;
+    if(id==='keelFit')return takeFit(s);
     s.p.a = direction(s.p,signal.pos);
     if (id === 'ward') return districtAction(this);
     if (id === 'backwash') return backwashAction(this);
@@ -399,6 +401,7 @@ export class RiverJourney extends TideJourney {
   }
   press(key,...rest) {
     const s = this.s;
+    if(s.p?.keelRamp&&['pause','map','manual','bag'].includes(key))dropFit(s);
     if(s.panel?.type==='score'){
       if(key==='listen')return this.select(s.panel.song);
       if(key==='disc/prev'||key==='disc/next'){
@@ -435,6 +438,7 @@ export class RiverJourney extends TideJourney {
     }
     const checking = !!t.city?.trial && !s.panel && !s.countdown && !s.cut && !s.freeze;
     super.step(input);
+    if(s.p?.keelRamp)stepFit(s);
     if (checking && s===this.s && !s.panel) stepCity(this);
   }
 }

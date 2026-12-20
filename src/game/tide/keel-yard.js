@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three.min.js';
 import {hullCradle,shipSides,workingSling,bridle} from './keel-yard-hull.js';
-import {timberLoft,smith,easternSill} from './keel-yard-loft.js';
+import {timberLoft,smith,easternSill,shaving} from './keel-yard-loft.js';
+import {mountFit,steady,braced} from './keel-fit-bench.js';
 import {shipFloor,basinSkids,capstans,shipGong,slipCoat} from './keel-yard-bank.js';
 import {keelDelivered,keelApron} from './keel-yard-way.js';
 
@@ -89,6 +90,7 @@ export function mountKeelYard(scene,parts,light){
   const ship=add('KeelOpenHull',b=>{hullCradle(b);shipSides(b);workingSling(b);});
   const house=add('KeelMouldLoft',b=>{timberLoft(b);easternSill(b,true);});
   const man=add('KeelWoodBender',smith);
+  const fit=mountFit(add,shaving);
   const lift=add('KeelRaisedPlanks',b=>easternSill(b,false));
   let bends;
   const line=add('KeelSling',b=>{bends=bridle(b);}),p=line.geometry.attributes.position;
@@ -102,9 +104,10 @@ export function mountKeelYard(scene,parts,light){
    const height=body.getY(i)-1.48,reach=body.getZ(i)-33.95;
    if(height<.11)continue;
    const grip=max(0,min(1,(reach-.193)*5.1));
-   stroke.push([3*i,grip*.158+height*.026,grip*.022+height*.013]);
+   const head=max(0,min(1,(height-1.34)*4.7));
+   stroke.push([3*i,grip*.158+height*.026,grip*.022+height*.013,grip,head]);
   }
-  let lastSlack=0,lastStep=0;
+  let lastSlack=0,lastStep=0,lastLoad=0,lastLook=0;
   return (s,t,f,lights,show,open)=>{
    floor.visible=posts.visible=show;
    basin.visible=show&&!!parts.PierBasin?.visible;
@@ -116,6 +119,7 @@ export function mountKeelYard(scene,parts,light){
    const north=show&&!(s.p.y<32.5&&s.p.x> -59&&s.p.x< -22);
    house.visible=man.visible=ship.visible=line.visible=north;
    lift.visible=north&&!open;
+   const assist=fit(s,f,north);
    if(!north)return;
    const a=s.fight?.key==='ark'&&s.enemies[0]?.attack;
    const wind=a&&['winch','bale','holdfast'].includes(a.id);
@@ -128,13 +132,20 @@ export function mountKeelYard(scene,parts,light){
    }
    // The plane and both hands run along the steamed timber. The bottom
    // of the apron stays planted, independent of the load on the sling.
-   const step=open&&!f.reduced?sin(t*2.4):0;
-   if(step!==lastStep){
-    for(const [i,dx,dz] of stroke){
-     body.array[i]=rest[i]+dx*step;
-     body.array[i+2]=rest[i+2]-dz*step;
+   const step=assist?-.175:open&&!f.reduced?sin(t*2.4):0;
+   const pressure=assist?.press??0,look=assist?.look??0;
+   if(step!==lastStep||pressure!==lastLoad||look!==lastLook){
+    // Bend from the pelvis. The forearms close on the shoe while the
+    // head and shoulders travel forward over it. Keep the hands down.
+    const bow=pressure*.472,ca=Math.cos(bow),sa=sin(bow);
+    for(const [i,dx,dz,grip,head] of stroke){
+     const h=rest[i+1]-2.347,reach=rest[i+2]-33.969;
+     const follow=Math.min(1,Math.max(0,(h+.311)/.519))*(1-grip);
+     body.array[i]=rest[i]+dx*step+.113*pressure*follow;
+     body.array[i+1]=rest[i+1]+((ca-1)*h-sa*reach-.093*pressure)*follow-.034*pressure*grip+.073*look*head;
+     body.array[i+2]=rest[i+2]+(sa*h+(ca-1)*reach)*follow-dz*step+.079*look*head;
     }
-    body.needsUpdate=true;lastStep=step;
+    body.needsUpdate=true;lastStep=step;lastLoad=pressure;lastLook=look;
    }
    lights.push({x:-27.66,y:33.67,z:2.64,w:1.214},{x:-29.97,y:34.08,z:3.04,w:.591});
   };
@@ -151,5 +162,7 @@ export function mountKeelYard(scene,parts,light){
   if(dock)dock(s,t,f,lights,show,open);
  }
  draw.retiredLight=retiredLight;
+ draw.braced=braced;
+ draw.steady=steady;
  return draw;
 }
