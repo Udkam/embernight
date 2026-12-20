@@ -632,9 +632,11 @@ export function ruleStep(s,dt){
       if(!another)reply(s,owner,z);
     }
     if(z.cuttable&&p.dodge&&p.dodge.t<.213&&z.t<z.wind+.159&&touching){
-      z.cut=true;pullCurtain(s,z);filmCut(s,z);pairWire(s,z);bellWire(s,z);reply(s,owner,z);
-      word(s,p,'断线','mint',2.218);ring(s,p,1.852,'mint',.39);answerTone(s);
-      voice(s,'pipe',.532,1.371,p);
+      z.cut=true;pullCurtain(s,z);filmCut(s,z);pairWire(s,z);
+      const answered=bellWire(s,z);reply(s,owner,z);
+      if(!answered){word(s,p,'断线','mint',2.218);ring(s,p,1.852,'mint',.39);}
+      answerTone(s);
+      if(!answered)voice(s,'pipe',.532,1.371,p);
       if(owner){
         owner.stun=max(owner.stun,cache(s,1)?.961:.49);
         impact(s,owner,{damage:owner.boss?49:31,stagger:44,push:.3,cast:true,bypass:true,dir:direction(p,owner)});

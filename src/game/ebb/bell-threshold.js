@@ -30,7 +30,8 @@ export function thresholdLine(s,rows=sixChimes(s)){
  return {
    count:came.length,miss:missing.map(q=>q.shore),
    text:(came.length===6?'六片铜签齐了。':'木槽还留着空位。')+'你找回'+names+'，门后会按这个顺序响。'+whom,
-   forward:missing.length?'四印就能走到掌钟人面前。想让另外两岸自己答话，也能先回退潮台。':'六岸会按你走过的顺序作答。穿过石带即可叩门。',
+   forward:missing.length===1?'已经能叩门了。想听最后一岸答话，也能先回退潮台。':
+    missing.length?'四印就能走到掌钟人面前。想让另外两岸自己答话，也能先回退潮台。':'六岸会按你走过的顺序作答。穿过石带即可叩门。',
    docket:came.map(q=>q.mark).join(' · ')+'  /  河印 '+came.length+' / 6',
  };
 }

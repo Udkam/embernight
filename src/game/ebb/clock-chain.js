@@ -49,7 +49,8 @@ export function nextClockBeat(s,e,u){
  u.live={name:'chain',i:-1,beat,mark:z.id,p:copy(z),side:null,a:z.a,reply:false,expires:b.timer+z.life+.02};
  u.next=u.live.expires+.30;
  e.a=a;e.attack=null;e.next=null;e.windCD=Math.max(e.windCD,.22);
- voice(s,'peg',.32,.78+beat*.106,z);
+ // The first rail runs through the feet. Its far end is not the source.
+ voice(s,'peg',.32,.78+beat*.106,beat===1?p:z);
  return true;
 }
 export function resolveClockBeat(s,e,u,z,perfect){

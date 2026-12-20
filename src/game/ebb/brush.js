@@ -80,7 +80,8 @@ const fog='#06111be0';
 function faces(c,s,project,scale,w,h,both){
   const actors=both?[s.p,...s.enemies.filter(x=>x.boss&&x.hp)]:[s.p];
   for(const q of actors){
-    const tall=q.boss&&(s.id==='Epicycle'&&q.model==='Orrery'||s.id==='Umbra'&&q.model==='Eclipse');
+    const tall=q.boss&&(s.id==='Epicycle'&&q.model==='Orrery'||s.id==='Umbra'&&q.model==='Eclipse'||
+      s.id==='DryHeart'&&s.fight?.bellScore&&q.model==='Anchorite');
     const [x,y]=project(q,(q.z||0)+(tall?2.43:q.boss?1.61:1.19));
     const rx=scale*(q.boss?1.092:.663),ry=scale*(tall?1.298:q.boss?.936:.821);
     c.beginPath();c.rect(-5,-5,w+10,h+10);
@@ -286,7 +287,10 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     if(rookGroundStroke(s,z))continue;
     if(prints&&(z.kind==='paw'||z.kind==='pawline')&&(!prints.has(z)||prints.get(z).hidden))continue;
     if(z.glazeTrack!=null&&z.hit)continue;
-    const left=z.wind-z.t,ready=left<=0,t=clamp(z.t/z.wind),a=penAngle(z),width=z.r;
+    const bell=s.id==='DryHeart'&&b.bellScore&&(z.clockBeat||z.listen||z.id===b.bellScore.live?.mark);
+    if(bell&&(z.hit||z.paperSafe))continue;
+    const pad=bell&&z.kind!=='ink'&&z.shape!=='ring'?s.p.r*.226:0;
+    const left=z.wind-z.t,ready=left<=0,t=clamp(z.t/z.wind),a=penAngle(z),width=z.r+pad;
     const danger=z.kind==='refuge',wire=z.cuttable,brush=z.kind==='ink',dry=z.kind==='seal';
     const urgent=left<.361&& !ready;
     const tint=z.filmFrame?(z.shadowPrint?'#b8a9e7':'#f4d69f'):danger?'#fff5c9':wire?'#52efdc':brush?'#21201c':dry?'#bf2617':ready?'#fff3b0':urgent?'#ffc8a6':'#ff855b';
@@ -299,14 +303,14 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     const shadowLive=s.id==='Judges'&&ready&&(litCast(z)||z.kind===juryFold&&!z.hit);
     const glass=glassMark(s,z);
     const skyLive=ready&&!z.hit&&skyMark(s.id,z);
-    c.save();c.globalAlpha*=prints?.has(z)&&ready||skyLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
+    c.save();c.globalAlpha*=(bell||prints?.has(z))&&ready||skyLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
     const thick=ready?3.14:urgent?2.78:1.61;
     const circular=(r,a0=0,span=TAU,n=44)=>Array.from({length:n+1},(_,j)=>project(ahead(z,a0+span*j/n,r)));
     function polyline(pts,col,size){shape(pts,null,col,size,false);}
     const path=(x,y)=>box(z,a,x,y);
     // Preserve an unobstructed face and armour rim in large fields; ground
     // markings remain visible between and behind the feet.
-    if(prints?.has(z)||glass||skyMark(s.id,z)||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
+    if(bell||prints?.has(z)||glass||skyMark(s.id,z)||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
       z.shape===juryFold||z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||z.glazeTrack!=null||brush)
       faces(c,s,project,scale,w,h,true);
     else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
@@ -344,7 +348,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     if(s.id==='Simmer'&&z.kind==='steam'&&drawWellSteam(d,z,path,room.edge.map(([x,y])=>project({x:room.x+x,y:room.y+y})),z===well,ready,t)){c.restore();continue;}
     if(z.kind===stageWeight&&paintWeight(d,z,path,t,ready,opts.reduced,stagePad)||paintBossVerb(d,z,path,project,t,ready,opts.reduced,z.kind==='ledgerBead'?{pad:s.p.r*.226}:null)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick,stagePad)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.shape==='lane'){
-      const poly=[path(0,-width),path(z.reach,-width),path(z.reach,width),path(0,width)];
+      const poly=[path(-pad,-width),path(z.reach+pad,-width),path(z.reach+pad,width),path(-pad,width)];
       if(brush){
         hairline(d,z,path,scale,t,ready,opts.reduced);
       }else{

@@ -46,6 +46,7 @@ import {settleSkyFeet} from './ebb/sky-strike.js';
 import {halfBowlPose} from './ebb/flue-performance.js';
 import {seatTurtle} from './ebb/turtle-burden-shell.js';
 import {poseTurtle,turtleSocket} from './ebb/turtle-burden-pose.js';
+import {poseAnchorite,anchoriteSocket} from './ebb/anchorite-pose.js';
 import {poseCaseCrab} from './ebb/keel-strand-crab.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
@@ -518,7 +519,7 @@ function place(part, x, y, z) {
   return { x: pin.x, y: pin.z, z: pin.y };
 }
 const mixPin=(a,b)=>({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,z:(a.z+b.z)*.5});
-function drawHeat(item, e, pose, windups, beams) {
+function drawHeat(item, e, pose, windups, beams, bellHand) {
   const { parts: m, root, mat } = item,
     u = mat.uniforms,
     a = e.attack;
@@ -534,7 +535,8 @@ function drawHeat(item, e, pose, windups, beams) {
   root.updateMatrixWorld(true);
   const blade = m[w === 'Glass' ? 'Moonblade' : w === 'Warden' ? 'LastMoon' : w + 'Fang'];
   const joint=turtleSocket(e,m,place)||poleStarSocket(e,m,place)||whaleSocket(e,m,place)||bellSocket(e,m,place)||
-    eclipseSocket(e,m,place)||orrerySocket(e,m,place)||lowerSocket(e,m,place)||(sockets[w]&&joints(e,m,place));
+    eclipseSocket(e,m,place)||orrerySocket(e,m,place)||anchoriteSocket(m,bellHand,place)||
+    lowerSocket(e,m,place)||(sockets[w]&&joints(e,m,place));
   if(joint) ({heel,tip}=joint);
   else if (blade && !(w === 'Bastion' && a.id === 'bash')) {
     const l = w === 'Warden' ? 1.62 : w === 'Glass' ? 1 : 0.777;
@@ -1011,15 +1013,6 @@ export function mount(scene, model, light, stage) {
       if(e.model==='SiltWarden'&&e.targetable===false)continue;
       const item = getActor(e);
       let pose = gesture(e);
-      const live=e.model==='Anchorite'&&s.fight?.bellScore?.live;
-      const note=live?.name==='chain'&&s.fight.strokes?.find(q=>q.id===live.mark);
-      if(note){
-        const chamber=clamp(note.t/note.wind),rise=ease(chamber);
-        const fall=ease((note.t-note.wind)/.118);
-        pose={...pose,load:rise*(1-fall),drive:fall,release:fall,
-          twist:(note.clockBeat===1?.96:note.clockBeat===4?-1.19:note.clockBeat===2?.48:-.57)*rise,
-          cast:rise*.79,follow:fall*.71};
-      }
       if(e.model==='SiltWarden'||e.model==='StarSurveyor')pose=poleStarRead(s,e,pose);
       if(scale&&(e.id===scale.owner.id||e.id===scale.peer.id)){
         const z=scale.mark,loaded=clamp(z.t/z.wind),drive=clamp((z.t-z.wind)*10.36);
@@ -1032,6 +1025,7 @@ export function mount(scene, model, light, stage) {
       if(e.model==='CaseCrab')poseCaseCrab(s,e,item,frame.reduced);
       if(e.model==='KilnOx')halfBowlPose(e,item);
       if(e.model==='BackCityTurtle')poseTurtle(s,e,item,frame.reduced);
+      const bellHand=e.model==='Anchorite'&&poseAnchorite(s,e,item,pose,frame.reduced);
       if(e.model==='BrassWhale'){
         const outlets=poseWhale(s,e,item,frame.reduced);
         if(outlets)ventWhale(item,outlets,beams,place);
@@ -1063,7 +1057,7 @@ export function mount(scene, model, light, stage) {
         m.HoundJaw.rotation.x += .897*paw(1.94)+.74*rise+.39*paw(5.49);
         m.HoundHead.rotation.x -= .32*paw(1.94)+.303*rise;
       }
-      drawHeat(item, e, pose, windups, beams);
+      drawHeat(item, e, pose, windups, beams, bellHand);
       if(answer)lightAnswer(item,answer,beams,place);
       if(pose.mark)lightPoleStar(s,e,item,pose.mark,beams,place);
       if(e.model==='Ark' && e.hp) {

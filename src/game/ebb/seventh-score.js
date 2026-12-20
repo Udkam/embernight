@@ -23,6 +23,10 @@ export const bellScenes=[
  ['星印','贴近棱镜互动，把光折向空地','#e2c5ff','bend'],
 ];
 const borrowedNames={wet:'压住纸翼',stamp:'拓回旧印',bridge:'铺过墨河',kiln:'拨开窑轮',lens:'拨转镜光',mirror:'借影断线',bloom:'借花回缝'};
+// One onset at the physical answer point. Keep the higher pipe for a
+// successful answer and let the attack itself keep its existing sound.
+const sealSound={cut:['hatch',.78],slip:['glide',1.16],vent:['crock',.94],
+ shove:['keel',.76],back:['stave',.87],bend:['plate',1.34]};
 export const activeBell=s=>s.fight?.key===finalKey?s.fight.bellScore:null;
 const fields=s=>s.fight.strokes??=[];
 const field=(s,u)=>fields(s).find(q=>q.id===u.mark);
@@ -61,14 +65,19 @@ function anchor(s,a,length=2.9){
   }
   return nearestSafe(s.id,p,.684);
 }
-function relief(s,e,u,t){
+function relief(s,e,u,t,second=false){
   const b=s.fight,q=u.live;
   if(!q||q.reply)return false;
-  q.reply=true;u.next=min(u.next,b.timer+.57);
+  q.reply=true;
+  if(!second)u.next=min(u.next,b.timer+.57);
   e.poise=max(0,e.poise-14);e.poiseCD=1.88;
   // Do not let half a drumbeat erase a health threshold or teleport the player.
-  ring(s,q.p,1.67,'mint',.38);voice(s,'pipe',.447,1.206,q.p);
-  if(t)word(s,q.p,t,'mint',1.489,.43);
+  // A cut thread sounds where the foot crosses it. An earned return tone
+  // already plays there; only use the plain answer when both notes are full.
+  const thread=q.name==='slip',at=thread?s.p:q.p;
+  ring(s,at,1.67,'mint',.38);
+  if(!thread||s.tide.arc.ring>=2)voice(s,'pipe',.447,1.206,at);
+  if(t)word(s,at,t,'mint',1.489,.43);
   meter(s,5);
   return true;
 }
@@ -100,7 +109,8 @@ function markSeal(s,e,u,i,touch){
     placeLantern(s,[z],touch);
     if(!b.verse.crane)b.verse=null;
   }
-  voice(s,'hatch',.233,.78+i*.064,q);
+  const [clip,pitch]=sealSound[clock];
+  voice(s,clip,.295,pitch,side||q);
 }
 function finishSeals(s,e,u){
   if(u.answers.length<u.order.length)return;
@@ -156,7 +166,7 @@ function seventh(s,e,u){
   // Do not pin an already empty body to a second coda. The hit settles
   // once, on the step after the final pulse has affected the player's body.
   e.attack=null;e.next=null;e.windCD=max(e.windCD,.21);
-  voice(s,'pipe',.468,.641,refuge.q);voice(s,'pipe',.312,.782,refuge.q,.224);
+  voice(s,'crock',.294,.785,e);voice(s,'pipe',.468,.782,refuge.q,.224);
 }
 function adjustCadence(s,e,u,mode){
   const b=s.fight,p=s.p,n=copy(p),a=direction(e,p);
@@ -169,7 +179,11 @@ function adjustCadence(s,e,u,mode){
   u.ear.used=true;u.live={name:'listen',i:-1,mark:first.id,p:n,side:null,a,reply:false,expires,mode,hit:false};
   u.next=expires+.89;
   e.attack=null;e.next=null;e.windCD=max(e.windCD,.215);
-  voice(s,'hatch',.315,id==='near'?.66:id==='double'?.84:1.12,n);
+  if(id==='double'){
+    voice(s,'peg',.315,.86,n);
+    if(late)voice(s,'peg',.258,1.19,n,.149);
+  }else if(id==='near')voice(s,'hatch',.315,.66,e);
+  else voice(s,'stave',.335,1.12,n);
   return true;
 }
 export function bellCadenceHit(s,z,result){
@@ -253,7 +267,7 @@ export function bellPayCredit(s,e){
 }
 export function bellWire(s,z){
   const u=activeBell(s),q=u?.live,e=owner(s);
-  if(q?.name==='slip'&&e&&q.mark===z.id)relief(s,e,u,'丝断');
+  return q?.name==='slip'&&e&&q.mark===z.id&&relief(s,e,u,'丝断');
 }
 export function bellSwing(s,g,d){
   const u=activeBell(s),q=u?.live,e=owner(s),z=q&&field(s,q);
@@ -265,6 +279,13 @@ export function bellSwing(s,g,d){
     const tail=anchor(s,g.a,2.13);
     z.x=tail.x;z.y=tail.y;z.paperSafe=true;q.p=copy(tail);
   }else z.cut=true;
+  if(q.name==='listen'){
+    // A return cut takes the first beat only. The second still occupies the
+    // old footprint: keep its original clock and do not start the chain early.
+    const second=fields(s).some(x=>x.listen==='double'&&x.second&&!x.cut&&x.owner===z.owner);
+    if(!second)q.expires=min(q.expires,s.fight.timer+.32);
+    return relief(s,e,u,second?'截住头响':'回刀截响',second);
+  }
   q.expires=min(q.expires,s.fight.timer+(q.name==='shove'?.7:.32));
   return relief(s,e,u,q.name==='echo'?'借招还响':q.name==='shove'?'暖灯挪开':q.name==='back'?'齿倒转':'切断湿印');
 }
@@ -294,8 +315,21 @@ export function bellCue(s){
     return '第七响已落';
   }
   if(z?.name==='echo')return z.reply?'借来的笔已经答了':'还响：'+borrowedNames[u.borrow]+' · 朝印蓄重击，或去外廊';
-  if(z?.name==='listen')return {approach:'收尺横压 · 先退离身边圆纹',dodge:'两次落声 · 别冲回原来的脚印',parry:'横钟断手 · 横离窄轨，不要接这声'}[z.mode];
+  if(z?.name==='listen'){
+    const first=field(s,z);
+    if(z.mode==='dodge'&&(z.reply||!first||first.fired)){
+      const second=fields(s).find(k=>k.listen==='double'&&k.second&&!k.cut);
+      if(second&&!second.hit)return '第二响还在 · 离开旧脚印';
+      if(z.hit)return '双响已落 · 稳住脚步';
+    }
+    if(z.reply)return '钟腕已松 · 趁收势出刀';
+    return {approach:'收钟横压 · 退到圈外，或回刀截响',dodge:'脚印落两响 · 回刀只截头响',parry:'横钟不可挡 · 侧移或回刀截响'}[z.mode];
+  }
   if(z?.name==='chain')return chainNote(z.beat);
+  // The clock keeps running in the short gaps between the four strokes.
+  // Keep the last footprint in mind until the keeper commits to a new one.
+  if(!z&&runningChain(u.chain))
+    return ['','下一落有金缺口 · 可弹开','慢一拍 · 离开旧落点','钟舌将落 · 留意新脚印'][u.chain.step];
   if(z?.name==='back'){
     const title='铜印 '+(s.fight.recalled.length+1)+'/'+u.order.length+' · ';
     if(z.reply)return title+'已在缺齿侧答响';
@@ -303,10 +337,20 @@ export function bellCue(s){
     if(!track)return title+'铜轨已收，钟声未落';
     if(cache(s,4)&&s.tide.arc.ring===2)return title+'重击命中可用逆轮收轨，或走缺齿侧';
   }
-  if(z) return bellScenes[z.i][0]+' '+(s.fight.recalled.length+1)+'/'+u.order.length+' · '+bellScenes[z.i][1];
+  if(z){
+    const [title,hint]=bellScenes[z.i];
+    const heard={cut:'湿印已断',slip:'青丝已断',vent:'裂火已封',shove:'冰灯已推开',bend:'光已折开 · 留意新光路'};
+    return title+' '+(s.fight.recalled.length+1)+'/'+u.order.length+' · '+(z.reply?heard[z.name]:hint);
+  }
   const boss=owner(s);
-  if(boss?.phase>=2&&!u.borrow&&!s.fight.coda)return '没带借招也能过：绕铜轨去外廊';
-  if(boss?.phase===1&&u.answers.length===u.order.length)return '河印已还 · 趁掌钟人收势出刀';
+  if(boss?.stun>0&&!s.fight.coda){
+    if(u.chain?.ended==='parry')return '钟腕已松 · 趁收势出刀';
+    if(u.chain?.ended==='recover')return '钟舌已沉 · 现在反击';
+    if(u.ear?.used&&u.chain?.step===0)return '空响 · 现在反击';
+  }
+  if(boss?.phase>=2&&!u.borrow&&!s.fight.coda&&!boss.attack&&!u.ear?.used)return '绕过铜轨 · 走外廊';
+  if(boss?.phase===1&&u.answers.length===u.order.length)
+    return boss.stun||boss.stagger||boss.attack?.stage==='recover'?'河印已还 · 趁收势出刀':'河印已还 · 留意下一击';
   return '';
 }
 export function bellVerdict(s){
@@ -314,8 +358,9 @@ export function bellVerdict(s){
   if(!q)return '';
   const last=books[q.order.at(-1)].scion;
   const from=q.echo?'还没凉透的旧招在铜沿留下一道痕。':q.inside?'铜轨停住了，你脚下的水才继续走。':'钟响掠过去，水还贴着你的鞋。';
-  return q.order.length===4?from+'四道回声停在半空，'+last+'替未归的两个人留了座。你要怎么答？':
-    from+'六个孩子先后应声。最后是'+last+'。第七个位置没有名字，只有一只等人捧走的空碗。';
+  if(q.order.length===4)return from+'四道回声停在半空，'+last+'替未归的两个人留了座。你要怎么答？';
+  if(q.order.length===5)return from+'第五声落下，'+last+'把身边的凳子往外挪了挪，留给还没回来的人。你要怎么答？';
+  return from+'六个孩子先后应声。最后是'+last+'。第七个位置没有名字，只有一只等人捧走的空碗。';
 }
 export function validBell(s){
   const b=s.fight,u=b?.bellScore,a=s.tide?.arc;

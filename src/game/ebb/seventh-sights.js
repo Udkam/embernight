@@ -39,7 +39,7 @@ function clockTrace(d,z,project){
  spans.forEach(dx=>d.circle(x+dx,y,pulse?4.28:3.23,shade,'#241521',1.25));
 }
 function traceCadence(d,s,project){
- for(const z of s.fight.strokes.filter(k=>k.listen&&!k.fired)){
+ for(const z of s.fight.strokes.filter(k=>k.listen&&!k.fired&&!k.cut)){
    const double=z.listen==='double',future=double&&z.second&&z.t<z.wind-.63;
    const front=z.listen==='cross';
    const shape=front?Array.from({length:5},(_,i)=>{
@@ -66,7 +66,7 @@ export function bellSights(d,s,project){
   if(q.name==='chain'){clockTrace(d,z,project);return;}
   if(q.name==='coda'){
     const p=pathAround(s.id,s.p,q.p)[0]||q.p;
-    if(dist(s.p,q.p)<z.r+.18||dist(s.p,p)<.7)return;
+    if(dist(s.p,q.p)<=z.r+s.p.r*.226||dist(s.p,p)<.7)return;
     const f=direction(s.p,p);
     for(let j=0;j<3;j++){
       const t=ahead(s.p,f,1.17+j*.532);
