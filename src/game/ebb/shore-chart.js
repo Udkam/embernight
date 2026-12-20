@@ -6,7 +6,7 @@ import {upperYard} from '../tide/upper-yard-layout.js';
 import {keelLanes} from '../tide/keel-yard-way.js';
 import {ropeTrack} from '../tide/ropewalk-way.js';
 import {exposedLines,paperLine} from '../tide/survey.js';
-import {lower} from '../tide/ground.js';
+import {lower,gradeSupport} from '../tide/ground.js';
 
 const {abs,min,max,hypot}=Math;
 // A room is a gameplay boundary. The player only sees a bank where
@@ -50,6 +50,11 @@ function shoreline(shapes,newEdges){
 }
 const cache=new Map();
 const surveyBounds=new WeakMap();
+// The soaking court runs through the old dye and stage districts. Keep
+// the logical wards independent; draw their shared bank edge only once.
+const companies=districts.filter(z=>z.id==='wick'||z.id==='theater');
+export const stageCoast={id:'stageCoast',rooms:companies.flatMap(z=>z.rooms)};
+const chartAreas=districts.filter(z=>!companies.includes(z)).concat(stageCoast);
 function roomShape(id){
  const {edge}=areas[id];
  return plat({outline:edge.map(q=>[q.x,q.y]),room:id});
@@ -59,7 +64,7 @@ function roomShape(id){
 function reach(zone){
  let bound=surveyBounds.get(zone);
  if(!bound){
-  const rooms=zone.rooms.map(roomShape),pieces=lots.filter(q=>q.zone===zone);
+  const rooms=zone.rooms.map(roomShape),pieces=lots.filter(q=>zone===stageCoast?companies.includes(q.zone):q.zone===zone);
   const all=[...rooms,...pieces];
   if(zone===upperYard)all.push(roomShape('Ink'));
   bound={rooms,pieces,x0:min(...all.map(q=>q.x0)),x1:max(...all.map(q=>q.x1)),
@@ -99,6 +104,10 @@ export function plotTitle(s){
     return '转桥井底';
    }
   }
+  // The side-stage room id can persist right up to the dye sill. Use
+  // the same lower bed as the guide, including the new wash-step exit.
+  if(p.floor<-.03&&(s.id==='Wings'||s.id==='Wick'||s.id==='Tint')&&
+     gradeSupport(p,p.r,p.floor)?.way?.slug==='WingWashLane')return '贴水洗布巷';
   const q=surveyFoot(p,.03,p.floor??0,p.openRoutes||0,p);
   if(q&&!q.room&&!withinOrigin(s,q)){
    const sign=q.sign?.(p.x,p.y);
@@ -191,7 +200,7 @@ function drawWorkings(d,p,v){
 export function drawCoasts(d,s,xy,k,centre,halfX,halfY,detail=null){
  const view=localBounds(centre,halfX,halfY),drawn=new Set(),wide=!!detail;
  const world=areas[s.id]?.delta;
- for(const zone of districts){
+ for(const zone of chartAreas){
   if((zone.id==='upper')===!!world)continue;
   if(wide&&!zone.rooms.some(id=>detail.has(id)))continue;
   if(!bound(reach(zone),view))continue;
@@ -202,7 +211,7 @@ export function drawCoasts(d,s,xy,k,centre,halfX,halfY,detail=null){
   for(const q of shapes){
    if(!bound(q,view))continue;
    const known=!wide||s.seen[q.room||q.home];
-   const tone=known?(zone.id==='porcelain'?'#514540':zone.id==='theater'?'#384044':'#234448'):'#172e38';
+   const tone=known?(zone.id==='porcelain'?'#514540':zone===stageCoast?'#384044':'#234448'):'#172e38';
    regionFill(d,q,xy,tone);
   }
   for(const q of courtyards){

@@ -12,6 +12,8 @@ import {serviceGate} from './machine-cut.js';
 import {porcelainTrip} from './porcelain-trip.js';
 import {rookTrip} from './rook-bastion-guide.js';
 import {wickTrip} from './wick-trip.js';
+import {pressTrip} from './prop-room-trip.js';
+import {rinseTrip} from './wick-trough-trip.js';
 
 const room=(id)=>({x:islands[id].x,y:islands[id].y,floor:0});
 const asPoint=([x,y])=>({x,y});
@@ -131,6 +133,14 @@ export function approachStreet(s,g){
  if(!g?.line?.length||g.road||g.surveyed||s.fight||s.cut||s.death)return g;
  const p=s.p,ward=streetPlan.get(s.id);
  if(!ward||ward.id==='upper')return g;
+ if(ward.id==='wick'||ward.id==='theater'){
+  const press=pressTrip(s,g);
+  if(press)return press;
+ }
+ if(ward.id==='wick'){
+  const trough=rinseTrip(s,g);
+  if(trough)return trough;
+ }
  if(ward.id==='wick'&&(s.id==='Wick'||s.id==='Tint')){
   const trip=wickTrip(s,g);
   if(trip)return trip;

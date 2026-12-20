@@ -50,11 +50,11 @@ export function belowCarrier(x,y,pad=0){
  return x>431.9-pad&&x<443.42+pad&&d> -4.19-pad&&d<2.35+pad;
 }
 export const theaterYard={
- retired:['Judges'],
+ retired:['Judges','Props'],
  id:'theater',rooms:['Judges','Props','Apron'],lanes:['JudgesToApron'],cuts:[forecourt,alley,bay],
  lots:[
   {name:'换景台口',home:'Judges',outline:forecourt,finish:'wood',blocks:[screens],holes:[flySpace]},
-  {name:'晾影池',home:'Props',outline:alley,finish:'wood',slope:shadowFloor,blocks:[drum],holes:[trough]},
+  {name:'晾影池',home:'Props',outline:alley,finish:'press',slope:shadowFloor,blocks:[drum],holes:[trough]},
   {name:'排影台',home:'Judges',outline:bay,finish:'wood',slope:shadowFloor,gate:shadowWingGate},
  ]
 };

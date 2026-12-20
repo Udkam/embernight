@@ -18,7 +18,7 @@ const laidBoards=`
    if(door.x< -10.74&&abs(door.y)<3.19)wood=door;
    if(wing>.5)wood=vec2(loft.y+.071*loft.x,loft.x-.071*loft.y);
    if(vat>.56)wood=vec2(press.y-.14*press.x,press.x+.14*press.y);
-   bool aisleWash=world.x>370.&&world.x<385.&&world.y<-.031&&world.z< -28.;
+   bool aisleWash=world.x>367.4&&world.x<385.&&world.y<-.031&&world.z< -25.;
    if(aisleWash)wood=vec2(dot(loft,vec2(.83,.557)),dot(loft,vec2(-.557,.83)));
    bool incline=world.y>.004&&world.z< -27.;
    if(incline)wood=vec2(dot(hall,vec2(.662,-.749)),dot(hall,vec2(.749,.662)));
@@ -74,8 +74,14 @@ const laidBoards=`
    teak+=vec3(.022,.038,.037)*canvas;
    if(aisleWash){
     vec3 damp=vec3(.124,.127,.104)*(.59+.25*hand+.143*grain+.17*hash(floor(piece)));
-    float stepWash=1.-smoothstep(.31,2.786,abs(wood.y-12.021)+.71*coarse);
-    teak=mix(teak,damp+vec3(.079,.04,.018)*stepWash,.852);
+    vec2 along=world.xz-vec2(369.6,-32.44);
+    vec2 turn=along-vec2(4.1,2.43);
+    float bend=length(along-vec2(4.1,2.43)*clamp(dot(along,vec2(.18,.107)),0.,1.));
+    float trough=min(bend,min(length(vec2(along.x,max(0.,along.y))),length(vec2(turn.x,min(0.,turn.y)))));
+    float stepWash=1.-smoothstep(.25,1.85,trough+.55*coarse);
+    float bleach=smoothstep(.52,.91,.48*chip+.52*grain);
+    teak=mix(teak,damp+vec3(.117,.066,.041)*stepWash*(.81+.61*bleach),.848);
+    teak+=vec3(.016,.041,.039)*bleach*(1.-stepWash);
    }
    if(publicRise||sideTrack){
     vec3 ochre=vec3(.162,.109,.061)*(.731+.259*hand+.146*grain+.177*hash(floor(piece)));

@@ -33,6 +33,7 @@ import { inlay } from './marquetry.js';
 import { breeze } from './breeze.js';
 import { brushTrial } from './ferry.js';
 import {pendulaRoom} from './pendula-rite.js';
+import {namePropLights} from './prop-room-lamps.js';
 import {drawReversedRails} from './reversed-rails-sight.js';
 import { projectFilm } from './filmstage.js';
 import {filmRails} from './film-aperture-sight.js';
@@ -185,8 +186,9 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     }
     if(s.id===heart)procession(d,s,project,opts.reduced);
     if(s.id===last)drawBellThreshold(d,s,project,L);
+    if(s.id==='Props')namePropLights(d,s,project,L);
     if(s.id==='Proof')plateSigns(s,d,project,L);
-    const phases=s.id===pendulaRoom||s.id==='Arcade'||s.id==='Proof'?null:puzzle(s);
+    const phases=s.id===pendulaRoom||s.id==='Arcade'||s.id==='Props'||s.id==='Proof'?null:puzzle(s);
     if(phases)for(const q of phases.posts){
       const [x,y]=project(q),lit=phases.order.indexOf(q.k)<phases.step;
       const r=1.233*scale;

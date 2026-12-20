@@ -10,6 +10,7 @@ import {washCourt} from './ebb/pulp-ground.js';
 import {rookFooting} from './ebb/rook-bastion-footing.js';
 import {catchFooting} from './ebb/catch-floor.js';
 import {wickGround} from './ebb/wick-ground.js';
+import {propFloor} from './ebb/prop-room-ground.js';
 import {gradeProfile} from './ebb/graded-path.js';
 
 // A carpenter lays one continuous floor, irrespective of the shape
@@ -18,12 +19,12 @@ import {gradeProfile} from './ebb/graded-path.js';
 const finish={
  basalt:'655c53',pine:'514239',brick:'514239',wood:'714c38',clay:'714c38',hemp:'625045',
  snow:'95afb1',jade:'446365',iron:'424843',paper:'916951',sand:'816444',
- terracotta:'735148',tea:'705e49',towpath:'674d37',wick:'795b4a',
+ terracotta:'735148',tea:'705e49',towpath:'674d37',wick:'795b4a',press:'765143',
 };
 const floors={
  Firetrail:'clay',HourDrum:'clay',Clappers:'clay',LongWatch:'clay',UnlitToll:'clay',
  Catch:'pine',Winder:'pine',Counter:'pine',Turret:'pine',Pendula:'pine',Bells:'wood',
- Judges:'hemp',Props:'wood',Apron:'wood',Wick:'wick',Wings:'wick',Tint:'wick',
+ Judges:'hemp',Props:'press',Apron:'wood',Wick:'wick',Wings:'wick',Tint:'wick',
  Silt:'terracotta',Spin:'terracotta',Biscuit:'terracotta',Flue:'terracotta',
  Shardgate:'terracotta',Vitrify:'terracotta',
  TeaBarges:'tea',Wither:'tea',TwinPots:'tea',Simmer:'tea',
@@ -288,7 +289,7 @@ function fallbackRoad(b,way,h,finish){
 
 export function mountTerrain(scene,batch,light){
  const material=terrainCoat(light),entries=[];
- let screenWood;
+ let screenWood,pressWood;
  let printed=false;
  function entry(id,region,x,y,w,z,build,kind){
   entries.push({id,region,x,y,w,z,build,kind,mesh:null});
@@ -303,7 +304,7 @@ export function mountTerrain(scene,batch,light){
   entry(id,null,o.x,o.y,23,23,b=>{
    b.cap(loop,-.007,stain(tileColour(kind,o.x,o.y)));
    for(const {a,b:q} of borders(loop)){
-    if(kind!=='tea'&&kind!=='wick'){
+    if(kind!=='tea'&&kind!=='wick'&&kind!=='press'){
      faceBank(b,a,q,-.007,-.007,-1.103,'4d4242');continue;
     }
     // Buried tea-room walls used to draw a dotted black semicircle
@@ -311,7 +312,8 @@ export function mountTerrain(scene,batch,light){
     const count=ceil(hypot(q[0]-a[0],q[1]-a[1])/.259);
     for(let i=0;i<count;i++){
      const [x,y]=interp(a,q,(i+.5)/count);
-     if(lots.some(lot=>lot.zone.id===kind&&within(lot,x,y,.052)))continue;
+     if(lots.some(lot=>(lot.zone.id===kind||kind==='press'&&lot.finish===kind)&&
+        !(lot.zone.id==='wick'&&lot.gate)&&within(lot,x,y,.052)))continue;
      // Both ends of the fly walk enter under a flat board. A vertical
      // fascia across the ramp would show as a dotted line at glancing angles.
      if((id==='Wick'||id==='Wings')&&gradeProfile(crossings.WickToWings.silk,x,y).edge>.036)continue;
@@ -341,7 +343,8 @@ export function mountTerrain(scene,batch,light){
    if(!show){if(row.mesh)row.mesh.visible=false;continue;}
    if(!row.mesh){
     const b=batch();row.build(b);
-    const coat=row.kind==='wick'?(screenWood??=wickGround(light)):material;
+    const coat=row.kind==='wick'?(screenWood??=wickGround(light)):
+     row.kind==='press'?(pressWood??=propFloor(light)):material;
     row.mesh=top(b.bake(coat),row.kind);row.mesh.name='Street · '+id;scene.add(row.mesh);
    }
    row.mesh.visible=true;

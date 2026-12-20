@@ -663,6 +663,9 @@ export class LowJourney extends RiverJourney {
         this.sound(ok?'peg':'crock',.74,[.87,1.04,1.21][p.k]);
       }
       if(a.pledges[v.type]===3){
+        // The last two flames can be reached inside one hint's lifetime.
+        // Only retire the previous line of this rite, not unrelated cues.
+        if(s.toast?.msg?.endsWith(rites[v.type]))s.toast=null;
         if(s.id==='Proof'&&isProofReply(s.toast?.msg))s.toast=null;
         a.secrets.push(book.id);
         menu(this,book.gift,pendulaRiteReply(s)||book.reply,[option('resume','收好信物',book.blessing)],book.name+'    /    '+a.secrets.length+' 件信物');
@@ -670,7 +673,13 @@ export class LowJourney extends RiverJourney {
         this.restock();
       }else if(s.id==='Proof'){
         hint(s,proofReply(ok,a.pledges[v.type]),2.58);
-      }else if(s.id!==pendulaRoom)hint(s,(ok?'应了第 '+(v.step+1)+' 响。':'错了，听听第一声。')+rites[v.type],4.31);
+      }else if(s.id!==pendulaRoom){
+        const kept=a.pledges[v.type];
+        const response=s.id==='Props'?
+          (ok?p.name+'熄了。':kept?'重来，'+p.name+'已熄。':'三盏都亮了，再试一次。'):
+          (ok?'应了第 '+kept+' 响。':kept?'这一响算作第一声。':'错了，听听第一声。');
+        hint(s,response+rites[v.type],4.31);
+      }
       this.save(true);return;
     }
     if(q.id==='challenge'){

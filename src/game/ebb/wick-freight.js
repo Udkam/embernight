@@ -5,6 +5,7 @@ import {stain,carpentry,frame} from './festival-joinery.js';
 import {wickGround} from './wick-ground.js';
 import {companyTimber,silkFinish} from './wick-screen.js';
 import {shoulderDrain} from './wick-threshold.js';
+import {dryRibs} from './prop-room-rinse.js';
 
 // The straight freight passages have a circular join in the same place
 // as byway(). A pair of tangent rectangles leaves a gap at the outside
@@ -17,9 +18,11 @@ export function layDyeRun(b,rim,way){
  const bounds=[Math.min(...xy)-extra,Math.max(...xy)+extra,Math.min(...zy)-extra,Math.max(...zy)+extra];
  const hull={facet(v,c,up,...rest){
   b.facet(v,c,up,...rest);
-  if(up)return;
+  // The old freight ridge now lies inside the work court. Only the
+  // run towards the high tribunal still has an exposed edge.
+  if(up||!jury)return;
   const [a,d]=v,[x,,z]=a;
-  if(jury?z> -28.48||z< -39.65:x<399.09||x>406.729)return;
+  if(z> -30.856||z< -39.65)return;
   // The walking surface stops on the same strip as the character.
   // Put the darker, chamfered edge on the OUTSIDE of that strip.
   const end=([x,h,z],u,k)=>{
@@ -29,7 +32,7 @@ export function layDyeRun(b,rim,way){
    return [x+dx*u/l,h+k,z+dz*u/l];
   };
   const l=end(a,.143,.072),r=end(d,.143,.072);
-  face([a,d,r,l],jury?'95663f':'835f3e');
+  face([a,d,r,l],'95663f');
   face([l,r,end(d,.193,-.367),end(a,.193,-.367)],'5b4332');
   face([end(a,.193,-.367),end(d,.193,-.367),end(d,0,-1.316),end(a,0,-1.316)],'37342e');
  }};
@@ -64,28 +67,12 @@ function wringer(b){
  }
 }
 
-// The low return to the props room rests on an inclined launch shoe.
-// Its open triangle exposes the timber knee in the water from either end.
-function cradle(b){
- const at=frame(401.46,0,-17.849,-.007),{beam,face}=carpentry(b);
- beam(at(-2.71,-.124,.02),at(2.17,-.124,.02),.419,.266,'744729');
- const out=at(.712,-.777,-1.932);
- for(const x of [-1.84,1.652]){
-  beam(at(x,-.196,-.072),out,.224,.331,'775233');
-  beam(at(x,-1.414,.177),at(x,-.111,-.13),.37,.336,'523b2c');
- }
- const plank=(x,h)=>at(x,h,.081-1.914*(1.52-Math.abs(x-.707))/1.52);
- const a=plank(-.813,-.279),d=plank(.707,-.711),v=plank(2.227,-.214);
- face([a,d,v],'573b2d');
- beam(d,at(.736,-1.537,-1.994),.388,.476,'3d342a');
-}
-
 export function mountDyeRun(way,batch,light){
  const group=new Group(),floor=batch(),rim=batch();
  layDyeRun(floor,rim,way);
  for(const id of [way.street,way.end])shoulderDrain(rim,way,id);
  if(way.slug==='TintToJudges')wringer(rim);
- else cradle(rim);
+ else dryRibs(rim);
  group.name='染纱池 · '+way.slug;
  group.add(floor.bake(wickGround(light)),rim.bake(companyTimber(light)));
  return group;

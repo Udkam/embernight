@@ -2,10 +2,14 @@
 // the real mirror image and lamp reflections, and derive the current
 // from water coordinates alone. Changing the active room cannot move it.
 export const wickEstuary=`
-  if(shallows.z>.5&&v.x>321.&&v.x<414.&&v.y> -92.&&v.y<14.){
+  if(shallows.z>.5&&v.x>321.&&v.x<447.&&v.y> -92.&&v.y<14.){
     float edge=321.+.479*max(0.,-v.y-18.);
     float bank=smoothstep(edge,edge+9.91,v.x)*(1.-smoothstep(396.,414.,v.x))*
                smoothstep(-92.,-78.,v.y)*(1.-smoothstep(5.3,14.,v.y));
+    float sill=mix(-8.,3.,smoothstep(405.,411.,v.x));
+    float steam=smoothstep(394.,406.,v.x)*(1.-smoothstep(438.,447.,v.x))*
+                smoothstep(-36.,-23.,v.y)*(1.-smoothstep(sill,sill+6.,v.y));
+    bank=max(bank,steam);
     vec2 delta=v-vec2(377.14,-33.59);
     float current=delta.x-.62*delta.y+.6*sin(.73*delta.y+.171*t)+.493*grain;
     float dye=(1.-smoothstep(.316,5.17,abs(current)))*(1.-smoothstep(5.,14.,abs(delta.y)));

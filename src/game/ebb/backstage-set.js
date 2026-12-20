@@ -399,6 +399,9 @@ function scenerySide(b,o,low){
  }
  for(let i=1;i<rows.length;i++){
   const p=rows[i-1],q=rows[i];if(q.s-p.s>1.07)continue;
+  // The low west jamb stops at the shed's new loading ramp. A curtain
+  // across that wet opening used to conceal the actual walkable route.
+  if(low&&max(p.hem[2],q.hem[2])> -30.876&&min(p.hem[2],q.hem[2])< -26.465)continue;
   b.facet([p.a,q.a,q.b,p.b],low?'4a3836':'604b41',false,0,.93);
   b.facet([p.b,q.b,q.lip,p.lip],low?'735862':'765c48',true,0,.88);
   if(low){
@@ -471,6 +474,14 @@ export function buildBackstage(b,way){
    // The end flats belong under the old rooms. At -3 mm the rounded
    // tongue showed through the -7 mm drying floor on both sides.
    // The submerged paper sill must keep its original water clearance.
+   if((rig||carrier)&&y> -22.248){
+    const cover=min(1,(y+22.248)*2.1);
+    return {...p,floor:p.floor+.032-.021*cover};
+   }
+   if(rig&&x>414.14&&y> -33.76&&y< -27.24){
+    const overlap=min(1,x-414.14,(y+33.76)*1.38,(-27.24-y)*1.38);
+    return {...p,floor:p.floor+.032+.022*overlap};
+   }
    if((seam&&(x<349.4||x>359.1))||(house&&x<384.91)||dye&&y< -4.47){
     const flat=max(0,1-abs(p.floor)*12);
     return {...p,floor:p.floor+.032-.019*flat};

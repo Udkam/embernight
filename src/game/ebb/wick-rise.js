@@ -5,6 +5,7 @@ import {gradeProfile} from './graded-path.js';
 import {wickGround} from './wick-ground.js';
 import {companyTimber} from './wick-screen.js';
 import {shoulderDrain} from './wick-threshold.js';
+import {mountRinse} from './wick-racks.js';
 
 // Expose a narrow copper edge only where the sloping planks actually
 // enter the water. The same edge samples as the tread give the elbow
@@ -17,6 +18,8 @@ export function washCourse(b,rim,bed){
   if(up||v.length!==4)return;
   const [a,d]=v;
   if(a[2]< -37.635||a[2]> -29.03||Math.max(a[1],d[1])>-.072)return;
+  // The junction with the folding wash steps has no exposed rail.
+  if(a[0]<377.92&&a[2]> -33.35&&a[2]< -30.118)return;
   const edge=([x,h,z],w,k)=>{
    const f=(u,v)=>gradeProfile(bed,x+u,z+v).edge;
    const dx=f(-.037,0)-f(.037,0),dz=f(0,-.037)-f(0,.037);
@@ -127,6 +130,6 @@ export function flyLanding(way,batch,light){
  for(const id of [way.street,way.end])shoulderDrain(sill,way,id);
  group.add(bed.bake(wickGround(light)),sill.bake(companyTimber(light)));
  group.name='Backstage_'+way.slug;
- group.userData.drawBackstage=()=>[];
+ group.userData.drawBackstage=way.slug==='WickToWings'?mountRinse(group,batch,light):()=>[];
  return group;
 }

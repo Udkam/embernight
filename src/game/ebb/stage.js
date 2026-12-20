@@ -81,7 +81,8 @@ import {mountInkWaterway} from './ink-waterway-set.js';
 import {mountBackstageWay,paintWickRoster} from './backstage-set.js';
 import {mountCompany} from './wick-company.js';
 import {mountDyeRun} from './wick-freight.js';
-import {putPropRoomPiece} from './prop-room-set.js';
+import {mountPropHouse} from './prop-room-stage.js';
+import {propLights} from './prop-room-lamps.js';
 import {mountPorcelainYard,putClayFixture} from './porcelain-yard-set.js';
 import {paperSilkStone} from './backstage.js';
 import {layRookFloor,mountRook,settleRookHub} from './rook-set.js';
@@ -590,16 +591,16 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const playDrums=localGong?setEnsemble(group,batch,mat):null;
   const shadeKeepers=[];
   const drawCompany=mountCompany(o,group,batch,light,lamps,shadeKeepers);
+  const drawProps=mountPropHouse(o,group,batch,light);
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   for(const [x,y,r] of [paperHomeRoom,glassRoom,lockCourt].includes(o.id)||teaRooms.includes(o.id)?[]:o.props){
-    if(drawCompany||o.id===pendulaRoom)continue;
+    if(drawCompany||drawProps||o.id===pendulaRoom)continue;
     if(o.id===rookRoom)continue;
     if(slip){
       if(x===stitchFoot[0]&&y===stitchFoot[1])lungValve=slip.valve;
       continue;
     }
     if(o.id===saltRiteRoom){mountSaltObstruction(group,batch,mat,x,y,r);continue;}
-    if(putPropRoomPiece(o,[x,y,r],batch,group,mat))continue;
     if(putClayFixture(o,[x,y,r],batch,group,spliceMat||mat))continue;
     if(o.id==='Apron'){
       // A single low oil lamp behind each shadow player, never on a brake.
@@ -698,6 +699,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     if(drawClappers)drawClappers(s,frame,lamps);
     if(slip)slip.draw(s,t,frame);
     if(drawCompany)drawCompany(s,t,frame);
+    if(drawProps)drawProps(s,frame);
     if(axleMouth){
       const open=roadAllowed(s,axleWay);
       axleMouth[0].visible=!open;axleMouth[1].visible=open;
@@ -1082,6 +1084,7 @@ export function mountDelta(scene,kit,light,stage){
         if(f.wake.beat===0)lamps.unshift({x:o.x+4.224,y:o.y+17.562,z:1.173,w:1.912});
       }
       if(o.id===pendulaRoom)lamps.push(...ferryLights(s));
+      else if(o.id==='Props')lamps.push(...propLights(s));
       else if(o.id==='Arcade'){
         const slot=puzzle(s),next=slot?.posts[slot.order[slot.step]];
         if(next)lamps.push({x:next.x,y:next.y,z:.319,w:next.k?.165:-.124});

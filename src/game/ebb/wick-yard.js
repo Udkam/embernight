@@ -1,4 +1,6 @@
 import {laySeat,wickDepth} from './wick-pave.js';
+import {steamingCourt} from './prop-room-terrace.js';
+import {soakingLoft} from './wick-trough.js';
 export {wickDepth};
 
 // The front of the company is a single open boardwalk. Its crooked
@@ -21,9 +23,9 @@ function sign(x,y){
 }
 export const wickYard={
  id:'wick',rooms:['Wick','Tint','Wings'],retired:['Wick','Tint','Wings'],
- lanes:['WickToTint'],cuts:[stalls],
+ lanes:['WickToTint'],cuts:[stalls,steamingCourt.outline],
  lots:[{name:'退水看棚',sign,home:'Wick',finish:'wick',slope:wickDepth,pave:laySeat,
-  outline:stalls,holes:[washWell]}],
+  outline:stalls,holes:[washWell]},steamingCourt,soakingLoft],
 };
 export const washReturn=[[369.34,-19.3],[371.54,-16.42],[371.98,-13.27],[372.11,-9.28],
  [371.43,-6.13],[369.14,-3.98],[365.14,-2.77],[360.92,-1.84],[356.86,-.57]];

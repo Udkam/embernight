@@ -26,20 +26,20 @@ function divide(loop,level){
  return [a,b];
 }
 
-export function laySeat(b,rows,faceBank){
- const height=([x,y])=>wickDepth(y,x)-.009;
+export function layFold(b,rows,faceBank,piece,lines,tint,level=.009){
+ const height=([x,y])=>piece.slope(y,x)-level;
  const vertex=point=>[point[0],height(point),point[1]];
- const color=stain('795b4a');
+ const color=stain(tint);
  for(const row of rows){
   let parts=[row];
-  for(const level of limits)parts=parts.flatMap(loop=>divide(loop,level));
+  for(const cut of lines)parts=parts.flatMap(loop=>divide(loop,cut));
   for(const patch of parts)if(patch.length>2)b.facet(patch.map(vertex),color,true);
  }
  // Match the foot of every exposed fascia to the same plane breaks.
- for(const {a,b:end} of this.edge){
+ for(const {a,b:end} of piece.edge){
   const nodes=[0,1];
-  for(const level of limits){
-   const k=level(...a),v=level(...end);
+  for(const cut of lines){
+   const k=cut(...a),v=cut(...end);
    if(k*v<0)nodes.push(k/(k-v));
   }
   nodes.sort((x,y)=>x-y);
@@ -49,4 +49,8 @@ export function laySeat(b,rows,faceBank){
    faceBank(b,head,tail,height(head),height(tail),ebbEstuarySurface,'504338');
   }
  }
+}
+
+export function laySeat(b,rows,faceBank){
+ layFold(b,rows,faceBank,this,limits,'795b4a');
 }
