@@ -83,7 +83,7 @@ export const books = [
    blessing:'回钟可消去地上齿轨',reveal:'乌豆抄下每次开闸的时辰。最后一栏用红笔圈着同一粒更漏。',
    clue:'别听最大的那口钟。数一数小齿卡住了几次。',reply:'「就是那一夜，钟走了两次。下半城的人却只过了一夜。」',
    rows:[
-    ['Catch','倒擒闸','Escapement', [['Cog','Spring'],['Magnet','Cog']], '磁力收紧时横走，别贴墙','门轴上挂着一串黑豆。每开一次闸，就落下一颗。'],
+    ['Catch','倒擒闸','Escapement', [['Cog','Spring'],['Magnet','Cog']], '横让滑齿，提防回扫','门轴上挂着一串黑豆。每开一次闸，就落下一颗。'],
     ['Winder','发条井','Wound Spring', [['Spring','Spring','Pendulum']], '发条弹两次，横走不要回头','每一层楼都写着二更。最下一层用炭写了一句「又来啦」。'],
     ['Counter','配重塘','Counterweights', [['Magnet','Pendulum'],['Cog','Magnet']], '趁摆锤转向，贴近磁芯','秤盘这头是千斤砣。另一头压着一张薄薄的户籍纸。'],
     ['Turret','转轮堡','Rotary Fort', [['GearRook']], '棋车只走直角，沿对角逼近','齿尖留有撬动的痕迹。你用指甲剔下一小片竹筷。'],

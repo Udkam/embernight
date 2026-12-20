@@ -51,6 +51,7 @@ import {seatTurtle} from './ebb/turtle-burden-shell.js';
 import {poseTurtle,turtleSocket} from './ebb/turtle-burden-pose.js';
 import {poseArcade,arcadeSocket} from './ebb/arcade-motion.js';
 import {poseBasin,basinSocket} from './ebb/silver-basin-pose.js';
+import {poseEscapement} from './ebb/catch-motion.js';
 import {poseAnchorite,anchoriteSocket} from './ebb/anchorite-pose.js';
 import {frameSluice} from './tide/sluice-motion.js';
 import {poseCaseCrab} from './ebb/keel-strand-crab.js';
@@ -1045,6 +1046,7 @@ export function mount(scene, model, light, stage) {
       if(e.model==='BackCityTurtle')poseTurtle(s,e,item,frame.reduced);
       if(e.model==='Prism'||e.model==='Lens'||e.model==='Comet')poseArcade(s,e,item,frame.reduced,stage.actorBatch);
       if(e.model==='Lune')poseBasin(s,e,item,frame.reduced);
+      if(e.model==='Cog'||e.model==='Spring'||e.model==='Pendulum'||e.model==='Magnet')poseEscapement(s,e,item,frame.reduced);
       const bellHand=e.model==='Anchorite'&&poseAnchorite(s,e,item,pose,frame.reduced);
       if(e.model==='BrassWhale'){
         const outlets=poseWhale(s,e,item,frame.reduced);

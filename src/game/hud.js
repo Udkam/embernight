@@ -1,6 +1,7 @@
 import { strokeLayer } from './ebb/brush.js';
 import {offeredSeal} from './ebb/ink-outlet.js';
 import {dustCue} from './ebb/fallen-cue.js';
+import {obsoleteLockNotice} from './ebb/catch-cue.js';
 import {rites} from './ebb/lantern-rite.js';
 import { drumRoom,lampReach } from './ebb/hour-drum.js';
 import {expiredFlueTip} from './ebb/flue-floor.js';
@@ -38,6 +39,7 @@ const { min, max, sin, cos, clamp, dist, local, PI, TAU, abs, areas } = W;
 export function displayedNotice(s){
   const arrival=marketNotice(s);
   if(arrival!==undefined)return arrival;
+  if(obsoleteLockNotice(s))return null;
   if(s.id==='Arcade'&&s.toast?.msg===rites[5]&&offeredSeal(s))return null;
   if(s.id==='Moonpool'&&s.fight&&s.toast?.msg==='穿过月环，再往里绕')return null;
   if(s.id==='Dust'&&s.fight&&s.toast?.msg===islands.Dust.rule){

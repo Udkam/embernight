@@ -8,6 +8,7 @@ import {teaGround} from './ebb/tea-ground.js';
 import {porcelainGround} from './ebb/porcelain-ground.js';
 import {washCourt} from './ebb/pulp-ground.js';
 import {rookFooting} from './ebb/rook-bastion-footing.js';
+import {catchFooting} from './ebb/catch-floor.js';
 import {wickGround} from './ebb/wick-ground.js';
 import {gradeProfile} from './ebb/graded-path.js';
 
@@ -148,6 +149,7 @@ const stageSkin=`
      pool=max(pool,max(.81*bay,.56*rolling));
    }
    ${rookFooting}
+   ${catchFooting}
    float torch=1.-smoothstep(1.14,6.5,length(p-lantern));
    float pale=smoothstep(.29,.72,broad);
    vec3 moon=vec3(.32,.48,.716)+pale*vec3(.26,.19,.096);

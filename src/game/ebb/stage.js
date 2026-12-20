@@ -49,6 +49,8 @@ import {mountTownForecourts} from '../tide/town-threshold-stage.js';
 import {mountUpperProcession} from '../tide/upper-procession.js';
 import {mountUpperYard} from '../tide/upper-yard.js';
 import {mountMillYard} from './mill-yard-set.js';
+import {mountCatchHouse} from './catch-house.js';
+import {mountSpringSplice} from './catch-float.js';
 import {teaRooms} from './tea-yard.js';
 import {teaFixture,ashFlues} from './tea-fixtures.js';
 import {teaCoat,teaApproach} from './tea-atlas.js';
@@ -65,6 +67,7 @@ import {basinNote,underLedger,basinWitness} from './under-ledger.js';
 import {mountTideMarket} from './sounding-market.js';
 import {mountMarketStreet} from './sounding-street.js';
 import {mountWickStage} from './wick-stage.js';
+import {mountCatchLanding} from './catch-sill.js';
 import {pageMark,paperPractice,paperScore} from './paper-road.js';
 import {mountInkWitness} from './ink-witness-set.js';
 import {mountWake} from './farewell-set.js';
@@ -447,7 +450,7 @@ function court(o,mat,colors,axleRails=null){
 }
 function walkway(link,mat,colors,light){
   if(link.slug==='TintToProps'||link.slug==='TintToJudges')return mountDyeRun(link,batch,light);
-  const landing=link.end==='Wick'?mountWickStage:null;
+  const landing=link.end==='Wick'?mountWickStage:link.end==='Catch'?mountCatchLanding:null;
   const street=mountMarketStreet(link,batch,light,landing);
   if(street)return street;
   const silver=silverApproach(link,batch,light);
@@ -455,6 +458,7 @@ function walkway(link,mat,colors,light){
   if(hingedSill(link))return springSill(link,batch,light);
   const ice=mountCairnSpur(link,batch,light);
   if(ice)return ice;
+  if(link.slug==='FloatToWinder')return mountSpringSplice(link,batch,light);
   if(link.slug==='MayflyToPetals')return mountReedCauseway(link,batch,light);
   if(link.slug==='SoundingToWashbank')return mountWhiteTrace(link,batch,light);
   const dryPass=washFork(link,batch,light);if(dryPass)return dryPass;
@@ -884,6 +888,10 @@ export function mountDelta(scene,kit,light,stage){
       return obj;
     }
     if(id==='Dust'){const obj=mountFallenBeach(o,batch,light,letter(id));built.set(id,obj);root.add(obj.group);return obj;}
+    if(id==='Catch'||id==='Winder'){
+      const obj=mountCatchHouse(o,batch,light,letter(id));
+      built.set(id,obj);root.add(obj.group);return obj;
+    }
     if(id==='Moonpool'){
       const obj=mountSilverBasin(o,batch,light,letter(id));
       built.set(id,obj);root.add(obj.group);

@@ -31,6 +31,7 @@ import {carries,uncollected,journeyGoal,charmProgress,seventhCue,bellGoal,unansw
 import {porcelainCue} from './porcelain-cue.js';
 import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {squadLabel} from './squad.js';
+import {catchCue} from './catch-cue.js';
 import {washTactic} from './wash-reading.js';
 import {fanCue} from './ink-formation.js';
 import {bankLine,bankCache} from './bank-cues.js';
@@ -224,6 +225,7 @@ export function deepTask(s){
     const wet=inkResidue(s),fan=fanCue(s);
     if(wet&&!b.brushFerry&&(b.inkArt?.used||0)<2)return wet.kind==='wet'?'在湿墨上蓄重击':wet.kind==='stamp'?'踩近残印，蓄重击拓印':'在墨痕上蓄重击，借笔铺桥';
     if(fan)return fan.locked?'印已定，绕开脚印':'开扇供印，先打断一翼';
+    const lock=catchCue(s);if(lock)return lock;
     const tactic=squadLabel(s);if(tactic)return tactic;
     if(b.key===reel){
       const mark=b.strokes?.find(q=>!q.hit&&!q.rested&&q.t>= (q.veiled||0));
