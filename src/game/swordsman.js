@@ -2,6 +2,8 @@ import {graftCuttable,rootRoom} from './ebb/grafted-bud.js';
 import {materialFor,keepTell} from './strike-read.js';
 import {leaveLure} from './ebb/reed-hunt.js';
 import {armFit} from './ebb/fitplay.js';
+import {inkStride} from './ebb/ink-run.js';
+import {cutSluice} from './ebb/ink-outlet.js';
 import {cutInkSwing} from './ebb/squad.js';
 import {brushMove,canLoadInk} from './ebb/ink-borrow.js';
 import {cutBankSwing,borrowBank} from './ebb/bank-cues.js';
@@ -323,6 +325,7 @@ function connect(s, g, d, index) {
   bellSwing(s,g,d);
   cutLionRope(s,g,d);
   cutGoods(s,g,d);
+  cutSluice(s,g,d);
   tripApronBrake(s,g,d);
   liftShadow(s,g,d);
   const paper=cutReceipt(s,g,d);
@@ -898,7 +901,7 @@ export function swordsman(s, i, dt) {
   const dir = steering(p, i);
   const sprint = !s.fight && p.pace > 0.69;
   const scale = p.charge ? 0.377 : p.guardTail ? 0.328 : p.guard ? 0.454 : 1;
-  const speed = (sprint ? 9.06 : W.groundWalkSpeed) * (p.frost>0 && s.fight?.strokes?.length ? .74 : 1) * scale * min(1, Math.hypot(i.x, i.y));
+  const speed = (sprint ? 9.06 : W.groundWalkSpeed) * (p.frost>0 && s.fight?.strokes?.length ? .74 : 1) * scale * min(1, Math.hypot(i.x, i.y)) * inkStride(s,dir);
   const d = slide(p, dir, speed * dt, room(s), true);
   p.speed = d / dt;
   if (!p.charge) p.a = orient(p, i.aim ?? dir, dt);

@@ -22,6 +22,7 @@ export {lunarFront};
 // footprint. Alpha is held below the red coat and the final gold guard flash.
 import { islands, creeks, books, finished, heart, last, isDelta, roadAllowed } from './delta.js';
 import { puzzle, deepTask, letter } from './passage.js';
+import {offeredSeal,followingInk} from './ink-outlet.js';
 import { drawLantern,procession } from './lamplight.js';
 import { inlay } from './marquetry.js';
 import { breeze } from './breeze.js';
@@ -187,8 +188,10 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     }
     const pendingLetter=!s.tide.arc.readings.includes(s.id)&&finished(s,s.id)&&letter(s.id);
     const paperSign=pendingLetter&&project(pendingLetter,2.744);
-    if(s.id!==last&&!route?.road&&dist(s.p,room)<17)for(const {to,path} of creeks[s.id]){
+    const reading=offeredSeal(s);
+    if(!followingInk(s)&&s.id!==last&&!route?.road&&dist(s.p,room)<17)for(const {to,path} of creeks[s.id]){
       if(!roadAllowed(s,path))continue;
+      if(reading?.to===to)continue;
       if(route?.to===to&&s.id!==heart)continue;
       const q=mouthSign(path);if(!q)continue;
       const [x,y]=project(q,.17+q.floor);

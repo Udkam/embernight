@@ -1,4 +1,6 @@
 import { strokeLayer } from './ebb/brush.js';
+import {offeredSeal} from './ebb/ink-outlet.js';
+import {rites} from './ebb/lantern-rite.js';
 import { drumRoom,lampReach } from './ebb/hour-drum.js';
 import {expiredFlueTip} from './ebb/flue-floor.js';
 import {expiredGroveTip} from './tide/grove-read.js';
@@ -32,6 +34,8 @@ const { min, max, sin, cos, clamp, dist, local, PI, TAU, abs, areas } = W;
 // Discard expired instruction copies without mutating a signed checkpoint.
 // Keep the accessibility description and the text drawn in combat in sync.
 export function displayedNotice(s){
+  if(s.id==='Arcade'&&s.toast?.msg===rites[5]&&offeredSeal(s))return null;
+  if(s.id==='Moonpool'&&s.fight&&s.toast?.msg==='穿过月环，再往里绕')return null;
   if(s.locked&&s.toast?.msg==='靠近敌人再锁定')return null;
   if(expiredFlueTip(s))return null;
   if(expiredGroveTip(s))return null;

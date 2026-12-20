@@ -103,7 +103,9 @@ export class LowJourney extends RiverJourney {
     applyGroveAccess(this.s);
     if(this.s.tide.arc)this.s.p.openRoutes=crossWays(this.s);
     const s=this.s,prev={id:s.id,x:s.p.x,y:s.p.y};
+    const inkOutlet=s.tide.arc?.inkOutlet;
     const value=super.step(input);
+    if(s===this.s&&inkOutlet!==s.tide.arc?.inkOutlet)this.save(true);
     tendTea(s,prev);
     reverseBeat(s);
     bridgeBeat(s,voice);

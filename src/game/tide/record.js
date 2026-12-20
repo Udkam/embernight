@@ -263,6 +263,8 @@ export function validState(s) {
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
   if(t.arc?.freightLoose!=null&&(t.arc.freightLoose!==true||!s.seen.Firetrail||!finished(s,'Firetrail')))return false;
   if(t.arc?.shadowRaised!=null&&(t.arc.shadowRaised!==true||!s.seen.Judges||t.ledger?.undertowJudges!=='won'))return false;
+  if(t.arc&&Object.hasOwn(t.arc,'inkOutlet')&&(!['Mayfly','Moonpool','Sight'].includes(t.arc.inkOutlet)||
+     !s.done?.Arcade||!s.seen?.Arcade||t.ledger?.undertowArcade!=='won'))return false;
   if(t.arc?.wickRoster!=null&&(t.arc.wickRoster!==true||!finished(s,'Wick')))return false;
   if(t.arc?.washAccount!=null&&(t.arc.washAccount!==true||!finished(s,'Washbank')))return false;
   if(t.arc?.canvasMemo!=null&&(t.arc.canvasMemo!==true||!finished(s,'Wings')))return false;

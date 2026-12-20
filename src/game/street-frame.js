@@ -78,6 +78,22 @@ const peak=[
  [182.93,-85,7.73,8.71,-1.87,4.74,.677,23.48,.128],
  [178,-98,19.68,13.6,.16,6.24,.537,32.14,-.106],
 ];
+// Drop to the child's eye at the rail. The neighbouring bridge has the
+// same target from both directions, independent of the paper's state.
+const lessons=[
+ [277.02,-100.34,5.61,5.182,-.33,1.306,.847,20.026,-.124],
+];
+// Look across the foot of the quarry on arrival, then tip up to uncover
+// the northern seal behind the traveller's head. From the other bank the
+// same arc reads in reverse. The fighting camera never runs these moves.
+const quarry=[
+ [220.48,-53.82,11.42,9.34,2.28,4.931,.635,28.452,-.172],
+ [233.43,-54.31,16.963,12.99,.189,2.857,.831,25.813,-.081],
+ [233.11,-64.3,7.727,8.628,-.768,1.361,1.143,22.68,.152],
+ [232.44,-73.15,8.95,7.75,-.967,3.083,.761,22.81,.187],
+ [244.28,-53.101,6.18,7.642,.984,1.672,.914,22.41,.059],
+ [239.1,-44.72,7.71,7.38,.56,-.73,.867,22.554,-.092],
+];
 const {abs,max,min,cos,sin}=Math;
 const clamp=x=>min(1,max(0,x));
 // The loaded side settles slightly toward its house. Keep the boss and
@@ -112,7 +128,7 @@ export function streetFrame(s,ratio,home,reduced=false){
     p.x<149||p.x>462||p.y<-113||p.y>204)return home;
  const portrait=ratio<.928;
  let dx=0,dz=0,angle=0,width=0,yaw=0,sum=0;
- const views=p.x>400?[theatre]:p.y>115?[valley]:p.y<-57?[peak,theatre,skiff]:[market,machines,skiff];
+ const views=p.x>400?[theatre]:p.y>115?[valley]:p.y<-57?[peak,theatre,skiff,lessons,quarry]:[market,machines,skiff,quarry];
  for(const list of views)for(const [x,z,rx,rz,u,v,phi,w,a] of list){
   if(abs(p.x-x)>=rx||abs(p.y-z)>=rz)continue;
   const t=clamp((1-((p.x-x)/rx)**2-((p.y-z)/rz)**2)*1.21);
@@ -128,7 +144,8 @@ export function streetFrame(s,ratio,home,reduced=false){
  const lock=clamp((5.67-Math.hypot(p.x-172,p.y-1))/3.88);
  const dial=lock*lock*(3-2*lock);
  const span=width/sum;
- const w=portrait?max(15.37,span*.67,ratio*span):max(span*.802,ratio*span*.5625);
+ const desk=abs(p.x-277.02)<5.62&&abs(p.y+100.34)<5.19;
+ const w=portrait?max(desk?13.551:15.37,span*.67,ratio*span):max(span*.802,ratio*span*.5625);
  const lead=portrait?.64:1;
  const frame={
   x:mix(home.x,(p.x+lead*dx/sum)*(1-dial)+172.16*dial),

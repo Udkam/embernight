@@ -91,6 +91,7 @@ import {glassRoom} from './glass-runnel.js';
 import {orreryRoom} from './orrery-harbor.js';
 import {mooringPoints} from './orrery-mooring.js';
 import {mountStarRoad} from './star-road-set.js';
+import {mountInkFlow} from './ink-flow.js';
 import {mountMoonPool} from './moon-pool.js';
 import {mountSkyKeel} from './sky-keel.js';
 import {hingedSill,springSill} from './folding-sill.js';
@@ -820,6 +821,7 @@ export function mountDelta(scene,kit,light,stage){
   const drawInspection=mountInspection(scene,light,batch,stage.parts);
   stage.pipeScene=echo.inspect;
   const root=new T.Group(),built=new Map(),previous=stage.draw;
+  const inkFlow=mountInkFlow(root,batch,light);
   root.visible=false;scene.add(root);
   const drawMill=mountMillYard(root,batch,light);
   const drawTheaterYard=mountTheaterYard(root,batch,light);
@@ -976,6 +978,7 @@ export function mountDelta(scene,kit,light,stage){
     if(!root.visible)return original;
     drawEgret(f);
     const {x,z,w,depth}=f.center,kilnLamps=[],folded=measuring(s.fight);
+    inkFlow(s,t,f,folded);
     for(const q of paths){
       if(oldDecks.has(q.way.slug))continue;
       const visible=!folded&&Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25&&roadAllowed(s,q.way);

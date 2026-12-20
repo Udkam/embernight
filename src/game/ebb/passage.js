@@ -36,6 +36,7 @@ import {reelReceipt,reelDirection} from './reel-exit.js';
 import {driftClue,trestleCrank,driftStory} from './drift.js';
 import {driftId,mooringId} from './drift-layout.js';
 import {berthGuide,berthTask} from './night-hull-route.js';
+import {offeredSeal,followingInk,sluiceText} from './ink-outlet.js';
 import {marketWindow,marketPost,foilClue} from './foil.js';
 import {counterEntry,counterRoom} from './foil-layout.js';
 import {duetClue,duetBill} from './pair.js';
@@ -83,6 +84,7 @@ export function deepSignal(s,far=false) {
   const {id,p,tide:{arc:a}}=s,o=islands[id];
   if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death||s.countdown)return null;
   if(far&&petalLanding(s))return null;
+  if(far&&(offeredSeal(s)||followingInk(s)))return null;
   const evidence=proofNote(s,far);if(evidence)return evidence;
   const seed=!far&&seedhouseSignal(s);if(seed)return seed;
   const cold=coldSignal(s,far),vent=draftSignal(s,finished(s,'Flue'),far);if(cold||vent)return cold||vent;
@@ -180,6 +182,7 @@ export function deepMarker(s,id){
 }
 export function deepTask(s){
   const o=islands[s.id],a=s.tide.arc;
+  const seal=sluiceText(s);if(seal)return seal;
   const lower=lowerPass(s);if(lower)return lower.clue;
   if(paperAside(s))return paperAside(s);
   if(s.id===driftId&&driftClue(s))return driftClue(s);
@@ -400,6 +403,7 @@ function gradedShoreGuide(s,goal,clue){
 }
 
 export function deepGuide(s){
+  if(!s.pin&&(offeredSeal(s)||followingInk(s)))return null;
   if(petalLanding(s)&&!deepSignal(s))return null;
   return approachStreet(s,nextGuide(s));
 }
