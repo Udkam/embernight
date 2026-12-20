@@ -20,7 +20,7 @@ export function bankSights(d,s,proj,scale){
   };
   if(q.loose)pebble(q.loose,true);
   if(!cue)return;
-  const {kind,pearl,trace,locked,petals,progress}=cue;
+  const {kind,a,b,pearl,trace,locked,petals,progress}=cue;
   if(kind==='mirror'&&pearl){
     const n=direction(a,b),shift=.987+progress*1.67;
     for(const [i,sign] of [-1,1].entries())pebble(ahead(pearl,n+PI*.5,sign*shift),false);
