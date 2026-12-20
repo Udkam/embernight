@@ -131,7 +131,11 @@ export function buildObservatory(b,way){
  contourSkin(b,{bounds:[a-.18,c+.18,d-.18,e+.18],pitch:.17,footer:sill?'45445a':net?'4e5b56':moon?'535969':cut?'424651':quay?'3b4758':'4c4961',drop:net?1.11:moon?2.34:quay?2.41:3.18,
   sample:(x,y)=>{
    const q=gradeProfile(o,x,y);
-   const edge=(quay||sill||cut)?Math.min(q.edge,openWaterEdge(x,y)):q.edge;
+   // The buried circular survey cap of the moon ramp once projected
+   // through the movement below the ship's glass. Cut only the part
+   // hidden inside the deck, well before its exposed lip.
+   const underDeck=quay?y-way.points.at(-1)[1]-.361:Infinity;
+   const edge=(quay||sill||cut)?Math.min(q.edge,openWaterEdge(x,y),underDeck):q.edge;
    return {...q,edge,floor:q.floor+.033};
   },
   paint(tri){

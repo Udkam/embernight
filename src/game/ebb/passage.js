@@ -156,7 +156,8 @@ export function deepSignal(s,far=false) {
       if(l&&!a.readings.includes(id))add('letter','望仔的三孔板','揭笺牵线',l,1.969);
       const pull=pullOffer(s,l,far);
       if(pull)offers.push(pull);
-    }else if(l&&!a.readings.includes(id))add('letter',id===stitchRoom?'水轮缝机的寄笺':id===dewCopyRoom?'栏边字帖':id===mayflyRoom?'六灯木签':'水下寄笺',id===stitchRoom?'放开送纸槽':id===dewCopyRoom?'展字帖':id===mayflyRoom?'翻灯签':'取走',l,1.969);
+    }else if(id==='Epicycle'&&l&&!a.readings.includes(id))add('letter','掌心天船','托起天船',l,1.969);
+    else if(l&&!a.readings.includes(id))add('letter',id===stitchRoom?'水轮缝机的寄笺':id===dewCopyRoom?'栏边字帖':id===mayflyRoom?'六灯木签':'水下寄笺',id===stitchRoom?'放开送纸槽':id===dewCopyRoom?'展字帖':id===mayflyRoom?'翻灯签':'取走',l,1.969);
     for(const q of puzzle(s)?.posts||[])add('rune',q.name,'敲响',q,1.713);
   }
   const mark=offers.sort((a,b)=>a.d-b.d)[0],again=rallyTarget(s,far);

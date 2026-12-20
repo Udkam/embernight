@@ -6,6 +6,7 @@ import {child} from './children.js';
 import {board} from './murals.js';
 import {books,ribbons,islands,last,heart} from './delta.js';
 import {envelopes} from './postmark.js';
+import {lastShoe} from './last-shoe.js';
 const {sin,cos,PI,min,max}=Math;
 const dark='#11192a',paper='#f6dfa6',copper='#ac6638',sand='#dca967',mint='#a6eccb';
 export function canIllustrate(m,s){
@@ -102,8 +103,9 @@ export function paperStage(d,s,x,y,scale,t){
         set(-31,45,.55,0,()=>letter(d,t,false));
       }else if(k>=0){
         const off=(1-min(1,t*2.32))**2;
-        child(d,k,-29-43*off,-29+21*off,1.233,t,leaf.scene==='sent');
-        if(leaf.scene==='letter')letter(d,t,true);
+        const carry=leaf.scene==='letter'&&o.id==='Epicycle'?lastShoe:null;
+        child(d,k,-29-43*off,-29+21*off,1.233,t,leaf.scene==='sent',1,carry);
+        if(leaf.scene==='letter'&&!carry)letter(d,t,true);
       }else if(o.id===last){
         child(d,5,-67,-13,.951,t,false);child(d,0,66,-4,.911,t+.644,false,-1);
       }else if(stamp||s.tide.arc.readings.length)letter(d,t,true);

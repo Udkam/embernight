@@ -98,7 +98,7 @@ function face(d,k,t,light,main){
     for(const [x,y] of [[-36,-60],[-17,-43],[2,-57],[21,-48]])dot(x,y,3.8,paper);
   }
 }
-export function child(d,k,x,y,scale,t,light=false,flip=1){
+export function child(d,k,x,y,scale,t,light=false,flip=1,carry=null){
   const {set,dot,path:p}=die(d.c),[main,shade,lite]=coats[k],phase=sin(t*1.976+k);
   set(x,y,scale,0,()=>{
     // Cloth and sleeve trail the breathing cycle by a quarter turn.
@@ -116,7 +116,7 @@ export function child(d,k,x,y,scale,t,light=false,flip=1){
       set(20,87,1,.057*sin(t*1.94+k-.41),()=>{
         p('M10-17L80-8L86 15L24 36Z',shade,ink,2.714);
         dot(80,-7,11,skin);
-        set(74,-19,.934,-.043*phase,()=>prop(d,k,t));
+        set(74,-19,.934,-.043*phase,()=>carry?carry(d,t):prop(d,k,t));
         p('M-69-11Q-30-25 4-5L36-13L52 19L-7 46L-54 30Z',main,ink,3.491);
         p('M-43-11L-20 14L14 7L-21 23Z',shade);
         p('M29-11L45-20L58 16L44 21Z',lite,ink,2.31);

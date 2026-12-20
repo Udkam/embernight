@@ -59,6 +59,19 @@ const valley=[
  [258,187,19.6,13,.04,3.18,.594,27.6,.151],
  [253.96,171.1,6.7,8.3,.2,4.13,.737,20.41,.087],
 ];
+// From the inboard rail, look along the sole engine before turning
+// towards the two climbs. The saddle crosses the north page seam.
+const skiff=[
+ [196.6,-41.52,12.08,10.13,-5.63,11.72,.479,42.11,.169],
+ [190.61,-51.04,14.51,12.63,-3.86,1.97,.809,26.41,.063],
+ [182.62,-53.61,10.81,12.36,-3.724,3.77,.664,22.22,-.146],
+ [174.35,-52.27,9.66,12.02,-2.563,3.416,.653,17.52,-.283],
+ [176.75,-62.77,14.42,12.37,-1.69,10.164,.446,30.94,.129],
+ [175.09,-42.41,9.34,8.88,-3.07,3.29,.401,19.77,-.247],
+ [188.64,-63.12,11.37,9.93,-1.624,2.86,.757,21.21,.164],
+ [201.21,-62,10.66,10.13,1.31,2.42,.722,22.76,-.141],
+ [208.45,-50.11,11.03,10.37,1.71,2.12,.667,24.78,-.12],
+];
 const peak=[
  [190.56,-71.22,7.93,7.74,-1.64,2.27,.774,20.81,.107],
  [187.2,-77.1,7.22,6.87,-2.25,5.19,.463,21.43,.266],
@@ -99,7 +112,7 @@ export function streetFrame(s,ratio,home,reduced=false){
     p.x<149||p.x>462||p.y<-113||p.y>204)return home;
  const portrait=ratio<.928;
  let dx=0,dz=0,angle=0,width=0,yaw=0,sum=0;
- const views=p.x>400?[theatre]:p.y>115?[valley]:p.y<-57?[peak,theatre]:[market,machines];
+ const views=p.x>400?[theatre]:p.y>115?[valley]:p.y<-57?[peak,theatre,skiff]:[market,machines,skiff];
  for(const list of views)for(const [x,z,rx,rz,u,v,phi,w,a] of list){
   if(abs(p.x-x)>=rx||abs(p.y-z)>=rz)continue;
   const t=clamp((1-((p.x-x)/rx)**2-((p.y-z)/rz)**2)*1.21);

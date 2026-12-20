@@ -1,5 +1,5 @@
 import {juryRoom,juryLights} from './jury-director.js';
-import {turnQuay,eclipseSill} from './observatory-way.js';
+import {eclipseSill} from './observatory-way.js';
 import {gradeProfile as quayGrade} from './graded-path.js';
 import {moonStation,moonMeridianModel} from './moon-meridian-set.js';
 import {mountSwallowLetter} from './swallow-letter-set.js';
@@ -89,9 +89,9 @@ import {mountGlasshouse,glassLanding} from './glasshouse-set.js';
 import {glassRoom} from './glass-runnel.js';
 import {orreryRoom} from './orrery-harbor.js';
 import {mooringPoints} from './orrery-mooring.js';
-import {paintOrrery,orreryColor} from './orrery-harbor-set.js';
 import {mountStarRoad} from './star-road-set.js';
 import {mountMoonPool} from './moon-pool.js';
+import {mountSkyKeel} from './sky-keel.js';
 import {hingedSill,springSill} from './folding-sill.js';
 import {mountApronPleats} from './working-curtain.js';
 import {mountTheaterYard} from './theater-set.js';
@@ -296,9 +296,7 @@ function court(o,mat,colors,axleRails=null){
     }
     return b.bake(mat);
   }
-  const sheet=o.id==='Landscape',puppet=o.id==='Apron',orrery=o.id===orreryRoom;
-  const quay=(o.id==='Umbra'||orrery)?creeks[o.id].find(({path})=>path.slug===turnQuay)?.path.observatory:null;
-  const onQuay=p=>quay&&quayGrade(quay,o.x+p[0],o.y+p[1]).edge>.14;
+  const sheet=o.id==='Landscape',puppet=o.id==='Apron';
   const threshold=creeks[o.id].find(({path})=>path.slug===eclipseSill)?.path.observatory??
     creeks[o.id].find(({path})=>path.machine?.balcony)?.path.machine??
     creeks[o.id].find(({path})=>path.lantern?.unload)?.path.lantern;
@@ -313,17 +311,15 @@ function court(o,mat,colors,axleRails=null){
       b.side(a,v,-2.4,-.327,side,.71+seed()*.41);
       b.side(a,v,-.327,-.156,trim,.746);
       b.side(a,v,-.156,0,floor,.91);
-      if(!onQuay(mix(a,v,.5))){
-        if(!thresholdTread)b.line(a,v,.129,.014,trim,.08);
-        else for(let k=0;k<7;k++){
-          const x=mix(a,v,k/7),y=mix(a,v,(k+1)/7);
-          if(![x,mix(x,y,.5),y].some(thresholdTread))b.line(x,y,.129,.014,trim,.08);
-        }
+      if(!thresholdTread)b.line(a,v,.129,.014,trim,.08);
+      else for(let k=0;k<7;k++){
+        const x=mix(a,v,k/7),y=mix(a,v,(k+1)/7);
+        if(![x,mix(x,y,.5),y].some(thresholdTread))b.line(x,y,.129,.014,trim,.08);
       }
       if(j===0&&o.id!==foldRoom&&!sheet&&!puppet&&!kilnWorks(o)){
         const u={x:o.x+p[0],y:o.y+p[1]};
         if(!creeks[o.id].some(({path})=>lineDist(u,...path.points.slice(0,2).map(([x,y])=>({x,y})))<path.width*.5+1))
-          {const h=.34+seed()*.564;if(!onQuay(p)&&!thresholdTread?.(p))b.stone(p,.197,h,trim,true,side);}
+          {const h=.34+seed()*.564;if(!thresholdTread?.(p))b.stone(p,.197,h,trim,true,side);}
       }
     }
   });
@@ -349,7 +345,7 @@ function court(o,mat,colors,axleRails=null){
       const sp={x:x+w*.5,y:y+h*.5};
       const sill=(o.id==='Album'&&sp.x>4.5||o.id==='Wings'&&sp.x< -5.2)&&Math.abs(sp.y-sp.x*.56)<2.58;
       const coldFringe=saddleBanks(o.id)&&(o.id==='Wither'?sp.x< -6.1:sp.x>6.5)&&Math.abs(sp.y-(o.id==='Wither'?-1.7:2.4))<4.15;
-      const worn=orrery?orreryColor(sp.x,sp.y):puppet?apronPlank(sp.x,sp.y):kettleRim(o.id)?kettleStone(sp.x,sp.y):coldFringe?teaPassStone(o.x+sp.x,o.y+sp.y):sill?paperSilkStone(o.x+sp.x):o.id==='Washbank'?washStone(x+w*.5,y+h*.5):coal?(x<0?'62594c':'705b4a'):floor;
+      const worn=puppet?apronPlank(sp.x,sp.y):kettleRim(o.id)?kettleStone(sp.x,sp.y):coldFringe?teaPassStone(o.x+sp.x,o.y+sp.y):sill?paperSilkStone(o.x+sp.x):o.id==='Washbank'?washStone(x+w*.5,y+h*.5):coal?(x<0?'62594c':'705b4a'):floor;
       b.cap(tile,.003*seed(),worn,puppet?.085:0,t);
       if(style===1&&!puppet&&tile.length===4&&seed()>.51)b.line(mix(tile[0],tile[1],.12),mix(tile[0],tile[1],.69),.024,.009,trim);
       if(style===2&&seed()>.645){
@@ -358,7 +354,7 @@ function court(o,mat,colors,axleRails=null){
       }
     }
   }
-  chapelStone(o,b);layRookFloor(o,b);paintOrrery(b,o);
+  chapelStone(o,b);layRookFloor(o,b);
   if(puppet)apronAnswerBoard(b);
   if(o.id==='Wick')paintWickRoster(b);
   if(o.id==='Washbank')paintWashRunnels(b);
@@ -367,7 +363,7 @@ function court(o,mat,colors,axleRails=null){
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
   if(o.id===drumRoom)layHourDrum(b);
-  else if(!puppet&&!orrery&&o.id!==counterRoom&&o.id!=='Arcade'&&o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!saddleBanks(o.id)&&!kettleRim(o.id)&&!sheet&&!kilnWorks(o)){
+  else if(!puppet&&o.id!==counterRoom&&o.id!=='Arcade'&&o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!saddleBanks(o.id)&&!kettleRim(o.id)&&!sheet&&!kilnWorks(o)){
   const radius=o.boss?7.62:o.id===heart?7.29:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:o.id===heart?6:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);
@@ -496,7 +492,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     axleMouth[1].visible=false;group.add(...axleMouth);
   }
   let sheet;
-  if(o.boss&&!slip&&!oldBanks.has(o.id)&&o.id!==driftId&&!['Apron','Arcade',orreryRoom,lockCourt].includes(o.id)){
+  if(o.boss&&!slip&&!oldBanks.has(o.id)&&o.id!==driftId&&!['Apron','Arcade',lockCourt].includes(o.id)){
     const fine=batch();fine.cap(o.edge,.027,colors[3],0,.9);
     sheet=fine.bake(mat);sheet.visible=false;group.add(sheet);
   }
@@ -870,6 +866,11 @@ export function mountDelta(scene,kit,light,stage){
   };
   const build=(id)=>{
     const o=islands[id];
+    if(id===orreryRoom){
+      const obj=mountSkyKeel(o,batch,light,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     if(id==='Umbra'){
       const obj=mountMoonPool(o,batch,light,letter(id));
       built.set(id,obj);root.add(obj.group);
