@@ -121,6 +121,24 @@ test('the northern cradle, fallen silver and both bridge decks stay out of the o
  assert.ok(shore>100&&cliff>10&&frame>20);
 });
 
+test('the southern bank falls below the tide across the waterfall and tailwater of Sight',()=>{
+ show(basinReplay('north').s);
+ const mesh=named('MirrorQuarry'),rock=mesh.geometry.attributes.position;
+ // At the outlet the facets can span two metres. A dry triangle can
+ // bridge the falling water even with all three corners off to the side.
+ const at=i=>mesh.geometry.index?.getX(i)??i;
+ let wetBank=0;
+ for(let i=0;i<(mesh.geometry.index?.count??rock.count);i+=3){
+  const ids=[at(i),at(i+1),at(i+2)];
+  const x=ids.map(k=>o.x+rock.getX(k)),z=ids.map(k=>o.y+rock.getZ(k));
+  const h=Math.max(...ids.map(k=>rock.getY(k)));
+  if(x.every(v=>v>266&&v<272)&&z.every(v=>v>-33&&v<-29)&&h>sea)wetBank++;
+  if(Math.max(...x)<259.3||Math.min(...x)>263.7||Math.max(...z)<-31||Math.min(...z)>-26.1)continue;
+  assert.ok(h<sea,'the wet mill discharges on dry ground at '+h);
+ }
+ assert.ok(wetBank>0,'the adjacent beach must remain');
+});
+
 test('moving off the reflected moon uncovers it, taking the rubbing persists, a rematch keeps the floor dark',()=>{
  const s=basinReplay('reflection').s,away=basinReplay('stepout').s;
  const [x,z,r]=reflection;

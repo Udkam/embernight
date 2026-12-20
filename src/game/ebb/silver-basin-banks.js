@@ -74,7 +74,10 @@ function moraine(o,b){
    // Leave the south cut below the eye from the Dust bridge and taper
    // before the adjacent playable shelves to the north and east.
    const coast=smooth((z+9.4)/5.9);
-   const rim=min(16.35-x+5.044*coast,x+23.4,z+29.8,18.41-z+4.3*smooth((5-x)/7));
+   // The mill in Sight empties between these two banks. Open the full
+   // mouth to the south, including the long facets beside the cascade.
+   const outfall=17.37-z+max(0,abs(x+12.11)-3.98)*1.82+.24*rough;
+   const rim=min(16.35-x+5.044*coast,x+23.4,z+29.8,18.41-z+4.3*smooth((5-x)/7),outfall);
    y=-1.947+(y+1.947)*smooth((rim+.87)/3.16);
   }
   y=min(y,-.51+max(0,dist-.53)*.647);

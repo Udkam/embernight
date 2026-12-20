@@ -6,6 +6,7 @@ import {drawStroke,lane} from './strokes.js';
 import {crossingKind,bankExit,bankWind as beats} from './bank-layout.js';
 import {betweenCut,leaveInk,inkResidue,takeInk} from './ink-borrow.js';
 import {dewPair,acceptsDew,dewTransfer} from './dew-bloom.js';
+import {inkRun} from './ink-run.js';
 
 const residues={kiln:'axle',lens:'prism',mirror:'reflection',bloom:'petal'};
 const alive=s=>s.enemies.filter(e=>e.hp>0&&e.gather<.18);
@@ -118,6 +119,19 @@ export function bankLine(s){
   const kind=crossingKind(s),q=kind&&sightOfBank(s),f=q?.scene,m=inkResidue(s);
   if(!kind)return null;
   if(kind==='mirror'&&q?.loose)return '真珠落地。先截住去拾珠的守宫';
+  if(kind==='lens'){
+    if(f){
+      if(f.front)return '折光已定 · 横移离开两段光线';
+      if(q.pending)return '留住光丝 · 等折光照匣';
+      return inkRun(s)?.key==='intercept'?'顺墨抢步，挥刀截光':'可斩光丝，或等定向再横移';
+    }
+    const shines=s.fight.strokes?.filter(z=>z.bankCast&&z.kind==='ray'&&!z.cut&&!z.hit&&z.t<z.life);
+    if(shines?.length)return shines.length===2?'先避直光，再避双刻线':'离开剩下的光带';
+    if(q?.opening)return null;
+    if(q?.pending)return '已借棱光 · 等下次折射';
+    if(m?.kind==='prism'&&q?.calls<4)return '靠近棱片，朝双菱蓄重击';
+    return null;
+  }
   if(kind==='bloom'){
     const pair=f&&dewPair(s,f,q.pending).length===2?'双芽先后绽开':'白芽将开';
     if(q?.pending&&!q.opening){
@@ -138,12 +152,12 @@ export function bankLine(s){
     return null;
   }
   if(m&&m.kind===residues[kind])return {
-    kiln:'在轮轴边蓄重击，推车撞开坯门',lens:'在棱片旁朝双菱标记蓄重击，让光照到暗匣',
+    kiln:'在轮轴边蓄重击，推车撞开坯门',
     mirror:'朝双菱标记蓄重击，引真珠击碎底座',
   }[kind];
   if(!f)return null;
   return {
-    kiln:'风囊鼓起。别后退，切向轮痕内弯',lens:f.front?'光路已定。离开棱角前的亮线':'先看两段光丝',
+    kiln:'风囊鼓起。别后退，切向轮痕内弯',
     mirror:'只追有影子、能压低手腕的真珠',
   }[kind];
 }

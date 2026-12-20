@@ -161,6 +161,8 @@ import {mountPetalWorkshop} from './petal-workbench-set.js';
 import {mountPetalGarden} from './petal-garden.js';
 import {dewWays} from './dew-walkways.js';
 import {mountDewPavilion} from './dew-pavilion.js';
+import {mountSightMill} from './sight-mill.js';
+import {mountGlassTow} from './sight-mill-floor.js';
 import {dewCopyRoom} from './dew-copy.js';
 import {mountDewCopy} from './dew-copy-set.js';
 import {mayflyRoom,lampFoot} from './mayfly-plan.js';
@@ -444,6 +446,7 @@ function walkway(link,mat,colors,light){
   const ice=mountCairnSpur(link,batch,light);
   if(ice)return ice;
   if(link.slug==='MayflyToPetals')return mountReedCauseway(link,batch,light);
+  if(link.slug==='DustToSight')return mountGlassTow(link,batch,light);
   const sounding=reedLanding(link,batch,mat);
   if(sounding)return sounding;
   const [,,,floor,side,trim,gilt,lamp]=colors,b=batch(),seed=rnd(178);
@@ -894,6 +897,11 @@ export function mountDelta(scene,kit,light,stage){
     }
     if(id==='Moonpool'){
       const obj=mountSilverBasin(o,batch,light,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
+    if(id==='Sight'){
+      const obj=mountSightMill(o,batch,light,stage.parts,letter(id));
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
