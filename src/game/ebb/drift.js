@@ -8,6 +8,21 @@ import {crestContact,crestWalk} from './drift-refuge.js';
 const [dx,dy]=driftPos;
 const pole=q=>({x:dx+q.x,y:dy+q.y});
 const slot=(s)=>s.fight?.drift;
+const households=['灯房','米铺','纸窗'];
+const houseNames=mask=>households.filter((_,i)=>mask&(1<<i)).join('和');
+export const houseLights=mask=>houseNames(mask)+'还亮着。';
+// During a retake the deck starts empty, even before its first simulation
+// step. Outside it the first landing owns the windows. Three needs no bitset.
+export function releasedHouses(s){
+ if(s.id===driftId&&s.fight)return slot(s)?.cords??0;
+ const arc=s.tide?.arc;
+ return arc?.driftResult==='lights'?7:arc?.driftReleased??0;
+}
+export function houseLetter(arc){
+ const notes=['灯房添了油，给晚归的人留一盏。','米铺的第一锅粥开了。','纸窗后又晾起了新纸。'];
+ return notes.filter((_,i)=>arc.driftReleased&(1<<i)).join('')+
+   (arc.driftResult==='fast'?'断轴沉了底，低舷接上了百汤井。':'船还在原岸，等你回来。');
+}
 // Store only the time of the actual pull, never a new save flag. A fresh
 // import observes the resolved state and cannot wind the winch a second time.
 const pulls=new WeakMap();
@@ -15,16 +30,19 @@ export function recordHaulIn(s){
  pulls.set(s,s.now);
 }
 export function quayAction(s,open,reduced){
- const stage=s.tide?.arc?.driftResult||null;
+ const aboard=s.id===driftId&&!!s.fight;
+ const stage=aboard?null:s.tide?.arc?.driftResult||null;
  const at=pulls.get(s);
  const moving=open&&!stage&&s.id===mooringId&&!reduced&&Number.isFinite(at)&&s.now>=at;
  const time=moving?Math.min(3,s.now-at):3;
  const u=Math.min(1,time/1.294);
  const pull=!open?0:u*u*(3-2*u);
- return {open,pull,time,stage};
+ return {open,pull,time,stage,released:releasedHouses(s),aboard};
 }
 export function readMooring(s){
  const stage=s.tide.arc.driftResult;
+ const mask=s.tide.arc.driftReleased;
+ if(mask)return houseLights(mask)+(stage==='fast'?'从低舷去百汤井。':'船仍停在原岸。');
  if(stage==='fast')return '三窗都糊上了新纸。往船的低舷走，赶得上百汤井的早市。';
  if(stage==='lights')return '三扇窗都开了。沿着水上的屋脊，能走到葬雪礼堂。';
  if(stage==='still')return '船还停在岸边。有人把茶端到了窗前。';
@@ -86,7 +104,7 @@ export function driftCut(s,g,d){
   e.stun=Math.max(e.stun,1.442);
   impact(s,e,{damage:103,stagger:74,push:.12,cast:true,dir:g.a,bypass:true});
   effect(s,'smash',a,.513,{tone:'gold',r:2.15});voice(s,'crock',.58,.726,a);
-  hint(s,'转轴断了，先卸力靠岸；灯房没能一同浮起。',4.15);
+  hint(s,q.cords?houseNames(q.cords)+'已脱缆。':'三家都没能浮起。',4.15);
   return true;
 }
 export function driftAttack(s,dt){
@@ -160,6 +178,8 @@ export function validDrift(s){
   const good=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
   if(t?.driftRig!=null&&(t.driftRig!==true||!s.done.Keelbone||!s.seen[mooringId]))return false;
   if(t?.driftResult!=null&&(!['lights','fast','still'].includes(t.driftResult)||!s.done[driftId]))return false;
+  if(t?.driftReleased!==undefined&&(!['fast','still'].includes(t.driftResult)||
+    !Number.isSafeInteger(t.driftReleased)||!good(t.driftReleased,1,6)))return false;
   if(t?.driftMail!=null&&(t.driftMail!==true||!t.driftResult||!s.done[driftId]))return false;
   if(s.fight&&!validJaw(s.fight,q))return false;
   return q==null||enabled(s)&&good(q.roll,-.13,.13)&&good(q.lift,-.091,.285)&&good(q.water,-1.7,.653)&&

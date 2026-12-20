@@ -7,7 +7,7 @@ import {lampRafts} from './night-hull-houses.js';
 import {runningLines,mountPainter} from './night-hull-tackle.js';
 import {yardFinish} from './shipyard-wash.js';
 import {frame,interp,carpentry,stain} from './festival-joinery.js';
-import {deckPose,driftActions} from './drift.js';
+import {deckPose,driftActions,releasedHouses} from './drift.js';
 import {clamp} from '../land.js';
 
 // One existing control pays out a physical line toward its real gated berth.
@@ -175,7 +175,8 @@ export function mountDrift(o,batch,light,paths,allowed){
  const lamps=[];
  return {group,lamps,draw(s,time,frame){
    const pose=deckPose(s),battle=s.id===driftId&&!!s.fight;
-   const q=battle?s.fight.drift:null,result=s.tide?.arc?.driftResult;
+   const q=battle?s.fight.drift:null,result=battle?null:s.tide?.arc?.driftResult;
+   const released=releasedHouses(s),fast=q?!!q.axle:result==='fast';
    deck.position.y=pose?.lift||0;deck.rotation.z=pose?.angle||0;
    water.visible=!!pose&&pose.water>-.816;
    water.position.y=pose?.water??-1.37;
@@ -185,9 +186,9 @@ export function mountDrift(o,batch,light,paths,allowed){
      const gate=portals.get(way.slug);
      gate.open.visible=!battle&&allowed(s,way);gate.shut.visible=!gate.open.visible;
    }
-   const heat=drawRafts(s,q,result,frame.reduced);
+   const heat=drawRafts(s,q,released,fast,result==='still',frame.reduced);
    const clock=frame.reduced?0:s.now||0;
    ink.draw(q,clock,heat,portals.get('RoofLanding').open.visible,portals.get('AxleLanding').open.visible);
-   tackle(q,driftActions(s),result,clock,frame.reduced);
+   tackle(released,fast,driftActions(s),clock,frame.reduced);
  }};
 }

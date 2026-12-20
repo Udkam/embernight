@@ -26,7 +26,7 @@ import {wickRoster} from './backstage.js';
 import {winterLedger,winterOpen} from './winter-banks.js';
 import {reelExit,setReelExit,affirmReelExit} from './reel-exit.js';
 import {bankCache,outerCaches} from './bank-cues.js';
-import {driftAct,driftOutcome,trestleCrank,driftStory,recordHaulIn,readMooring} from './drift.js';
+import {driftAct,driftOutcome,trestleCrank,driftStory,recordHaulIn,readMooring,houseLights,houseLetter} from './drift.js';
 import {driftId} from './drift-layout.js';
 import {marketWindow,marketPost} from './foil.js';
 import {counterRoom} from './foil-layout.js';
@@ -267,9 +267,11 @@ export class LowJourney extends RiverJourney {
       if(!led.includes(s.id))led.push(s.id);
       hint(s,outerCaches[s.id].name+'已打开。',5.2);
     }
-    if(s.id===driftId){
+    if(s.id===driftId&&!a.driftResult){
+      const cords=b.drift?.cords;
       a.driftResult=driftOutcome({...s,fight:b})||'still';
-      hint(s,a.driftResult==='lights'?'三盏窗灯都在。可踏过屋脊靠向葬雪礼堂。':
+      if(cords>0&&cords<7)a.driftReleased=cords;
+      hint(s,a.driftReleased?houseLights(a.driftReleased):a.driftResult==='lights'?'三盏窗灯都在。可踏过屋脊靠向葬雪礼堂。':
         a.driftResult==='fast'?'船快靠岸了。从低舷走向百汤井。':'船稳在原岸。舱尾还留了一张泊船单。',5.2);
     }
     if(s.id===doubleId&&b.pair){
@@ -509,7 +511,7 @@ export class LowJourney extends RiverJourney {
     if(q.id==='driftStory'&&driftStory(s)&&!a.driftMail&&a.driftResult){
       a.driftMail=true;s.cash+=18;s.stats.coins+=18;
       const rows={lights:'三家人都还在灯后。潮落之前，他们又煮起一壶茶。',fast:'这夜快了一刻。坏掉的轴承沉了下去，有人替那三扇窗盖好纸。',still:'整条街终于站稳了。旧屋的人敲了两声门，说坐一会儿再走。'};
-      menu(this,'泊船单',rows[a.driftResult],[option('resume','记好去向','碎金 +18')],'夜航浮坞 · 舱尾');
+      menu(this,'泊船单',a.driftReleased?houseLetter(a):rows[a.driftResult],[option('resume','记好去向','碎金 +18')],'夜航浮坞 · 舱尾');
       this.save(true);return;
     }
     if(q.id==='marketWindow'&&marketWindow(s)){

@@ -59,7 +59,7 @@ function screen(i,w,d,base){
  });
  const mesh=new T.Mesh(pane,m);
  mesh.layers.set(paintOnlyLayer);
- return {mesh,light:(a,t,fast)=>{fire.value=a;clock.value=t;paste.value=fast?1:0;}};
+ return {mesh,light:(a,t,pasted)=>{fire.value=a;clock.value=t;paste.value=pasted?1:0;}};
 }
 
 // A shallow river hull, seen below the tilted street. The flat-topped
@@ -156,27 +156,29 @@ export function lampRafts(group,batch,mat){
   const model=new T.Group(),wood=batch(),pane=cabin(wood,r,i);
   model.add(wood.bake(mat),pane.mesh);model.rotation.y=-r.yaw;
   model.name=['LampLighter','RiceScow','PaperDryer'][i];group.add(model);
-  return {r,model,pane,raised:null,began:0};
+  return {r,model,pane,began:-10};
  });
- return (s,q,result,reduced)=>{
-  const now=s.now||0,clock=reduced?0:now,fast=q?!!q.axle:result==='fast';
+ let current=null,prior=0;
+ return (s,q,released,fast,still,reduced)=>{
+  const now=s.now||0,clock=reduced?0:now;
+  // A restored encounter can use this same stage. Only a new bit on the
+  // same live deck starts a heave, never a change of checkpoint or retake.
+  const reset=!q||current!==q||reduced,justFreed=reset?0:released&~prior;
+  current=q;prior=released;
   return boats.map((boat,i)=>{
    const {model,pane,r}=boat;
-   const lifted=!fast&&(q?!!(q.cords&(1<<i)):result==='lights');
-   // Only a live release starts the heave. A restored scene, a retake
-   // and the permanent berth read the resolved outcome immediately.
-   if(!reduced&&q&&boat.raised===false&&lifted)boat.began=now;
-   if(!q||!lifted||reduced||boat.raised===null||now<boat.began)boat.began=-10;
-   boat.raised=lifted;
+   const lifted=!!(released&(1<<i)),pasted=fast&&!lifted;
+   if(justFreed&(1<<i))boat.began=now;
+   else if(reset||!lifted||now<boat.began)boat.began=-10;
    const u=lifted?clamp((now-boat.began)/1.32):0;
    const heave=smooth(u)+.142*sin(u*PI)*sin(2.61*PI*u);
-   const settle=!q&&result==='still'?.432:0;
+   const settle=still&&!released?.432:0;
    const up=settle+heave;
    model.position.set(r.x+.119*heave*cos(r.yaw),
      ebbEstuarySurface-.387+r.rise*up+(reduced?0:.061*sin(clock*1.17+i*2.506)),r.z-.301*heave);
    model.rotation.z=reduced?0:.027*sin(clock*.757+i*1.671)*(1.-.44*up)+.103*(1-u)*sin(u*PI*2);
-   const heat=fast?0:clamp(.739*settle+.96*smooth(clamp(u*1.562)));
-   pane.light(heat,clock,fast);
+   const heat=clamp(.739*settle+.96*smooth(clamp(u*1.562)));
+   pane.light(heat,clock,pasted);
    return heat;
   });
  };

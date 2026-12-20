@@ -81,11 +81,10 @@ export function runningLines(group,batch,mat){
  const fittings=batch(),catches=rafts.map(r=>slipKnot(group,r,batch,mat,fittings));
  const spin=spindle(group,batch,mat,fittings);
  group.add(fittings.bake(mat));
- return (q,actions,result,time,reduced)=>{
-  const fast=q?!!q.axle:result==='fast';
+ return (released,fast,actions,time,reduced)=>{
   spin(fast);
-  catches.forEach((set,i)=>set(fast||(q?!!(q.cords&(1<<i)):result==='lights'),
-    actions.some(a=>a.n===i&&a.on),time,reduced));
+  catches.forEach((set,i)=>set(!!(released&(1<<i)),
+    !fast&&actions.some(a=>a.n===i&&a.on),time,reduced));
  };
 }
 

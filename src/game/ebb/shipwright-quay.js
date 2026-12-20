@@ -88,8 +88,20 @@ function ease(x){
  const n=Math.max(0,Math.min(1,x));
  return n*n*(3-2*n);
 }
-export function nightWindows({stage,open,time}){
+// On shore the boatwright is the man from the grain scow. The lantern
+// maker works upstairs, the paper worker at the winding wheel.
+const shoreHomes=[2,1,4],lit=[.91,1.194,1.06],closed=[.909,.976,.821];
+export function nightWindows({stage,open,time,released,aboard}){
  const home=[0,0,0],glow=[...lightOn],drop=[...awnings];
+ if(open&&(aboard||released>0&&released<7)){
+  for(const [i,bit] of shoreHomes.entries()){
+   const free=!!(released&bit);
+   home[i]=free?1:0;
+   glow[i]=free?lit[i]:lightOn[i]*.48;
+   drop[i]=free?0:closed[i];
+  }
+  return {home,glow,drop};
+ }
  if(open)for(let i=0;i<3;i++){
   const wake=time-[1.04,.657,.351][i];
   const peek=ease((wake+.13)/.869);
@@ -99,14 +111,14 @@ export function nightWindows({stage,open,time}){
   drop[i]*=1-peek;
  }
  if(open&&stage==='fast'){
-  drop.splice(0,3,.909,.976,.821);
+  drop.splice(0,3,...closed);
   glow.splice(0,3,.488,.667,.395);
  }else if(open&&stage==='still'){
   home.splice(0,3,0,1,0);
   glow.splice(0,3,.287,.687,.321);
   drop.splice(0,3,.624,.113,.512);
  }else if(open&&stage==='lights'){
-  glow.splice(0,3,.91,1.194,1.06);
+  glow.splice(0,3,...lit);
  }
  return {home,glow,drop};
 }
