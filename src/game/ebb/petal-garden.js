@@ -8,6 +8,7 @@ import {petalLanding,petalDewTime,petalState} from './petal-workbench.js';
 import {insetBasin,splitLeaves} from './petal-basin.js';
 import {gardenTerrace} from './petal-trellis.js';
 import {coldBanks,waterFlowers} from './petal-waterbed.js';
+import {sharedLoam} from './petal-clay.js';
 
 // The lighter scraped earth belongs to the seven working faces and the
 // four actual approaches. The quiet outer band continues into the slopes.
@@ -19,7 +20,7 @@ const kiln=`
   float curb=sin(theta*7.+10.99557)*.093+.404*lichen;
   float trough=smoothstep(5.91,6.68,rad+curb)*(1.-smoothstep(6.79,7.91,rad-.156*lichen));
   float edgeWet=smoothstep(6.29,10.37,rad+1.76*lichen-.41*dab+.51*sin(theta*5.));
-  float track=min(abs(soil.x+.037*soil.y),abs(soil.x+.376*soil.y));
+  float track=min(abs(soil.x-.131*soil.y),abs(soil.x+.376*soil.y));
   float fork=min(abs(soil.y+.197*soil.x),abs(soil.y-.578*soil.x));
   float entry=1.-smoothstep(.88,2.63,min(soil.y>0.?track:20.,soil.x>0.?fork:20.)+.532*dab);
   vec3 clay=vec3(.42,.321,.224)*(.51+.38*lichen+.168*dab);
@@ -46,7 +47,7 @@ const kiln=`
 function bedding(light){
  const m=light.material();m.uniforms.printGain={value:0};m.uniforms.blossomWater={value:0};
  pigments(m);soak();
- if(m.fragmentShader)m.fragmentShader='uniform float blossomWater;\n'+m.fragmentShader.replace('if(wick.w>.001)',kiln+'if(wick.w>.001)');
+ if(m.fragmentShader)m.fragmentShader='uniform float blossomWater;\n'+m.fragmentShader.replace('if(wick.w>.001)',kiln+sharedLoam+'if(wick.w>.001)');
  return m;
 }
 

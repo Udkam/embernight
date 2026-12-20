@@ -159,6 +159,7 @@ import {dewCopyRoom} from './dew-copy.js';
 import {mountDewCopy} from './dew-copy-set.js';
 import {mayflyRoom,lampFoot} from './mayfly-plan.js';
 import {mountMayfly} from './mayfly-set.js';
+import {mountMayflyFerry,mountReedCauseway,ferryMouth} from './mayfly-ferry.js';
 import {airlockRoom} from './airlock-layout.js';
 import {mountBellThreshold} from './bell-threshold-set.js';
 import {mountCounterScale} from './counter-scale-sight.js';
@@ -438,10 +439,13 @@ function walkway(link,mat,colors,light){
   if(hingedSill(link))return springSill(link,batch,light);
   const ice=mountCairnSpur(link,batch,light);
   if(ice)return ice;
+  if(link.slug==='MayflyToPetals')return mountReedCauseway(link,batch,light);
   const sounding=reedLanding(link,batch,mat);
   if(sounding)return sounding;
   const [,,,floor,side,trim,gilt,lamp]=colors,b=batch(),seed=rnd(178);
+  const beach=ferryMouth(link,batch,light);
   for(let i=1;i<link.points.length;i++){
+    if(beach?.leg===i)continue;
     const p=link.points[i-1],q=link.points[i];
     const dx=q[0]-p[0],dy=q[1]-p[1],length=hypot(dx,dy);
     const at=(z,off)=>[p[0]+(dx*z-dy*off)/length,p[1]+(dy*z+dx*off)/length];
@@ -473,7 +477,9 @@ function walkway(link,mat,colors,light){
     }
   }
   layReceiptSill(b,link);
-  return b.bake(mat);
+  const bed=b.bake(mat);
+  if(beach)bed.add(beach.mesh);
+  return bed;
 }
 function mountCourt(o,colors,parts,mat,spliceMat,light){
   const group=new T.Group(), ornaments=[], anim=[],lamps=[];
@@ -871,6 +877,11 @@ export function mountDelta(scene,kit,light,stage){
     }
     if(id==='Petals'){
       const obj=mountPetalGarden(o,batch,light,stage.parts);
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
+    if(id===mayflyRoom){
+      const obj=mountMayflyFerry(o,batch,light,stage.parts,creeks[id],letter(id));
       built.set(id,obj);root.add(obj.group);
       return obj;
     }

@@ -5,6 +5,7 @@ import {mountSkyBridge} from './sky-sight-set.js';
 import {skyMarker} from './sky-survey.js';
 import {moonCrest,umbraCut,turnQuay,eclipseSill} from './observatory-way.js';
 import {netWalk,netOpen} from './mayfly-net.js';
+import {reedRise} from './mayfly-silt.js';
 import {openWaterEdge} from './moon-pool-plan.js';
 import {causewayMesh} from './sky-causeway.js';
 const {sin,cos,abs,PI,hypot}=Math;
@@ -173,7 +174,7 @@ export function mountObservatory(way,batch,light,parts,mat){
    }
    lamp={x:p[0],y:p[1],z:h+.998,w:.29};
  }
- root.add(causewayMesh(b,light.material(),way));
+ root.add(causewayMesh(b,bank?reedRise(light.material()):light.material(),way));
  const find=mountSkyBridge(way,root,parts,mat);
  root.userData.drawObservatory=(s)=>{
    find(s);

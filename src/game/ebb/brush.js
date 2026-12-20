@@ -66,6 +66,7 @@ import {paintWolfReach} from './wolf-cairn-reach.js';
 import {paintSharkWake} from './shark-wake.js';
 import {lionCourt} from './lion-watch.js';
 import {mouthSign} from './river-map.js';
+import {netWalk} from './mayfly-net.js';
 import {paintRopeEnds} from './rope-cut.js';
 import {drawGoodsKnot} from './market-haul.js';
 import {orchardRoom,paintOrchard,paintOrchardDew} from './aurora-bloom.js';
@@ -197,7 +198,8 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       if(x<61||x>w-61||y<148||y>h-102||abs(x-mid[0])<84&&abs(y-mid[1])<72)continue;
       if(s.id===heart||chosen||dist(s.p,q)<8.5){
         shade(x,y,chosen?127:107,27,chosen?.754:.51);
-        text(s.id===heart?books[next.book].name+'  ·  '+next.zh:next.zh,x,y,chosen?15.64:14.47,c,'center','serif',550,109,2.67);
+        const road=s.id==='Mayfly'&&path.slug===netWalk?'芦路 · '+next.zh:next.zh;
+        text(s.id===heart?books[next.book].name+'  ·  '+next.zh:road,x,y,chosen?15.64:14.47,c,'center','serif',550,109,2.67);
         if(chosen)diamond(x,y+16,4,c);
       }
     }

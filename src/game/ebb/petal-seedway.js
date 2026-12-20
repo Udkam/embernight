@@ -4,6 +4,7 @@ import {carpentry,stain} from './festival-joinery.js';
 import {gradeProfile} from './graded-path.js';
 import {ebbEstuarySurface as water} from './depth.js';
 import {bindweed} from './petal-trellis.js';
+import {sharedLoam} from './petal-clay.js';
 const {sin,cos,min,max,PI}=Math;
 const clip=t=>max(0,min(1,t));
 
@@ -141,7 +142,7 @@ export function mountSeedRun(way,batch,light,surface){
  root.name=way.slug;
  soil.uniforms.printGain={value:0};bark.uniforms.printGain={value:0};
  pigments(soil);soak();
- if(soil.fragmentShader)soil.fragmentShader=soil.fragmentShader.replace('if(wick.w>.001)',silt+'if(wick.w>.001)');
+ if(soil.fragmentShader)soil.fragmentShader=soil.fragmentShader.replace('if(wick.w>.001)',silt+sharedLoam+'if(wick.w>.001)');
  surface({facet:(p,c,...v)=>bed.facet(p,stain(c),...v)},way);
  seedShore(way.nursery,bank);lipInlay(way.nursery,bank);
  const lower=bed.bake(soil),upper=bank.bake(bark);

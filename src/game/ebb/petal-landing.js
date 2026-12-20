@@ -3,6 +3,7 @@ import {pigments,soak} from '../shore-pigment.js';
 import {gradeProfile} from './graded-path.js';
 import {bindweed} from './petal-trellis.js';
 import {seedhousePoint} from './seedhouse.js';
+import {sharedLoam} from './petal-clay.js';
 const {atan2,cos,sin,PI,max,min}=Math;
 
 // Only the final reach from Dewfall is embedded in the cold frames.
@@ -125,5 +126,6 @@ export function dawnEarth(m){
     clay=mix(clay*.274,clay,smoothstep(-.918,.727,world.y)+.13*(1.-height));
     c=mix(c,clay*(.55+.45*h)+.04*warm,.957);
   }
+  ${sharedLoam}
   if(wick.w>.001)`);
 }
