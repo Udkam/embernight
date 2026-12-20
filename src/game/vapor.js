@@ -1,5 +1,6 @@
 import {keepTell,reactionLook} from './strike-read.js';
 import {moonTrace} from './moonblade-trail.js';
+import {floeCut} from './ebb/floe-cut.js';
 import { threads } from './tide/threads.js';
 import {sentryStrike,palmImpact} from './tide/sluice-threads.js';
 import {poleStarEcho} from './ebb/pole-star-echo.js';
@@ -319,6 +320,7 @@ export function vapor(scene) {
         if(whaleSplash(s,f,trace,dye,frame.reduced))continue;
         const nearby=f.kind==='cut'&&marked.some(q=>dist(f,q)<(f.r||0)+.52);
         const level=nearby?(frame.reduced?.56:warningWindow?.63:.773):1;
+        if(s.id==='Float'&&floeCut(s,f,trace,level))continue;
         if(!moonTrace(trace,dye,env.blade,f,level,slash))slash(f,level);
       }
       if (f.kind === 'ring') ring(f, 0.103, f.r * (0.157 + 0.843 * (1 - (1 - k) ** 2)), c, 1 - k, 0.306);

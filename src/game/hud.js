@@ -2,6 +2,8 @@ import { strokeLayer } from './ebb/brush.js';
 import {offeredSeal} from './ebb/ink-outlet.js';
 import {dustCue} from './ebb/fallen-cue.js';
 import {obsoleteLockNotice} from './ebb/catch-cue.js';
+import {floeCaption} from './ebb/floe-street.js';
+import {oldFloeTip} from './ebb/floe-cue.js';
 import {rites} from './ebb/lantern-rite.js';
 import { drumRoom,lampReach } from './ebb/hour-drum.js';
 import {expiredFlueTip} from './ebb/flue-floor.js';
@@ -40,6 +42,7 @@ export function displayedNotice(s){
   const arrival=marketNotice(s);
   if(arrival!==undefined)return arrival;
   if(obsoleteLockNotice(s))return null;
+  if(oldFloeTip(s))return null;
   if(s.id==='Arcade'&&s.toast?.msg===rites[5]&&offeredSeal(s))return null;
   if(s.id==='Moonpool'&&s.fight&&s.toast?.msg==='穿过月环，再往里绕')return null;
   if(s.id==='Dust'&&s.fight&&s.toast?.msg===islands.Dust.rule){
@@ -440,7 +443,8 @@ function guide(d, s, view, L, opts, g) {
           (s.id==='Aurora'&&['challenge','recall','letter'].includes(target.id)));
         const below=feet.y+43+.28*px;
         const anchor=under&&below<=low-28?{x:feet.x,y:below+13}:a;
-        const {x,y}=promptCentre(anchor,feet,project(p,(p.z||0)+1.916),px,L,low);
+        const label=promptCentre(anchor,feet,project(p,(p.z||0)+1.916),px,L,low);
+        const {x,y}=s.id==='Float'&&label.y<feet.y?floeCaption(islands.Float,target.id,label,project,topLayout(L).captionY+34):label;
         const key=s.tide?.city?.trial?.id==='Radio'?'guard':'interact';
         shade(x, y, 274, 44, 0.957);
         text(

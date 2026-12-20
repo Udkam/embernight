@@ -2,6 +2,8 @@ import {juryFold,paintJuryFold} from './jury-fold.js';
 import {paintJudgment} from './jury-sight.js';
 import {glassMark,paintGlass} from './glass-sight.js';
 import {escapementFight} from './catch-cue.js';
+import {lakeFight,floeField} from './floe-cue.js';
+import {paintLake} from './floe-sight.js';
 import {clearEscapementFaces,escapementMark,paintEscapementMark,paintEscapementActors} from './catch-print.js';
 import {litCast} from './jury-mask.js';
 import {sightOptic,paintSightOptic} from './sight-optics.js';
@@ -302,11 +304,13 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   const well=s.id==='Simmer'?foremostSteam(layers):null;
   const opticOwners=s.id==='Sight'?new Map(s.enemies.map(e=>[e.id,e.model])):null;
   const lockRoom=escapementFight(s);
+  const lake=lakeFight(s);
   const list=prints?.size?[...layers.filter(z=>!prints.has(z)),...Array.from(prints.keys()).reverse()]:
     layers.some(z=>z.kind==='curtain')?[...layers.filter(z=>!z.cuttable),...layers.filter(z=>z.cuttable)]:layers;
   const box=(z,a,x,y)=>project(point(z,a,x,y));
   for(const z of list) {
     if(z.cut||z.veiled>z.t)continue;
+    if(lake&&floeField(s,z))continue;
     const lockMark=lockRoom&&escapementMark(s,z);
     if(lockMark){
       if(lockMark!=='spent'){
@@ -468,6 +472,10 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     paintWolfReach(d,s,project);c.restore();
   }
   const sky=skyContact(s);
+  if(lake){
+    c.save();faces(c,s,project,scale,w,h,false);
+    paintLake(d,s,project,opts.reduced);c.restore();
+  }
   if(lockRoom){
     c.save();faces(c,s,project,scale,w,h,false);
     clearEscapementFaces(c,s,project,scale,w,h);
