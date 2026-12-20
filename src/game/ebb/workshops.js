@@ -5,7 +5,8 @@ import {drumRadius} from './hour-drum.js';
 import {PI,cos,sin,dist,copy} from '../land.js';
 import {petalStart,petalGoal,petalDocks,petalsAt} from './petal-workbench.js';
 import {jugDocks,jugVolume,potsRoom,tankDocks} from './pots-layout.js';
-import {airStart,airGoal,airStops,airPull,airDock,slideFloat} from './airlock-layout.js';
+import {haulAdvice,ownsHaulNotice,recordHaul} from './airlock-haul.js';
+import {airlockRoom,airStart,airGoal,airStops,airPull,airDock,slideFloat} from './airlock-layout.js';
 export {slideFloat};
 
 const axis=['横','右斜','竖','左斜'];
@@ -117,6 +118,7 @@ export function workSignal(s,far=false){
 export function practice(s,k){
   const m=table(s);if(!m||!m.docks.some(q=>q.k===k))return;
   const {o,b,v,n}=m,a=s.tide.arc;
+  if(o.id===airlockRoom)recordHaul(s,v,n,k);
   a.inlays??={};a.tries??={};
   if(k<0){
     delete a.inlays[o.id];delete a.tries[o.id];
@@ -125,6 +127,7 @@ export function practice(s,k){
   const [value,done,tip]=b.turn(v,k,s);
   if(done){
     // A panel freezes the old hint; it would otherwise survive both closing and saving.
+    if(o.id===airlockRoom&&ownsHaulNotice(s.toast?.msg,v,b))s.toast=null;
     if(o.id==='HourDrum'&&s.toast&&[b.objective(v),b.advice,missedBeat,echoBeat,
       '要等灯芯亮起。','这盏已经应过了。','不用连续赶拍。每盏灯轮到一次，分几轮敲完也行。',
       '四盏灯，光轮过金线时敲一下    '+count(v)+' / 4'].includes(s.toast.msg))s.toast=null;
@@ -134,7 +137,8 @@ export function practice(s,k){
     return {...m,done:true};
   }
   a.tries[o.id]=Math.min(65535,n+1);a.inlays[o.id]=value;
-  const message=(n>5&&n%3===0&&(o.id!=='HourDrum'||value===v))?b.advice:tip||(value===v?'没有变化。'+b.advice:b.objective(value));
+  const message=o.id===airlockRoom?haulAdvice(v,k,n,b):
+    (n>5&&n%3===0&&(o.id!=='HourDrum'||value===v))?b.advice:tip||(value===v?'没有变化。'+b.advice:b.objective(value));
   return {...m,message,changed:v!==value};
 }
 

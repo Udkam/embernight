@@ -83,6 +83,7 @@ export class LowJourney extends RiverJourney {
   resume(){
     const result=super.resume();applyGroveAccess(this.s);clearTeaNote(this.s);
     clearShiftNote(this.s);
+    if(this.s.id===airlockRoom&&this.s.toast?.msg==='没有变化。先拉东索。铜浮箱会等碰到舱壁或舱肋才停。')this.s.toast=null;
     applyReceiptFoot(this.s,tideLand.support);
     applySeatFoot(this.s,islands[heart],tideLand.support);
     if(this.s.tide?.arc)this.s.p.openRoutes=crossWays(this.s);

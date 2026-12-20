@@ -4,7 +4,7 @@ import {table,twin,beatAt,designs,withinDock} from './workshops.js';
 import {lampAt} from './hour-drum.js';
 import {finished,islands} from './delta.js';
 import {PI,TAU,cos,sin,dist} from '../land.js';
-import {airCell,airGoal} from './airlock-layout.js';
+import {airCell,airGoal,airlockRoom} from './airlock-layout.js';
 import {potsRoom,onTankSide,jugTanks} from './pots-layout.js';
 import {petalRoom,petalReadySignal,petalsAt} from './petal-workbench.js';
 const ink='#10212d',gold='#f7c66f',mint='#9bf8de',light='#fdf0ce',red='#e37161';
@@ -54,14 +54,7 @@ function pots(d,s,h){
   }
 }
 function freight(d,s,h){
-  const {at,line}=h,lo=airCell(0),hi=airCell(15),point=airCell(airGoal);
-  for(let i=0;i<4;i++){
-    const p=airCell(i*5);
-    line([lo.x-.66,p.y],[hi.x+.66,p.y],'#101e2aba',3.9);
-    line([lo.x-.66,p.y],[hi.x+.66,p.y],'#adbfbc69',1.38);
-    line([p.x,lo.y-.66],[p.x,hi.y+.66],'#101e2aba',3.9);
-    line([p.x,lo.y-.66],[p.x,hi.y+.66],'#adbfbc69',1.38);
-  }
+  const {line}=h,point=airCell(airGoal);
   // Four paired locks mark the true seat, not a possible move or solution.
   for(const [x,y] of [[-.52,-.53],[.52,-.53],[.52,.53],[-.52,.53]]){
     const u=point.x+x,v=point.y+y;
@@ -131,11 +124,15 @@ export function inlay(d,s,project,reduced=false){
   const line=(a,b,col,w)=>d.segment(...at(...a),...at(...b),col,w);
   const tankSide=m.o.id===potsRoom&&onTankSide(s.p,m.o);
   craft[m.o.book]?.(d,s,{m,at,line,tankSide,project,reduced});
+  const foot=m.o.id===airlockRoom?project(s.p):null,head=foot&&project(s.p,1.94);
   for(const q of m.docks){
     if(m.o.id===potsRoom&&q.k>=0&&onTankSide(q,m.o)!==tankSide)continue;
     const [x,y]=project(q),near=withinDock(s.p,q),restore=q.k<0;
     if(restore&&m.v===m.b.start&&!m.n)continue;
     if(m.o.id===petalRoom&&!restore)continue;
+    // The south picker is directly behind a player at the reset winch.
+    // Leave the active hand visible and hide only a competing projection.
+    if(foot&&!near&&Math.abs(x-foot[0])<43&&y>head[1]-30&&y<foot[1]+15)continue;
     const tone=near?gold:restore?'#b3c1c4':mint;
     d.circle(x,y,near?13.36:9.89,null,tone,near?3.217:1.938);
     if(!near&&!restore)d.text(q.name,x,y+20,15.146,light,'center','serif',656,88,3.341);
