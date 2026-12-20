@@ -1,4 +1,5 @@
 import {ebbEstuarySurface} from './ebb/depth.js';
+import {poolCut} from './ebb/moon-pool-plan.js';
 import {canalMirror,waterMirror} from './canal-mirror.js';
 import {pierLead} from './tide/pier-read.js';
 import {houndFrame,upperWalkFrame} from './tide/hound-frame.js';
@@ -169,6 +170,7 @@ export async function theatre(canvas) {
       }
       void main(){
         vec2 v=loc.xz;
+        ${poolCut}
         // Cut out only the shared walkable footprint behind a real retaining wall.
         ${dryCut('trough',crossings.DrownedReturn.ink,[320,342,-134,-110])}
         ${dryCut('sump',crossings[serviceSlug].machine,crossings[serviceSlug].machine.bounds,.108)}

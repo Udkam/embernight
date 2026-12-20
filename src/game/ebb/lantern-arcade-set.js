@@ -4,6 +4,7 @@ import {gradeProfile} from './graded-path.js';
 import {buildStreets,streetPigment,lineOpacity} from './festival-street.js';
 import {stain} from './festival-joinery.js';
 import {openEaves} from './harbour-house.js';
+import {causewayMesh} from './sky-causeway.js';
 const {abs,cos,sin,hypot,min,max}=Math;
 function processionPigment(o,p,rim){
  const a=o.points[0],b=o.points.at(-1),u=b[0]-a[0],v=b[1]-a[1];
@@ -109,7 +110,7 @@ export function mountLanternArcade(way,batch,light){
    deck.uniforms.printGain={value:0};
    supports.uniforms.printGain={value:0};
  }
- g.add(floor.bake(deck),structure.bake(supports));
+ g.add(causewayMesh(floor,deck,way),structure.bake(supports));
  if(way.lantern.kind!=='fire awning'){g.userData.drawLantern=()=>[];return g;}
  const mask=openEaves(light),roof=canopy.bake(mask.material);
  const line=light.material();

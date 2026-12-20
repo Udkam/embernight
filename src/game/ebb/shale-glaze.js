@@ -1,9 +1,9 @@
 import {CanvasTexture,Vector4} from '../../vendor/three.min.js';
 import {marks,setup,landing} from './star-exchange.js';
 
-const mica={value:null},veined={value:0};
+export const mica={value:null},veined={value:0};
 let pending=false;
-function warmRock(){
+export function warmRock(){
  if(pending||typeof Image==='undefined')return;
  pending=true;
  const src=new Image();

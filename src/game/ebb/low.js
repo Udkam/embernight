@@ -58,6 +58,7 @@ import {readStars,skySignal,skyLesson,skyTitle} from './sky-survey.js';
 import {canShowShift,lockShiftName} from './lock-director.js';
 import { canFerry,drill,stopClock } from './ferry.js';
 import {pendulaRoom,reverseBeat,turnReverse,pullPendula,pendulaRiteReply} from './pendula-rite.js';
+import {streetLit} from './moon-pool-plan.js';
 import { RiverJourney } from '../tide/river.js';
 import { quiesce } from '../tide/route.js';
 import { names,books,heart,last,islands,isDelta,keyhole,finished,emblems,hintTarget,cache,crossWays } from './delta.js';
@@ -233,6 +234,7 @@ export class LowJourney extends RiverJourney {
     }
     t.history[b.key]={seconds:Math.round(b.timer*10)/10,best:b.best,hurt:b.hurt,guards:b.guards};
     t.breath=129;
+    if(s.id==='Umbra')streetLit(s);
     if(s.pin===s.id)s.pin=null;
     if(o.boss){s.p.flasks=Math.min(s.p.maxFlasks,s.p.flasks+1);heal(s,18);}
     const after=o.slot===8?ribbons[o.book].after:o.slot===5?book.reveal:o.slot===4?rites[o.book]:o.story;

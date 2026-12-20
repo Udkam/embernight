@@ -91,7 +91,7 @@ import {orreryRoom} from './orrery-harbor.js';
 import {mooringPoints} from './orrery-mooring.js';
 import {paintOrrery,orreryColor} from './orrery-harbor-set.js';
 import {mountStarRoad} from './star-road-set.js';
-import {mountEclipseLeaf} from './eclipse-leaf-set.js';
+import {mountMoonPool} from './moon-pool.js';
 import {mountApronPleats} from './working-curtain.js';
 import {mountTheaterYard} from './theater-set.js';
 import {mountPulpYard} from './paper-yard.js';
@@ -437,7 +437,9 @@ function walkway(link,mat,colors,light){
   if(sounding)return sounding;
   const [,,,floor,side,trim,gilt,lamp]=colors,b=batch(),seed=rnd(178);
   for(let i=1;i<link.points.length;i++){
-    const p=link.points[i-1],q=link.points[i],dx=q[0]-p[0],dy=q[1]-p[1],length=hypot(dx,dy);
+    const p=link.points[i-1],target=link.points[i];
+    const q=link.slug==='ClappersToUmbra'&&i===2?mix(p,target,.359):target;
+    const dx=q[0]-p[0],dy=q[1]-p[1],length=hypot(dx,dy);
     const at=(z,off)=>[p[0]+(dx*z-dy*off)/length,p[1]+(dy*z+dx*off)/length];
     const w=link.width*.5,n=ceil(length/.743);
     b.cap([at(-.23,-w),at(length+.23,-w),at(length+.23,w),at(-.23,w)],-.26,side);
@@ -656,8 +658,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
   const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);
   const swallowLetter=mountSwallowLetter(o,c,batch,mat,group);
-  const drawEclipseLeaf=mountEclipseLeaf(o,c,batch,mat,group);
-  if(c&&o.id!=='Umbra'&&o.id!==stitchRoom&&o.id!==dewCopyRoom&&o.id!==mayflyRoom&&o.id!==swallowLetterRoom){
+  if(c&&o.id!==stitchRoom&&o.id!==dewCopyRoom&&o.id!==mayflyRoom&&o.id!==swallowLetterRoom){
     const note=o.id==='Posthouse'?posthouseLetter(group,batch,mat,c.x-o.x,c.y-o.y):
       put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
@@ -670,7 +671,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
       const open=roadAllowed(s,axleWay);
       axleMouth[0].visible=!open;axleMouth[1].visible=open;
     }
-    renderApronPleats(s,frame);renderStarRoad(s);drawEclipseLeaf(s);orchardBeds.forEach(draw=>draw(s));
+    renderApronPleats(s,frame);renderStarRoad(s);orchardBeds.forEach(draw=>draw(s));
     renderPendula(s,frame);renderFlue(s,frame);renderKilnTrace(s,frame);renderGlazeCourt(s,t,frame);renderDarkroom(s,frame);renderShoreSigns(s,t,frame);renderWake(s,t,frame);renderPaper(s,t,frame);renderFilm(s,frame);renderShade(s,frame);renderReelExit(s,frame);renderSplice(s,frame);renderRehearsal(s,frame);renderLockDesk(s,frame);renderLockCraft(s);drawLockWater(s,frame);renderSpyglass(s);renderIceHearth(s,frame);renderBaffles(s,frame);renderPots(s,frame);renderSpill(s);drawLungLetter(s,t,frame);renderThreshold(s,frame);renderScale(s);
     if(docket){
       docket.visible=!!s.tide.chronicle?.modern&&finished(s,'Registry')&&!(s.id==='Registry'&&s.fight);
@@ -856,6 +857,11 @@ export function mountDelta(scene,kit,light,stage){
   };
   const build=(id)=>{
     const o=islands[id];
+    if(id==='Umbra'){
+      const obj=mountMoonPool(o,batch,light,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     if(id==='Muzzle'){
       const obj=mountWolfCairn(o,batch,light,letter(id));
       built.set(id,obj);root.add(obj.group);
