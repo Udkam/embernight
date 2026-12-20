@@ -1,6 +1,9 @@
 import * as T from '../../vendor/three.min.js';
-import {rakeShore,stepsAtBend,shoreMaterial} from './ropewalk-bank.js';
+import {rakeShore,stepsAtBend,shoreMaterial,deckMaterial} from './ropewalk-bank.js';
 import {makeHouses,worker,ply} from './ropewalk-court.js';
+import {rigCurtains} from './ropewalk-curtain.js';
+import {ropeLane} from './ropewalk-way.js';
+import {plat,courses} from '../terrain.js';
 import {revealGallery} from './well-shade.js';
 import {soak} from '../shore-pigment.js';
 
@@ -68,6 +71,10 @@ function install(scene,parts,light,batch){
  let at;
  piece('RopewalkBerths',b=>{at=makeHouses(b);});
  const plait=ply(piece('RopewalkPlaiter',worker),at);
+ const curtains=rigCurtains(piece);
+ const board=revealGallery(deckMaterial(light));
+ const rack=piece('RopewalkRack',b=>ropeLane.pave(b,courses(plat(ropeLane))),board);
+ let landing;
  const raw=parts.Houseboats_skin,east=retainEasternWindows(raw);
  const reef=wetStone(scene);
  const old=[raw,parts.PierReed_skin,parts.Elbow_skin].filter(Boolean);
@@ -83,7 +90,14 @@ function install(scene,parts,light,batch){
   }
   if(!live)return;
   if(east)east.material=raw.material;
+  curtains(s,f);
   paved.uniforms.peel.value=s.p.floor<-.35?s.p.floor:0;
+  board.uniforms.peel.value=paved.uniforms.peel.value;
+  if(s.p.reeved&&!landing){
+   landing=scene.children.find(o=>o.name==='Street · '+ropeLane.name);
+   if(landing)landing.material=board;
+  }
+  rack.visible=!landing?.visible;
   // Four lamps in the authored Elbow were explicit station sources.
   // The pressure wheel and the answering pipe have their own lights.
   for(let i=lamps.length-1;i>=0;i--){
@@ -93,10 +107,10 @@ function install(scene,parts,light,batch){
     q.x===-17.34&&q.y===25.52||q.x===-22.55&&q.y===25.29))lamps.splice(i,1);
   }
   const c=f.center;
-  if(Math.abs(c.x+22.11)<c.w*.5+1.5&&Math.abs(c.z-35.31)<c.depth+2)
-   plait(f.reduced?0:.463*Math.sin(s.now*1.86-.49*Math.cos(s.now*1.86)));
-  if(Math.abs(c.x+22.11)<12&&Math.abs(c.z-35.31)<11)
-   lamps.push({x:-22.62,y:36.037,z:2.161,w:.704});
+  if(Math.abs(c.x+23.897)<c.w*.5+1.5&&Math.abs(c.z-35.31)<c.depth+2)
+   plait(f.reduced?0:.398*Math.sin(s.now*1.86-.49*Math.cos(s.now*1.86)));
+  if(Math.abs(c.x+23.897)<12&&Math.abs(c.z-35.31)<11)
+   lamps.push({x:-24.249,y:36.037,z:2.161,w:.704});
  };
 }
 

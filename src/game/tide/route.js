@@ -20,6 +20,7 @@ import {townFreight} from './town-layout.js';
 import {westFreight} from './port-quarter.js';
 import {applySkiffAccess} from './medicine-skiff.js';
 import {applyKeelAccess} from './keel-yard-way.js';
+import {setRopeAccess} from './ropewalk-way.js';
 
 const span = 432;
 export function quiesce(s) {
@@ -117,6 +118,7 @@ export class TideJourney extends Journey {
     s.p.freight=townFreight(s);
     applySkiffAccess(s);
     applyKeelAccess(s);
+    setRopeAccess(s);
     s.locked=0;
     s.assist = !!this.settings.assist;
     s.aimHelp = this.settings.aimHelp;
@@ -312,6 +314,7 @@ export class TideJourney extends Journey {
     s.seen[id] = true;
     if (s.pin === id && !landmark(s,id)) s.pin = null;
     if (['Haven', 'Grove','Hunt'].includes(id) && !t.route) t.route = 'rush';
+    if(id==='Grove')setRopeAccess(s,true);
     if (id === 'Haven' || id === 'Steps') s.done[id] = true;
     this.save(true);
   }
@@ -322,6 +325,7 @@ export class TideJourney extends Journey {
     // A return trip can supply a new player body after the bell has fallen.
     if(t.drop&&!p.skiff)applySkiffAccess(s);
     if(!p.keelRamp)applyKeelAccess(s);
+    if(t.route&&!p.reeved)setRopeAccess(s);
     const id = tideLand.site(p, 0.393);
     if (id && id !== s.id) { this.arrive(id); return; }
     if (s.id === 'Docks' && id === 'Docks' && !t.ledger.pier && p.y < pierTrigger && inside(areas.Docks,p,.48) &&
@@ -368,6 +372,7 @@ export class TideJourney extends Journey {
       t.signal = true;
       s.p.freight=townFreight(s);
       if (!t.route) t.route = 'reply';
+      setRopeAccess(s,true);
       strikeTube(s,'reply');
       ring(s, pipe, 1.51, 'mint', 0.54);
       voice(s, 'pipe', 0.773, 1.16, pipe);
@@ -408,6 +413,7 @@ export class TideJourney extends Journey {
     if (t.turn < span) return;
     s.p.bridge = s.p.bridge === 'ns' ? 'ew' : 'ns';
     t.turn = 0;
+    setRopeAccess(s,true);
     shards(s, wheel, 'gold', 15);
     this.sound('bell', 0.67, 0.75);
     hint(s, t.turns === 1 && t.route === 'turn' ? '药散了。阿釜拿走了灯，只剩一盏检修灯。' :

@@ -20,9 +20,10 @@ function revet(b,p,y,r=.103,fall=()=>0){
 // sheltered triangular reach. Its low rear roof clears the forest stairs.
 function cordHouse(b){
  const {beam,face,cord}=carpentry(b);
- const at=frame(-22.067,0,34.697,.092);
- revet(b,[[-25.51,31.98],[-23.68,27.11],[-21.07,28.77],[-19.39,31.254],[-18.91,34.84],
-  [-19.46,36.82],[-20.77,37.97],[-22.19,37.76],[-24.53,36.51],[-25.616,34.68]],-.622,.159,
+ const wall=frame(-23.897,0,34.697,.092);
+ const at=(u,h,v)=>wall(u*.637,h,v);
+ revet(b,[[-25.51,31.98],[-23.68,27.11],[-21.8,27.97],[-22.127,31.254],[-21.91,34.84],
+  [-21.76,36.82],[-21.82,38.993],[-22.57,38.04],[-24.53,36.51],[-25.901,34.68]],-.622,.159,
   (x,z)=>Math.max(0,z-35.715)*(.901+.412*cos(x*1.542)));
  // The rear sill sits on two masonry shoulders. Space beneath the front
  // door is the berth for a loaded lighter, not a second walkable edge.
@@ -56,7 +57,7 @@ function cordHouse(b){
  beam(at(-2.911,3.748,1.313),at(2.648,3.748,1.313),.337,.423,'71462c');
  // The whole building faces south. Pitch changes toward the slip where
  // the strings hang, then turns up into a drip edge over the near wall.
- const roof=(t,k)=>at(-3.175+6.105*t,[1.727,2.736,3.968,4.762,4.071,4.069][k]+.247*(2*t-1)**6,
+ const roof=(t,k)=>at(-3.175+(k===0?5.582:6.105)*t,[1.727,2.736,3.968,4.762,4.071,4.069][k]+.247*(2*t-1)**6,
   [-3.106,-1.787,-.482,.639,1.429,1.784][k]);
  for(let i=0;i<12;i++){
   const u=i/12,v=(i+1)/12;

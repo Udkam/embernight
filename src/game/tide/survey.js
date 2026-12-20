@@ -13,6 +13,7 @@ import {freightRoad,marketRoad,section} from './town-layout.js';
 import {groveBank,groveBankBounds} from './grove-bank.js';
 import {westernJoin,westernReturn,goodsGrade} from './port-quarter.js';
 import {keelLanes} from './keel-yard-way.js';
+import {ropeTrack} from './ropewalk-way.js';
 import {landingTrace} from './chronicle.js';
 
 const A = [0, 57.8], S = [0, 38.8], N = [0, 19.6], W = [-11.32, 29], E = [11.52, 29],
@@ -80,11 +81,12 @@ export function spans(p) {
     [A,[6.5,59.71],[10,59.14],...wharfPassages.gallery.points,[6.5,59.71]],
     [A,[-3.64,63.34],[-5.37,66.61],...harborLower.map(([x,y])=>[x,y,harborGrade({x,y}).floor]),[11.37,66.32],[10,59.14]],
     [A,[-5,59.419],...wharfPassages.terrace.points,quays.Reed.points[1]],
-    [A, [-5, 59.419], ...quays.Reed.points.slice(0,3), ferries.Basin.points[0], ...quays.Reed.points.slice(3), W],
+    [A, [-5, 59.419], ...quays.Reed.points.slice(0,3), ferries.Basin.points[0], quays.Reed.points[3],
+      ...(p.reeved?[ropeTrack.at(-1)]:[]),...quays.Reed.points.slice(4), W],
     [S, [-2.349, 39.41], U, [-11.32, 38.42]],
     [N, [1.178, 18.51], V, [11.52, 19], E],
     [U, [-8, 36.976], [-8, 29, -3.6], [0, 29, -3.6], [8, 29, -3.6], [8, 21.024], V],
-    [W, [-17.15, 29], [-22.58, 22.32], [-29, 21], G],
+    [W, [-17.15, 29], ...(p.reeved?[ropeTrack[0]]:[]),[-22.58, 22.32], [-29, 21], G],
     [N, [0, 9.78], H],
     [E, ...quays.Loft.points.slice(0,3), ferries.Lintel.points[0], ...quays.Loft.points.slice(3), [10.133, 1.48], H],
     [H, [-6.85, 5.5], [-11.79, 6.2225], [-23.736, 12.53], [-28.4, 15.468], G],
@@ -112,6 +114,7 @@ export function spans(p) {
   }
   if(p.freight)lines.push([[ -8,29,-3.6],...xyz(freightRoad),[-8.67,51.16],[-7.42,54.86],[-5,59.419],A]);
   lines.push(...exposedLines(p));
+  if(p.reeved)lines.push(ropeTrack);
   if(p.keelRamp){
     const landing=keelLanes[1].at(-1);
     // Clear the east side of the solid gong before turning north.
@@ -174,7 +177,7 @@ function height(p, v, steps) {
   let floor = p.floor;
   for (let k = 1; k <= n; k++) {
     const q = { x: p.x + (v.x - p.x) * k / n, y: p.y + (v.y - p.y) * k / n };
-    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice, freight:p.freight,westWing:p.westWing,groveRoot:p.groveRoot,skiff:p.skiff,keelRamp:p.keelRamp })) return null;
+    if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice, freight:p.freight,westWing:p.westWing,groveRoot:p.groveRoot,skiff:p.skiff,keelRamp:p.keelRamp,reeved:p.reeved })) return null;
     // The northern face of the inkstone is much steeper than the actual
     // walking sill. Do not leave the bank by climbing that face diagonally.
     if(!steps&&p.groveRoot&&p.floor===0&&crossesRoot(q,q)&&
@@ -190,6 +193,39 @@ function sight(p,v) {
   return z!=null && Math.abs(v.floor-z)<0.016;
 }
 
+// The pilot looks several metres ahead. Around a drying shoe or a stair
+// cheek, the next turn on the *same route* may be nearer than that point.
+// Test at most the nearby bends, once for all projected sizes this frame.
+const previews=new WeakMap();
+// A raised timber slip already spans the western corner. Only the older
+// unladen quay has a notch between the two perpendicular landings.
+const basinNotch=p=>p.reeved&&!p.keelRamp&&p.x> -26.5&&p.x< -19&&p.y>42&&p.y<52.35;
+export function nearCorner(p,line,range){
+  if(!p.r||!p.bridge||line.length<2||
+    !basinNotch(p)&&(p.x< -25||p.x>13||p.y<18||p.y>43))return range;
+  const cached=previews.get(line);
+  if(cached&&cached.p===p&&cached.x===p.x&&cached.y===p.y&&cached.h===p.floor)
+    return Math.min(range,cached.limit);
+  let a=p,d=0,limit=Infinity;
+  for(const b of line){
+    const length=dist(a,b);
+    if(length<.001)continue;
+    if(d>.04){
+      const t=Math.min(1,(5.56-d)/length);
+      const end=t===1?b:{x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y),floor:a.floor+t*(b.floor-a.floor)};
+      const cross=(a.x-p.x)*(b.y-a.y)-(a.y-p.y)*(b.x-a.x);
+      const lip=Math.abs(Math.abs(a.x)-8)<.175&&Math.abs(Math.abs(a.y-29)-7.8)<.231;
+      if(Math.abs(cross)>.004*length&&
+        (lip&&(Math.abs(p.x-a.x)>.55||p.floor<-.05)||!sight(p,end))){limit=d;break;}
+    }
+    d+=length;
+    if(d>=5.56)break;
+    a=b;
+  }
+  previews.set(line,{p,x:p.x,y:p.y,h:p.floor,limit});
+  return Math.min(range,limit);
+}
+
 function walkable(p,v) {
   const z=height(p,v);
   if (z==null) return false;
@@ -201,6 +237,17 @@ function walkable(p,v) {
 // well before it reaches a waypoint. Keep turning room on the approach
 // and on reused segments, falling back to body width on a narrow exit.
 function turningRoom(q){
+  const side=q.x<0?1:-1,d=side*(q.y-29),x=-q.x*side;
+  const elbow=q.floor===0&&q.x<-18&&q.x>-24.4&&q.y>22.34&&q.y<26.95;
+  const saddle=q.reeved&&q.x<-17.6&&q.x>-22.3&&q.y>26.58&&q.y<41;
+  const well=q.floor===0&&x>8.29&&x<14.6&&d>7.72&&d<10.91;
+  if(elbow||saddle||well||basinNotch(q)){
+    const body=q.r||.393;
+    for(const r of [.814,.624,body+.099]){
+      if(r>body&&tideLand.support({x:q.x,y:q.y},r,q))
+        return {...q,r,groveRoot:q.groveRoot,skiff:q.skiff,keelRamp:q.keelRamp,reeved:q.reeved};
+    }
+  }
   if(!q.groveRoot)return null;
   const press=q.floor===0&&q.x>-54&&q.x<-43&&q.y>-5&&q.y<15;
   const bank=q.floor>0&&q.x>-61&&q.x<-54&&q.y>11&&q.y<21;
@@ -240,7 +287,7 @@ function approach(p,nodes) {
   const ranked = order(p), direct = attach(p,ranked);
   if (direct) return direct;
   for (const pitch of [1.63,0.61]) {
-    const seen = new Set(), candidates = [{ ...p, skiff:p.skiff,groveRoot:p.groveRoot,keelRamp:p.keelRamp, ticks:0, cost:0 }];
+    const seen = new Set(), candidates = [{ ...p, skiff:p.skiff,groveRoot:p.groveRoot,keelRamp:p.keelRamp,reeved:p.reeved, ticks:0, cost:0 }];
     for (let n=0; candidates.length && n<96; n++) {
       candidates.sort((a,b)=>b.cost-a.cost);
       const q = candidates.pop();
@@ -258,7 +305,7 @@ function approach(p,nodes) {
       }
       for (let x=-1;x<=1;x++) for(let y=-1;y<=1;y++) {
         if (!x&&!y) continue;
-        const v = { x:q.x+pitch*x, y:q.y+pitch*y, floor:q.floor, r:p.r, bridge:p.bridge, sluice:p.sluice, freight:p.freight,westWing:p.westWing, skiff:p.skiff,groveRoot:p.groveRoot,keelRamp:p.keelRamp };
+        const v = { x:q.x+pitch*x, y:q.y+pitch*y, floor:q.floor, r:p.r, bridge:p.bridge, sluice:p.sluice, freight:p.freight,westWing:p.westWing, skiff:p.skiff,groveRoot:p.groveRoot,keelRamp:p.keelRamp,reeved:p.reeved };
         const key = Math.round(v.x/pitch)+'/'+Math.round(v.y/pitch)+'/'+Math.round(q.floor);
         if (seen.has(key)) continue;
         // Ramps change height more than a single step. Connect in short
@@ -299,14 +346,16 @@ function rises(line,steps,start,end){
 // that same heading also needs the height of the tread under it.
 export function followGrade(p,goal){
   const route=trace(p,goal);
-  if(!p.groveRoot&&!p.keelRamp)return route;
+  if(!p.groveRoot&&!p.keelRamp&&!p.reeved)return route;
   const line = [];
   for (const q of route) {
     const a=line.at(-1)||p;
     if(p.groveRoot&&crossesRoot(a,q)||p.keelRamp&&Math.min(a.x,q.x)<-22&&Math.max(a.x,q.x)>-36&&
-        Math.min(a.y,q.y)<51&&Math.max(a.y,q.y)>34){
+        Math.min(a.y,q.y)<51&&Math.max(a.y,q.y)>34||
+        p.reeved&&Math.min(a.x,q.x)<-18&&Math.max(a.x,q.x)>-22&&
+        Math.min(a.y,q.y)<37.1&&Math.max(a.y,q.y)>30.3){
       const steps=[a];
-      const end=height(a===p?p:{...p,...a,groveRoot:p.groveRoot,skiff:p.skiff,keelRamp:p.keelRamp},q,steps);
+      const end=height(a===p?p:{...p,...a,groveRoot:p.groveRoot,skiff:p.skiff,keelRamp:p.keelRamp,reeved:p.reeved},q,steps);
       if(end!=null&&Math.abs(end-q.floor)<.016)rises(line,steps,0,steps.length-1);
     }
     line.push(q);
@@ -315,14 +364,27 @@ export function followGrade(p,goal){
 }
 export function trace(p, goal) {
   if (!Object.hasOwn(seats,goal)) return [];
-  const key = p.bridge + (p.sluice ? '+' : '-') + (p.freight ? 'f' : '-') + (p.westWing ? 'w' : '-') + (p.skiff?'s':'-') + (p.groveRoot?'g':'-') + (p.keelRamp?'k':'-') + goal;
+  const key = p.bridge + (p.sluice ? '+' : '-') + (p.freight ? 'f' : '-') + (p.westWing ? 'w' : '-') + (p.skiff?'s':'-') + (p.groveRoot?'g':'-') + (p.keelRamp?'k':'-') + (p.reeved?'r':'-') + goal;
   const last = cache.get(p);
   if (last?.key === key && dist(last, p) < 0.52 && Math.abs(last.floor - p.floor) < 0.35 &&
       last.line.length && (dist(last,p) < 0.00001 || (dist(p,last.line[0])>0.832 && sight(turningRoom(p)||p,last.line[0])))) return last.line;
   if (!networks.has(key)) networks.set(key, create(p, goal));
   const head = approach(p,networks.get(key));
   const line = [];
-  for (let q = head; q; q = q.next) line.push({ x: q.x, y: q.y, floor: q.floor });
+  for (let q = head; q; q = q.next){
+    // Both stair flights end in a level underwater turn. Retain the
+    // surveyed landings even when the open sightline skips a waypoint.
+    const a=line.at(-1)||p;
+    if(q.floor!==a.floor&&(q.floor<0||a.floor<0)&&
+        Math.min(a.x,q.x)<9.65&&Math.max(a.x,q.x)>-9.65&&
+        Math.min(a.y,q.y)<36.81&&Math.max(a.y,q.y)>21.19){
+      const steps=[a];
+      const foot=a===p?p:{...p,...a,groveRoot:p.groveRoot,skiff:p.skiff,keelRamp:p.keelRamp,reeved:p.reeved};
+      const end=height(foot,q,steps);
+      if(end!=null&&Math.abs(end-q.floor)<.016)rises(line,steps,0,steps.length-1);
+    }
+    line.push({ x:q.x,y:q.y,floor:q.floor });
+  }
   cache.set(p, { key, x: p.x, y: p.y, floor: p.floor, line });
   return line;
 }

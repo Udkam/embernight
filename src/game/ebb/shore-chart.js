@@ -4,6 +4,7 @@ import {townFoot,freightRoad,marketRoad} from '../tide/town-layout.js';
 import {rootChart} from '../tide/root-chart.js';
 import {upperYard} from '../tide/upper-yard-layout.js';
 import {keelLanes} from '../tide/keel-yard-way.js';
+import {ropeTrack} from '../tide/ropewalk-way.js';
 import {exposedLines,paperLine} from '../tide/survey.js';
 import {lower} from '../tide/ground.js';
 
@@ -80,7 +81,7 @@ export function outlines(zone,p){
  // line disappears where the newly exposed root actually meets it.
  if(opened)courtyards.push(plat(rootChart(),zone));
  const shapes=opened?[...rooms,roomShape('Ink'),...courtyards]:[...rooms,...courtyards];
- const fresh=opened||zone===upperYard&&p.keelRamp?[]:null;
+ const fresh=opened||zone===upperYard&&(p.keelRamp||p.reeved)?[]:null;
  const survey={zone,shapes,courtyards,shore:shoreline(shapes,fresh),fresh,
   x0:min(...shapes.map(q=>q.x0)),x1:max(...shapes.map(q=>q.x1)),
   y0:min(...shapes.map(q=>q.y0)),y1:max(...shapes.map(q=>q.y1))};
@@ -153,6 +154,14 @@ function localBounds(p,w,h){return {x0:p.x-w,x1:p.x+w,y0:p.y-h,y1:p.y+h};}
 // The pale paths stay below the gold of the player's moving pin.
 export function drawExposedBank(d,p,v){
  if(p.groveRoot!==true&&p.keelRamp!==true)return;
+ drawWorkings(d,{groveRoot:p.groveRoot,keelRamp:p.keelRamp},v);
+}
+// Clearing the drying rack is independent of draining the grove or
+// unloading the ship. Put this dry lane on its own plate at either zoom.
+export function drawRopeLane(d,p,v){
+ if(p.reeved===true)drawWorkings(d,{reeved:true},v);
+}
+function drawWorkings(d,p,v){
  const {courtyards,fresh}=outlines(upperYard,p);
  const k=min(v.rx,v.ry),xy=(x,y)=>v.at({x,y});
  const view=localBounds({x:v.cx,y:v.cy},v.width*.5/v.rx,v.height*.5/v.ry);
@@ -160,7 +169,7 @@ export function drawExposedBank(d,p,v){
  const detail=v.z>1.26;
  const shore=fresh.map(([a,b])=>[...xy(...a),...xy(...b)]);
  if(detail)for(const line of shore)d.segment(...line,'#0c24318c',k*1.32);
- for(const q of courtyards)if(bound(q,view))regionFill(d,q,xy,q.home==='Haven'?'#375456e0':q.home==='Keel'?'#604937ef':'#2b504bf2');
+ for(const q of courtyards)if(bound(q,view))regionFill(d,q,xy,q.home==='Haven'?'#375456e0':q.home==='Keel'||p.reeved?'#604937ef':'#2b504bf2');
  for(const line of shore)d.segment(...line,'#9ac4a8',max(.91,k*.25));
  const tracks=exposedLines(p).map(line=>line.map(q=>xy(...q)));
  if(p.groveRoot){
@@ -172,6 +181,7 @@ export function drawExposedBank(d,p,v){
   tracks.push(paper.map(q=>xy(...q)));
  }
  if(p.keelRamp)for(const route of keelLanes)tracks.push(route.map(q=>xy(...q)));
+ if(p.reeved)tracks.push(ropeTrack.map(q=>xy(...q)));
  for(const line of tracks)d.shape(line,null,'#152a2ec9',max(1.4,k*.72),false);
  for(const line of tracks)d.shape(line,null,'#b8c6a5d4',max(.77,k*.258),false);
  for(const q of courtyards)if(bound(q,view))

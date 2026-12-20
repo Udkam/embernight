@@ -9,7 +9,7 @@ const stride=.153;
 const footprint=p=>({
  x:p.x,y:p.y,r:p.r||.377,floor:p.floor||0,bridge:p.bridge,
  openRoutes:p.openRoutes||0,sluice:p.sluice,freight:p.freight,westWing:p.westWing,
- groveRoot:p.groveRoot,skiff:p.skiff,keelRamp:p.keelRamp,courtInner:p.courtInner
+ groveRoot:p.groveRoot,skiff:p.skiff,keelRamp:p.keelRamp,reeved:p.reeved,courtInner:p.courtInner
 });
 function survey(probe,a,b,collect,step=stride){
  const dx=b.x-a.x,dy=b.y-a.y,n=max(1,ceil(hypot(dx,dy)/step));
@@ -129,7 +129,7 @@ function localPath(p,goal,step,cap){
 
 export function streetRoute(s,goal,id,spine){
  const p=s.p,q=memo.get(s);
- const key=[s.id,s.pin,id,p.openRoutes,p.keelRamp,p.r,goal.x,goal.y,goal.floor].join('/');
+ const key=[s.id,s.pin,id,p.openRoutes,p.keelRamp,p.reeved,p.r,goal.x,goal.y,goal.floor].join('/');
  if(q&&q.key===key&&q.line){
   const line=join(p,q.line,1.38);
   if(line)return line;

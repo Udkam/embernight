@@ -1,5 +1,6 @@
 import {journeyGoal} from './pursuit.js';
 import {pendulaRoom,reverseFrame} from './pendula-rite.js';
+import {nearCorner} from '../tide/survey.js';
 
 // A paper pilot visits a traveller who stopped, or who asked in open
 // space. It never affects the save, the RNG, the quest, or the physics.
@@ -52,6 +53,7 @@ export function pilotLine(s,active,portrait){
 // Interpolate along the traversed polyline, including the Z of a ramp.
 // Do not follow a Euclidean heading straight across a canal.
 export function lead(p,line,range) {
+  range=nearCorner(p,line,range);
   let a=p,head=null;
   for(const b of line){
     const len=hypot(b.x-a.x,b.y-a.y);

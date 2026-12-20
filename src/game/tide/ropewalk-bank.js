@@ -55,6 +55,7 @@ export function rakeShore(b){
  const {face,beam}=carpentry(b);
  function curb(a,z){
   const [x,y]=interp(a,z,.5);
+  if(x< -18.25&&x> -21.68&&y>27.84&&y<40.86)return;
   // Exposed faces only. The entire west side opposite the drying shed
   // stays flush where the optional slip opens onto the original pier.
   const cap=y>36.57&&y<40.27&&x> -20.86&&x< -12.81||
@@ -119,7 +120,7 @@ export function stepsAtBend(b){
   lathe(at,[[-.144,.208],[h*.43,.214,'544539'],[h,.169,'7f6e54'],[h+.042,.137,'9d855f']],7);
   if(i===0||i===2){
    beam(at(-.188,h*.69,0),at(.189,h*.69,0),.113,.107,'503a24');
-   if(!i)cord([x,h*.537,y],[-19.99,-1.083,32.24],.067,.083,'735338');
+   if(!i)cord([x,h*.537,y],[-18.727,-.711,31.709],.067,.083,'735338');
    else cord([x-.127,.167,y],[x+.137,.161,y],.084,.094,'76563a',5);
   }
  }
@@ -195,6 +196,42 @@ export function shoreMaterial(light,paved=false){
  m.uniforms.printGain={value:0};m.uniforms.atelier={value:0};
  if(paved)pigments(m);
  if(m.fragmentShader?.includes(key))m.fragmentShader=m.fragmentShader.replace(key,(paved?wearing:'')+ashlar+key);
+ return m;
+}
+
+// Broad boards run across the slope. The two long amber scars are left
+// by wet hanks drawn over the sill rather than by the direction of travel.
+export function deckMaterial(light){
+ const m=shoreMaterial(light),key='if(wick.w>.001)';
+ pigments(m);
+ // The turning span above the tube needs a wide cutaway to show both
+ // pipe mouths. This side lane is entirely west of that lower road.
+ const aperture='if(cutaway<.022) discard;';
+ if(m.fragmentShader?.includes(key))m.fragmentShader=m.fragmentShader
+ .replace(aperture,'cutaway=max(cutaway,smoothstep(.73,1.76,abs(delta.x))); '+aperture)
+ .replace(key,`
+ if(n.y>.8 && world.y>-.072){
+   vec2 p=world.xz-vec2(-20.23,33.69);
+   p.x-=.096*p.y;
+   float roughness=grit(.91*p);
+   float fibre=grit(vec2(p.x*.77,p.y*11.32)+.36*roughness);
+   float row=p.y/.632+.043*roughness;
+   float joint=1.-smoothstep(.012,.063,abs(fract(row+.5)-.5));
+   float drag=abs(abs(p.x+.076*fibre)-.699);
+   float worn=1.-smoothstep(.045,.384,drag+.097*roughness);
+   float middle=1.-smoothstep(.88,1.63,abs(p.x)+roughness*.271);
+   float wet=smoothstep(1.08,3.29,abs(p.y)+fibre*.821-.413);
+   vec3 wood=mix(vec3(.105,.073,.054),vec3(.295,.216,.134),.36+middle*.54);
+   wood*=.592+.198*hash(vec2(floor(row),3.47))+.396*fibre;
+   wood+=vec3(.095,.064,.033)*worn*(.277+.719*fibre);
+   wood=mix(wood,wood*vec3(.462,.731,.863)+vec3(.018,.047,.048),.85*wet);
+   wood=rubbed(wood,p,true,.65);
+   float spill=1.-smoothstep(.23,1.87,length((p-vec2(-1.36,1.83))*vec2(1.15,.88)));
+   wood+=vec3(.139,.058,.021)*spill*(.57+fibre*.55);
+   wood+=vec3(.033,.047,.041)*wet*(.53+fibre*.41);
+   c=mix(c,wood*(1.-.369*joint)*(.682+.368*h),.862);
+ }
+`+key);
  return m;
 }
 

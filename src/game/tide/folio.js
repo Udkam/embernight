@@ -1,5 +1,5 @@
 import { nightChart } from '../ebb/chart.js';
-import { drawExposedBank } from '../ebb/shore-chart.js';
+import { drawExposedBank,drawRopeLane } from '../ebb/shore-chart.js';
 import { isDelta } from '../ebb/delta.js';
 import { areas, clamp } from '../land.js';
 import { menuShortcut } from '../layout.js';
@@ -330,6 +330,7 @@ export function chart(d,s,L,opts) {
   c.beginPath();c.rect(0,top,width,height);c.clip();
   copperplate(c,v,s.p.sluice);
   drawExposedBank(d,s.p,v);
+  drawRopeLane(d,s.p,v);
   sluice(d,s,v);
   const edge=linear(0,top,0,bottom,[[0,'#061421cd'],[.065,'#06142100'],[.915,'#06142100'],[1,'#061421df']]);
   rect(0,top,width,height,edge);
