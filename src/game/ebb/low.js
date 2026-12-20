@@ -1,4 +1,5 @@
 import {swallowLetterRoom,swallowLetterTime} from './swallow-letter.js';
+import {bridgeBeat,catchCord,clapperRoom} from './clapper-bridge.js';
 import {proofReceiptCopy} from './receipt.js';
 import {applyGroveAccess} from '../tide/grove-bank.js';
 import {canvasMemo} from './canvas-yard.js';
@@ -104,6 +105,7 @@ export class LowJourney extends RiverJourney {
     const value=super.step(input);
     tendTea(s,prev);
     reverseBeat(s);
+    bridgeBeat(s,voice);
     const cold=stepColdTurn(s,input,prev);
     if(cold){
       const a=s.tide.arc,first=cold.first&&!a.coldEarBowl;
@@ -366,6 +368,7 @@ export class LowJourney extends RiverJourney {
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
     if(q.id==='teaWork')return handleTea(s);
+    if(q.id==='plankCord')return catchCord(s,q.pos,q.k);
     if(q.id==='kilnDraft'&&draftSignal(s,finished(s,'Flue'))){
       a.kilnDraftAt=s.now;
       s.p.openRoutes=crossWays(s);
@@ -600,6 +603,7 @@ export class LowJourney extends RiverJourney {
     if(q.id==='letter'){
       if(a.readings.includes(s.id))return;
       a.readings.push(s.id);
+      if(s.id===clapperRoom)catchCord(s,q.pos,1,true);
       if(s.id==='Mayfly')s.p.openRoutes=crossWays(s);
       const progress=charmProgress(s);
       if(progress.raised){s.p.maxHp+=progress.bonus;heal(s,progress.bonus);}

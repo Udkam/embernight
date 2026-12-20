@@ -2,6 +2,7 @@ import {proofNote} from './receipt.js';
 import {curtainCue} from './apron-brake.js';
 import {juryHint} from './jury-mask.js';
 import {rackCue} from './rook-sight.js';
+import {clapperRoom,pullOffer} from './clapper-bridge.js';
 import {wolfCue} from './wolf-cairn-read.js';
 import {eclipseHint} from './eclipse-tide.js';
 import {orreryHint} from './orrery-track.js';
@@ -149,7 +150,11 @@ export function deepSignal(s,far=false) {
     if(id==='Wings')add('canvasMemo',canvasMemo.name,'认两条返场路',local(id,canvasSlip),1.78);
     if(id==='Moraine')add('winterWeir',winterLedger.name,winterOpen(s)?'看浮冰留下的缆印':'放出红缆',winterControl,1.73);
     const l=letter(id);
-    if(l&&!a.readings.includes(id))add('letter',id===stitchRoom?'水轮缝机的寄笺':id===dewCopyRoom?'栏边字帖':id===mayflyRoom?'六灯木签':'水下寄笺',id===stitchRoom?'放开送纸槽':id===dewCopyRoom?'展字帖':id===mayflyRoom?'翻灯签':'取走',l,1.969);
+    if(id===clapperRoom){
+      if(l&&!a.readings.includes(id))add('letter','望仔的三孔板','揭笺牵线',l,1.969);
+      const pull=pullOffer(s,l,far);
+      if(pull)offers.push(pull);
+    }else if(l&&!a.readings.includes(id))add('letter',id===stitchRoom?'水轮缝机的寄笺':id===dewCopyRoom?'栏边字帖':id===mayflyRoom?'六灯木签':'水下寄笺',id===stitchRoom?'放开送纸槽':id===dewCopyRoom?'展字帖':id===mayflyRoom?'翻灯签':'取走',l,1.969);
     for(const q of puzzle(s)?.posts||[])add('rune',q.name,'敲响',q,1.713);
   }
   const mark=offers.sort((a,b)=>a.d-b.d)[0],again=rallyTarget(s,far);

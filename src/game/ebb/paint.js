@@ -4,6 +4,7 @@ import {silverPlate,insidePlate,plateTrace} from './silver-plate.js';
 import {crosswash,washTouch} from './whale-crosswash.js';
 import {traceKind,traceTouch} from './borrowed-ink-trace.js';
 import {reedVoice,reedHits} from './carillon-reeds.js';
+import {soundWatch} from './clapper-bridge.js';
 import {glazeRunKind,glazeRunTouch} from './glaze-run.js';
 import {gutterTouch,heldVerb,netTouch} from './boss-verb-stages.js';
 import {graftKind,graftTouch} from './grafted-bud.js';
@@ -693,6 +694,7 @@ export function ruleStep(s,dt){
       if(z.kind===silverPlate)voice(s,'plate',.49,1.34,z);
       if(z.kind===crosswash)voice(s,'glide',.62,.74,z);
       if(z.kind===rookRackKind)voice(s,'peg',.52,z.verbStep===1?.79:.63,z);
+      if(z.kind==='watch')soundWatch(s,z,voice);
       if(z.kind===stageWeight)voice(s,'peg',.49,z.verbStep===1?.729:.943,z);
       if(z.kind===glazeDrawKind)voice(s,'plate',.49,.75,z);
       if(z.kind==='iceSweepNet')voice(s,'plate',.449,.829,z);

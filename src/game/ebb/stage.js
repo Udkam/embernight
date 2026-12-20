@@ -109,6 +109,7 @@ import {mountGlazeCourt} from './glaze-court-set.js';
 import {mountDarkroomWitness} from './darkroom-set.js';
 import {mountShoreSigns} from './shore-signs-set.js';
 import {mountPendulaRite} from './pendula-rite-set.js';
+import {mountClappers} from './clapper-shed.js';
 import {ferryLights} from './pendula-pull.js';
 import {pendulaRoom} from './pendula-rite.js';
 import {fittingProp,kilnPlaces,kilnTrace} from './kiln-trace.js';
@@ -658,7 +659,8 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
   const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);
   const swallowLetter=mountSwallowLetter(o,c,batch,mat,group);
-  if(c&&o.id!==stitchRoom&&o.id!==dewCopyRoom&&o.id!==mayflyRoom&&o.id!==swallowLetterRoom){
+  const drawClappers=mountClappers(o,c,group,batch,light);
+  if(c&&!drawClappers&&o.id!==stitchRoom&&o.id!==dewCopyRoom&&o.id!==mayflyRoom&&o.id!==swallowLetterRoom){
     const note=o.id==='Posthouse'?posthouseLetter(group,batch,mat,c.x-o.x,c.y-o.y):
       put('XuanStone',c.x-o.x,c.y-o.y,.427,-.416);
     ornaments.push({part:note,type:'note'});
@@ -666,6 +668,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const renderApronPleats=mountApronPleats(o,group,batch,mat),renderStarRoad=mountStarRoad(o,batch,mat,group);
   return {group,lamps,gong:localGong?.inspect,swallowLetter:swallowLetter.inspect,draw(s,t,frame){
     if(glass)glass(s,t,frame);
+    if(drawClappers)drawClappers(s,frame,lamps);
     if(slip)slip.draw(s,t,frame);
     if(axleMouth){
       const open=roadAllowed(s,axleWay);
