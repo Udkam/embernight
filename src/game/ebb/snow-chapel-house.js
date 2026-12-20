@@ -32,11 +32,28 @@ function canopy(b,place,width,rise,depth,wind,broken=false){
   beam(line(u,1,.134),line(w,1,.134),.253,.336,ash);
  }
 }
-function backwall(b){
- const {beam,face,cord}=carpentry(b);
+function foundation(b){
+ const {beam}=carpentry(b);
  const foot=[[-5.22,-14.19],[-5.39,-16.88],[-3.17,-20.32],[3.98,-20.64],[5.12,-16.73],[5.07,-14.31]];
  b.cap(foot,.206,stain('46575a'));
  for(const [i,a] of foot.entries())b.side(a,foot[(i+1)%foot.length],-2.24,.206,stain('30454b'));
+ // The continuous sill and the benches stay when the high truss is cut
+ // away. The old west entrance remains the only way round this wall.
+ beam([-4.568,.469,-17.157],[4.618,.423,-17.157],.399,.547,'392f2a');
+ beam([-4.618,.772,-17.157],[4.701,.722,-17.157],.438,.094,'627473');
+ for(const s of [-1,1]){
+  beam([4.57*s,.481,-17.241],[4.671*s,.483,-15.26],.38,.552,'3e3730');
+  beam([4.57*s,.78,-17.241],[4.671*s,.77,-15.26],.411,.072,'768985');
+  const a=[3.92*s,.618,-14.757],z=[.444*s,.606,-14.74];
+  beam(a,z,.694,.156,'624737');
+  for(const k of [.21,.86]){
+   const p=interp(a,z,k);beam([p[0],.091,p[2]],p,.353,.267,'3b3632');
+  }
+  beam(interp(a,z,.27),interp(a,z,.69),.713,.17,'7f5b43');
+ }
+}
+export function chapelGable(b){
+ const {beam,face,cord}=carpentry(b);
  // A closed truss, with blank paper at its back instead of a false door.
  face([[-4.46,.15,-17.16],[4.42,.15,-17.16],[4.32,5.85,-17.16],[-4.37,6.41,-17.16]],'1e292d');
  for(let i=0;i<13;i++){
@@ -59,13 +76,6 @@ function backwall(b){
    beam(a,d,.184,.131,'825942');
   }
   cord([4.674*s,.867,-15.704],[1.748*s,6.13,-16.442],.47,.089,'856d4f',8);
-  // Long, empty benches with worn hollows by the wall.
-  const a=[3.92*s,.618,-14.757],z=[.444*s,.606,-14.74];
-  beam(a,z,.694,.156,'624737');
-  for(const k of [.21,.86]){
-   const p=interp(a,z,k);beam([p[0],.091,p[2]],p,.353,.267,'3b3632');
-  }
-  beam(interp(a,z,.27),interp(a,z,.69),.713,.17,'7f5b43');
  }
  beam([-4.84,5.994,-16.573],[4.78,6.123,-16.573],.472,.358,umber);
  beam([-3.866,6.32,-16.586],[3.946,6.23,-16.586],.381,.32,'73523c');
@@ -95,7 +105,7 @@ function choir(b,place,width,height,depth,split){
  canopy(b,(x,h,z)=>place(x,h+height,z+.272),width+.558,depth*.43,depth,split?.22:-.124,split);
 }
 export function chapelHouse(b){
- backwall(b);
+ foundation(b);
  // The north-west bench follows the rock turn. Its foot leaves the
  // western landing and the whole of the two outside refuges open.
  choir(b,frame(-15.112,0,-12.06,-.532),6.168,2.288,1.71,true);

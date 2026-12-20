@@ -97,7 +97,7 @@ function checkOutside(name){
 }
 test('the net, eaves and ice ridges leave all four surveyed ways open, and each obstruction stays inside its old footprint',()=>{
  show(saved(fixture.ready).s);
- for(const key of ['ChapelFrame','ChapelEmptyNet','SnowIntake_MuzzleToCrystal','SnowIntake_SnowdriftToCrystal'])checkOutside(key);
+ for(const key of ['ChapelFrame','ChapelGable','ChapelEmptyNet','SnowIntake_MuzzleToCrystal','SnowIntake_SnowdriftToCrystal'])checkOutside(key);
  const anchors=new Set();
  vertices('ChapelWinches',(p,h)=>{
   if(h<.128)return;
@@ -143,6 +143,39 @@ function replay(mode,steps){
   fn(j.s);
  }
 }
+test('the shared northern sill stays low across the entire wolf tell and both walked corners, then the old west road restores the truss',local,()=>{
+ function low(s){
+  assert.equal(s.id,'Muzzle');
+  show(s);
+  assert.ok(named('ChapelNave')&&named('SnowIntake_MuzzleToCrystal'));
+  assert.ok(!named('ChapelGable')&&!named('ChapelEmptyNet'));
+  let top=0;
+  vertices('ChapelFrame',(p,h)=>{
+   if(p.x>=317.36&&p.x<=328.71&&p.y<119.84)top=Math.max(top,h);
+  });
+  assert.ok(top>.65&&top<.92);
+ }
+ const ready=loaded('235-Wolf-native-first-victory.json');
+ for(const [n,x] of [[160,1],[200,.7]]){
+  const j=saved(ready);
+  apply(j,[n,x,1,0]);
+  assert.ok(j.s.p.x>318&&j.s.p.y>111&&inside(areas.Muzzle,j.s.p));
+  low(j.s);
+ }
+ const wolf=saved(loaded('235-Wolf-before-fight-legitimate.json'));
+ apply(wolf,[360,.35,1,0]);
+ assert.ok(wolf.s.fight&&wolf.s.enemies[0].attack);
+ low(wolf.s);
+ const j=saved(ready);
+ apply(j,[245,.35,1,0]);
+ show(j.s);
+ assert.ok(named('ChapelGable')&&named('ChapelEmptyNet'));
+ assert.equal(named('ChapelGable').material.uniforms.fade.value,1);
+ low(wolf.s);
+ show(saved(fixture.ready).s,true,390/844);
+ assert.ok(named('ChapelEmptyNet'));
+ assert.equal(named('ChapelGable').material.uniforms.fade.value,1);
+});
 test('wolf walk, mobile refuge, paired stoves and a skipped victory render settle into the same hanging net as the saved return',local,()=>{
  let raised,fallen;
  replay('wolf',{

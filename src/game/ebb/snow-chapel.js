@@ -4,7 +4,7 @@ import {carpentry,frame,stain} from './festival-joinery.js';
 import {liveHearth,mountIceHearth} from './ice-hearth-set.js';
 import {icePosts,iceFarPosts,iceRoom} from './ice-relay.js';
 import {mountVeil,netTension} from './snow-chapel-veil.js';
-import {chapelHouse} from './snow-chapel-house.js';
+import {chapelGable,chapelHouse} from './snow-chapel-house.js';
 import {chapelPaint} from './snow-chapel-paint.js';
 
 const {PI,min,max}=Math;
@@ -158,8 +158,8 @@ export function mountSnowChapel(o,batch,light,parts,letter){
  const group=new T.Group(),lamps=[];
  group.name='SnowChapel';group.position.set(o.x,0,o.y);
  const timber=chapelPaint(light),ice=chapelPaint(light,true);
- const make=(name,shape,mat=timber)=>{
-  const b=batch();shape(b);const mesh=b.bake(mat);mesh.name=name;group.add(mesh);return mesh;
+ const make=(name,shape,mat=timber,parent=group)=>{
+  const b=batch();shape(b);const mesh=b.bake(mat);mesh.name=name;parent.add(mesh);return mesh;
  };
  make('ChapelNave',b=>floor(b,o),ice);
  make('ChapelFrame',b=>{skirt(b,o);chapelHouse(b);seats(b);reeving(b,o);});
@@ -167,7 +167,15 @@ export function mountSnowChapel(o,batch,light,parts,letter){
  const hearths=make('ChapelHearths',b=>hearthBeds(b,o));
  const closed=make('ChapelRoofCatch',slip);
  const paper=letter&&make('ChapelEnvelope',b=>ashore(b,frame(letter.x-o.x,0,letter.y-o.y,-.246)));
- const rig=mountVeil(group,batch,timber);
+ // From the wolf ice both an enemy and its wind-up can project onto the
+ // rear roof. Cut along the sill across the whole usable rink, not just
+ // a moving hole around the player. The eastern salt path has its own view.
+ const north=new T.Group(),wood=chapelPaint(light);
+ north.name='ChapelNorthTruss';
+ group.add(north);
+ make('ChapelGable',chapelGable,wood,north);
+ wood.transparent=true;wood.forceSinglePass=true;
+ const rig=mountVeil(north,batch,wood);
  const put=(id,x,y,size=1,yaw=0,h=0)=>{
   const q=parts[id].clone(true);q.position.set(x,h,y);q.scale.setScalar(size);q.rotation.y=yaw;
   q.traverse(k=>{if(k.isMesh)k.material=timber;});
@@ -181,6 +189,10 @@ export function mountSnowChapel(o,batch,light,parts,letter){
  const lightAt=ice.uniforms.snowHearth.value,shade=ice.uniforms.snowRig.value;
  let previous,lastPull=-Infinity;
  return {group,lamps,draw(s,t,f={}){
+  const {x,y}=s.p;
+  const reveal=min(1,max(0,(y-117.19)/2.16,min((x-326.69)/5.12,(y-106.29)/4.91)));
+  north.visible=reveal>0;
+  wood.uniforms.fade.value=reveal*reveal*(3-2*reveal);
   const battle=s.id===iceRoom&&s.fight;
   const actor=battle&&s.enemies.find(e=>e.model==='SnowBride');
   const done=finished(s,iceRoom)&&!battle;
