@@ -92,6 +92,7 @@ import {mooringPoints} from './orrery-mooring.js';
 import {paintOrrery,orreryColor} from './orrery-harbor-set.js';
 import {mountStarRoad} from './star-road-set.js';
 import {mountMoonPool} from './moon-pool.js';
+import {hingedSill,springSill} from './folding-sill.js';
 import {mountApronPleats} from './working-curtain.js';
 import {mountTheaterYard} from './theater-set.js';
 import {mountPulpYard} from './paper-yard.js';
@@ -432,14 +433,14 @@ function court(o,mat,colors,axleRails=null){
   return b.bake(mat);
 }
 function walkway(link,mat,colors,light){
+  if(hingedSill(link))return springSill(link,batch,light);
   const ice=mountCairnSpur(link,batch,light);
   if(ice)return ice;
   const sounding=reedLanding(link,batch,mat);
   if(sounding)return sounding;
   const [,,,floor,side,trim,gilt,lamp]=colors,b=batch(),seed=rnd(178);
   for(let i=1;i<link.points.length;i++){
-    const p=link.points[i-1],target=link.points[i];
-    const q=link.slug==='ClappersToUmbra'&&i===2?mix(p,target,.359):target;
+    const p=link.points[i-1],q=link.points[i];
     const dx=q[0]-p[0],dy=q[1]-p[1],length=hypot(dx,dy);
     const at=(z,off)=>[p[0]+(dx*z-dy*off)/length,p[1]+(dy*z+dx*off)/length];
     const w=link.width*.5,n=ceil(length/.743);

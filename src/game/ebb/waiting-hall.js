@@ -3,6 +3,7 @@
 // make one long, lit paper screen. From the ridge, see the retaining wall.
 import {BufferAttribute,BufferGeometry,CanvasTexture,Mesh} from '../../vendor/three.min.js';
 import {carpentry,frame} from './festival-joinery.js';
+import {paintOnlyLayer} from '../lacquer.js';
 import {islands} from './delta.js';
 import {lionCourt,yearStringRadius} from './lion-watch.js';
 
@@ -125,6 +126,47 @@ function gallery(b){
  }
 }
 const place=i=>arc(-5.754+i*1.917,.893+.039*(i-2.73)**2,.358);
+// The watch gallery stands between two courts, on a gap in the cliffs.
+// The house has no spectators on its back. Seen from the sky deck,
+// cut it down to the corbelled sill and reveal the back of its stage.
+export function galleryCut(s){
+ if(s.id===lionCourt)return 0;
+ const d=Math.min(1,Math.max(0,(-s.p.y-32.86)/4.72));
+ return d*d*(3-2*d);
+}
+// Keep the corbels in one place. Planing away the roof first and sills
+// last avoids popping an entire tenement on the turn from the moon pool.
+function galleryWall(material,cut){
+ const m=material.clone();
+ m.uniforms={...material.uniforms,galleryCut:cut};
+ const crop=`
+    float galleryHeight=smoothstep(-.37,7.26,world.y);
+    float slice=galleryCut*1.53+.68*galleryHeight;
+    cutaway*=1.-smoothstep(.687,1.479,slice);
+    if(cutaway<.036)discard;
+ `;
+ m.fragmentShader='uniform float galleryCut;\n'+m.fragmentShader.replace('float cutaway=1.;','float cutaway=1.;'+crop);
+ return m;
+}
+function stageSection(b){
+ const {face,beam,cord}=carpentry(b);
+ for(let i=0;i<21;i++){
+  const x=-12.24+i*1.031,z=x+1.031;
+  face([arc(x,-1.966,-.46),arc(z,-1.966,-.46),arc(z,.142,-.46),arc(x,.142,-.46)],
+   i%3?'33393e':'44403c');
+  face([arc(x,-.27,-.446),arc(z,-.27,-.446),arc(z,-.273,.992),arc(x,-.273,.992)],'4a3430');
+  beam(arc(x,.123,-.492),arc(z,.123,-.492),.312,.221,'564238');
+  beam(arc(x,.271,.855),arc(z,.271,.855),.247,.275,'624536');
+  beam(arc(x,.198,-.621),arc(x,.321,1.057),.119,.143,i%5?'764932':'985c37');
+  if(i%3===0){
+   beam(arc(x,.12,-.462),arc(z,.227,.844),.089,.081,'805637');
+   cord(arc(x,.173,-.418),arc(z,.262,.846),.135,.043,'b8874c',4);
+  }else if(i>=5&&i<18){
+   const q=i%4===1?'a66036':'744525';
+   face([arc(x,-.222,-.39),arc(z,-.222,-.39),arc(z,-.24,.743),arc(x,-.24,.743)],q,.14);
+  }
+ }
+}
 function cartridge(b){
  const {beam,lathe}=carpentry(b);
  beam([-.193,.188,0],[0,.069,.081],.059,.047,'865c37');
@@ -157,8 +199,11 @@ export function standPose(s,press){
   string,hang:Array.from({length:7},(_,i)=>!curtain&&(fuses.length?unlit(i):preview(i)))};
 }
 export function fitGallery(bake,holder,material){
- bake('里弄·望更楼',gallery);
- const paper=neighbourScreen(material);
+ const front=bake('里弄·望更楼',gallery);
+ const section=bake('望更楼·台底',stageSection);
+ const cut={value:0},wall=galleryWall(material,cut);
+ front.material=wall;
+ const paper=neighbourScreen(wall);
  holder.add(paper);
  const shells=Array.from({length:7},(_,i)=>{
    const q=bake('换更引子·'+i,cartridge,i>0);
@@ -166,7 +211,20 @@ export function fitGallery(bake,holder,material){
    return q;
  });
  const hanging=bake('守岁后·熄绳',spent);
+ for(const q of [...shells,hanging])q.material=wall;
+ // The sun uses an opaque override material. The house would still cast
+ // a full-height rectangle over the silver fish after its top was cut.
+ // Let the low retaining section supply the contact shadow from behind.
+ for(const q of [front,paper,hanging,...shells])q.layers.set(paintOnlyLayer);
  return (press,reduced,lamps,s)=>{
+  cut.value=galleryCut(s);
+  section.visible=cut.value>.057;
+  front.visible=cut.value<1;
+  if(!front.visible){
+   paper.visible=hanging.visible=false;
+   for(const q of shells)q.visible=false;
+   return;
+  }
   print();
   const view=standPose(s,press);
   paper.visible=!!art.value;
@@ -174,6 +232,6 @@ export function fitGallery(bake,holder,material){
   hanging.visible=view.curtain;
   shells.forEach((q,i)=>q.visible=view.hang[i]);
   for(const [x,z,w] of [[183,-35.39,1.26],[190.58,-35.15,1.72],[197.58,-35.44,.84]])
-    lamps.push({x,y:z,z:1.886,w:w*(.743+.361*view.call)});
+    lamps.push({x,y:z,z:1.886,w:w*(.743+.361*view.call)*(1-cut.value)});
  };
 }

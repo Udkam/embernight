@@ -88,15 +88,27 @@ export function lanternArcadeMesh(ground,structure,canopy,way,wire=canopy){
    };
    const point=(w,z)=>[x+v*w,h+z,y-u*w];
    const lo=edge(-1),hi=edge(1);
-   rows.push({s,x,y,near:point(hi-.13,-.12),rim:point(hi+.08,.19),bank:point(hi+.63,.04),
-     cut:point(hi+1.01,-.36),left:point(lo+.12,-.12),leftRim:point(lo-.08,.19),leftBank:point(lo-.65,.03),leftCut:point(lo-1.05,-.35)});
+   // Close both ends below the road. The first left cheek meets the
+   // moon bowl obliquely. Its sawn corner used to project like a pier.
+   const reach=min(1,(s-7.4)/2.96,(19.66-s)/1.97);
+   const toe=reach*reach*(3-2*reach),drop=(1-toe)*.72;
+   const flank=(w,side)=>(t,z)=>point(w+side*t*toe,z-drop);
+   const l=flank(lo,-1),r=flank(hi,1);
+   rows.push({s,x,y,near:r(-.13,-.12),rim:r(.08,.19),bank:r(.63,.04),cut:r(1.01,-.36),
+     left:l(-.12,-.12),leftRim:l(.08,.19),leftBank:l(.65,.03),leftCut:l(1.05,-.35)});
   }
   run+=n;
  }
  for(let j=1;j<rows.length;j++){
   const p=rows[j-1],q=rows[j];
   for(const [a,z,colour] of [['near','rim','665e50'],['rim','bank','8e7b60'],['bank','cut','5a5d4e'],['left','leftRim','696354'],['leftRim','leftBank','83755e'],['leftBank','leftCut','555e53']])
-   structure.facet([p[a],q[a],q[z],p[z]],colour,true,0,.97);
+   structure.facet([p[a],q[a],q[z],p[z]],stain(colour),true,0,.9);
+  // A broken cut exposed both bright, unconverted rims under the
+  // ink bowl. Seat each stone cheek in the water all the way down.
+  for(const side of ['leftCut','cut']){
+   const [x,,z]=p[side],[u,,v]=q[side];
+   structure.facet([p[side],q[side],[u,-1.486,v],[x,-1.486,z]],stain('293739'),false,0,.93);
+  }
  }
  return {rows,supports:[]};
 }
