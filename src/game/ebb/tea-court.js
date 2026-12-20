@@ -1,6 +1,8 @@
 import {islands} from './delta.js';
 import {seam} from './tea-hill.js';
 import {carpentry} from './festival-joinery.js';
+import {runnel} from './simmer-course.js';
+import {ebbEstuarySurface} from './depth.js';
 
 const {sin,cos,PI,max,min}=Math;
 const blend=(a,b,t)=>a+(b-a)*t;
@@ -17,10 +19,60 @@ function shoulder(u){
  return blend(v,w,(u-x)/(z-x));
 }
 const lip=(u,d,y)=>seam(u,-(shoulder(u)+d),y);
-const head=u=>2.18+1.651*cut((u-7.7)/5.12)*cut((23.44-u)/3.973)+.158*sin(.71*u);
+const head=u=>2.18+1.651*cut((u-7.7)/5.12)*cut((29.23-u)/5.64)+.158*sin(.71*u);
+const rear=u=>-1.843+.886*cut((u-20.17)/3.83);
 const stones=['675346','6a5849','5f4d40','73614c','6b5848'];
 const tiles=['383b36','353733','444236','45473e'];
 const centre=16.227,width=3.189,low=centre-width,high=centre+width;
+// Open the lighter end of the actual arch shoulder. Both the moving
+// figures and the joinery are set out from these two existing abutments.
+const shop=[19.91,23.49];
+const [left,right]=shop.map(u=>lip(u,.034,0));
+const angle=Math.atan2(right[2]-left[2],right[0]-left[0]);
+const half=Math.hypot(right[2]-left[2],right[0]-left[0])*.5;
+export const shopFrame={x:(left[0]+right[0])*.5,z:(left[2]+right[2])*.5,angle,half};
+export function shopPoint(x,h,d){
+ return [shopFrame.x+x*cos(angle)-d*sin(angle),h,shopFrame.z+x*sin(angle)+d*cos(angle)];
+}
+function shopOpening(b){
+ const {face,beam}=carpentry(b),p=shopPoint;
+ const base=.39,top=2.59;
+ const jamb=(x,y)=>p(x,y,-.563);
+ for(const [x,u] of [[-half,shop[0]],[half,shop[1]]]){
+  face([p(x,-.45,0),p(x,head(u),0),jamb(x,head(u)),jamb(x,-.45)],'39261c');
+  beam(p(x,-.273,.054),p(x,head(u)-.14,.054),.177,.21,'644532');
+ }
+ face([p(-half,base,0),p(half,base,0),p(half,-.429,0),p(-half,-.429,0)],'4f4a3a');
+ face([p(-half,top,0),p(half,top,0),p(half,head(shop[1]),0),p(-half,head(shop[0]),0)],'4b382a');
+ face([p(-half,top,0),p(half,top,0),jamb(half,top),jamb(-half,top)],'36201c');
+ face([p(-half,base,0),p(half,base,0),jamb(half,base),jamb(-half,base)],'7d5130');
+ beam(p(-half-.145,base,.039),p(half+.145,base,.039),.436,.169,'876340');
+ beam(p(-half-.102,top,.021),p(half+.102,top,.021),.157,.139,'905f36');
+ beam(p(-half,base+.069,.223),p(half,base+.069,.223),.039,.038,'bb9761');
+}
+function shopFoot(b){
+ const {face}=carpentry(b);
+ // On this side of the vault the ice cellar is already below the
+ // estuary. The battered foot stays on the near side of the dry cut.
+ const water=ebbEstuarySurface;
+ const profile=[
+  [24.523,1.468,-.934,.019],[24.762,1.311,-.956,.064],
+  [24.85,1.062,-.957,.11],[24.984,.978,-.917,.132],
+  [25.19,.476,-.986,.189],[25.389,.353,-.971,.261],
+  [25.54,-.267,-1.016,.241],[25.754,water+.288,-1.046,.189],
+  [25.81,water+.147,-1.044,.211],[25.882,water-.322,-1.058,.209]
+ ];
+ const hues=['756042','523d29','846741','594b37','77735a','474839','373b35','566153','25302c'];
+ let prev;
+ for(const [i,[u,h,end,start]] of profile.entries()){
+  const p=(x,d)=>seam(x,-(4.559+d),h);
+  const row=[p(24.566,start),p(u-.113,start),p(u,start-.154),p(u+.023,end+.147),p(u-.072,end),p(24.562,end)];
+  if(prev)for(let k=0;k<5;k++){
+   face([prev[k],row[k],row[k+1],prev[k+1]],hues[i-1],0,[.96,.845,.709,.644,.516][k]);
+  }
+  prev=row;
+ }
+}
 
 export function springVault(b){
  const {face,beam}=carpentry(b);
@@ -53,16 +105,17 @@ export function springVault(b){
    for(let k=1;k<=7;k++)beam(track((k-1)/7),track(k/7),.25,.184,d?'786548':'9d8358');
   }
  }
- const piers=[[4.67,6.817,8.49,10.38,11.42,low],[high,20.867,22.097,23.66,24.612]];
+ const piers=[[4.67,6.817,8.49,10.38,11.42,low],[high,...shop,24.612]];
  for(const stations of piers)for(let k=1;k<stations.length;k++){
   const u=stations[k-1],v=stations[k];
+  if(u===shop[0]){shopOpening(b);continue;}
   const brick=(x,y,d)=>lip(x,d,blend(-.381,head(x),y));
   for(let i=0;i<7;i++){
    const t=i/7,s=(i+1)/7;
    face([brick(u,t,.034),brick(v,t,.034),brick(v,s,.034),brick(u,s,.034)],stones[(k+2*i)%5],0,.711);
    beam(brick(u,t,.034),brick(v,t,.034),.057,.068,'3f362c');
   }
-  if(k%2||u>high){
+  if(k%2&&u<high){
    const dark=(x,y)=>brick(x,y,.087);
    face([dark(u,.252),dark(v,.252),dark(v,.763),dark(u,.763)],'302920');
    for(let j=1;j<6;j++){
@@ -75,13 +128,15 @@ export function springVault(b){
  // The low-channel view lifts the roof. The vault still needs an intact
  // coping and back, including above the recessed spill.
  const sill=(u,d)=>lip(u,d,head(u)-.082);
+ const toe=u=>lip(u,rear(u),-.219-1.191*cut((u-21.14)/2.58));
  for(let i=0;i<34;i++){
   const u=blend(4.67,24.612,i/34),v=blend(4.67,24.612,(i+1)/34);
-  face([sill(u,.042),sill(v,.042),sill(v,-1.843),sill(u,-1.843)],stones[i%5],0,.731+.068*cos(2.47*i));
-  face([sill(u,-1.843),sill(v,-1.843),lip(v,-1.843,-.219),lip(u,-1.843,-.219)],'493c31');
+  face([sill(u,.042),sill(v,.042),sill(v,rear(v)),sill(u,rear(u))],stones[i%5],0,.731+.068*cos(2.47*i));
+  face([sill(u,rear(u)),sill(v,rear(v)),toe(v),toe(u)],'493c31');
  }
- for(const u of [4.67,24.612])face([lip(u,0,-1.131),lip(u,-1.386,-1.131),
-  lip(u,-1.386,head(u)),lip(u,0,head(u))],'433a2e');
+ for(const u of [4.67,24.612])face([lip(u,0,-1.131),toe(u),
+  lip(u,rear(u),head(u)),lip(u,0,head(u))],'433a2e');
+ shopFoot(b);
 }
 
 export function springEave(b){
@@ -90,19 +145,23 @@ export function springEave(b){
   const end=sin((u-5)*.316);
   const k=t*.973;
   const h=head(u)+.031+1.442*k+.194*sin(PI*k)+.32*end*end;
-  return lip(u,1.12-4.077*k+.154*end,h);
+  return lip(u,1.12-4.077*k+.154*end-.621*cut((u-high)*1.48)*(1-k),h);
  };
+ // Let the overhang return to the top of the actual rear wall. Hanging
+ // the old fascia down into the channel clipped the cellar shoulder.
+ const heel=u=>lip(u,rear(u),head(u)-.152);
  for(let i=1;i<=42;i++){
   const u=4.234+(i-1)*.498,q=u+.498,rise=x=>head(x)-.162;
   const front=(x,d,h)=>lip(x,d,rise(x)+h);
-  face([lip(u,-1.889,-.11),lip(q,-1.889,-.11),tile(q,1),tile(u,1)],'51463a');
-  face([front(u,-2.119,0),front(q,-2.119,0),tile(q,0),tile(u,0)],'493426');
+  face([heel(u),heel(q),tile(q,1),tile(u,1)],'51463a');
+  face([heel(u),heel(q),tile(q,0),tile(u,0)],'493426');
   beam(front(u,.072,0),front(q,.072,0),.287,.264,'543421');
   beam(tile(u,0),tile(q,0),.214,.151,'947046');
   beam(tile(u,1),tile(q,1),.315,.329,'544632');
   for(let j=1;j<=5;j++){
    const t=(j-1)/5,f=j/5;
    face([tile(u,t),tile(q,t),tile(q,f),tile(u,f)],tiles[(i+j)%4],0,.853+.073*sin(3.21*i));
+   if(i===42)face([heel(q),tile(q,t),tile(q,f)],'47301f');
    beam(tile(u,t),tile(u,f),.106,.113,'5d5a46');
   }
   if(i%4===1){
@@ -112,21 +171,48 @@ export function springEave(b){
  }
 }
 
-// A broken half-flight on the open side of the well. Rain has polished
-// the top of each low stone. Keep the central steam pattern unmarked.
+// The coping is intact only below the tools. Foot traffic has polished
+// the middle of the run flush. Leave the water and steam unobstructed.
 export function wellApron(b){
- const {face}=carpentry(b);
- const step=(a,d,h)=>{
-  const r=d*(1+.044*sin(a*3+.916)+.021*sin(7*a));
-  return [r*cos(a)-1.624,h,r*sin(a)*.818-.537];
+ const {face}=carpentry(b),o=islands.Simmer;
+ const band=(x,z,angle,sections)=>{
+  const at=(u,d,h)=>[x+cos(angle)*u-sin(angle)*d,h,z+sin(angle)*u+cos(angle)*d];
+  let prev,index=0;
+  for(const [u,d,w,lift] of sections){
+   const phase=index++*2.418+x;
+   const row=[at(u,d-w,-.014),at(u+.079*sin(phase),d-w*.73,.011*lift),
+    at(u+.091*cos(phase),d-w*.318,.017*lift),at(u+.046,d+w*.259,.012*lift),
+    at(u-.084*cos(phase),d+w*.714,.013*lift),at(u,d+w,-.011)];
+   if(prev)for(let k=0;k<5;k++){
+    const slab=[prev[k],row[k],row[k+1],prev[k+1]];
+    // Irregular submerged chips, with only a short lip catching light.
+    const centre=slab[0].map((_,i)=>slab.reduce((n,p)=>n+p[i]*.25,0));
+    const inset=slab.map(p=>p.map((a,i)=>blend(a,centre[i],.061)));
+    const chip=.861+.143*cos(phase+k*2.813);
+    face(inset,['353d36','455149','594938','514639','333e37'][k],0,chip);
+    if(k===2&&lift>.5){
+     const lip=inset.slice(0,2).map((p,j)=>p.map((a,i)=>blend(a,slab[j][i],.966)));
+     face([inset[0],inset[1],lip[1],lip[0]],'82725b',0,chip);
+    }
+   }
+   prev=row;
+  }
  };
- for(const [from,to,d,w,n] of [[-.09,1.438,8.974,1.15,12],[1.561,2.503,9.073,1.28,9],
-  [2.637,3.774,8.967,1.587,9],[.514,2.711,10.08,.724,17]]){
-  for(let i=0;i<n;i++){
-   const a=blend(from,to,(i+.012)/n),v=blend(from,to,(i+.986)/n),h=.017+.012*cos(i*.517);
-   const shade=.851+.12*sin(i*2.368+from*2.71);
-   face([step(a,d,h),step(v,d,h),step(v,d+w,h),step(a,d+w,h)],stones[i%5],0,shade);
-   face([step(a,d,h),step(v,d,h),step(v,d+.086,h+.012),step(a,d+.088,h+.012)],'b29265',0,.783);
+ for(const [x,z] of o.props){
+  if(z<0){
+   // The paddle drags cinders toward the spring. The tail of the
+   // flue is buried, leaving the diagonal sweep in the stone visible.
+   band(x,z,.815,[[-.861,0,.46,.25],[.47,0,.94,1],[.918,.08,.823,.9],
+    [1.214,.13,.682,.7],[1.518,.12,.525,.443],[1.784,.27,.316,-.675]]);
+  }else if(x<0){
+   const end=runnel.x-runnel.reach-o.x-x;
+   band(x,z,.075,[[-1.191,0,.381,0],[-.418,0,1.312,1],[.64,0,1.36,1],
+    [end-.49,.23,1.064,.76],[end-.14,.136,.762,.54],[end+.11,.03,.46,-.44]]);
+  }else{
+   // A lowered gutter under the copper lip, exactly where the pot pours.
+   band(x,z,PI-.073,[[-1.418,0,.37,-.39],[-.83,0,1.168,.67],[.47,.015,1.536,.94],
+    [1.413,0,1.126,.82],[1.761,-.235,1.19,.69],[2.049,-.238,.771,.461],
+    [2.397,-.409,.862,.187],[2.761,-.523,.423,-.53]]);
   }
  }
 }
@@ -196,14 +282,21 @@ export function teaEmbankment(b){
  let prev;
  for(let i=9;i<=16;i++){
   const a=station(i-1),z=station(i);
-  const n=Math.ceil(Math.hypot(edge[i][0]-edge[i-1][0],edge[i][1]-edge[i-1][1])/1.541);
+  const n=Math.ceil(Math.hypot(edge[i][0]-edge[i-1][0],edge[i][1]-edge[i-1][1])/.63);
   for(let j=prev?1:0;j<=n;j++){
-   const t=j/n,seed=2.81*i+1.973*j;
+   const t=j/n;
    const p=(d,h)=>a(d,h).map((v,k)=>blend(v,z(d,h)[k],t));
-   const row=[p(-.076,-.053),p(.296+.093*cos(seed),-.034),
-    p(.384+.068*cos(seed),-.426-.12*sin(seed)),p(.882+.247*sin(seed),-1.057),p(1.672,-1.682)];
-   if(prev)for(let k=0;k<4;k++)face([prev[k],row[k],row[k+1],prev[k+1]],
-    k>1?'4b4736':stones[(i+j)%5],0,.849-.069*k+.092*cos(seed));
+   // The retracting timber has its own foundations. Bury the apron
+   // under them. Outside both ends the exposed glaze erodes in shelves.
+   const [x,,y]=p(0,0),clearance=cut(max((369.96-x)*.58,(x-383.39)*.42));
+   const wave=.241*sin(x*.91-y*.413)+.103*cos(y*2.34+.619*x);
+   const line=(d,h)=>p(d*(.167+.833*clearance),h-.16*(1-clearance));
+   const row=[line(-.226,-.047),line(.328+.329*wave,-.031),line(.438+.517*wave,-.242+.108*wave),
+    line(.407+.592*wave,-.413+.273*wave),line(.832+.734*wave,-.483+.243*wave),
+    line(1.049+.813*wave,-.824+.117*wave),line(1.49+.758*wave,-1.598)];
+   const colour=['514635','695241','494335','6e7765','3a4a45','243436'];
+   if(prev)for(let k=0;k<colour.length;k++)face([prev[k],row[k],row[k+1],prev[k+1]],
+    colour[k],0,.763+.39*wave+.082*cos(1.31*y+1.216*x));
    prev=row;
   }
  }

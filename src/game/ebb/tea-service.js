@@ -1,6 +1,7 @@
 import {keepsake,islands,finished,keyhole} from './delta.js';
 import {steamCadence,steamRadius,secondLeafDelay} from './tea-steam.js';
 import {hint,voice} from '../contact.js';
+import {serveRunnel} from './simmer-service.js';
 
 // A player's basket is for this walk only. It is never a key, an entry
 // in the save ledger, a combat effect or an extra source of workshop loot.
@@ -66,6 +67,7 @@ export function handleTea(s){
 
 export function tendTea(s,prev){
  const b=baskets.get(s);
+ serveRunnel(s,prev,b?.steep);
  if(!b)return;
  if(s.fight||s.death||s.cut)clearTeaNote(s);
  if(!b.cured&&!b.fresh&&s.id==='Wither'&&free(s)){

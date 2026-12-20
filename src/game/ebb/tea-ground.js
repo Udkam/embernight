@@ -1,3 +1,5 @@
+import {simmerFloor} from './simmer-floor.js';
+
 // Clay visible between the bushes, hard yellow earth where feet carry
 // baskets, worn rough flagstone over the flues. The wet bands continue
 // through old room boundaries. No painted leaves on a lethal steam floor.
@@ -72,61 +74,8 @@ export const teaGround=`
    c*=1.-.46*deep-.357*hovel;
    float lip=1.-smoothstep(.17,1.36,abs(p.x-386.24-.116*(p.y-100.)+fold));
    c*=1.-.34*lip*(1.-smoothstep(99.17,104.76,p.y));
-   // A shallow mineral pool catches the open sky. The end of the vaulted
-   // watercourse is the real lip of the spring on the northeast bank.
-   vec2 pit=p-vec2(378.376,142.463);
-   float yard=(1.-smoothstep(15.9,21.12,length(pit*vec2(.899,.936))))*smoothstep(125.13,130.29,p.y);
-   if(yard>.001){
-    vec2 base=p-vec2(390.12,130.17);
-    float settle=1.-smoothstep(4.24,9.54,base.y);
-    float arc=atan(pit.y,pit.x);
-    float basin=length(pit*vec2(1.,1.224))*(1.-.044*sin(arc*3.+.916)-.021*sin(7.*arc));
-    float northBank=1.-smoothstep(-3.61,2.93,pit.y);
-    float edge=basin-8.967+northBank*(.874*sin(pit.x*.724)+.68*sin(pit.x*.534+.314*pit.y));
-    float feeder=abs(base.x+base.y*.468-1.28*sin(.537*base.y));
-    float gutter=max(feeder-3.076-.584*sin(.677*base.y),max(-base.y-3.67,base.y-9.34));
-    // The broad eddy laps under both copper supports. Blend the junctions
-    // into the envelope of the basin, not a rectangle cut into a circle.
-    float eddy=length((p-vec2(388.23,140.297))*vec2(.943,1.129))-4.812;
-    float confluence=max(0.,5.63-abs(eddy-gutter));
-    float outside=min(eddy,gutter)-confluence*confluence*.0444;
-    float lipCurve=max(0.,6.84-abs(outside-edge));
-    float shore=min(edge,outside)-lipCurve*lipCurve*.0365;
-    float etched=(.32*peat+.53*silt+.27*mass+.14*chaff)-.61;
-    float river=shore+etched*1.631+fold*.36;
-    float wet=1.-smoothstep(-.537,.488,river);
-    float mineral=1.-smoothstep(.147,3.407,abs(river)+.367*fold);
-    float current=teaTime*.46;
-    vec2 drift=vec2(base.x*.836,base.y*1.916)+vec2(.417*coarse,.493*sin(p.x*1.782))+vec2(current*.02,-current);
-    float chop=grit(drift+vec2(.731*sin(base.y+current*.46),.51*peat))*.57+.423*grit(drift*2.264+current*.33);
-    float wave=grit(vec2(.814*pit.x,pit.y*5.683)-.67*current+.31*split);
-    float sweep=exp(-.014*(pit.x+2.36)*(pit.x+2.36)-.046*(pit.y-1.126)*(pit.y-1.126));
-    vec3 stainedRock=mix(mixRock*vec3(.856,.937,.786),vec3(.326,.269,.184),.34);
-    stainedRock*=.673+.293*silt+.256*chaff;
-    float patio=(1.-smoothstep(11.72,16.69,basin+.436*fold));
-    vec3 rim=mix(stainedRock,vec3(.383,.314,.243)*(.733+.362*silt+.186*peat),.318*patio);
-    rim*=1.-.438*mineral;
-    vec3 wornStone=mix(mixRock*vec3(.358,.491,.461),vec3(.125,.169,.137),.12);
-    float run=grit(.371*base+.146*chop);
-    vec3 depth=mix(vec3(.073,.146,.154),vec3(.176,.244,.223),run);
-    vec3 spring=mix(depth,wornStone,.483+.277*mineral)*(.81+.091*wave+.221*chop);
-    spring+=vec3(.087,.076,.049)*sweep*(.817+.294*chop);
-    float ripple=smoothstep(.782,1.025,wave*.671+chop*.551);
-    spring+=vec3(.096,.126,.142)*ripple*(.361+.494*sweep);
-    vec2 touch=lantern-p;
-    float move=sin(8.143*length(touch)-current*7.83+.37*wave);
-    spring+=vec3(.063,.064,.039)*max(0.,move)*exp(-.679*dot(touch,touch));
-    // Foam left by the curved spill at the foot of the masonry. It
-    // follows the actual east-west lip, including the two scoured ends.
-    float waterFall=length(vec2(.264*base.x,.91*(base.y-.874-.481*base.x))+.207*etched);
-    float churn=1.-smoothstep(.36,1.58,waterFall+.117*chop);
-    spring+=vec3(.292,.331,.273)*churn*smoothstep(.267,.914,.404*chop+.47*wave+.342*coarse);
-    vec3 pool=mix(rim,spring,wet);
-    float shade=1.-smoothstep(-1.08,4.81,base.y+.262*fold+.042*base.x*base.x);
-    pool*=1.-.341*shade;
-    pool+=vec3(.126,.127,.083)*mineral*(.176+.446*wave)*smoothstep(.158,.843,peat);
-    c=mix(c,pool*(.73+.27*sun+.18*torch),yard);
-   }
+   ${simmerFloor}
+
    c+=vec3(.02,.03,.029)*wash*smoothstep(.55,.8,chaff)+vec3(.065,.037,.016)*warm+vec3(.015,.044,.056)*cold;
  }
 `;

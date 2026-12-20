@@ -1,3 +1,6 @@
+import {finished} from './delta.js';
+import {shopCentre,shopDistance} from './simmer-course.js';
+
 // Follow the shoulder of the saddle. The view opens on both approaches
 // to the picking row, without a camera cut at the surveyed region line.
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -24,7 +27,16 @@ export function teaFrame(s,ratio,frame,reduced=false){
   const stove=ease(380.3,387.96,p.x);
   const x=mix(p.x+1.34,mix(p.x,phone?388.07:385.55,.69),stove);
   const z=mix(p.y+.216,140.094,ease(134.95,144.16,p.y)*ease(153.87,145.63,p.y));
-  return frameAt(court,x,z,phone?17.9:Math.max(25.96,ratio*17.19),phone?.812:.666);
+  frame=frameAt(court,x,z,phone?17.9:Math.max(25.96,ratio*17.19),phone?.812:.666);
+  if(s.id==='Simmer'&&s.tide?.ledger&&finished(s,'Simmer')&&!reduced){
+   // Walk up to the serving window without detaching from the player.
+   // The lower cut and the east stove retain their ordinary frame.
+   const near=ease(10.1,4.94,shopDistance(p))*
+    ease(132.09,134.06,p.y)*ease(-.14,-.02,p.floor||0);
+   if(near)return frameAt(near,mix(p.x,shopCentre.x,.394),mix(p.y,shopCentre.z,.431),
+     phone?12.836:Math.max(18.61,ratio*10.718),phone?.723:.591);
+  }
+  return frame;
  }
  if(spread)return frame;
 

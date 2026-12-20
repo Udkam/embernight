@@ -5,11 +5,13 @@ import {springVault,springEave,springPour,scouredStones,teaEmbankment} from './t
 import {teaCoat} from './tea-atlas.js';
 export {wellApron as ashFlues} from './tea-court.js';
 import {steamCadence} from './tea-steam.js';
+import {mountServingWindow} from './simmer-window.js';
+import {mountLadle} from './simmer-ladle.js';
 
 const {cos,sin,PI,min,max,hypot}=Math;
 const clamp=x=>max(0,min(1,x));
 const tau=PI*2;
-const ash=['584935','514638','464038','534a3d'];
+const ash=['524737','453e32','393933','645541'];
 const copper=['9d6941','88613e','b17a4b','976338'];
 function cup(b,at,r,colour,filled){
  const {lathe}=carpentry(b),base=(x,h,z)=>at(x*r,h*r,z*r);
@@ -24,7 +26,14 @@ export function wellStation(b,x,z,r){
  const {lathe,face,beam,cord}=carpentry(b),at=frame(x,.006,z,x<0?-.28:0);
  const block=(x,h,z)=>at(x*r,h,z*r);
  if(z<0){
-  lathe(block,[[-.126,1],[.317,.942,ash],[.374,.881,'988463'],[.46,.778,'5e4833']],10);
+  // The basket straddles an ash pit. Both cheeks sit directly under
+  // its load rails, leaving a mouth where the paddle sweeps ash out.
+  for(const side of [-1,1]){
+   beam(at(-.567,.159,side*.43),at(.557,.159,side*.43),.357,.374,'453c34');
+   beam(at(-.581,.356,side*.43),at(.617,.356,side*.43),.362,.093,'94734e');
+  }
+  beam(at(-.42,.118,-.411),at(-.42,.118,.411),.381,.308,'423d35');
+  face([at(-.29,.045,-.261),at(.76,.023,-.224),at(.773,.024,.283),at(-.29,.068,.246)],'302e29');
   for(const side of [-1,1]){
    beam(at(-.51,.457,.441*side),at(.53,.447,.434*side),.146,.142,'67422e');
    beam(at(-.591,1.12,.475*side),at(.61,1.12,.485*side),.106,.124,'9e7745');
@@ -40,21 +49,39 @@ export function wellStation(b,x,z,r){
  }
  if(x<0){
   // Low shelf, cubby and ladle. The exposed rim reads from the far door.
-  lathe(block,[[-.076,.94],[.186,1,'524433'],[.49,.859,ash],[.571,.82,'886c48']],13);
+  for(const side of [-1,1]){
+   const u=side*.628;
+   beam(at(u,.11,-.651),at(u,.11,.676),.45,.34,'4c4333');
+   beam(at(u,.408,-.589),at(u,.408,.633),.383,.34,'54412e');
+   beam(at(u,.532,-.733),at(u,.532,.697),.208,.093,'ad7848');
+  }
+  beam(at(-.571,.197,-.532),at(.547,.197,-.532),.312,.489,'403429');
+  face([at(-.41,.05,-.384),at(.41,.05,-.384),at(.431,.032,.786),at(-.414,.036,.784)],'3d5147');
   for(let i=-3;i<=3;i++){
    const u=i*.312,w=Math.sqrt(r*r-u*u)-.07;
    beam(at(-w,.672,u),at(w,.672,u),.293,.178,i%3?'805a38':'93683c');
   }
-  cup(b,(x,h,z)=>at(-.19+x,.755+h,.133+z),.636,'668176',true);
+  cup(b,(x,h,z)=>at(-.19+x,.755+h,.133+z),.636,'668176',false);
   for(const [u,v,n] of [[-.65,-.561,1],[.401,-.63,2],[.656,.249,3]]){
    for(let i=0;i<n;i++)cup(b,(x,h,z)=>at(u+x,.756+h+.106*i,v+z),.286,'988c71',false);
   }
-  beam(at(-.367,1.257,.232),at(.727,1.096,.65),.087,.072,'dbac6f');
   cord(at(-.832,.672,.721),at(.281,.672,.943),.274,.047,'c0a06c');
   return;
  }
- lathe(block,[[-.11,.906],[.137,.954,ash],[.367,.87,'827052'],[.421,.832,'b6935e'],
-  [.437,.717,'494437'],[.28,.61,'27352f']],17);
+ // The far half of the kiln survives. The open, scorched throat faces
+ // the receiving channel and the strap legs still bear on its rim.
+ lathe(block,[[-.09,.842],[.107,.93,'2f3b36'],[.176,.852,'333e36']],14);
+ for(let i=0;i<14;i++){
+  const a=-2.572+i*.367,z=a+.367;
+  const rim=(t,d,h)=>block(d*cos(t),h,d*sin(t));
+  face([rim(a,.972,-.038),rim(z,.972,-.038),rim(z,.883,.407),rim(a,.883,.407)],ash[i%4]);
+  face([rim(a,.883,.407),rim(z,.883,.407),rim(z,.656,.431),rim(a,.656,.431)],i%3?'936936':'a27e48');
+  face([rim(a,.656,.431),rim(z,.656,.431),rim(z,.645,.16),rim(a,.645,.16)],'342a21');
+  if(i===0||i===13){
+   const t=i===0?a:z;
+   face([rim(t,.972,-.038),rim(t,.883,.407),rim(t,.656,.431),rim(t,.645,.071)],'604c30');
+  }
+ }
  for(const side of [-1,1]){
   const leg=(u,h)=>at(u,h,side*.974);
   beam(leg(-.436,.261),leg(-.147,1.089),.158,.159,'6b472c');
@@ -135,6 +162,7 @@ export function mountSpring(make,light){
  const roof=make('TeaWellEave',springEave);
  const pot=make('CopperBrewer',bronzeKettle);
  const float=floatLeaves(make);
+ const silhouettes=mountServingWindow(make),ladle=mountLadle(make);
  const stream=make('TeaFromSpout',b=>{
   const {face}=carpentry(b);
   const thread=(t,k)=>[-.428*t,.013-t*t,.041*k];
@@ -152,6 +180,8 @@ export function mountSpring(make,light){
  });
  return (s,f)=>{
   const bag=teaBasket(s),steep=!s.fight&&s.id==='Simmer'?bag?.steep:null;
+  silhouettes(s,f.reduced);
+  ladle(s,f.reduced);
   const t=steep?s.now-steep.since:0;
   const across=(s.p.x-383.1)*.665-(s.p.y-113.92)*.747;
   roof.visible=!(across> -4.61&&s.p.floor<-.182);
