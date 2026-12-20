@@ -1,4 +1,5 @@
 import {ebbEstuarySurface} from './ebb/depth.js';
+import {tideSheet,starTide} from './ebb/star-tide.js';
 import {poolCut} from './ebb/moon-pool-plan.js';
 import {canalMirror,waterMirror} from './canal-mirror.js';
 import {pierLead} from './tide/pier-read.js';
@@ -148,11 +149,11 @@ export async function theatre(canvas) {
     return `if(v.y>=${f(Math.min(y,v))}&&v.y<${f(Math.max(y,v))}&&
       v.x<${f(x)}+(v.y-${f(y)})*(${f((u-x)/(v-y))}))inside=!inside;`;
   }).join('\n');
-  const bank=canalMirror(renderer);
+  const bank=canalMirror(renderer),shelf=tideSheet();
   const water = new T.Mesh(
     new T.PlaneGeometry(1500, 1500),
     new T.ShaderMaterial({
-      uniforms: { ...bank.uniforms,moment: seaTime, channel, rings: { value: -1 }, shallows:{value:new T.Vector4()},
+      uniforms: { ...bank.uniforms,shelf:{value:shelf},moment: seaTime, channel, rings: { value: -1 }, shallows:{value:new T.Vector4()},
         trough:{value:trough},troughOpen:{value:0},sump:{value:sump},sumpOpen:{value:0},tailCut:{value:tailCut},tailCutOpen:{value:0} },
       side: T.DoubleSide,
       vertexShader:
@@ -164,6 +165,7 @@ export async function theatre(canvas) {
       varying vec3 loc;
       ${reflection}
       ${waterMirror}
+      ${starTide}
       float tex(vec2 u){
         vec3 h=fract(vec3(u.xyx)*vec3(.103,.11,.1));h+=dot(h,h.yzx+33.33);
         return fract((h.x+h.y)*h.z);
@@ -220,6 +222,7 @@ export async function theatre(canvas) {
           }
         }else if(rings>=0.) c=tideWater(c,v,s,w,f);
         c+=(f-.5)*.039;
+        if(shallows.z>.5)c=underStars(c,v,t);
         gl_FragColor=vec4(underBank(c,v),1.);
       }`,
     }),
@@ -948,6 +951,7 @@ export async function theatre(canvas) {
     });
     for (const g of geometry) g.dispose();
     bank.dispose();
+    shelf.dispose();
     water.material.dispose();
     sky.material.dispose();
     vfx.dispose();
