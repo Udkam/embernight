@@ -49,6 +49,7 @@ import {settleSkyFeet} from './ebb/sky-strike.js';
 import {halfBowlPose} from './ebb/flue-performance.js';
 import {seatTurtle} from './ebb/turtle-burden-shell.js';
 import {poseTurtle,turtleSocket} from './ebb/turtle-burden-pose.js';
+import {poseArcade,arcadeSocket} from './ebb/arcade-motion.js';
 import {poseAnchorite,anchoriteSocket} from './ebb/anchorite-pose.js';
 import {frameSluice} from './tide/sluice-motion.js';
 import {poseCaseCrab} from './ebb/keel-strand-crab.js';
@@ -536,7 +537,7 @@ function drawHeat(item, e, pose, windups, beams, bellHand) {
   let heel, tip;
   root.updateMatrixWorld(true);
   const blade = m[w === 'Glass' ? 'Moonblade' : w === 'Warden' ? 'LastMoon' : w + 'Fang'];
-  const joint=turtleSocket(e,m,place)||poleStarSocket(e,m,place)||whaleSocket(e,m,place)||bellSocket(e,m,place)||
+  const joint=arcadeSocket(item,place)||turtleSocket(e,m,place)||poleStarSocket(e,m,place)||whaleSocket(e,m,place)||bellSocket(e,m,place)||
     eclipseSocket(e,m,place)||orrerySocket(e,m,place)||anchoriteSocket(m,bellHand,place)||
     lowerSocket(e,m,place)||(sockets[w]&&joints(e,m,place));
   if(joint) ({heel,tip}=joint);
@@ -1041,6 +1042,7 @@ export function mount(scene, model, light, stage) {
       if(e.model==='CaseCrab')poseCaseCrab(s,e,item,frame.reduced);
       if(e.model==='KilnOx')halfBowlPose(e,item);
       if(e.model==='BackCityTurtle')poseTurtle(s,e,item,frame.reduced);
+      if(e.model==='Prism'||e.model==='Lens'||e.model==='Comet')poseArcade(s,e,item,frame.reduced,stage.actorBatch);
       const bellHand=e.model==='Anchorite'&&poseAnchorite(s,e,item,pose,frame.reduced);
       if(e.model==='BrassWhale'){
         const outlets=poseWhale(s,e,item,frame.reduced);

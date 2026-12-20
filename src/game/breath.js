@@ -1,5 +1,6 @@
 import { ahead, clamp, PI, TAU, sin, cos, min, max, mix, dist, direction } from './land.js';
 import { bells, attackCue, onScreenLine } from './contact.js';
+import {arcadeCast,raiseQuills,flyingQuill} from './ebb/arcade-quills.js';
 import {ventArc,ventRadius,ventMin,ventMax,ventThick} from './tide/hound-vent.js';
 const ember = [1, 0.202, 0.047],
   scarlet = [1, 0.042, 0.019],
@@ -483,6 +484,9 @@ export function breathe({ spark, mist, glow, grain, axes }) {
   return (s, t, env) => {
     const threshold = attackCue(s);
     for (const h of env.windups) {
+      if(s.id==='Arcade'&&arcadeCast(h.e,h.a)){
+        raiseQuills(h,stroke,glow);continue;
+      }
       if(sightLens(s.id,h.e,h.a)){
         if(h.a.stage==='wind')opticalWind(h);
         continue;
@@ -503,8 +507,9 @@ export function breathe({ spark, mist, glow, grain, axes }) {
         fissures(f, f.r, f.t / f.delay, t, f.serial, f.kind === 'meteor');
     }
     for (const q of s.shots) {
-      const owner=(q.back||s.id===lensRoom)&&!q.ally?s.enemies.find(e=>e.id===q.owner):null;
-      if(s.id===lensRoom&&owner?.model==='Lens')opticalFlight(q);
+      const owner=(q.back||s.id===lensRoom||s.id==='Arcade')&&!q.ally?s.enemies.find(e=>e.id===q.owner):null;
+      if(s.id==='Arcade'&&(owner?.model==='Lens'||owner?.model==='Prism'))flyingQuill(q,stroke,glow,spill);
+      else if(s.id===lensRoom&&owner?.model==='Lens')opticalFlight(q);
       else if(q.back&&!q.ally&&lunarFlight(q,owner?.model))silverCrescent(q);
       else shot(q,t);
     }

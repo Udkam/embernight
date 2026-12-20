@@ -794,6 +794,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
 }
 export function mountDelta(scene,kit,light,stage){
   const mat=light.material();
+  stage.actorBatch=batch;
   stage.parts[foldBoss]=rulekeeperKit(T,batch,mat);
   stage.parts[huntBoss]=reedActor(T,batch,mat);
   stage.parts[exchangeBoss]=surveyor(T,batch,mat);

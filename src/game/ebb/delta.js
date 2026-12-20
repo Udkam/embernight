@@ -98,7 +98,7 @@ export const books = [
     ['Sight','窥管室','Spyglass', [['Lens','Prism'],['Comet','Prism']], '光束收窄时切到镜后','铜镜背面划满刻痕，三十七道，每道恰好一指宽。'],
     ['Moonpool','缺月池','Broken Moon', [['Lune','Lune','Lens']], '穿过月环，再往里绕','月亮少了一小块。挪开身子，你才发现那是自己的影子。'],
     ['Umbra','半蚀崖','The Umbra', [['Eclipse']], '月蚀换边，提前看亮边在哪','半面黑月坠入池中，剩下半面照见水底一条从未亮过的街。'],
-    ['Arcade','星轨廊','Ephemeris', [['Lens','Prism','Kite'],['Comet','Lune','Prism']], '棱镜分束前看清第一条线','走廊尽头钉着一张缩尺的河图。河心的墨团里嵌着一颗白扣。'],
+    ['Arcade','星轨廊','Ephemeris', [['Lens','Prism','Kite'],['Comet','Lune','Prism']], '先侧步让过地线，再迎金针弹反','走廊尽头钉着一张缩尺的河图。河心的墨团里嵌着一颗白扣。'],
     ['Epicycle','天船仪','The Orrery', [['Orrery']], '跟着缺口转，留一步穿过合星','小小的天船停在你手里。它没有桨，只有几十双并列的鞋。'],
    ]},
 ];

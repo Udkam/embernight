@@ -3,6 +3,7 @@ import {paintJudgment} from './jury-sight.js';
 import {glassMark,paintGlass} from './glass-sight.js';
 import {litCast} from './jury-mask.js';
 import {sightOptic,paintSightOptic} from './sight-optics.js';
+import {arcadePrint,nextArcadePrint,paintArcadePrint} from './arcade-print.js';
 import {watchStroke,paintWatchStroke} from './bell-watch-sight.js';
 import {paintLionRail,lionDangerLive} from './lion-rail.js';
 import {paintLionFuse,paintSnippedFuses,paintLionGong,lionFuseLayout} from './lion-fuse-sight.js';
@@ -275,6 +276,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   }
   drawReversedRails(d,s,project,opts.reduced);
   const layers=b.strokes||[],front=lunarFront(s.id,layers);
+  const firstPrint=s.id==='Arcade'&&nextArcadePrint(s,layers);
   const prints=s.id===wolfRoom?wolfRanks(layers):null;
   const stagePad=s.id==='Apron'?s.p.r*.226:0;
   const fuseLayout=s.id===lionCourt?lionFuseLayout(s,layers,project,scale,w,h):null;
@@ -286,6 +288,8 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   const box=(z,a,x,y)=>project(point(z,a,x,y));
   for(const z of list) {
     if(z.cut||z.veiled>z.t)continue;
+    const stamp=s.id==='Arcade'&&arcadePrint(s,z);
+    if(stamp==='spent')continue;
     if(rookGroundStroke(s,z))continue;
     if(prints&&(z.kind==='paw'||z.kind==='pawline')&&(!prints.has(z)||prints.get(z).hidden))continue;
     if(z.glazeTrack!=null&&z.hit)continue;
@@ -305,23 +309,24 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     const shadowLive=s.id==='Judges'&&ready&&(litCast(z)||z.kind===juryFold&&!z.hit);
     const glass=glassMark(s,z);
     const skyLive=ready&&!z.hit&&skyMark(s.id,z);
-    c.save();c.globalAlpha*=(bell||prints?.has(z))&&ready||skyLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
+    c.save();c.globalAlpha*=(bell||stamp||prints?.has(z))&&ready||skyLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
     const thick=ready?3.14:urgent?2.78:1.61;
     const circular=(r,a0=0,span=TAU,n=44)=>Array.from({length:n+1},(_,j)=>project(ahead(z,a0+span*j/n,r)));
     function polyline(pts,col,size){shape(pts,null,col,size,false);}
     const path=(x,y)=>box(z,a,x,y);
     // Preserve an unobstructed face and armour rim in large fields; ground
     // markings remain visible between and behind the feet.
-    if(bell||prints?.has(z)||glass||skyMark(s.id,z)||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
+    if(bell||stamp||prints?.has(z)||glass||skyMark(s.id,z)||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
       z.shape===juryFold||z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||z.glazeTrack!=null||brush)
       faces(c,s,project,scale,w,h,true);
-    else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
+    else if(wire||z.kind==='firing'||s.id===orchardRoom&&(z.kind==='graftBud'||z.kind==='dew'))faces(c,s,project,scale,w,h,false);
     if(glass){paintGlass(d,s,z,path,circular,opts.reduced,project);c.restore();continue;}
     if(s.id==='Umbra'&&paintEclipse(d,z,front,project,circular,opts.reduced,s.p.r*.226)){c.restore();continue;}
     if(s.id==='Epicycle'&&paintOrreryTrack(d,z,path,project,circular,opts.reduced,s.p.r*.226)){c.restore();continue;}
     if(s.id==='Apron'&&z.kind==='wire'){
       paintStageWire(d,z,path,stagePad);c.restore();continue;
     }
+    if(stamp){paintArcadePrint(d,stamp,z,path,s.p.r*.226,firstPrint===z,s.p);c.restore();continue;}
     const optic=opticOwners&&sightOptic(s,z,layers,opticOwners);
     if(optic&&paintSightOptic(d,optic,z,path,t,ready)){c.restore();continue;}
     if(s.id===whaleCourt&&z.kind==='flux'&&z.pull===-1){
@@ -348,7 +353,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}
     }
     if(s.id==='Simmer'&&z.kind==='steam'&&drawWellSteam(d,z,path,room.edge.map(([x,y])=>project({x:room.x+x,y:room.y+y})),z===well,ready,t)){c.restore();continue;}
-    else if(wire||z.kind==='firing'||s.id===orchardRoom&&(z.kind==='graftBud'||z.kind==='dew'))faces(c,s,project,scale,w,h,false);
+    if(z.kind===stageWeight&&paintWeight(d,z,path,t,ready,opts.reduced,stagePad)||paintBossVerb(d,z,path,project,t,ready,opts.reduced,z.kind==='ledgerBead'?{pad:s.p.r*.226}:null)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick,stagePad)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.shape==='lane'){
       const poly=[path(-pad,-width),path(z.reach+pad,-width),path(z.reach+pad,width),path(-pad,width)];
       if(brush){
