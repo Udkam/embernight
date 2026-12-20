@@ -263,6 +263,7 @@ export function validState(s) {
   if(t.arc?.kilnDraftAt!=null&&(!finite(t.arc.kilnDraftAt)||t.arc.kilnDraftAt<0||t.arc.kilnDraftAt>s.now||
       !s.seen.Flue||!finished(s,'Flue')))return false;
   if(t.arc?.coldEarBowl!=null&&(t.arc.coldEarBowl!==true||!s.seen.Biscuit&&!s.seen.Flue))return false;
+  if(t.arc&&Object.hasOwn(t.arc,'nightCarp')&&(t.arc.nightCarp!==true||!s.seen.Sounding))return false;
   if(t.arc?.fanImprint!=null&&(t.arc.fanImprint!==true||!finished(s,'Album')))return false;
   if(t.arc?.freightLoose!=null&&(t.arc.freightLoose!==true||!s.seen.Firetrail||!finished(s,'Firetrail')))return false;
   if(t.arc?.shadowRaised!=null&&(t.arc.shadowRaised!==true||!s.seen.Judges||t.ledger?.undertowJudges!=='won'))return false;

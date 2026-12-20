@@ -1,4 +1,5 @@
 import {surveyFoot} from '../terrain.js';
+import {loftLevel,priorSquareLevel} from '../ebb/sounding-loft.js';
 import {starShaft,shaftRooms,rookTailrace} from '../ebb/machine-cut.js';
 import {starSeedCourse} from '../ebb/nursery-way.js';
 import {axleRim,formerAxle,lungRooms} from '../ebb/iron-lung-way.js';
@@ -137,6 +138,8 @@ export function legacyAxleFoot(s){
  return null;
 }
 export function legacyGradeFloor(s){
+ const square=priorSquareLevel(s,islands.Sounding);
+ if(square!=null)return square;
  const root=legacyRootFloor(s);
  if(root!=null)return root;
  if(s.p.floor===0&&!s.fight&&!s.cut&&!s.death&&['ReedWeir','WharfTrestle','StarExchange','Epicycle','Airlock','Gills','Keelbone','Crystal'].includes(s.id)){
@@ -304,8 +307,9 @@ export function district(areas, roads, inside) {
     if (lower(foot) || room === 'Steps') return false;
     const place = rooms.find((o) => inside(o, q, r));
     if(place){
-      if(abs(foot.floor||0)>.49||seatStops(foot,q,r,place)||receiptStops(foot,q,r,place)||place.explore.some((w)=>hypot(q.x-w.x,q.y-w.y)<r+w.r-.00005))return false;
-      q.floor=0;return true;
+      const level=place.id==='Sounding'?loftLevel(q.y,q.x):0;
+      if(abs((foot.floor||0)-level)>.49||seatStops(foot,q,r,place)||receiptStops(foot,q,r,place)||place.explore.some((w)=>hypot(q.x-w.x,q.y-w.y)<r+w.r-.00005))return false;
+      q.floor=level;return true;
     }
     const kiln=kilnSupport(q,r,foot.floor||0);
     if(kiln){

@@ -143,7 +143,7 @@ function ground(id,x,y,zh,en,book,slot,waves=[],rule='',story='',annex=null){
   // Keep the landing filters, the mid-line and the arena centre open.
   const posts=[[[6,-4],[-6,4]],[[5,5],[-5,5],[-6,-5]],[[7,0],[-6,-4]],
     [[7,-5],[-7,-5]],[[5,-5],[-5,5],[6,4]],[[7,4],[-7,-4]],[[-7,2],[7,2],[-5,-5]]];
-  const props=(id===paperHomeRoom?paperCourtyard:id===potsRoom?potsProps:quiet||['Catch','Winder','Clappers','Firetrail'].includes(id)?[]:id===heart?[[6.7,6.7],[-6.7,-6.7],[6.7,-6.7],[-6.7,6.7]]:
+  const props=(id===paperHomeRoom?paperCourtyard:id===potsRoom?potsProps:quiet||['Catch','Winder','Clappers','Firetrail'].includes(id)?[]:id===heart?[[-6.7,-6.7],[-6.7,6.7]]:
     (courts[id]?.props||posts[variant])).map(([u,v,r])=>[u,v,r||.811,'obelisk']);
   const node={id,x:round(x),y:round(y),zh,en,role:'submerged',tone:Math.max(0,book%4),
     book,slot,boss,variant,outer,quiet,annex,delta:true,design:courts[id]?.style,edge,props,spot:[0,0],jars:[],rule,story,key:'undertow'+id};

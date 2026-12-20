@@ -17,6 +17,7 @@ import {wharfEvidence,validWharf} from './wharf-survey.js';
 import {harborClue,validHarbor,seenHarbor} from './harbor-layout.js';
 import {goodsLedger,westFreight,validWest} from './port-quarter.js';
 import {coldNote} from '../ebb/kiln-way.js';
+import {carpStory} from '../ebb/sounding-carp.js';
 import {kilnTrace,kilnTraceLine} from '../ebb/kiln-trace.js';
 import {serviceOpen,serviceNote} from '../ebb/machine-cut.js';
 import {wickRoster} from '../ebb/backstage.js';
@@ -156,6 +157,7 @@ function entries(s,category,old){
     const letter=letterMemo(s);
     if(letter)seen.push(['backwashLetter',...letter]);
     if(t.arc?.coldEarBowl)seen.push(['coldEarBowl',coldNote.title,coldNote.story]);
+    if(t.arc?.nightCarp)seen.push(['nightCarp',carpStory.title,carpStory.body]);
     if(kilnTrace(s))seen.push(['kilnBowl','留着缺口的碗',kilnTraceLine(s)]);
     if(paperPractice(s)?.crossed)seen.push(['paper','白页渡没有画满','你从两头墨迹间亲自走过。那条没画满的河，让无边卷还有地方可以落脚。']);
     if(ch?.under?.echo)seen.push(['echo','退潮台的第一封回声','拿'+areas[ch.under.echo].zh+'亲手拾来的纸笺看过。愿意回一句，才知道要往灯下面找谁。']);

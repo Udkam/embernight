@@ -202,7 +202,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       // screen. Yield to the active letter until it has been collected.
       if(!chosen&&paperSign&&abs(x-paperSign[0])<128&&abs(y-paperSign[1])<49)continue;
       if(x<61||x>w-61||y<148||y>h-102||abs(x-mid[0])<84&&abs(y-mid[1])<72)continue;
-      if(s.id===heart||chosen||dist(s.p,q)<8.5){
+      if(chosen||dist(s.p,q)<(s.id===heart?5.36:8.5)){
         shade(x,y,chosen?127:107,27,chosen?.754:.51);
         const road=s.id==='Mayfly'&&path.slug===netWalk?'芦路 · '+next.zh:next.zh;
         text(s.id===heart?books[next.book].name+'  ·  '+next.zh:road,x,y,chosen?15.64:14.47,c,'center','serif',550,109,2.67);

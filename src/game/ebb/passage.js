@@ -3,6 +3,7 @@ import {orchardCue,orchardRoom} from './aurora-bloom.js';
 import {curtainCue} from './apron-brake.js';
 import {juryHint} from './jury-mask.js';
 import {dustCue} from './fallen-cue.js';
+import {hauling,carpSignal,towOrder} from './sounding-carp.js';
 import {rackCue} from './rook-sight.js';
 import {clapperRoom,pullOffer} from './clapper-bridge.js';
 import {wolfCue} from './wolf-cairn-read.js';
@@ -85,6 +86,8 @@ export function letter(id) {
 export function deepSignal(s,far=false) {
   const {id,p,tide:{arc:a}}=s,o=islands[id];
   if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death||s.countdown)return null;
+  if(hauling(s))return null;
+  const fish=carpSignal(s,far);if(fish)return fish;
   if(far&&petalLanding(s))return null;
   if(far&&(offeredSeal(s)||followingInk(s)))return null;
   const evidence=proofNote(s,far);if(evidence)return evidence;
@@ -257,6 +260,7 @@ export function deepTask(s){
     if(o.id==='Dust')return dustCue(s);
     return o.rule;
   }
+  if(hauling(s))return towOrder(s);
   const child=bells(s).find(q=>q.now);
   if(child)return '第七只碗   ·   去应'+child.name+'   '+a.chorus+' / 6';
   const bridge=courseText(s);if(bridge)return bridge;
@@ -306,7 +310,7 @@ export function deepTask(s){
   }
   if(s.id===heart)return quest?.clue||'沿六桥找回河印';
   if(s.id==='Washbank'&&!finished(s,s.id))return keyhole(s,s.id)||'走进晒纸坪   ·   '+o.rule;
-  if(!finished(s,s.id))return keyhole(s,s.id)||(o.boss?'走到场心叩门   ·   '+o.rule:'走近灯架   ·   '+o.rule);
+  if(!finished(s,s.id))return keyhole(s,s.id)||(o.boss?'走到场心叩门   ·   '+o.rule:'走入场内   ·   '+o.rule);
   if(!s.pin&&canalRoom(s.id)&&quest?.id===pendulaRoom&&a.chartRoute==='letters'&&
     a.ferries?.includes('cog')&&!cache(s,4))return quest.clue;
   if(a.epilogue||emblems(s).length>=4)return quest?.clue||'可以回退潮台';
@@ -407,6 +411,7 @@ function gradedShoreGuide(s,goal,clue){
 
 export function deepGuide(s){
   if(!s.pin&&(offeredSeal(s)||followingInk(s)))return null;
+  if(hauling(s))return null;
   if(petalLanding(s)&&!deepSignal(s))return null;
   return approachStreet(s,nextGuide(s));
 }

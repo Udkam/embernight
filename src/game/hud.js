@@ -29,12 +29,15 @@ import { spans, southLanding } from './tide/survey.js';
 import { fork,pilot,awake,pilotLine } from './ebb/skiff.js';
 import { streets, lanes } from './tide/ground.js';
 import {drawWell,withinWell} from './tide/well-chart.js';
+import {marketNotice} from './ebb/market-advice.js';
 import { guidance, nearby, spot, objective } from './libretto.js';
 import { ink, bone, gold, edge, pale, silver, mint, rose, shadow } from './ink.js';
 const { min, max, sin, cos, clamp, dist, local, PI, TAU, abs, areas } = W;
 // Discard expired instruction copies without mutating a signed checkpoint.
 // Keep the accessibility description and the text drawn in combat in sync.
 export function displayedNotice(s){
+  const arrival=marketNotice(s);
+  if(arrival!==undefined)return arrival;
   if(s.id==='Arcade'&&s.toast?.msg===rites[5]&&offeredSeal(s))return null;
   if(s.id==='Moonpool'&&s.fight&&s.toast?.msg==='穿过月环，再往里绕')return null;
   if(s.id==='Dust'&&s.fight&&s.toast?.msg===islands.Dust.rule){
@@ -428,7 +431,8 @@ function guide(d, s, view, L, opts, g) {
         const feet=project(p,p.z||0);
         // In the tall view the flowers and the carpenter's hands are
         // directly above the player. Keep the touch and label together.
-        const under=(s.id==='Dewfall'&&['letter','bankCache'].includes(target.id))||
+        const under=s.id==='Sounding'||
+          (s.id==='Dewfall'&&['letter','bankCache'].includes(target.id))||
           portrait&&(target.id==='keelFit'||
           (s.id==='Aurora'&&['challenge','recall','letter'].includes(target.id)));
         const below=feet.y+43+.28*px;

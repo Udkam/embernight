@@ -59,6 +59,8 @@ import {nightPassage} from './night-passage.js';
 import {readStars,skySignal,skyLesson,skyTitle} from './sky-survey.js';
 import {canShowShift,lockShiftName} from './lock-director.js';
 import { canFerry,drill,stopClock } from './ferry.js';
+import {marketWelcome} from './market-advice.js';
+import {takeLine,haulStep} from './sounding-carp.js';
 import {pendulaRoom,reverseBeat,turnReverse,pullPendula,pendulaRiteReply} from './pendula-rite.js';
 import {streetLit} from './moon-pool-plan.js';
 import { RiverJourney } from '../tide/river.js';
@@ -106,6 +108,19 @@ export class LowJourney extends RiverJourney {
     const inkOutlet=s.tide.arc?.inkOutlet;
     const value=super.step(input);
     if(s===this.s&&inkOutlet!==s.tide.arc?.inkOutlet)this.save(true);
+    const fish=s===this.s&&haulStep(s);
+    if(fish?.tight){
+      voice(s,'peg',.566,1.16,s.p);
+      if(s.toast?.msg==='牵着绳，向右走到两道铜箍之间。')s.toast=null;
+    }
+    else if(fish){
+      const filled=fish.first&&s.p.flasks<s.p.maxFlasks;
+      if(filled)s.p.flasks++;
+      voice(s,fish.ok?'pact':'stave',.699,fish.ok?1.16:.86,s.p);
+      if(fish.ok)word(s,s.p,filled?'灯油 +1':'鱼帆上檐','gold',2.35,1.13);
+      hint(s,fish.msg,fish.ok?3.24:4.05);
+      if(fish.first)this.save(true);
+    }
     tendTea(s,prev);
     reverseBeat(s);
     bridgeBeat(s,voice);
@@ -370,6 +385,13 @@ export class LowJourney extends RiverJourney {
     if(!isDelta(s.id)||s.fight)return super.interact();
     const q=deepSignal(s);if(!q)return;
     const t=s.tide,a=t.arc,o=islands[s.id],book=books[o.book];
+    if(q.id==='nightCarp'){
+      if(takeLine(s)){
+        voice(s,'peg',.624,.881,s.p);
+        hint(s,'牵着绳，向右走到两道铜箍之间。',2.33);
+      }
+      return;
+    }
     if(q.id==='teaWork')return handleTea(s);
     if(q.id==='plankCord')return catchCord(s,q.pos,q.k);
     if(q.id==='kilnDraft'&&draftSignal(s,finished(s,'Flue'))){
@@ -691,7 +713,7 @@ export class LowJourney extends RiverJourney {
     }
     if(c.name!=='bowlDown')return super.closeCut(single);
     s.cut=null;s.transition=.21;this.handlers.flush?.();
-    hint(s,'在退潮台问两条路，或沿任意白阶下去。',4.71);
+    hint(s,marketWelcome,4.71);
     this.save(true);
   }
   close(){

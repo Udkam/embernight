@@ -1,6 +1,6 @@
 // Deliberately few, light-catching signs of life. World-anchored except for
 // the wind; no motion over an actor's shoulders or the permanent HUD.
-import {islands,books,heart,creeks} from './delta.js';
+import {islands,heart} from './delta.js';
 import {clamp} from '../land.js';
 const {cos,sin,PI,abs,floor,max,min,hypot}=Math;
 const frac=n=>n-floor(n);
@@ -12,7 +12,7 @@ export function breeze(d,s,L,opts,project,scale){
   const k=o.book<0?s.fight?.memory??6:o.book;
   // On the inkstone the only points of light belong to the chart,
   // the three valves and the lamp riding the water.
-  if(s.id==='Arcade'||s.id==='Dust')return;
+  if(s.id==='Arcade'||s.id==='Dust'||s.id===heart)return;
   const phase=s.fight&&s.enemies.some(q=>q.boss&&q.phase>1);
   const amount=[37,39,61,127,36,53,47][k];
   const unit=scale/48,own=project(s.p,1.127);
@@ -73,18 +73,4 @@ export function breeze(d,s,L,opts,project,scale){
     c.restore();
   }
   c.restore();
-  if(s.id===heart&&!s.fight){
-    for(const {to} of creeks[heart]){
-      const a=islands[to],k=a.book,v=books[k],colour=v.colour;
-      const lit=s.tide.arc.ferries?.includes(v.id),ang=Math.atan2(a.y-o.y,a.x-o.x);
-      for(let j=0;j<4;j++){
-        const q=(off,y)=>project({x:o.x+cos(ang)*off-y*sin(ang),y:o.y+sin(ang)*off+y*cos(ang)},.042);
-        const f=4.4+j*1.669;
-        const alpha=lit?.974:.521+.273*sin(t*3.6-j*1.87);
-        c.save();c.globalAlpha*=alpha;
-        shape([q(f,-.428),q(f+.57,0),q(f,.428)],null,colour,2.184,false);
-        c.restore();
-      }
-    }
-  }
 }
