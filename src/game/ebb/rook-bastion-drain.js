@@ -1,20 +1,15 @@
 import {carpentry,frame} from './festival-joinery.js';
 import {casing} from './mill-hull.js';
-import {rookInvert} from './rook-bastion-way.js';
+import {rookTreads,treadY,treadWidth,treadDepth,treadPressure} from './rook-bastion-way.js';
 import {rookRackIndices,toothHalf,toothX} from './rook-ratchet.js';
 
-const {abs}=Math;
 const toe=214.48,oak='684934',dark='332821',brass='ac8049',steel='354843';
-const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 
 // Two old treadles below the drum move the actual four and three
 // interleaved ranks on the opposite bank. Nothing swings onto the path.
 export function pawlLoad(p,still=false){
- if(abs(p.y-89.6)>1.92||abs(p.x-218.54)>5.15||
-  abs((p.floor||0)-rookInvert(p.y,p.x))>.05)return [0,0];
- const depth=smooth((1.92-abs(p.y-89.6))/.934);
- return [216.38,220.67].map(x=>{
-  const k=depth*smooth((2.397-abs(p.x-x))/1.22);
+ return rookTreads.map(x=>{
+  const k=treadPressure(p,x);
   return still?+(k>.56):k;
  });
 }
@@ -63,9 +58,9 @@ function pawls(b,beat){
   // The same single and double punch as the working rack show
   // above the guide only when a treadle raises that rank.
   for(const dx of beat===1?[0]:[-.155,.155]){
-   const r=beat===1?.147:.092,m=x+dx;
-   face([[m-r,-.176,86.84],[m+r,-.176,86.84],
-    [m+r*.72,.026,86.84],[m-r*.72,.026,86.84]],beat===1?'e4bb74':'c5cbb8',.092);
+   const r=beat===1?.149:.092,m=x+dx;
+   face([[m-r,-.204,86.84],[m+r,-.204,86.84],
+    [m+r*.72,.046,86.84],[m-r*.72,.046,86.84]],beat===1?'f7bd65':'c0d4c9',.342);
   }
  }
 }
@@ -73,17 +68,21 @@ function pawls(b,beat){
 export function mountDrain(make){
  make('RookLowShoulder',bridgeFoot);
  const rows=[1,2].map(n=>make('RookPawlRank'+n,b=>pawls(b,n)));
- const pads=[216.38,220.67].map((x,i)=>make('RookTreadle'+(i+1),b=>{
-  const {beam}=carpentry(b);
-  const tread=frame(x,-.733,89.6);
-  beam(tread(0,0,-.863),tread(0,0,.863),1.54,.061,'564130');
-  for(const side of [-1,1])
-   beam(tread(side*.636,.009,-.877),tread(side*.636,.009,.877),.128,.052,brass);
-  for(const tooth of rookRackIndices(i+1)){
-   const z=.194*(tooth-3);
-   beam(tread(-.51,.031,z),tread(.51,.031,z),.097,.016,'372b22');
+ const pads=rookTreads.map((x,i)=>make('RookTreadle'+(i+1),b=>{
+  const {beam,face}=carpentry(b);
+  const t=frame(x,-.753,treadY),metal=i?'c0d4c9':'f7bd65';
+  const plate=(u,w,l,r,h,c,a=0)=>face([t(u-w,h,l),t(u+w,h,l),t(u+w*.81,h,r),t(u-w*.81,h,r)],c,a);
+  beam(t(0,0,-treadDepth),t(0,0,treadDepth),2*treadWidth,.061,'372c25');
+  for(const side of [-1,1]){
+   beam(t(side*.665,.011,-.864),t(side*.665,.011,.864),.093,.052,i?'849089':brass);
+   beam(t(-.585,.008,side*.764),t(.585,.008,side*.764),.092,.052,oak);
   }
- }));
+  // The tread and its moving rank carry the same stamped dies.
+  for(const u of i?[-.217,.217]:[0]){
+   plate(u,i?.19:.286,-.61,.59,.035,'191b19');
+   plate(u,i?.121:.198,-.489,.462,.039,metal,.158);
+  }
+ },false));
  return (p,still)=>{
   const [first,second]=pawlLoad(p,still);
   rows[0].position.y=.476*first;

@@ -3,6 +3,7 @@ import {rookBoss,rookRoom} from './rook-yard.js';
 import {lowerMoves} from './cast.js';
 import {carpentry,frame,interp,stain} from './festival-joinery.js';
 import {rookBedCoat,rookBrakeCoat} from './rook-bastion-bronze.js';
+import {mountRack} from './rook-rack-sight.js';
 
 const {cos,sin,PI,abs,hypot}=Math;
 const dark='342a21',wood='674c34',iron='2e3939',bronze='8b6238',brass='b2844d';
@@ -82,6 +83,7 @@ function shoe(b,r){
 }
 export function mountRookBastion(o,group,batch,light,renderRook){
  if(o.id!==rookRoom)return renderRook;
+ const rack=mountRack(o,group,batch,light);
  const mat=rookBrakeCoat(light),housing=batch(),pressure=mat.uniforms.rookPressure.value;
  const stops=o.props.map(([x,z,r],i)=>{
   bed(housing,x,z,r);
@@ -101,6 +103,7 @@ export function mountRookBastion(o,group,batch,light,renderRook){
  base.name='RookBrakeBeds';group.add(base);
  return (s,reduced)=>{
   renderRook(s);
+  rack(s,reduced);
   const q=rookBuffer(o,s);
   pressure.set(0,0,0);
   stops.forEach((move,i)=>{

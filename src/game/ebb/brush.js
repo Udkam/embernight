@@ -35,7 +35,7 @@ import {squadWitness,inkCover,bracedInk} from './squad.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
 import {dewFlowerSight} from './dew-bloom.js';
-import {rookWarning} from './rook-sight.js';
+import {rookWarning,rookGroundStroke} from './rook-sight.js';
 import {driftSights} from './drift-sight.js';
 import {foilSights} from './foil-sight.js';
 import {pairSights} from './pair-sight.js';
@@ -283,6 +283,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   const box=(z,a,x,y)=>project(point(z,a,x,y));
   for(const z of list) {
     if(z.cut||z.veiled>z.t)continue;
+    if(rookGroundStroke(s,z))continue;
     if(prints&&(z.kind==='paw'||z.kind==='pawline')&&(!prints.has(z)||prints.get(z).hidden))continue;
     if(z.glazeTrack!=null&&z.hit)continue;
     const left=z.wind-z.t,ready=left<=0,t=clamp(z.t/z.wind),a=penAngle(z),width=z.r;

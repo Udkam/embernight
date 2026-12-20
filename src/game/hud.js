@@ -38,6 +38,7 @@ export function displayedNotice(s){
   if(s.tide?.arc&&s.fight?.key==='watch'&&s.fight.index===1&&s.toast?.msg===wordOf.watch[1]&&
     s.enemies.some(e=>e.hp&&e.model==='Twins'))return null;
   if((s.id==='Judges'||s.id==='GlassShed')&&s.fight&&s.toast?.msg===islands[s.id].rule)return null;
+  if(s.id==='Turret'&&s.fight?.rookRails===1&&s.toast?.msg===islands[s.id].rule)return null;
   if(s.fight&&(s.id==='StarExchange'||s.id==='ReedWeir')&&
     (s.toast?.msg===islands[s.id].rule||s.id==='StarExchange'&&s.toast?.msg==='实心星槽才落脚。脚落后才定斩向，见金缺口可弹。'))return null;
   if((s.id==='Umbra'||s.id==='Epicycle')&&s.fight&&s.toast?.msg===islands[s.id].rule&&

@@ -1,6 +1,7 @@
 import {proofNote} from './receipt.js';
 import {curtainCue} from './apron-brake.js';
 import {juryHint} from './jury-mask.js';
+import {rackCue} from './rook-sight.js';
 import {wolfCue} from './wolf-cairn-read.js';
 import {eclipseHint} from './eclipse-tide.js';
 import {orreryHint} from './orrery-track.js';
@@ -231,6 +232,7 @@ export function deepTask(s){
     if(b.strokes?.some(q=>q.kind==='shuttle'&&!q.cut))return '飞梭走中缝，留在两侧';
     if(b.strokes?.some(q=>q.t<q.wind&&q.kind==='refuge'))return '踏进有白边的净地';
     if(boss?.model==='Shanshui'&&boss.phase>1)return '过纸白，避旧脚印';
+    if(s.id==='Turret'){const cue=rackCue(s);if(cue)return cue;}
     if(s.id==='Judges'){const cue=juryHint(s);if(cue)return cue;}
     const v=b.verse;
     if(v&&!v.opened&&(o.outer||s.id==='Apron'||s.id==='Flue'))return o.rule;

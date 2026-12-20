@@ -4,7 +4,8 @@ import {gradeSupport} from '../tide/ground.js';
 import {hintTarget,routeTo} from './delta.js';
 import {uncollected} from './pursuit.js';
 import {rookTailrace} from './machine-cut.js';
-import {rookByway} from './rook-bastion-way.js';
+import {rookByway,rookTreads,treadPressure} from './rook-bastion-way.js';
+import {rookKey} from './rook-yard.js';
 
 // The sign over the player can still say Bells when the next physical
 // step is in the tailrace, or Gills after turning back on the low bank.
@@ -55,7 +56,11 @@ export function rookTrip(s,pin){
  // Only a turn back into the drain or a lingering Bells label needs help.
  if(race&&lot?.outline!==rookByway.outline&&id!=='Bells'&&to!=='Bells')return null;
  const west=to==='Bells';
+ const pad=to==='Turret'&&s.tide.ledger?.[rookKey]!=='won'?
+  rookTreads.findIndex(x=>treadPressure(p,x)>.56):-1;
  const clue=west?(p.x>211.8?'循低沟往西，回十二簧':'绕过鼓脚，向北回十二簧'):
+  pad===0?'单纹先起，四齿之间有缝':
+  pad===1?'双纹后起，别踩回亮齿上':
   p.y<86.12&&p.x<212?'沿鼓脚下坡，进车底沟':
   p.x<226?'贴沟底向东，沿斜坡上岸':
   to==='Gills'?'过石嘴，向南去鳃轮井':'过石嘴，向北回转轮堡';
