@@ -49,6 +49,7 @@ import {seatTurtle} from './ebb/turtle-burden-shell.js';
 import {poseTurtle,turtleSocket} from './ebb/turtle-burden-pose.js';
 import {poseAnchorite,anchoriteSocket} from './ebb/anchorite-pose.js';
 import {poseCaseCrab} from './ebb/keel-strand-crab.js';
+import {moonCut,moonSampler} from './moonblade-trail.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
 
@@ -101,7 +102,7 @@ function motion(g) {
   const swivel = g.key === 'wheel' ? -2 * PI * g.beats.length * clamp(t / (g.duration - 0.056)) : 0;
   return { slash, angle, lean, swivel, recover, lift, side };
 }
-function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null) {
+function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=false) {
   const { root, parts: m, mat } = actor;
   const g = p.swing,
     dash = p.dodge,
@@ -196,8 +197,12 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null) {
     -0.058 * swing + 0.251 * ouch + 0.123 * lateral * run,
     'YXZ',
   );
-  m.Visor.rotation.set(neck + 0.167 * end, head, 0.046 * swing - 0.19 * ouch);
   m.Moonblade.rotation.set(angle, blade, wrist, 'YXZ');
+  const sway=.156+.068*pulse+.16*run;
+  m.ArmR.rotation.set(arm,reach,sway,'YXZ');
+  if(edgeOnly)return;
+  m.Visor.rotation.set(neck + 0.167 * end, head, 0.046 * swing - 0.19 * ouch);
+  m.ArmL.rotation.set(mix(.207+swing*.794+strike*.414,-1.204,parry),mix(shoulder*.72,.543,parry),-sway,'YXZ');
   for (const [side, sign] of signs) {
     const step = sign * swing,
       right = sign === 1;
@@ -214,13 +219,6 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null) {
       m['Thigh'+side].rotation.x+=sign*(.079*work.loose-.177*work.load+.139*work.carry);
       m['Shin'+side].rotation.x+=.046*work.loose+.095*work.load-.079*work.reach;
     }
-    const limb = m['Arm' + side];
-    limb.rotation.set(
-      right ? arm : mix(.207 - step*.794 + strike*.414,-1.204,parry),
-      right ? reach : mix(shoulder*.72,.543,parry),
-      sign * (0.156 + 0.068 * pulse + 0.16 * run),
-      'YXZ',
-    );
     const ribbon = m['Silk' + side];
     ribbon.rotation.y = sign * 0.292 + 0.094 * sin(t * 3.213) - shoulder * 0.827 + 0.596 * lateral * run;
     ribbon.rotation.x = mix(-.002-run*.277,-.973,roll);
@@ -800,6 +798,7 @@ export function mount(scene, model, light, stage) {
   const dock=rigDock(make);
   let phantom,groveWellTuning=null;
   const plant=groundLatch();
+  const moon=moonSampler(hero,(arm,p,t)=>pilgrim(arm,p,t,1,0,null,null,true),place);
   function draw(s, t, frame) {
     const { center, mode, subject } = frame,
       x = center.x,
@@ -1314,7 +1313,9 @@ export function mount(scene, model, light, stage) {
     );
     for (const q of activeLamps) q.d2 = (q.x - x) ** 2 + (q.y - z) ** 2 + 0.172 * q.z * q.z;
     activeLamps.sort((a, b) => a.d2 - b.d2);
-    if (p.swing?.beat)
+    const blade=moon(s,t,frame);
+    if(blade?.light)beams.push(blade.light);
+    else if (p.swing?.beat&&(!blade||!moonCut(p.swing.key)))
       beams.push({ x: p.x + cos(p.a) * 1.472, y: p.y + sin(p.a) * 1.472, z: (p.floor || 0) + 1.057, w: -1.087 });
     for (const f of s.fields)
       if (f.kind === 'ember' || (f.kind === 'jet' && f.t > f.delay)) beams.push({ ...f, z: 1.04, w: 1.631 });
@@ -1331,7 +1332,7 @@ export function mount(scene, model, light, stage) {
           ? { ...room, x: frame.home.x, y: frame.home.z, walls: [] }
           : s.tide && room.id === 'Steps' ? { ...room, walls: [] } : room,
       lamps: glows,
-      windups, falls, loads,
+      windups, falls, loads, blade,
     };
   }
   function facing() {
