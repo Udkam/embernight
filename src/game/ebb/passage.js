@@ -2,6 +2,7 @@ import {proofNote} from './receipt.js';
 import {orchardCue,orchardRoom} from './aurora-bloom.js';
 import {curtainCue} from './apron-brake.js';
 import {juryHint} from './jury-mask.js';
+import {dustCue} from './fallen-cue.js';
 import {rackCue} from './rook-sight.js';
 import {clapperRoom,pullOffer} from './clapper-bridge.js';
 import {wolfCue} from './wolf-cairn-read.js';
@@ -253,6 +254,7 @@ export function deepTask(s){
     if(v&&!v.opened)return ['避朱印，笔断处回身','冲断提线，或绕到光背后','避开金裂，等窑火熄下去','跟着足迹走进净地','避开轨道，再往里走','看月缺，别停在星环上'][v.face]||o.rule;
     if(v?.lift&&v.age<v.opening+.927)return '破阵   ·   趁缺口追击';
     if (a.ring===2)return '重击还一响，可清面前的飞弹';
+    if(o.id==='Dust')return dustCue(s);
     return o.rule;
   }
   const child=bells(s).find(q=>q.now);

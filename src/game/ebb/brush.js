@@ -281,12 +281,13 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     }
   }
   drawReversedRails(d,s,project,opts.reduced);
-  if(s.id==='Moonpool'){
+  const sand=s.id==='Dust';
+  if(s.id==='Moonpool'||sand){
     c.save();faces(c,s,project,scale,w,h,false);
     paintSilverTurns(d,s,project);c.restore();
   }
   const layers=b.strokes||[],front=lunarFront(s.id,layers);
-  const firstPrint=s.id==='Arcade'&&nextArcadePrint(s,layers);
+  const firstPrint=(s.id==='Arcade'||sand)&&nextArcadePrint(s,layers);
   const prints=s.id===wolfRoom?wolfRanks(layers):null;
   const stagePad=s.id==='Apron'?s.p.r*.226:0;
   const fuseLayout=s.id===lionCourt?lionFuseLayout(s,layers,project,scale,w,h):null;
@@ -298,8 +299,8 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   const box=(z,a,x,y)=>project(point(z,a,x,y));
   for(const z of list) {
     if(z.cut||z.veiled>z.t)continue;
-    const stamp=s.id==='Arcade'&&arcadePrint(s,z);
-    const silver=s.id==='Moonpool'&&basinMark(s,z);
+    const stamp=(s.id==='Arcade'||sand)&&arcadePrint(s,z);
+    const silver=(s.id==='Moonpool'||sand)&&basinMark(s,z);
     if(silver==='spent')continue;
     if(stamp==='spent')continue;
     if(rookGroundStroke(s,z))continue;

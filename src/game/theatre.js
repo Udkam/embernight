@@ -8,6 +8,7 @@ import {teaFrame} from './ebb/tea-frame.js';
 import {pumpDrain} from './ebb/mill-yard.js';
 import {streetFrame,puppetFrame,drumView,starView} from './street-frame.js';
 import {silverBasinFrame} from './ebb/silver-basin-frame.js';
+import {beachFrame} from './ebb/fallen-frame.js';
 import {snowChapelFrame} from './ebb/snow-chapel-view.js';
 import {prismKind,prismRoom} from './ebb/silver-prism.js';
 import {fairBridgeFrame} from './ebb/fair-bridge-frame.js';
@@ -738,6 +739,7 @@ export async function theatre(canvas) {
       if(s.tide?.voyage&&!b&&!s.tide.relaying)({x,z,phi,w}=snowChapelFrame(s,ratio,{x,z,phi,w}));
       ({x,z,phi,w,theta}=streetFrame(s,ratio,{x,z,phi,w,theta},view.reduced));
       if(s.id==='Moonpool')({x,z,phi,w}=silverBasinFrame(s,ratio,{x,z,phi,w},view.reduced));
+      if(b&&s.id==='Dust')({x,z,phi,w}=beachFrame(s,ratio,{x,z,phi,w},touch,view.reduced));
       if(b?.exchange)({x,z,w}=starView(s,ratio,{x,z,w,phi},view.reduced));
       if(b&&s.id==='Apron')({z,phi,w}=puppetFrame(s,target,ratio,{z,phi,w},view.reduced));
       if (touch && !portrait) w *= 1.031;

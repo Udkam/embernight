@@ -25,7 +25,7 @@ function emptyPalm(arm){
 
 const shot=(s,e)=>s.shots.find(z=>z.owner===e.id&&z.back&&!z.dead);
 export function poseBasin(s,e,item,reduced=false){
- const active=s.id==='Moonpool'&&!!s.fight;
+ const active=(s.id==='Moonpool'||s.id==='Dust')&&!!s.fight;
  const {LuneArmL:left,LuneArmR:right,LuneHead:head,LuneBody:body}=item.parts;
  if(!active&&!item.basinArm)return;
  const saved=item.basinArm??={shape:left.geometry,left:left.rotation.order,right:right.rotation.order};

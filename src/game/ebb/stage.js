@@ -2,6 +2,7 @@ import {juryRoom,juryLights} from './jury-director.js';
 import {eclipseSill} from './observatory-way.js';
 import {gradeProfile as quayGrade} from './graded-path.js';
 import {mountSilverBasin} from './silver-basin-set.js';
+import {mountFallenBeach} from './fallen-beach.js';
 import {silverApproach} from './silver-basin-banks.js';
 import {mountSwallowLetter} from './swallow-letter-set.js';
 import {posthouseLetter} from './posthouse-letter-set.js';
@@ -895,6 +896,7 @@ export function mountDelta(scene,kit,light,stage){
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
+    if(id==='Dust'){const obj=mountFallenBeach(o,batch,light,letter(id));built.set(id,obj);root.add(obj.group);return obj;}
     if(id==='Moonpool'){
       const obj=mountSilverBasin(o,batch,light,letter(id));
       built.set(id,obj);root.add(obj.group);

@@ -7,7 +7,7 @@ const lens=(s,z)=>z.kind==='ray'&&z.shape==='lane'&&owner(s,z)?.model==='Lens';
 const moon=(s,z)=>z.kind==='moon'&&z.shape==='ring'&&owner(s,z)?.model==='Lune';
 
 export function basinMark(s,z){
- if(s.id!==pool||!s.fight||!moon(s,z)&&!lens(s,z))return;
+ if(!s.fight||!(s.id===pool&&(moon(s,z)||lens(s,z))||s.id==='Dust'&&moon(s,z)))return;
  if(!owner(s,z).hp||z.cut||z.hit||z.paperSafe||z.t>=z.life)return 'spent';
  return z.kind==='ray'?'glass':'edge';
 }
@@ -57,10 +57,10 @@ export function paintBasinMark(d,s,z,a,kind,circular,at){
 // A cast into the wall, a reflected cast and an outbound blade already
 // aimed into the player cannot promise a reversal farther down the line.
 export function silverTurn(s,q){
- if(s.id!==pool||!s.fight||q.ally||q.dead||!q.back||q.turned||q.t>=outward||
+ if((s.id!==pool&&s.id!=='Dust')||!s.fight||q.ally||q.dead||!q.back||q.turned||q.t>=outward||
     q.life<=outward||owner(s,q)?.model!=='Lune')return;
  const remaining=outward-q.t;
- const place=areas[pool],reach=q.speed*remaining;
+ const place=areas[s.id],reach=q.speed*remaining;
  if(reach>4.91)return;
  const point=ahead(q,q.a,reach);
  if(!inside(place,point,-.06)||shotBlocked(place,q,point))return;

@@ -4,8 +4,9 @@ import {clamp} from '../land.js';
 // until attack.locked. A living caster can lose its windup while the stamp
 // is still live, so never infer a floor direction from the current actor.
 export function arcadePrint(s,z){
- if(s.id!=='Arcade'||z.shape!=='lane'||(z.kind!=='ray'&&z.kind!=='stardust'))return;
+ if((s.id!=='Arcade'&&s.id!=='Dust')||z.shape!=='lane'||(z.kind!=='ray'&&z.kind!=='stardust'))return;
  const owner=s.enemies.find(e=>e.id===z.owner);
+ if(s.id==='Dust'&&owner?.model==='Prism')return;
  if(z.kind==='ray'&&owner?.model!=='Lens'&&owner?.model!=='Prism')return;
  if(z.kind==='stardust'&&owner?.model!=='Comet')return;
  if(!owner.hp||z.hit||z.paperSafe||z.cut||z.t>=z.life)return 'spent';

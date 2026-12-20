@@ -1,6 +1,7 @@
 import {clamp,wrap} from '../land.js';
 import {fitDivider} from './arcade-divider.js';
 import {earlyStamp} from './arcade-print.js';
+import {diveComet} from './fallen-comet.js';
 
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
 const age=a=>a.stage==='wind'?-a.left:a.stage==='live'?a.live:a.live+a.recovery-a.left;
@@ -88,16 +89,22 @@ export function poseArcade(s,e,item,reduced,batch){
   d.foot.visible=d.head.visible=d.first.visible=d.second.visible=active;
   if(active)divider(s,e,item,reduced);
  }else if(e.model==='Lens'){
-  item.arcadeLens=active;
-  if(active)mirror(s,e,item,reduced);
+  item.arcadeLens=active||s.id==='Dust';
+  if(item.arcadeLens)mirror(s,e,item,reduced);
  }else if(e.model==='Comet'){
-  if(active)comet(e,item,reduced);
+  item.beachComet=s.id==='Dust';
+  if(item.beachComet)diveComet(e,item,reduced,age);
+  else if(active)comet(e,item,reduced);
   else if(item.arcadeComet)item.parts.CometTail.rotation.set(0,0,0);
-  item.arcadeComet=active;
+  item.arcadeComet=active||item.beachComet;
  }
 }
 
 export function arcadeSocket(item,place){
+ if(item.beachComet){
+  const head=item.parts.CometHead;
+  return {heel:place(head,0,0,.009),tip:place(head,0,0,.241)};
+ }
  const head=item.divider?.head;
  if(head?.visible)return {heel:place(head,0,.665,.182),tip:place(head,0,.656,.624)};
  if(item.arcadeLens){

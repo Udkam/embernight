@@ -783,7 +783,9 @@ function report(error) {
 }
 function state() {
   const current = JSON.parse(describe(journey.s));
-  if(!displayedNotice(journey.s))delete current.banner;
+  const notice=displayedNotice(journey.s);
+  if(notice)current.banner=notice.msg;
+  else delete current.banner;
   if(current.cut&&journey.s.cut)current.cut.line=sceneCaption(journey.s)?.[0]??'';
   return JSON.stringify({
     ...current,
