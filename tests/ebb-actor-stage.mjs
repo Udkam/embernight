@@ -22,7 +22,7 @@ export async function actorStage(){
   return m;
  }};
  const actors=mountActors(scene,base,light,mountDelta(scene,ebb,light,tideStage(scene,tide,light)));
- const visible=o=>!!o&&o.visible&&(!o.parent||visible(o.parent));
+ const visible=o=>!!o&&o.visible!==false&&(!o.parent||visible(o.parent));
  const named=name=>scene.getObjectsByProperty('name',name).find(visible);
  const v=new T.Vector3();
  const point=(name,x=0,y=0,z=0)=>{

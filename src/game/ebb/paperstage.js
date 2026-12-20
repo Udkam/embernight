@@ -7,6 +7,7 @@ import {board} from './murals.js';
 import {books,ribbons,islands,last,heart} from './delta.js';
 import {envelopes} from './postmark.js';
 import {lastShoe} from './last-shoe.js';
+import {missingStreet} from './missing-street.js';
 const {sin,cos,PI,min,max}=Math;
 const dark='#11192a',paper='#f6dfa6',copper='#ac6638',sand='#dca967',mint='#a6eccb';
 export function canIllustrate(m,s){
@@ -103,7 +104,7 @@ export function paperStage(d,s,x,y,scale,t){
         set(-31,45,.55,0,()=>letter(d,t,false));
       }else if(k>=0){
         const off=(1-min(1,t*2.32))**2;
-        const carry=leaf.scene==='letter'&&o.id==='Epicycle'?lastShoe:null;
+        const carry=leaf.scene!=='letter'?null:o.id==='Epicycle'?lastShoe:o.id==='Umbra'?missingStreet:null;
         child(d,k,-29-43*off,-29+21*off,1.233,t,leaf.scene==='sent',1,carry);
         if(leaf.scene==='letter'&&!carry)letter(d,t,true);
       }else if(o.id===last){
