@@ -3,6 +3,7 @@ import {inArc,onScreenLine} from '../contact.js';
 import {patterns} from '../catalog.js';
 import {charged,tipLine,touches} from './traces.js';
 import {counterTarget} from './undertow.js';
+import {lockedFoe,selectMark} from '../intent.js';
 
 export const atSluice=s=>s.id==='Hunt'&&s.fight?.key==='watch';
 const active=a=>a&&!a.contact&&(a.stage==='wind'||a.stage==='live');
@@ -87,6 +88,22 @@ export function palmAtSluice(s,a){
  return {o,outline,back,inside:inArc(o,a.a,reach,spread,s.p,pad)&&onScreenLine(s,o,s.p)};
 }
 
+// Use the actual neutral heavy selection. An unbroken guard under lock
+// blocks a rear execution just as surely as being out of reach.
+const committed=s=>s.p.swing?.key==='execute'&&s.p.swing.t<s.p.swing.link;
+export const sluiceMark=s=>committed(s)?null:
+ selectMark(s,s.p.a,6.33,'free',{broken:true});
+function brokenWatch(s,b,k){
+ if(!b?.stagger&&!k?.stagger)return null;
+ const mark=sluiceMark(s);
+ if(mark&&b?.stagger&&k?.stagger)return mark===k?'双双破势，先取鱼':'双双破势，先取伞';
+ if(mark)return (mark===k?'鱼':'伞')+'已破势，趁现在还手';
+ const foe=lockedFoe(s),open=b?.stagger&&k?.stagger?'双双':b?.stagger?'伞已':'鱼已';
+ if(foe&&!foe.stagger)return open+'破势，换锁再出手';
+ if(committed(s))return open+'破势';
+ const near=[b,k].some(e=>e?.stagger&&dist(s.p,e)-e.r<=6.33);
+ return open+(near?'破势，转身再出手':'破势，靠近再出手');
+}
 export function sluiceHint(s){
  if(!atSluice(s)||s.fight.waiting||s.death||s.cut)return null;
  const alive=key=>s.enemies.find(e=>e.model===key&&e.hp);
@@ -111,7 +128,8 @@ export function sluiceHint(s){
  if(active(needle)&&needle.id==='spindle'&&needle.locked&&tipLine(needle,s.p)&&onScreenLine(s,needle.origin,s.p))
   return '鱼刺逼近，弹反或横移';
  if(cord?.clear&&s.p.steps)return '冲过伞索，打断引雷';
- if(b?.stagger>.3)return '伞已破势，趁现在还手';
+ const broken=brokenWatch(s,b,k);
+ if(broken)return broken;
  if(s.fight.bells?.some(q=>q.hp&&q.answer))return null;
  if(b)return '绕到伞背，避开伞面';
  if(k)return '鱼刺能弹反，近身当心摆尾';

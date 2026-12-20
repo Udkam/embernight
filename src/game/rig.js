@@ -48,6 +48,7 @@ import {halfBowlPose} from './ebb/flue-performance.js';
 import {seatTurtle} from './ebb/turtle-burden-shell.js';
 import {poseTurtle,turtleSocket} from './ebb/turtle-burden-pose.js';
 import {poseAnchorite,anchoriteSocket} from './ebb/anchorite-pose.js';
+import {frameSluice} from './tide/sluice-motion.js';
 import {poseCaseCrab} from './ebb/keel-strand-crab.js';
 import {moonCut,moonSampler} from './moonblade-trail.js';
 import { bells } from './contact.js';
@@ -1075,6 +1076,7 @@ export function mount(scene, model, light, stage) {
         phantom.mat.uniforms.fade.value=.658*clamp(e.image.t*5)*clamp((7.16-e.image.t)*3);
       }
     }
+    if(s.id==='Hunt'&&s.fight?.key==='watch')frameSluice(s,hero,active);
     const keeper = keep(s,frame,p);
     const home = spot('Haven');
     const carried = !!s.tide?.relaying && !frame.wardrobe;

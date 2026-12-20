@@ -5,17 +5,22 @@ import {bells} from './contact.js';
 import {penAngle} from './ebb/strokes.js';
 import {clockReply} from './ebb/seventh-score.js';
 import {clockOutline} from './ebb/anchorite-pose.js';
-import {atSluice,cordAtSluice,fishAtSluice,palmAtSluice} from './tide/sluice-cues.js';
+import {atSluice,cordAtSluice,fishAtSluice,palmAtSluice,sluiceMark} from './tide/sluice-cues.js';
+import {sluiceOutline} from './tide/sluice-motion.js';
 
 // One undirected press can claim at most one broken enemy. The other
 // targets keep both their recovery clock and the fact that they are open.
 export function staggerNotice(s,e,runtime){
- const target=selectMark(s,s.p.a,6.33,'free',{broken:true});
+ const target=atSluice(s)?sluiceMark(s):selectMark(s,s.p.a,6.33,'free',{broken:true});
  if(target!==e)return '破势';
  return (runtime.touch?'重':primary('heavy',runtime.pad))+'  处决';
 }
 
 function current(s,it){
+ if(it.bar&&s.p.swing?.key==='execute'&&!s.p.swing.beat&&s.p.swing.target===it.serial)return false;
+ // The bell emits a word for each stagger. A spent opening must not
+ // reappear as a second floating command once that guard recovers.
+ if(it.rank===1&&it.msg==='破势'&&atSluice(s)&&s.enemies.some(e=>e.model==='Brolly'||e.model==='Koi'))return false;
  if(it.msg==='重击 · 回钟'&&s.tide?.arc)return s.tide.arc.ring===2;
  if(it.msg==='先碎钟')return bells(s).some(b=>b.answer);
  return true;
@@ -47,6 +52,9 @@ function reserveClock(s,e,at,px,boxes,opening){
   boxes.push({...at(e,3.62),a:px*2.31,b:px*1.97});
   return;
  }
+ reserveParts(parts,at,boxes);
+}
+function reserveParts(parts,at,boxes){
  for(const part of parts){
   const pts=part.map(q=>at(q,q.z));
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
@@ -110,6 +118,7 @@ function paintedEdges(s,at){
 // Use the same projected space as the text. A low camera, an airborne
 // opponent and a stooping fighter must not share a fixed screen offset.
 function reserveActors(s,at,px,boxes,clock){
+ if(atSluice(s))reserveParts(sluiceOutline(s)||[],at,boxes);
  for(const q of [s.p,...s.enemies]){
   if(!q.hp||q.targetable===false)continue;
   const hero=q===s.p,height=hero?2.4:(q.size||1)*(q.boss?2.96:2.21);
@@ -191,6 +200,23 @@ function nearby(it,boxes,lines,w,h){
  return choice;
 }
 
+// In a pair, keep each action beside its own life bar, even if the other
+// sentry gains the command without time advancing. Try both ends before
+// allowing the nearest safe interval to pull it out of the row.
+function besideBar(it,old,boxes,lines,w,h){
+ const {bar}=it,side=old?.side||bar.side||1;
+ let best=null,cost=Infinity;
+ for(const sign of [side,-side]){
+  const x=bar.x+sign*(bar.r+8+it.a);
+  const p=nearby({...it,x,y:bar.y},boxes,lines,w,h);
+  if(!p)continue;
+  const distance=Math.hypot(x-p.x,(bar.y-p.y)*2);
+  if(distance<cost){best=p;cost=distance;}
+  if(distance<1)break;
+ }
+ return best;
+}
+
 // Anchor any corrected offset to its hit, not to a screen edge. A shrinking
 // number or a turning gap must not make the same hit alternate sides.
 const frames=new WeakMap();
@@ -222,6 +248,7 @@ export function combatFeedback(placeLabels,labels,occupied,s,at,px,L,d){
   const ref=origin.get(key(it)),old=same&&prev.places.get(key(it));
   const shade=it.rank===0&&clock&&it.serial===clock.id;
   const item={...it,a:it.rank===0?Math.max(shade?53:32,a):a,b:shade?Math.max(b,14):b};
+  if(it.bar){item.a=Math.max(28,a+5);item.b=Math.max(14,b);}
   if(clock){
    // Leave the keeper's crown to the execution prompt. The actual number
    // keeps its source side as it changes amount during the automatic cut.
@@ -239,10 +266,10 @@ export function combatFeedback(placeLabels,labels,occupied,s,at,px,L,d){
   if(old&&Math.hypot(ref.x-old.x,ref.y-old.y)<px*1.5){
    item.x=ref.x+old.dx;item.y=ref.y+old.dy;
   }
-  let spot=nearby(item,boxes,lines,w,h);
+  let spot=it.bar?besideBar(item,old,boxes,lines,w,h):nearby(item,boxes,lines,w,h);
   if(!placed.has(key(it))&&(!spot||Math.hypot(spot.x-ref.x,spot.y-ref.y)>Math.max(124,px*3.5)))continue;
   spot||=nearby(item,boxes,[],w,h)||item;
-  places.set(key(it),{x:ref.x,y:ref.y,dx:spot.x-ref.x,dy:spot.y-ref.y});
+  places.set(key(it),{x:ref.x,y:ref.y,dx:spot.x-ref.x,dy:spot.y-ref.y,side:it.bar&&Math.sign(spot.x-it.bar.x)});
   boxes.push(spot);
   result.push(spot);
  }

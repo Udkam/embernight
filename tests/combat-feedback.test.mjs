@@ -8,7 +8,7 @@ import {passage} from './ebb-pilot.mjs';
 import {actorStage} from './ebb-actor-stage.mjs';
 import {anchoriteReplay} from './ebb-anchorite-replay.mjs';
 import {bossNote} from '../src/game/ebb/signs.js';
-import {fishAtSluice} from '../src/game/tide/sluice-cues.js';
+import {fishAtSluice,sluiceHint} from '../src/game/tide/sluice-cues.js';
 import {applyLayout,standard} from '../src/game/layout.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {replayTheater} from './ebb-theater-replay.mjs';
@@ -24,7 +24,7 @@ import * as T from '../src/vendor/three.min.js';
 // clocks, projection units and stroke renderer issue their real draw calls.
 globalThis.window={devicePixelRatio:1};globalThis.Path2D=class {};
 function plate(width,height,reduced=false,options={}){
- const stack=[],boxes=[],edges=[],shades=[];
+ const stack=[],boxes=[],edges=[],shades=[],bars=[];
  let transform=[1,0,0];
  const gradient=()=>({addColorStop(){}});
  const c=new Proxy({
@@ -56,7 +56,11 @@ function plate(width,height,reduced=false,options={}){
    const p=view.project(q.x,q.y,z);
    return {x:p.x/u,y:p.y/u};
  };
- const shape=d.shape,shade=d.shade;
+ const shape=d.shape,shade=d.shade,rect=d.rect;
+ d.rect=(x,y,w,h,tone,...rest)=>{
+  if(tone==='#040911de')bars.push({x:x+w/2,y:y+h/2,a:w/2,b:h/2});
+  rect(x,y,w,h,tone,...rest);
+ };
  d.shape=(pts,fill,outline,n,...rest)=>{
   if(outline&&pts.length===130&&n>2&&n<3)edges.push(pts);
   shape(pts,fill,outline,n,...rest);
@@ -74,6 +78,18 @@ function plate(width,height,reduced=false,options={}){
     phi:mix(portrait?.941:.766,portrait?.956:.674,open),w:portrait?mix(17.6,23.4,open):mix(24.681,30.238,open)}:
    {x:p.x+clamp((e.x-p.x)*.206,-2.63,2.63),z:p.y+clamp((e.y-p.y)*.151,-1.943,1.943),
     phi:portrait?.941:.766,w:portrait?14.942:22.822};
+  // The free camera follows the last hit or the nearest living sentry.
+  // Assuming enemy[0] leads the shot hides the overlap during a lock change.
+  if(s.id==='Hunt'){
+   const live=s.enemies.filter(e=>e.hp>0&&e.targetable!==false);
+   const target=live.find(e=>e.id===p.who)||live.slice().sort((a,b)=>dist(a,p)-dist(b,p))[0];
+   const wide=s.fight?.duel;
+   f.x=p.x+clamp((target.x-p.x)*(wide?.284:.206),-2.63,2.63);
+   f.z=p.y+clamp((target.y-p.y)*(wide?.244:.151),-1.943,1.943);
+   const span=Math.max(...live.flatMap(e=>[Math.abs(e.x-p.x),Math.abs(e.y-p.y)*Math.sin(f.phi)*ratio]));
+   f.w=(portrait?Math.max(14.942,ratio*19.177):Math.max(22.77,ratio*12.837))+clamp((span-6.453)*.482,0,wide?5.423:3.317);
+   if(wide)f.w*=1.094;
+  }
   // The second phase frames the pair more steeply than the six-seal
   // introductions. These exchanges happen before the refuge is requested.
   if(master&&e.phase>=2){
@@ -89,12 +105,12 @@ function plate(width,height,reduced=false,options={}){
   cam.lookAt(f.x,y,z);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   const scaleX=width/top;
   Object.assign(view.viewport,{scaleX,scaleY:scaleX*Math.sin(f.phi),yaw:0,tilt:f.phi});
-  boxes.length=0;edges.length=0;shades.length=0;
+  boxes.length=0;edges.length=0;shades.length=0;bars.length=0;
   combatArt(d,s,view,L,runtime);
   const labels=boxes.splice(0);
   if(floor)strokeLayer(d,s,view,L,runtime);
   if(stack.length)throw Error('canvas unbalanced');
-  return {labels,edges,shades,at,L,px:scaleX/u};
+  return {labels,edges,shades,bars,at,L,px:scaleX/u};
  }
  return render;
 }
@@ -240,6 +256,80 @@ test('one broken bell and two real staggered guards issue one execution, then ch
   assert.equal(swing.key,'execute');assert.equal(swing.target,target.id);
  }
 });
+function besideBar(frame,index,msg){
+ const bar=frame.bars[index],q=labelsFor(frame,msg)[0];
+ assert.ok(q&&bar,msg+' needs both the mark and its real health bar');
+ const gap=Math.abs(bar.x-q.x)-bar.a-q.a;
+ assert.ok(Math.abs(bar.y-q.y)<14&&gap>=0&&gap<26,msg+' drifted from bar '+index+': '+JSON.stringify({q,bar}));
+}
+test('the command and the watch instruction change sides on the same lock press, clear of both sentries and the blade',async()=>{
+ const actors=await actorStage(),j=dual(),s=j.s;
+ const views=screens.map(args=>plate(...args));
+ const saved=checkpoint(s);
+ assert.ok(validCheckpoint(saved));
+ for(const lock of [false,true]){
+  if(lock)j.press('lock');
+  assert.match(sluiceHint(s),lock?/先取伞/:/先取鱼/);
+  for(const [i,[w,h,quiet]] of screens.entries()){
+   actors.show(s,quiet,w/h);
+   const frame=views[i](s);
+   besideBar(frame,lock?0:1,quiet?'重  处决':'L  处决');
+   besideBar(frame,lock?1:0,'破势');
+   clearClock(frame,actors,['Brolly','Koi','Pilgrim']);
+  }
+  // Restoring the same checkpoint has no positional history or transient
+  // text. It still has the correct broken targets and the same heavy move.
+  const again=replayTheater(saved);
+  if(lock)again.press('lock');
+  const frame=plate(390,844,true,{numbers:false})(again.s);
+  besideBar(frame,lock?0:1,'重  处决');
+  const swing=firstHeavy(again);
+  assert.equal(swing.target,again.s.enemies[lock?0:1].id);
+  assert.ok(!labelsFor(plate(390,844,true)(again.s),'重  处决').length);
+  assert.doesNotMatch(sluiceHint(again.s)||'',/先取/);
+ }
+});
+test('after executing the umbrella, release the old lock to take the second real opening',()=>{
+ for(const release of [false,true]){
+  const j=dual(),s=j.s,[guard,fish]=s.enemies;
+  j.press('lock');
+  const first=firstHeavy(j),view=plate(390,844,false,{touch:false});
+  assert.equal(first.target,guard.id);
+  assert.equal(sluiceHint(s),'双双破势');
+  for(let n=0;n<100&&s.p.swing===first&&!first.beat;n++)j.step({});
+  assert.equal(first.beat,1);
+  assert.ok(!guard.stagger&&fish.stagger);
+  assert.equal(sluiceHint(s),'鱼已破势，换锁再出手');
+  if(release)j.press('lock');
+  for(let n=0;n<156&&s.p.swing===first&&first.t<first.link;n++){
+   assert.ok(!labelsFor(view(s),'L  处决').length);
+   j.step({});
+  }
+  assert.ok(first.t>=first.link);
+  const free=view(s);
+  if(release){
+   assert.equal(sluiceHint(s),'鱼已破势，趁现在还手');
+   assert.equal(labelsFor(free,'破势').length,0);
+   besideBar(free,1,'L  处决');
+  }else check(free,['破势']);
+  j.press('heavy');j.step({});
+  assert.equal(s.p.swing.key,release?'execute':'cleave');
+  assert.equal(s.p.swing.target,release?fish.id:guard.id);
+ }
+});
+test('a broken umbrella beyond reach cannot borrow the raised fish silhouette to advertise an execution',async()=>{
+ const j=sluiceTrip(110),s=j.s,actors=await actorStage();
+ j.press('dash');wait(j,22,{x:1,y:0});
+ assert.match(sluiceHint(s),/靠近/);
+ wait(j,72,{y:-1});
+ assert.match(sluiceHint(s),/伞已破势/);
+ for(const [w,h,quiet,opt] of screens){
+  actors.show(s,quiet,w/h);
+  const frame=plate(w,h,quiet,opt)(s);
+  besideBar(frame,0,quiet?'重  处决':'L  处决');
+  clearClock(frame,actors,['Brolly','Koi','Pilgrim']);
+ }
+});
 test('cutting a cord at range leaves a broken umbrella, closing the distance enables the original heavy execution',()=>{
  for(const close of [false,true]){
   const j=sluiceTrip(110),s=j.s;
@@ -304,10 +394,10 @@ function firstClock(){
  wait(j,267);j.press('guard');
  return j;
 }
-function clearClock(frame,actors){
+function clearClock(frame,actors,names=['Anchorite','Pilgrim']){
  const ink=[...frame.labels,...frame.shades],v=new T.Vector3();
  // Check actual posed vertices, independently of the runtime box projection.
- for(const name of ['Anchorite','Pilgrim']){
+ for(const name of names){
   actors.named(name).traverse(mesh=>{
    const a=mesh.geometry?.attributes.position;
    if(!a||!mesh.visible)return;

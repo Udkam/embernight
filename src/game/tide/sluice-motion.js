@@ -3,6 +3,38 @@ import {clamp} from '../land.js';
 const ease=x=>clamp(x)**2*(3-2*clamp(x));
 const sides=[['L',-1],['R',1]];
 const broken=new WeakMap();
+const silhouettes=new WeakMap();
+
+// A rolled parasol and a raised fan no longer occupy the original hit
+// cylinders. Keep only this pose's world corners, never a pooled actor.
+export function frameSluice(s,hero,active){
+ const live=active.filter(({e})=>e.hp&&e.targetable!==false&&(e.model==='Koi'||e.model==='Brolly'));
+ if(!live.some(({e})=>e.stagger)){
+  silhouettes.delete(s.fight);return;
+ }
+ const parts=[];
+ function sample(item){
+  item.root.updateWorldMatrix(true,true);
+  item.root.traverseVisible(mesh=>{
+   const box=mesh.geometry?.boundingBox;
+   if(!box)return;
+   const corners=[],p=box.min.clone();
+   for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])
+    for(const z of [box.min.z,box.max.z]){
+     p.set(x,y,z).applyMatrix4(mesh.matrixWorld);
+     corners.push({x:p.x,y:p.z,z:p.y});
+    }
+   parts.push(corners);
+  });
+ }
+ sample(hero);
+ for(const {item} of live)sample(item);
+ silhouettes.set(s.fight,{time:s.now,parts});
+}
+export function sluiceOutline(s){
+ const q=silhouettes.get(s.fight);
+ return q?.time===s.now?q?.parts:null;
+}
 
 // Stagger cancels the cast in the same simulation step as the cut.
 // The word is an existing short-lived visual effect, excluded from

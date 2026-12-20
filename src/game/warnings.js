@@ -6,6 +6,7 @@ import { drawStrikeMark } from './strike-mark.js';
 import { keepTell } from './strike-read.js';
 import {lockWitness} from './lock-memory.js';
 import {combatFeedback,staggerNotice} from './combat-feedback.js';
+import {atSluice} from './tide/sluice-cues.js';
 import { ink, bone, gold, pale, mint, rose } from './ink.js';
 const hue = { violet: '#e6aeff', red: '#ff6551', fire: '#ff8a3f', mint, ivory: bone, gold };
 const random = (n) => {
@@ -200,9 +201,14 @@ export function combatArt(d, s, view, L, runtime) {
     }
     const trunk = at(e, e.z + hgt * e.size * 0.47);
     reserve(trunk.x, trunk.y, px * max(0.599, e.r * 0.852), px * hgt * e.size * 0.236);
+    let bar;
     if (!e.boss && !e.mirror && (e.hp < e.maxHp || e.elite || e.stagger)) {
       const r = e.elite ? 46.5 : 32.5;
       reserve(q.x, q.y - 2, r + 4, 6);
+      if(e.stagger&&atSluice(s)&&(e.model==='Brolly'||e.model==='Koi')){
+        const peer=s.enemies.find(t=>t!==e&&t.hp&&t.targetable!==false);
+        bar={x:q.x,y:q.y-1,r,side:peer?Math.sign(q.x-at(peer).x):Math.sign(q.x-w/2)};
+      }
       rect(q.x - r - 1, q.y - 6, 2 * r + 2, 10, '#040911de');
       rect(q.x - r, q.y - 5, (2 * r * e.hp) / e.maxHp, 4, e.elite ? '#eb8eeb' : '#eb6b54');
       rect(q.x - r, q.y + 0.28, 2 * r * clamp(1 - e.poise / e.maxPoise), 2.51, '#ffd475');
@@ -223,16 +229,18 @@ export function combatArt(d, s, view, L, runtime) {
       const a = at(e, 1.039 + e.z);
       arc(a.x, a.y, 25, -PI / 2, TAU * clamp(e.stagger / 1.469) - PI / 2, '#ffcd65df', 2.291);
       const u = e.boss ? at(e, 3.647) : q;
+      const msg=staggerNotice(s,e,runtime);
       labels.push({
         rank: 0,
+        bar,
         serial: e.id,
         x: u.x,
         y: u.y - 18,
         a: 41,
         b: 13,
-        msg: staggerNotice(s,e,runtime),
+        msg,
         size: 16.78,
-        tone: '#ffdf8a',
+        tone: bar&&msg==='破势'?bone:'#ffdf8a',
         font: 'body',
         alpha: 1,
         scale: 1,
@@ -366,7 +374,7 @@ export function combatArt(d, s, view, L, runtime) {
   for (const it of combatFeedback(placeLabels,labels,occupied,s,at,px,L,d)) {
     group(
       () => {
-        if (it.rank === 0) d.shade(0, 0, 101, 25, 0.83);
+        if (it.rank === 0) d.shade(0, 0, it.bar?it.a*2-4:101, 25, 0.83);
         text(it.msg, 0, 0, it.size, it.tone, 'center', it.font, 700, null, 3.21);
       },
       it.x,
