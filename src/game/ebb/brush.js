@@ -348,7 +348,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}
     }
     if(s.id==='Simmer'&&z.kind==='steam'&&drawWellSteam(d,z,path,room.edge.map(([x,y])=>project({x:room.x+x,y:room.y+y})),z===well,ready,t)){c.restore();continue;}
-    if(z.kind===stageWeight&&paintWeight(d,z,path,t,ready,opts.reduced,stagePad)||paintBossVerb(d,z,path,project,t,ready,opts.reduced,z.kind==='ledgerBead'?{pad:s.p.r*.226}:null)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick,stagePad)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
+    else if(wire||z.kind==='firing'||s.id===orchardRoom&&(z.kind==='graftBud'||z.kind==='dew'))faces(c,s,project,scale,w,h,false);
     if(z.shape==='lane'){
       const poly=[path(-pad,-width),path(z.reach+pad,-width),path(z.reach+pad,width),path(-pad,width)];
       if(brush){

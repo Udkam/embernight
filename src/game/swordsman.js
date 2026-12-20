@@ -1,4 +1,4 @@
-import {graftKind,rootRoom} from './ebb/grafted-bud.js';
+import {graftCuttable,rootRoom} from './ebb/grafted-bud.js';
 import {materialFor,keepTell} from './strike-read.js';
 import {leaveLure} from './ebb/reed-hunt.js';
 import {armFit} from './ebb/fitplay.js';
@@ -311,9 +311,7 @@ function connect(s, g, d, index) {
   if(cut){voice(s,'peg',.39,.943,cut);ring(s,cut,1.12,'mint',.31);}
   cutBankSwing(s,g,d);
   if(s.id===rootRoom&&!d.art)for(const z of s.fight?.strokes||[]){
-    if(z.kind!==graftKind||z.cut||z.t>=z.wind-.038)continue;
-    const owner=s.enemies.find(e=>e.id===z.owner&&e.hp);
-    if(!owner||!(z.verbThrown||owner.attack?.verbBeat===z.verbBeat))continue;
+    if(!graftCuttable(s,z))continue;
     if(!inSwing(p,dir,reach,spread,z,.27)||!onScreenLine(s,p,z))continue;
     z.cut=true;
     effect(s,'smash',z,.47,{tone:'mint',r:1.06,a:dir});voice(s,'peg',.405,1.14,z);

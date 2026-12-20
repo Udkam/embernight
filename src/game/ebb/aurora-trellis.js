@@ -1,44 +1,48 @@
 import {orchardRoom} from './aurora-bloom.js';
-const {hypot,sin,cos,PI,min}=Math;
+const {hypot,sin,cos,min}=Math;
 
-// The north bank has no mouth. Grow a single working trellis along the
-// surveyed convex edge, not trees scattered over the combat floor.
+// The old north wattle buckled where the stock struck it. Expose only
+// scattered bound lengths above an irregular silt cap, with roots spilling
+// over the rest. No straight stair cuts through to a rear platform.
 export function orchardTrellis(site,b) {
  if(site.id!==orchardRoom)return 0;
- const edge=site.edge,front=edge.filter(p=>p[1]<-8.4);
- let planks=0;
+ const front=site.edge.filter(p=>p[1]<-8.4);
+ let withes=0;
  for(let i=1;i<front.length;i++){
   const [x,y]=front[i-1],[u,v]=front[i],l=hypot(u-x,v-y),dx=(u-x)/l,dy=(v-y)/l;
   const at=(s,out,h)=>[x+s*dx+out*dy,h,y+s*dy-out*dx];
-  const mid=i===2;
-  const brick='656b60',bark='5d4f3d',top='8c7560',leaf='617854';
-  // A foot under the shore ties the raised wood to existing stone. Only
-  // this below-grade seat crosses over the floor polygon.
-  b.facet([at(0,-.34,-.54),at(l,-.34,-.54),at(l,.89,-.54),at(0,.89,-.54)],brick,true,0,.94);
-  b.facet([at(0,.13,-.58),at(l,.13,-.58),at(l,.13,.19),at(0,.13,.19)],brick,false,0,.91);
-  b.facet([at(0,.13,.19),at(l,.13,.19),at(l,.61,.23),at(0,.61,.23)],'7d8272',true,0,.92);
-  const stair=mid?5:4;
-  for(let j=0;j<=stair;j++){
-    const s=.16+(l-.32)*j/stair,h=1.48+(mid?.22:.0)*sin(PI*j/stair);
-    const right=min(l,s+.069),left=s-.069;
-    const posts=[at(left,.43,.12),at(right,.43,.12),at(right,.48,h),at(left,.48,h)];
-    b.facet(posts,bark,false,0,.89);
-    b.facet([posts[1],at(right,.59,.12),at(right,.61,h),posts[2]],top,false,0,.8);
-  }
-  for(const h of [.63,1.27]){
-   b.facet([at(0,.51,h-.055),at(l,.51,h-.055),at(l,.51,h+.055),at(0,.51,h+.055)],bark,false,0,.93);
-   b.facet([at(0,.51,h+.055),at(l,.51,h+.055),at(l,.70,h+.063),at(0,.70,h+.063)],top,true,0,.91);
-  }
-  for(let j=0;j<stair*3;j++){
-    const s=.21+(l-.42)*(j+.5)/(stair*3),sway=.094*sin(j*2.34+i);
-    const h=1.11+.45*sin(j*.78+i*.73)**2,long=.26+.14*cos(j*2.02)**2;
-    const f=[at(s-.142,.56,h-.132),at(s+sway,.66,h+long),at(s+.218,.80,h-.015),at(s+sway,.56,h-.226)];
-    b.facet(f,leaf,false,0,.76+.12*cos(j*1.31+i));
-    b.facet(f.toReversed(),leaf,false,0,.76+.12*cos(j*1.31+i));
-    planks++;
+  const n=i===2?15:12;
+  let prev;
+  for(let j=0;j<=n;j++){
+   const k=j+i*17,s=j*l/n,wet=.54+.27*sin(k*1.363)+.176*cos(k*.872);
+   const h=.073+.253*wet;
+   const row=[at(s,.112,-.431),at(s,.102+.163*wet,h*.583),at(s,.513+.154*wet,h),
+    at(s,1.43+.347*wet,h*.641),at(s,1.958,-.377)];
+   if(prev){
+    for(const [m,c]of ['473e36','615039','483e2d','3d3b2e'].entries())
+     b.facet([prev[m],row[m],row[m+1],prev[m+1]],c,true,0,.713+.246*wet);
+    for(let h=0;h<2;h++){
+     const p=prev[2],q=row[2];
+     const sink=wet<.317||j===3?.146:.014;
+     const reed=(a,d)=>[a[0]+dy*.063*h,a[1]+d+.053*h-sink,a[2]-dx*.063*h];
+     b.facet([reed(p,.04),reed(q,.04),reed(q,.103),reed(p,.103)],h?'7f6949':'523921',false,0,.91);
+    }
+    if(j%4===1){
+     const mid=s-l/n*.53;
+     b.facet([at(mid-.06,.419,h-.139),at(mid+.057,.413,h-.122),
+      at(mid+.116,.463,h+.181),at(mid-.023,.47,h+.153)],'403227',false);
+    }
+    for(let v=0;v<4;v++){
+     const t=s-l/n*(v+1)/5,a=sin(k*1.637+v*2.148),tip=at(t+.163*a,.117+.043*v,h+.111*a);
+     b.facet([at(t-.082,.76,h+.046),at(t+.044,.626,h+.089),tip,at(t-.139,.381,h+.044)],
+      v%2?'61663b':'42583a',true,0,.88);
+    }
+    withes++;
+   }
+   prev=row;
   }
  }
- return planks;
+ return withes;
 }
 
 // A quiet view may keep some of the garden in frame instead of centering

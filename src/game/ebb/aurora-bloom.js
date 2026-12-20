@@ -1,16 +1,44 @@
 import {cos,sin,TAU,PI,clamp,ahead} from '../land.js';
+import {penAngle} from './strokes.js';
+import {graftCuttable,graftKind} from './grafted-bud.js';
 
 export const orchardRoom='Aurora';
 const {min,max,pow,abs}=Math;
 export const petals=(z,a)=>z.r*(.152+.848*pow(abs(cos(a*z.lobes*.5)),1.58));
 export const orchardBloom=z=>z?.kind==='flower'&&z.lobes>=5&&!z.cut&&z.t<z.life;
 
+export function orchardCue(s){
+ const active=s.fight?.strokes||[];
+ const threat=kind=>active.find(z=>z.kind===kind&&!z.cut&&!z.hit&&z.t<z.life);
+ const root=threat(graftKind);
+ if(root)return graftCuttable(s,root)?'芽眼可斩，或侧走让开抽根':'侧走让开抽根';
+ const gardener=s.enemies.find(e=>e.hp&&e.model==='Orchardist');
+ if(!gardener||s.fight.waiting)return '';
+ const a=gardener.attack;
+ const drop=threat('dew'),bloom=threat('flower');
+ if(a?.id==='gild'&&a.red&&a.stage!=='recover'&&!a.contact){
+  if(drop)return '侧闪直冲，避开水珠白圈';
+  return '侧闪红线上的直冲';
+ }
+ if(bloom&&(!drop||drop.wind-drop.t>.53)){
+  if(bloom.hole>1)return drop?'花心能避花瓣，水珠仍会落下':'避开花瓣，花心可落脚';
+  return drop?'穿两瓣间的空隙，水珠落下前再换脚':'穿两瓣间的空隙';
+ }
+ if(drop)return '离开水珠白圈';
+ if(a?.verbBeat&&a.stage!=='recover'&&!active.some(z=>z.verbBeat===a.verbBeat&&!z.cut))
+  return '芽眼已斩，这一杖不再抽根';
+ if(a?.id==='prune')return '第一杖后还有回扫';
+ if(a?.id==='bough'&&a.stage!=='recover')return '等回扫过去再靠近';
+ if(threat('bud'))return '绕开撒种的圆圈';
+ return '';
+}
+
 // The packed seed/sap presentation and the damage silhouette share this
 // curve. None of these visual roots can block, teleport, damage or heal.
 export function orchardRoots(z,reduced=false){
-  if(!orchardBloom(z))return [];
+  if(!orchardBloom(z)||z.hit)return [];
   const open=z.t>=z.wind,beat=clamp(z.t/z.wind);
-  const a=z.a+max(0,z.t-z.wind)*z.spin;
+  const a=penAngle(z);
   const grow=reduced?(open?1:.57):open?1-.235*clamp((z.t-z.wind)/.77):.216+beat*.784;
   return Array.from({length:z.lobes},(_,i)=>{
     const angle=a+i*TAU/z.lobes;
@@ -30,31 +58,34 @@ export function petalProfile(z,k){
 }
 export function paintOrchard(d,z,path,t,ready,thick){
   if(!orchardBloom(z))return false;
+  if(z.hit)return true;
   const { shape,circle }=d;
   const pol=(a,r)=>path(cos(a)*r,sin(a)*r);
-  const radius=z.hole;
+  const radius=z.hole,late=z.lobes===7,near=z.wind-z.t<=.361;
+  const tin=ready?'#fff6ed':near?'#f5e4da':'#c1bcc0';
+  const gold=ready?'#ffe7a8':near?'#f4ce89':'#bd9665';
+  const line=ready?max(1.98,thick*.767):near?1.94:1.47;
   for(let i=0;i<z.lobes;i++){
     const q=petalProfile(z,i),a=i*TAU/z.lobes;
     if(q.length<3)continue;
     const inside=q.slice().reverse().map(v=>pol(v.a,radius));
     const edge=q.map(v=>pol(v.a,v.r));
-    shape([...edge,...inside],ready?'#a22f71a4':'#60355249',null);
-    shape(edge,null,ready?'#f3bed2':'#893e6c',ready?thick:2.12,false);
+    shape([...edge,...inside],ready?(late?'#bd564877':'#b7566674'):near?'#c955505b':'#a547433c',null);
+    shape(edge,null,late?'#26171c':'#231a25',line+(late?2.86:1.97),false);
+    shape(edge,null,late?gold:tin,line,false);
     if(!ready){
-      // Three narrowing veins are drawn wholly inside this lobe.
-      const next=.19+.75*t;
+      // The living seam travels from the actual inner boundary. On the
+      // earned large aperture even its first frame stays out of the hole.
+      const sap=radius+(z.r-radius)*(.081+.849*t);
       for(const side of [-1,1]){
-        const k=side*PI/(z.lobes*2.9);
-        const vein=[pol(a,max(radius,z.r*.19)),pol(a+k*.49,min(z.r*next,.89*petals(z,a+k*.49))),
-                     pol(a+k,min(z.r*next,.943*petals(z,a+k)))];
-        shape(vein,null,'#baa0b2a2',1.66,false);
+        const k=side*PI/(z.lobes*3.87);
+        const vein=[pol(a,radius+.029),pol(a+k*.361,radius+.53*(sap-radius)),
+                     pol(a+k,min(sap,.928*petals(z,a+k)))];
+        shape(vein,null,late?'#d09d739c':'#e9c1c893',near?1.81:1.29,false);
       }
+      const lip=pol(a,min(z.r*.943,sap));
+      circle(...lip,near?2.71:1.76,late?gold:tin,'#332123',1.19);
     }
-    // Danger aperture, not a pointer, movement trail or safe direction.
-    const x=z.r*(ready?.95:.794);
-    const lip=[pol(a-.079,x-.261),pol(a,x),pol(a+.079,x-.261)];
-    shape(lip,null,'#322538',4.2,false);
-    shape(lip,null,ready?'#ffd2df':'#d287af',ready?2.27:1.94,false);
   }
   if(radius>1){
     const ring=Array.from({length:35},(_,i)=>pol(i*TAU/34,radius));
@@ -67,6 +98,7 @@ export function paintOrchard(d,z,path,t,ready,thick){
   return true;
 }
 export function paintOrchardDew(d,z,project,t,ready){
+  if(z.hit)return;
   const {shape}=d;
   const ring=(r,n=32)=>Array.from({length:n},(_,i)=>project(ahead(z,i*TAU/n,r)));
   const [x,y]=project(z);

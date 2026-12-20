@@ -4,6 +4,7 @@ import {gradeProfile} from './graded-path.js';
 import {mountSeedhouse} from './seedhouse.js';
 import {mountSeedRun} from './petal-seedway.js';
 import {dawnEarth,dawnSlope} from './petal-landing.js';
+import {dawnLanding} from './aurora-water.js';
 import {stain} from './festival-joinery.js';
 import {seedReturn,seedTerrace,rainTerrace,starSeedCourse} from './nursery-way.js';
 const {sin,cos,abs,hypot}=Math;
@@ -25,6 +26,9 @@ export function nurserySurface(b,way){
     shade:.914+.051*sin(m+q.x*.761)-.053*(seam<.089)+.065*cos(q.y*.284)};
   }
  });
+ // The rain channel carries its own continuous wet margins down both
+ // slopes. A second strip here would cut a shelf across that surface.
+ if(rain)return;
  // Mud-softened irrigation marks on the low footway; two sharply cut
  // folds under the archive route. These are inset in the walking plane,
  // not beams, additional bridge parts or glowing route arrows.
@@ -225,6 +229,9 @@ export function mountNursery(way,batch,light){
   const bank=batch();dawnSlope(way.nursery,bank);dawnEarth(floor);
   root.add(bank.bake(light.material()));
  }
+ const bank=way.slug===rainTerrace?batch():null;
+ dawnLanding(floor,way,bank);
+ if(bank)root.add(bank.bake(light.material()));
  root.add(b.bake(floor));
  if([seedTerrace,rainTerrace].includes(way.slug)){
   const grave=batch(),visible=batch();seedRelief(grave,way,false);seedRelief(visible,way,true);

@@ -1,3 +1,4 @@
+import {posePruner,prunerSocket} from './aurora-pruner.js';
 import {poseWolf,wolfSocket} from './wolf-cairn-pose.js';
 import {poseEclipseTurn} from './eclipse-pose.js';
 import {groundedBrush} from './brush-weight.js';
@@ -212,17 +213,6 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
       if(head)head.rotation.x-=.167*pour+.103*catchup;
       if(g('ArmR'))g('ArmR').rotation.x-=.841*pour;
       if(g('ArmL'))g('ArmL').rotation.x-=.491*pour+.32*catchup;
-    }else if(k==='orchard'){
-      const dig=soft*(verb.stage==='wind'?.65*load:Math.max(0,1-time*2.16));
-      const last=soft*(verb.stage==='recover'?Math.max(0,1-(verb.recovery-verb.left)*2.72):0);
-      body.rotation.x+=dig*.35;body.rotation.z-=dig*.169;
-      if(head)head.rotation.x+=dig*.247;
-      if(g('ArmR'))g('ArmR').rotation.x-=.913*dig;
-      if(g('ArmL'))g('ArmL').rotation.x-=.44*dig+.31*last;
-      for(const sign of [-1,1]){
-       const wing=g(sign<0?'WingL':'WingR');
-       if(wing)wing.rotation.z+=sign*(dig*.49-last*.29);
-      }
     }else if(k==='mirrorwing'){
       const raise=soft*(verb.stage==='wind'?.89*load:Math.max(0,1-time*2.1));
       const release=soft*Math.max(0,1-Math.abs(time-.43)*2.34);
@@ -249,6 +239,7 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
     }
   }
   if(k==='creditor')poseCreditor(e,g,reduced);
+  if(name==='Orchardist')posePruner(e,root,g,pose,t,walk,move,down,reduced);
   if(name==='ShadowCourt')poseJudge(e,g,t,reduced,down);
   if(name==='Gecko')braceGecko(e,g);
   pivotPose(e,body,root,head,g);
@@ -260,6 +251,7 @@ export function lowerSocket(e,m,place){
   if(!e.delta)return null;
   if(e.model==='WhiteWolf')return wolfSocket(e,m,place);
   if(e.model==='ShadowCourt')return judgeSocket(e,m,place);
+  if(e.model==='Orchardist')return prunerSocket(e,m,place);
   if(e.model==='Bead'||e.model==='Gecko'){
     const pin=glassSocket(e,m,place);
     if(pin)return pin;

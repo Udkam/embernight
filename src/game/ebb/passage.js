@@ -1,4 +1,5 @@
 import {proofNote} from './receipt.js';
+import {orchardCue,orchardRoom} from './aurora-bloom.js';
 import {curtainCue} from './apron-brake.js';
 import {juryHint} from './jury-mask.js';
 import {rackCue} from './rook-sight.js';
@@ -192,7 +193,7 @@ export function deepTask(s){
   }
   if(stage.some(q=>q.kind===traceKind&&!q.cut))return '墨从旧脚印来，擦出旧路，不要原路退回';
   if(stage.some(q=>q.kind==='prismRebound'&&!q.cut))return '虚线只是入镜，实边内才会返照';
-  if(stage.some(q=>q.kind==='graftBud'&&!q.cut))return '芽眼可斩，或侧走让开抽根';
+  if(s.id===orchardRoom&&s.fight)return orchardCue(s);
   if(stage.some(q=>q.kind==='teaGutter'&&!q.cut))return '先上干岸，茶退后顺槽回身';
   if(stage.some(q=>q.kind==='ledgerBead'&&!q.cut&&!q.hit))return '看两枚珠影，第二笔落在另一侧';
   if(s.id===counterRoom&&foilClue(s))return foilClue(s);

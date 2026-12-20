@@ -1,6 +1,13 @@
 import {ahead,clear,direction,dist,PI} from '../land.js';
 
 export const rootRoom='Aurora',graftKind='graftBud';
+// The point ceases to accept a cut just before the root starts running.
+// Only the sword adds reach, arc, line-of-sight and weapon restrictions.
+export function graftCuttable(s,z){
+ if(z.kind!==graftKind||z.cut||z.t>=z.wind-.038)return false;
+ const owner=s.enemies.find(e=>e.id===z.owner&&e.hp);
+ return !!(owner&&(z.verbThrown||owner.attack?.verbBeat===z.verbBeat));
+}
 const ease=n=>{const t=Math.max(0,Math.min(1,n));return t*t*(3-2*t);};
 export const graftWidth=.67,graftLife=.779;
 export function graftCenter(z,u){

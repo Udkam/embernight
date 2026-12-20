@@ -149,6 +149,7 @@ import {mountLungLetter} from './lung-letter-set.js';
 import {stitchRoom,stitchFoot} from './lung-letter.js';
 import {lionCourt} from './lion-watch.js';
 import {mountAuroraBloom} from './aurora-bloom-set.js';
+import {mountDawnGarden} from './aurora-garden.js';
 import {orchardTrellis} from './aurora-trellis.js';
 import {orchardRoom} from './aurora-bloom.js';
 import {orchardBed,mountOrchardBeds} from './orchard-growing-bank.js';
@@ -883,6 +884,11 @@ export function mountDelta(scene,kit,light,stage){
     }
     if(id===mayflyRoom){
       const obj=mountMayflyFerry(o,batch,light,stage.parts,creeks[id],letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
+    if(id===orchardRoom){
+      const obj=mountDawnGarden(o,batch,light,stage.parts,letter(id));
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
