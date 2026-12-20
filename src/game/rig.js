@@ -44,6 +44,8 @@ import {poseEclipse,eclipseSocket} from './ebb/eclipse-motion.js';
 import {poseOrrery,orrerySocket} from './ebb/orrery-motion.js';
 import {settleSkyFeet} from './ebb/sky-strike.js';
 import {halfBowlPose} from './ebb/flue-performance.js';
+import {seatTurtle} from './ebb/turtle-burden-shell.js';
+import {poseTurtle,turtleSocket} from './ebb/turtle-burden-pose.js';
 import {poseCaseCrab} from './ebb/keel-strand-crab.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
@@ -523,7 +525,7 @@ function drawHeat(item, e, pose, windups, beams) {
   u.wick.value.w = 0;
   if (!e.hp || !a || a.stage === 'recover') return;
   if(a.contact&&(e.model==='SiltWarden'||e.model==='StarSurveyor'||e.model==='BrassWhale'||e.model==='Carillon'||
-    e.model==='Eclipse'||e.model==='Orrery'))return;
+    e.model==='Eclipse'||e.model==='Orrery'||e.model==='BackCityTurtle'))return;
   const spec = patterns[a.id];
   const cue = !!a.cue && !a.red;
   const power = cue ? 1.26 : a.red ? pose.heat * 1.18 : pose.heat * 0.666;
@@ -531,7 +533,7 @@ function drawHeat(item, e, pose, windups, beams) {
   let heel, tip;
   root.updateMatrixWorld(true);
   const blade = m[w === 'Glass' ? 'Moonblade' : w === 'Warden' ? 'LastMoon' : w + 'Fang'];
-  const joint=poleStarSocket(e,m,place)||whaleSocket(e,m,place)||bellSocket(e,m,place)||
+  const joint=turtleSocket(e,m,place)||poleStarSocket(e,m,place)||whaleSocket(e,m,place)||bellSocket(e,m,place)||
     eclipseSocket(e,m,place)||orrerySocket(e,m,place)||lowerSocket(e,m,place)||(sockets[w]&&joints(e,m,place));
   if(joint) ({heel,tip}=joint);
   else if (blade && !(w === 'Bastion' && a.id === 'bash')) {
@@ -632,6 +634,7 @@ export function mount(scene, model, light, stage) {
     const prototype=bestiary[name]?.delta ? stage.parts[name] : nodes[name] || stage.parts[name];
     if(!prototype) throw Error('Missing Sculta prototype '+name);
     const root = prototype.clone(true);
+    if(kind===1&&name==='BackCityTurtle')seatTurtle(root);
     if(kind===1&&(name==='BrassWhale'||name==='Carillon'))coatInstruments(root,name);
     root.visible = true;
     const parts = {},
@@ -1028,6 +1031,7 @@ export function mount(scene, model, light, stage) {
         s.id==='Hunt'&&s.fight?.key==='watch');
       if(e.model==='CaseCrab')poseCaseCrab(s,e,item,frame.reduced);
       if(e.model==='KilnOx')halfBowlPose(e,item);
+      if(e.model==='BackCityTurtle')poseTurtle(s,e,item,frame.reduced);
       if(e.model==='BrassWhale'){
         const outlets=poseWhale(s,e,item,frame.reduced);
         if(outlets)ventWhale(item,outlets,beams,place);
