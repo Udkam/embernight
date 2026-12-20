@@ -1,31 +1,14 @@
 import * as T from '../../vendor/three.min.js';
 import {paintOnlyLayer} from '../lacquer.js';
-import {driftId,deckBoundary,roofs,roofSurvey,cables,axle,crankLocal,driftNoteLocal} from './drift-layout.js';
+import {driftId,driftPos,crankLocal,driftNoteLocal} from './drift-layout.js';
+import {hullInk,roofPaper} from './night-hull-ink.js';
+import {carryHull} from './night-hull-timber.js';
+import {lampRafts} from './night-hull-houses.js';
+import {runningLines,mountPainter} from './night-hull-tackle.js';
+import {yardFinish} from './shipyard-wash.js';
 import {frame,interp,carpentry,stain} from './festival-joinery.js';
 import {deckPose,driftActions} from './drift.js';
 import {clamp} from '../land.js';
-
-function ridge(r,mat){
-  const verts=[],norm=[],uv=[],color=[];
-  const step=24,left=r.x-r.w-r.side,top=r.y-r.top-r.ramp;
-  const cell=(x,y)=>[left+2*(r.w+r.side)*x/step,top+2*(r.top+r.ramp)*y/step];
-  const vertex=([x,z],t,coat)=>{
-    const height=roofSurvey(r,x,z);
-    const n=new T.Vector3(roofSurvey(r,x-.027,z)-roofSurvey(r,x+.027,z),.054,
-      roofSurvey(r,x,z-.027)-roofSurvey(r,x,z+.027)).normalize();
-    verts.push(x,height+.027,z);norm.push(n.x,n.y,n.z);uv.push(.79,.973);
-    color.push(.053*coat+.128*t,.099*coat+.094*t,.116*coat+.073*t,1);
-  };
-  for(let y=0;y<step;y++)for(let x=0;x<step;x++){
-    const a=cell(x,y),b=cell(x+1,y),c=cell(x+1,y+1),d=cell(x,y+1);
-    const trim=x<2||x>step-3||y===0||y===step-1?.68:0,coat=(y%3?1:.82)*(x%6?.897:1);
-    for(const p of [a,d,b,b,d,c])vertex(p,trim,coat);
-  }
-  const g=new T.BufferGeometry();
-  for(const [k,v,n] of [['position',verts,3],['normal',norm,3],['uv',uv,2],['color',color,4]])
-    g.setAttribute(k,new T.BufferAttribute(new Float32Array(v),n));
-  return new T.Mesh(g,mat);
-}
 
 // One existing control pays out a physical line toward its real gated berth.
 // Height .04 is a recessed deck groove, not a new walkable rail or obstacle.
@@ -114,6 +97,7 @@ function windlass(group,batch,mat){
 }
 
 export function mountTrestleRig(o,group,mat,batch,way){
+ roofPaper();
  const spindle=windlass(group,batch,mat);
  const at=berthRig(way,o.x,o.y),off=batch(),on=batch(),guide=batch(),eye=batch();
  rigLine(off,at.closed,false);rigLine(on,at.open,true);
@@ -173,46 +157,37 @@ function mountBerthNote(batch,mat){
  leaf(sheet,.346,.173,.098,.064,.058,'a15c4e',.06);
  return {base:tray.bake(mat),paper:sheet.bake(mat)};
 }
-export function mountDrift(o,group,put,mat,batch){
-  if(o.id!==driftId)return null;
-  const deck=new T.Group();group.add(deck);
-  deck.add(put('DriftDeckSolid',0,0,1,0));
-  const housetops=roofs.map(r=>ridge(r,mat));deck.add(...housetops);
-  const tally=mountBerthNote(batch,mat);deck.add(tally.base,tally.paper);
-  // Use the convex survey itself. The lightweight Three bundle deliberately
-  // omits ShapeGeometry and its curve helpers.
-  const fan=deckBoundary.flatMap(([x,z],i)=>{
-    const [u,v]=deckBoundary[(i+1)%deckBoundary.length];
-    return [0,0,0,u,0,v,x,0,z];
-  });
-  const surface=new T.BufferGeometry();
-  surface.setAttribute('position',new T.BufferAttribute(new Float32Array(fan),3));
-  const water=new T.Mesh(surface,new T.MeshBasicMaterial({
-    color:0x216779,transparent:true,opacity:.50,depthWrite:false,side:T.DoubleSide,
-  }));
-  water.renderOrder=2;water.visible=false;water.layers.set(paintOnlyLayer);group.add(water);
-  const knots=[];
-  for(const {x,y} of [...cables,axle]){
-    const shaft=knots.length===3;
-    const p=put(shaft?'TurtleCounterweight':'DriftTideLead',x,y,shaft?.64:.93,0);
-    deck.add(p);knots.push({p,lever:p.getObjectByName('DriftTideLeadLatch'),vane:p.getObjectByName('DriftTideLeadVane')});
-  }
-  return {deck,draw(s,frame){
-    const pose=deckPose(s),q=s.id===driftId?s.fight?.drift:null;
-    deck.position.y=pose?.lift||0;deck.rotation.z=pose?.angle||0;
-    water.visible=!!pose&&pose.water>-.813;
-    water.position.y=pose?.water||-1.37;
-    const mark=driftNoteMode(s);tally.base.visible=!!mark;tally.paper.visible=!!mark?.paper;
-    const ready=driftActions(s);
-    for(const [i,{p:k,lever,vane}] of knots.entries()){
-      k.visible=i<3?!(q?.cords&(1<<i))&&!(!q&&s.tide?.arc?.driftResult==='lights'):!q?.axle&&!(!q&&s.tide?.arc?.driftResult==='fast');
-      k.rotation.y=i<3?-.425*i:.319;
-      if(!lever)continue;
-      const open=ready.some(x=>x.n===i&&x.on);
-      const weight=clamp(-(q?.roll||0)*cables[i].side/.101);
-      lever.rotation.x=open?-.683:-.274*weight;
-      vane.visible=open;
-      vane.rotation.x=frame?.reduced?0:.096*Math.sin((s.now||0)*5.319+i);
-    }
-  }};
+export function nightPainter(way,batch,light){
+ return mountPainter(way,batch,light,berthRig(way,...driftPos).anchor);
+}
+
+export function mountDrift(o,batch,light,paths,allowed){
+ const group=new T.Group(),deck=new T.Group(),mat=yardFinish(light),ink=hullInk(light);
+ group.name='NightDock';deck.name='CarriedStreet';
+ group.position.set(o.x,0,o.y);group.add(deck);
+ const {water,portals}=carryHull(o,paths,batch,deck,mat,ink);
+ water.renderOrder=2;water.visible=false;water.layers.set(paintOnlyLayer);
+ group.add(water);
+ const tally=mountBerthNote(batch,mat);
+ tally.paper.name='SternManifest';water.name='StreetFlood';
+ deck.add(tally.base,tally.paper);
+ const drawRafts=lampRafts(group,batch,mat),tackle=runningLines(deck,batch,mat);
+ const lamps=[];
+ return {group,lamps,draw(s,time,frame){
+   const pose=deckPose(s),battle=s.id===driftId&&!!s.fight;
+   const q=battle?s.fight.drift:null,result=s.tide?.arc?.driftResult;
+   deck.position.y=pose?.lift||0;deck.rotation.z=pose?.angle||0;
+   water.visible=!!pose&&pose.water>-.816;
+   water.position.y=pose?.water??-1.37;
+   const mark=driftNoteMode(s);
+   tally.base.visible=!!mark;tally.paper.visible=!!mark?.paper;
+   for(const way of paths){
+     const gate=portals.get(way.slug);
+     gate.open.visible=!battle&&allowed(s,way);gate.shut.visible=!gate.open.visible;
+   }
+   const heat=drawRafts(s,q,result,frame.reduced);
+   const clock=frame.reduced?0:s.now||0;
+   ink.draw(q,clock,heat,portals.get('RoofLanding').open.visible,portals.get('AxleLanding').open.visible);
+   tackle(q,driftActions(s),result,clock,frame.reduced);
+ }};
 }

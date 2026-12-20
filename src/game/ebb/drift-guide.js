@@ -1,4 +1,4 @@
-import {driftActions,driftHeight,driftRefuge} from './drift.js';
+import {driftActions,driftRefuge} from './drift.js';
 import {driftId} from './drift-layout.js';
 import {clamp,dist} from '../land.js';
 
@@ -33,7 +33,7 @@ export function driftEdgeLayout(L,origin,target){
 }
 export function driftCueFrame(s,project,L){
  const cue=driftBeacon(s);if(!cue)return null;
- const h=driftHeight(s,cue.z)+(cue.kind==='rope'?.83:.14),target=project(cue.z,h);
- const g=driftEdgeLayout(L,project(s.p,driftHeight(s,s.p)+.827),target);
+ const target=project(cue.z,cue.kind==='rope'?.83:.14);
+ const g=driftEdgeLayout(L,project(s.p,.827),target);
  return {...cue,target,edge:g};
 }

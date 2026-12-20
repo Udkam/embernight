@@ -1,5 +1,5 @@
-import {driftActions,roofHeight,driftHeight} from './drift.js';
-import {roofs,driftPos} from './drift-layout.js';
+import {driftActions} from './drift.js';
+import {shelterEaves} from './drift-refuge.js';
 import {jawWait,jawNear,jawReach,jawHalf} from './drift-jaw.js';
 import {ahead,clamp,dist,sin,cos} from '../land.js';
 import {driftCueFrame} from './drift-guide.js';
@@ -33,7 +33,9 @@ export function driftSights(d,s,project,L){
   const q=s.fight?.drift;if(!q)return;
   const g=q.jaw;
   if(g&&g.age<jawWait+.10){
-    const f=clamp(g.age/jawWait),at=p=>project(p,driftHeight(s,p)+.075);
+    // The public camera projects relative to the tilted surface. Adding
+    // the floor here again would displace the mouth uphill by a full roof.
+    const f=clamp(g.age/jawWait),at=p=>project(p,.075);
     for(const k of [-1,1]){
       const side=g.a+k*jawHalf,jaw=[];
       // Sample the edge on the actual tilted deck. Embellish inward: a
@@ -48,9 +50,8 @@ export function driftSights(d,s,project,L){
       }
     }
   }
-  const [x0,y0]=driftPos;
   for(const post of driftActions(s)){
-    const [x,y]=project(post.pos,driftHeight(s,post.pos)+(post.id==='driftAxle'?.62:.82)),close=dist(post.pos,s.p)<4.42;
+    const [x,y]=project(post.pos,post.id==='driftAxle'?.62:.82),close=dist(post.pos,s.p)<4.42;
     if(x<21||x>L.w-21||y<119||y>L.h-102)continue;
     const unsafe=post.id==='driftAxle',paint=unsafe?'#ffd4a1':post.on?'#f7e2ad':'#93bebe';
     if(unsafe)d.diamond(x,y,6.11,paper,paint,1.7);
@@ -60,30 +61,11 @@ export function driftSights(d,s,project,L){
       d.text(unsafe?'蓄重击 · 转轴':post.on?'松缆':'缆未松',x,y-23,14.2,paint,'center','serif',630,98,2.64);
     }
   }
-  if(q.phase!==2||q.floodMark<=0||q.cords===7)return;
-  const crest=1-clamp(q.floodMark/1.319);
-  for(const r of roofs){
-    const at=(x,y)=>{const v={x:x+x0,y:y+y0};return project(v,driftHeight(s,v)+.074);};
-    const dry=driftHeight(s,{x:x0+r.x,y:y0+r.y})>=q.water+.163;
-    const a=at(r.x-r.w,r.y-r.top),b=at(r.x+r.w,r.y-r.top),
-      c=at(r.x+r.w,r.y+r.top),e=at(r.x-r.w,r.y+r.top);
-    // The tile surface stays visible. A dry terrace has two open white
-    // eaves, never an overpainted rectangle which can hide its occupants.
-    const col=dry?'#e6ecd1':'#759895';
-    d.shape([e,a,b,c],null,col,dry?2.277:1.102,false);
-  }
-  for(const side of [-1,0,1]){
-    const y=y0+(crest-.5)*18.5+side*.496;
-    const row=[];
-    for(let i=0;i<=24;i++){
-      const x=x0-11.5+i*23/24;
-      const p={x,y:y+Math.sin(i*.54+crest*4)*.281};
-      if(roofHeight(s,p)>.51&&driftHeight(s,p)>=q.water+.132){
-        if(row.length>1)d.shape(row,null,'#bfe4edc2',1.88,false);
-        row.length=0;continue;
-      }
-      row.push(project(p,.126));
-    }
-    if(row.length>1)d.shape(row,null,'#bfe4edc2',1.88,false);
+  // A uniform stripe used to cut through wet and dry areas at a
+  // constant height. The marching swell now runs in the water material.
+  for(const stroke of shelterEaves(q)){
+    const path=stroke.map(p=>project(p,.052));
+    d.shape(path,null,'#193134e0',4.37,false);
+    d.shape(path,null,'#fff6d5',2.11,false);
   }
 }

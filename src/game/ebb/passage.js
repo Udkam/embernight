@@ -31,6 +31,7 @@ import {curtainPoint,cinemaLetter,filmLine} from './cinema.js';
 import {reelReceipt,reelDirection} from './reel-exit.js';
 import {driftClue,trestleCrank,driftStory} from './drift.js';
 import {driftId,mooringId} from './drift-layout.js';
+import {berthGuide,berthTask} from './night-hull-route.js';
 import {marketWindow,marketPost,foilClue} from './foil.js';
 import {counterEntry,counterRoom} from './foil-layout.js';
 import {duetClue,duetBill} from './pair.js';
@@ -245,9 +246,11 @@ export function deepTask(s){
   if(lane)return lane.clue;
   const canal=canalCrossing(s,delivery?.id||s.pin);
   if(canal)return canal.clue;
+  const onboard=berthTask(s,delivery?.id||s.pin);if(onboard)return onboard;
   if(s.id==='ReelFoyer')return keyhole(s,s.id)||(a.reelCurtain?'沿板道去丢帧戏院':'拧东侧绞柄，放开封幕');
-  if(s.id===mooringId)return keyhole(s,s.id)||(a.driftRig?'沿绷紧的泊绳登上夜航浮坞':'转动东边的泊船绞柄');
-  if(s.id===driftId&&finished(s,s.id)&&!a.driftMail){
+  if(s.id===mooringId&&!delivery&&(!s.pin||s.pin===driftId)&&!finished(s,driftId))
+    return keyhole(s,s.id)||(a.driftRig?'沿绷紧的泊绳登上夜航浮坞':'转动东边的泊船绞柄');
+  if(s.id===driftId&&finished(s,s.id)&&!a.driftMail&&!delivery&&!s.pin){
     if(a.driftResult==='lights')return '舱尾有泊船单，三盏灯照向葬雪礼堂';
     if(a.driftResult==='fast')return '舱尾有泊船单，轴侧接岸通往百汤井';
     if(a.driftResult==='still')return '舱尾有泊船单，船稳在原岸';
@@ -406,6 +409,7 @@ function nextGuide(s){
   const clue=delivery?delivery.gate+' · 再去'+islands[delivery.court].zh:!s.pin&&!remote?qgoal?.clue:null;
   const terrace=seedhouseRoad(s);if(terrace)return seedhouseSignal(s)?null:terrace;
   const canal=canalCrossing(s,delivery?.id||s.pin);if(canal)return canal;
+  const onboard=berthGuide(s,delivery?.id||s.pin);if(onboard)return onboard;
   const grade=kilnGuide(s,goal,clue)||gradedShoreGuide(s,goal,clue);if(grade)return grade;
   const line=[];
   const child=bells(s).find(q=>q.now);

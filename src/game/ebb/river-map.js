@@ -121,6 +121,12 @@ export function routeMarker(p,g,project,{w,h,portrait},low){
   // A short first segment must never grow into a ray through a shop.
   // Walk the polyline for a few metres. If it bends, use the local tangent.
   const hero=project(p);
+  if(g.threshold){
+    const q=g.threshold.point,v=project(q,.091),z=project(g.threshold.next,.091);
+    const {x,y}=v,d=hypot(x-hero.x,y-hero.y);
+    if(d>59&&x>46&&x<w-46&&y>(portrait?157:x<409?165:94)&&y<min(h-86,low)-28)
+      return {x,y,a:Math.atan2(z.y-y,z.x-x),q,showLabel:d>99&&x>71&&x<w-71};
+  }
   // On a completed trial the next destination becomes live immediately,
   // while the box is still entering the cradle. Search *along the actual
   // route* for dry stone first. No arrow is better than a sign on the seal.
@@ -138,7 +144,7 @@ export function routeMarker(p,g,project,{w,h,portrait},low){
     const distance=hypot(x-hero.x,y-hero.y);
     if(distance<30||abs(x-hero.x)<31&&y<hero.y&&hero.y-y<67)continue;
     const a=z&&hypot(z.x-x,z.y-y)>1?Math.atan2(z.y-y,z.x-x):Math.atan2(y-hero.y,x-hero.x);
-    return {x,y,a,q,showLabel:distance>69&&x>62&&x<w-62&&!(abs(x-hero.x)<72&&y<hero.y&&hero.y-y<106)};
+    return {x,y,a,q,showLabel:!g.threshold&&distance>69&&x>62&&x<w-62&&!(abs(x-hero.x)<72&&y<hero.y&&hero.y-y<106)};
   }
   return null;
 }

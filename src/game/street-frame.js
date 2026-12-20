@@ -1,4 +1,5 @@
 import {exchangeAt,marks,setup,landing} from './ebb/star-exchange.js';
+import {driftId,cables,driftPos} from './ebb/drift-layout.js';
 
 // On the streets the view is a function of position only. A reversing
 // traveller should recognise exactly the same profile, even after a reload.
@@ -37,6 +38,16 @@ const valley=[
  [287.23,151.63,11.84,10.99,1.64,2.07,.649,24.79,-.167],
  [293.66,159.37,9.48,9.65,1.08,1.98,.516,22.93,-.196],
  [302,169.94,14.12,13.12,1.57,4.74,.663,29.86,.121],
+ // Return along the painter, reveal the cross street, then look down
+ // into the two roof valleys. The person stays centred in a fight.
+ [312.87,176.73,9.78,8.4,2.47,-.64,.73,24.53,-.154],
+ [321.97,181.81,8.91,9.13,3.16,1.39,.538,26.58,-.18],
+ [326.27,181.48,6.95,6.48,1.72,2.881,.419,21.36,-.109],
+ [333.61,184.41,12.6,9.78,.72,1.19,.636,29.87,-.087],
+ [334.79,176.43,6.92,8.32,.35,1.79,.876,23.58,.041],
+ [346.11,181.86,9.16,8.37,1.62,1.47,.667,26.08,.147],
+ [345.39,192.34,12.77,10.96,-1.4,1.17,.814,27.96,.178],
+ [330.28,193.21,12.44,10.16,.78,1.43,.642,23.11,-.131],
  [292.3,174.23,7.1,9.4,-2.4,2.53,.807,23.4,-.119],
  [285.3,178.86,7.31,8.6,-3.11,3.21,.491,21.1,-.248],
  [277.23,181.1,9.35,10.2,-2.12,2.12,.739,23.77,-.103],
@@ -51,10 +62,34 @@ const peak=[
 ];
 const {abs,max,min,cos,sin}=Math;
 const clamp=x=>min(1,max(0,x));
+// The loaded side settles slightly toward its house. Keep the boss and
+// the pilot in the same shot. Never turn the control axes in a fight.
+function cordFrame(s,ratio,home){
+ const p=s.p,q=s.fight.drift,opponent=s.enemies?.find(e=>e.model==='BackCityTurtle'&&e.hp>0);
+ if(q.axle||!opponent||s.cut||s.panel||s.death)return home;
+ let closest=5.6,cord=null;
+ for(const c of cables){
+  const d=Math.hypot(p.x-driftPos[0]-c.x,p.y-driftPos[1]-c.y);
+  if(d<closest){closest=d;cord=c;}
+ }
+ if(!cord)return home;
+ const look=clamp((5.6-closest)/3.921),near=look*look*(3-2*look);
+ const portrait=ratio<.928;
+ const side=cord.y<0?0:cord.side;
+ const x=home.x+side*(portrait?1.24:1.526)*near;
+ const z=home.z+(side?.269:-1.857)*near;
+ const wide=home.w*(1+(portrait?.082:.127)*near);
+ const move=(a,b,lo,hi,r)=>min(max(b,min(a,hi-r)),max(a,lo+r));
+ return {...home,
+   x:move(home.x,x,min(p.x,opponent.x),max(p.x,opponent.x),wide*.388),
+   z:move(home.z,z,min(p.y,opponent.y),max(p.y,opponent.y),wide*.316/(ratio*sin(home.phi))),
+   w:wide};
+}
 // Smoothstep with a small plateau. The horizon stays still while facing
 // a threshold. Blend overlapping views in world space, never by room id.
 export function streetFrame(s,ratio,home,reduced=false){
  const p=s.p;
+ if(s.id===driftId&&s.fight?.drift&&!reduced)return cordFrame(s,ratio,home);
  if(!s.tide?.voyage||s.fight||s.cut||s.tide.relaying||s.tide.turn||
     p.x<149||p.x>462||p.y<-113||p.y>204)return home;
  const portrait=ratio<.928;

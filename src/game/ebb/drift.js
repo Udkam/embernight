@@ -73,7 +73,7 @@ export function driftAct(s){
   boss.stun=Math.max(boss.stun,.53);
   voice(s,'hatch',.535,.813+a.n*.119,a.pos);ring(s,a.pos,1.273,'gold',.48);
   word(s,a.pos,'松缆','mint',1.83);
-  if(q.cords===7){hint(s,'三间屋的灯都浮上来了。沿屋顶回水下街。',4.71);q.water=-1.55;}
+  if(q.cords===7){hint(s,'三家窗灯都浮上来了。守住最后一程，船稳再靠岸。',4.71);q.water=-1.55;}
   return true;
 }
 export function driftCut(s,g,d){

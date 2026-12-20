@@ -16,6 +16,7 @@ import { edition, preceding } from './ebb/oath.js';
 import { foilPointer } from './ebb/foil-sight.js';
 import { driftCueFrame } from './ebb/drift-guide.js';
 import { driftBeaconLayer } from './ebb/drift-sight.js';
+import { warmBerth } from './ebb/night-hull-ink.js';
 import { filmAperture } from './ebb/film-aperture.js';
 import {iceClaspPose} from './ebb/ice-relay.js';
 import {recordHand} from './ebb/record-hand.js';
@@ -135,6 +136,7 @@ const editor = bindingEditor(document.querySelector('#key-editor'), (value) => w
 const opt = preferences();
 const saves = progress(read, write, key);
 const saved = saves.current();
+warmBerth(saved.value?.state);
 const journey = new Crossing(seed, saved.value, opt, {
   previous: () => qa ? null : read(SAVE) || read('embernight.vigil.r3'),
   recovered: saved.recovered,
@@ -149,6 +151,7 @@ const journey = new Crossing(seed, saved.value, opt, {
       if (file.size <= 1024 * 1024) {
         try { value = JSON.parse(await file.text()); } catch { value = null; }
       }
+      if (value?.state && validCheckpoint(value)) await warmBerth(value.state);
       loaded(value);
       manualFrame();
     };

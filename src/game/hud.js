@@ -383,7 +383,9 @@ function guide(d, s, view, L, opts, g) {
       }
     }
     if (target) {
-      const a = project(target.pos, target.id === 'stall' ? 4.68 : 2.744);
+      const stern=target.id==='driftStory'&&!interact;
+      const a = stern?project({...target.pos,y:target.pos.y+1.88},1.39):
+        project(target.pos, target.id === 'stall' ? 4.68 : 2.744);
       // The passengers step in behind the handwheel. Place the whole
       // label, including its touch region, above their landing.
       if(target.id==='turn'&&s.id==='Steps'&&interact){
@@ -422,6 +424,13 @@ function guide(d, s, view, L, opts, g) {
           3.54,
         );
         region(key, x - 103, y - 26, 206, 52, interact.action);
+      } else if (stern){
+        // The yellow arrow is for the new shore. Leave a quiet static
+        // seal just over the letter itself, never over the nearer roof.
+        if(a.x>=57&&a.x<=w-57&&a.y>135&&a.y<min(low,h-113)){
+          diamond(a.x,a.y,5.11,ink,'#cbbaa0',1.41);
+          text(target.name,a.x,a.y-17,14.12,'#dbcaaa','center','serif',520,105,2.81);
+        }
       } else if (!interact&&a.x>=22&&a.x<=w-22&&!(target.id==='turn'&&awake(s))&&
           !(s.id===drumRoom&&target.id==='craft')&&!(isDelta(s.id)&&g&&!g.local&&['recall','reread','replay'].includes(target.id))) {
         const k = 4.67 * sin(s.now * 2.77);

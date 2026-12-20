@@ -115,7 +115,7 @@ import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 import {docketBench,docketChoice} from './docket.js';
 import {paperHomeRoom,paperRack} from './paper-home-layout.js';
 import {mountPaperHome,paperEavesGlow} from './paper-home-set.js';
-import {mountDrift,mountTrestleRig} from './drift-stage.js';
+import {mountDrift,mountTrestleRig,nightPainter} from './drift-stage.js';
 import {mountFilmSlit} from './film-aperture-set.js';
 import {mountShadeLamps} from './shade-lamp-set.js';
 import {mountReelExit} from './reel-exit-set.js';
@@ -510,7 +510,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
       renderTrestle(action);yard.draw(s,f,action);
     }};
   }
-  const floating=mountDrift(o,group,put,mat,batch),clockGate=mountClockBank(o,group,batch,mat);
+  const clockGate=mountClockBank(o,group,batch,mat);
   if(o.id===counterEntry){
     put('ReceiptCounter',counterStand.x,counterStand.y,.81,-.41);
     put('NightTillParcels',counterStand.x-1.43,counterStand.y+1.73,.68,.107);
@@ -572,7 +572,6 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
       o.id===scaleRoom&&dist({x:o.x+x,y:o.y+y},scaleFoot)<.015?(paperScale=put('CounterPaperScale',x,y,.492,.134,.015)):
       o.id===mayflyRoom&&x===lampFoot[0]&&y===lampFoot[1]?(mayflyLamps=put('MayflySixLamps91',x,y,1,-.55)):
       put(prop,x,y,1.137*r,.317*side);
-    if(floating)floating.deck.add(solid);
     if(o.id===shadeRoom){const i=shadeLampPosts.findIndex(b=>b.pole[0]===x&&b.pole[1]===y);if(i>=0)shadeKeepers[i]=solid;}
     if(solid===mayflyLamps)lamps.push({x:o.x+x,y:o.y+y,z:1.02,w:.721});
     else if(solid!==paperScale&&o.id!==pendulaRoom&&!kilnWorks(o))lamps.push({x:o.x+x,y:o.y+y,z:o.id===lionCourt?1.224:1.696,
@@ -646,12 +645,11 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const witness=mountBasinWitness(o,put);
   const rub=o.id===heart?put('UnderRubbingSlate',basinNote.x-o.x,basinNote.y-o.y,1.068,-.331,.027):null;
   // A room centre is an address for an encounter. Keep a prop here only
-  // when the script actually operates it or the floating deck carries it.
+  // when the script actually operates it.
   const focus=o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':
-    o.id===rookRoom||o.id===pendulaRoom||floating?colors[2]:null;
+    o.id===rookRoom||o.id===pendulaRoom?colors[2]:null;
   const central=focus?put(focus,0,0,o.boss?1.132:.884,.171):null;
   const rookHubCog=o.id===rookRoom?central?.getObjectByName('BronzeHubCog3'):null;
-  if(floating&&central)floating.deck.add(central);
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
   const renderMayfly=mountMayfly(o,put,creeks[o.id],c,mayflyLamps);
   const swallowLetter=mountSwallowLetter(o,c,batch,mat,group);
@@ -698,7 +696,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     }
     renderBloom(s,frame);renderPetals(s,frame);drawDewCopy(s,frame);renderMayfly(s,t,frame);
     const here=s.id===o.id,combat=here&&!!s.fight;
-    floating?.draw(s,frame);clockGate(s);
+    clockGate(s);
     renderLockGear(combat?s.fight.lockWatch?.scene:null,here?frame.lockShift:null);
     renderLockYard(s,frame);
     for(const [i,part] of pairs.entries()){
@@ -860,6 +858,11 @@ export function mountDelta(scene,kit,light,stage){
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
+    if(id===driftId){
+      const obj=mountDrift(o,batch,light,[crossings.DriftMooring,crossings.RoofLanding,crossings.AxleLanding],roadAllowed);
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     if(id==='Crystal'){
       const obj=mountSnowChapel(o,batch,light,stage.parts,letter(id));
       built.set(id,obj);root.add(obj.group);
@@ -936,7 +939,7 @@ export function mountDelta(scene,kit,light,stage){
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
-        q.v=chapelTrack(way)?mountChapelTrack(way,batch,light):lockApproach(way)?mountLockApproach(way,batch,light):way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
+        q.v=way.slug==='DriftMooring'?nightPainter(way,batch,light):chapelTrack(way)?mountChapelTrack(way,batch,light):lockApproach(way)?mountLockApproach(way,batch,light):way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
           way.bank?mountOuterBank(way,batch,light):way.slug==='KeelboneToGills'?gillLanding(way,batch,light):
           glassLanding(way,batch,light)||walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b),light);
         q.render=way.lung||way.clock?(()=>[]):way.supply?(q.v.userData.drawTea||(()=>[])):way.reed?q.v.userData.drawReedBank:way.measure?q.v.userData.drawMeasure:way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);

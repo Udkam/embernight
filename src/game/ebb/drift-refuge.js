@@ -13,6 +13,34 @@ export function crestWater(q){
   return .65+(q.water-.65)*Math.exp(-.99*remaining);
 }
 
+// Two broken strokes on a crown mark only the *currently* high side of
+// the roof that clears the incoming water. A lower corner can flood while
+// the opposite edge of the same plateau stays dry. Work in metres on the
+// actual roof, including the legacy (unrotated height) save convention.
+export function shelterEaves(q){
+ if(!comingCrest(q))return [];
+ const minimum=crestWater(q)+dryMargin,sec=q.keel?Math.hypot(1,q.roll):1;
+ const strokes=[];
+ for(const r of roofs){
+  const turn=q.keel?q.roll*r.h:0;
+  const middle=X+(r.x-turn)/sec;
+  const h=q.lift+r.h*sec;
+  let l=middle-(r.w-.063)/sec,u=middle+(r.w-.063)/sec;
+  if(Math.abs(q.roll)<1e-9){
+    if(h<minimum+1e-8)continue;
+  }else{
+    const limit=X+(minimum-h)/q.roll;
+    if(q.roll>0)l=Math.max(l,limit);else u=Math.min(u,limit);
+  }
+  if(u-l<.24)continue;
+  for(const k of [-1,1]){
+    const edge=Y+r.y+k*(r.top-.069),near=edge-k*Math.min(.651,(u-l)*.32);
+    strokes.push([{x:l,y:near},{x:l,y:edge},{x:u,y:edge},{x:u,y:near}]);
+  }
+ }
+ return strokes;
+}
+
 function committedFoot(s){
  const p=s.p,d=p.dodge;
  if(!d)return {p,delay:0};
