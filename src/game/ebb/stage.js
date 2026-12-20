@@ -109,6 +109,7 @@ import {mountGlazeCourt} from './glaze-court-set.js';
 import {mountDarkroomWitness} from './darkroom-set.js';
 import {mountShoreSigns} from './shore-signs-set.js';
 import {mountPendulaRite} from './pendula-rite-set.js';
+import {ferryLights} from './pendula-pull.js';
 import {pendulaRoom} from './pendula-rite.js';
 import {fittingProp,kilnPlaces,kilnTrace} from './kiln-trace.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
@@ -459,6 +460,7 @@ function walkway(link,mat,colors,light){
       for(let n=0;n<num;n++){
         const z=(n+.197)*length/num,pt=at(z,(w+.027)*k);
         if((i===1&&z<4.93)||(i===2&&length-z<4.93))continue;
+        if(link.slug==='PendulaToFiretrail')continue;
         b.stone(pt,.176,.566+.147*(n%2),lamp,true,side);
       }
     }
@@ -496,7 +498,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     });
     return item;
   };
-  const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':o.id===pendulaRoom?'PendulaInvertedBell71':kilnWorks(o)?'KilnAshTrough100':colors[2],side=(o.slot+o.book)%2?1:-1;
+  const prop=o.id==='Washbank'?'PaperDryer':o.id==='Album'?'FanPress':kilnWorks(o)?'KilnAshTrough100':colors[2],side=(o.slot+o.book)%2?1:-1;
   if(o.id===airlockRoom){
     lightPaper();
     const water=mountTrialBasin(o,group,batch,light),pull=mountAirlock(o,put,group,batch,light);
@@ -531,7 +533,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const renderLockYard=mountLockYard(o,group,batch,light);
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
-  const renderPendula=mountPendulaRite(o,put);
+  const renderPendula=mountPendulaRite(o,group,batch,light);
   const renderShoreSigns=mountShoreSigns(o,put),renderDarkroom=mountDarkroomWitness(o,put),renderGlazeCourt=mountGlazeCourt(o,put,batch,group,spliceMat||mat),renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put,batch,group,spliceMat||mat),renderWake=mountWake(o,put,mat,batch),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put),renderRehearsal=mountRehearsalFixture(o,put,batch,mat,group);
   let weir=null,docketPress=null,spyglass=null,paperScale=null,lungValve=null,mayflyLamps=null;
   const debt=o.id===debtReceipt.id?mountReceipt(batch,mat,debtReceipt.x-o.x,debtReceipt.y-o.y,debtReceipt.angle):null;
@@ -544,6 +546,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of [paperHomeRoom,glassRoom,lockCourt].includes(o.id)||teaRooms.includes(o.id)?[]:o.props){
+    if(o.id===pendulaRoom)continue;
     if(o.id===rookRoom)continue;
     if(slip){
       if(x===stitchFoot[0]&&y===stitchFoot[1])lungValve=slip.valve;
@@ -647,7 +650,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   // A room centre is an address for an encounter. Keep a prop here only
   // when the script actually operates it.
   const focus=o.id===heart?'AnswerBell':o.id===last?'DrownedCairn':
-    o.id===rookRoom||o.id===pendulaRoom?colors[2]:null;
+    o.id===rookRoom?colors[2]:null;
   const central=focus?put(focus,0,0,o.boss?1.132:.884,.171):null;
   const rookHubCog=o.id===rookRoom?central?.getObjectByName('BronzeHubCog3'):null;
   const c=letter(o.id),drawLungLetter=mountLungLetter(o,put,c,lungValve),drawDewCopy=mountDewCopy(o,put,c);
@@ -743,7 +746,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     }
     witness(s,t,frame);
     const witnessed=o.id===heart&&underLedger(s);
-    if(central)central.visible=o.id!==paperHomeRoom&&(o.id!==pendulaRoom||!finished(s,o.id))&&!witnessed&&!combat&&!frame.juryTheatre&&(!o.quiet||finished(s,o.id));
+    if(central)central.visible=o.id!==paperHomeRoom&&!witnessed&&!combat&&!frame.juryTheatre&&(!o.quiet||finished(s,o.id));
     if(basin){
       basin.visible=!!witnessed;
       basin.rotation.x=s.cut?.name==='bowlDown'?.57*(1-clamp((s.cut.elapsed-.98)/.83)):0;
@@ -973,7 +976,7 @@ export function mountDelta(scene,kit,light,stage){
        lamps.unshift({...kilnPlaces.grate,z:.376,w:.626});
     if(!s.fight){
       const o=islands[s.id];
-      if(o.id===heart||o.id===last||o.id===pendulaRoom||o.id===rookRoom)
+      if(o.id===heart||o.id===last||o.id===rookRoom)
        lamps.push({x:o.x,y:o.y,z:1.76,w:1.14+.167*sin(t*2)});
       const paperLight=paperEavesGlow(s);if(paperLight)lamps.unshift(paperLight);
       if(s.id===heart&&underLedger(s)){
@@ -993,7 +996,8 @@ export function mountDelta(scene,kit,light,stage){
         const v=wakeSkiff(f.wake.depart);lamps.unshift({x:o.x+v.x-.32,y:o.y+v.z,z:.51,w:2.08});
         if(f.wake.beat===0)lamps.unshift({x:o.x+4.224,y:o.y+17.562,z:1.173,w:1.912});
       }
-      for(const p of puzzle(s)?.posts||[])lamps.push({x:p.x,y:p.y,z:.747,w:p.k?1.83:-2.018});
+      if(o.id===pendulaRoom)lamps.push(...ferryLights(s));
+      else for(const p of puzzle(s)?.posts||[])lamps.push({x:p.x,y:p.y,z:.747,w:p.k?1.83:-2.018});
     }
     lamps.sort((a,b)=>dist(a,s.p)-dist(b,s.p));
     return lamps.slice(0,9);
