@@ -12,6 +12,7 @@ import {layReceiptSill} from './receipt-sill.js';
 import {mountRehearsalFixture} from './rehearsal-plate.js';
 import {mountGillWheel} from './gillwheel-set.js';
 import {mountGillHouse,gillRoom,gillLanding} from './gill-house.js';
+import {mountKeelStrand} from './keel-strand.js';
 import {mountLung,mountWhaleSlip} from './whale-slip.js';
 import {mountWolfCairn} from './wolf-cairn.js';
 import {mountCairnSpur} from './wolf-cairn-spurs.js';
@@ -861,6 +862,11 @@ export function mountDelta(scene,kit,light,stage){
     }
     if(id==='Crystal'){
       const obj=mountSnowChapel(o,batch,light,stage.parts,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
+    if(id==='Keelbone'){
+      const obj=mountKeelStrand(o,batch,light,letter(id));
       built.set(id,obj);root.add(obj.group);
       return obj;
     }

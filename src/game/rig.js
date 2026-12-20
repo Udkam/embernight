@@ -44,6 +44,7 @@ import {poseEclipse,eclipseSocket} from './ebb/eclipse-motion.js';
 import {poseOrrery,orrerySocket} from './ebb/orrery-motion.js';
 import {settleSkyFeet} from './ebb/sky-strike.js';
 import {halfBowlPose} from './ebb/flue-performance.js';
+import {poseCaseCrab} from './ebb/keel-strand-crab.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
 
@@ -1025,6 +1026,7 @@ export function mount(scene, model, light, stage) {
       }
       act(e, item, t, pose,frame.reduced,opening&&s.fight?.key==='pier',
         s.id==='Hunt'&&s.fight?.key==='watch');
+      if(e.model==='CaseCrab')poseCaseCrab(s,e,item,frame.reduced);
       if(e.model==='KilnOx')halfBowlPose(e,item);
       if(e.model==='BrassWhale'){
         const outlets=poseWhale(s,e,item,frame.reduced);

@@ -4,6 +4,7 @@ import {gradeProfile} from './graded-path.js';
 import {stain} from './festival-joinery.js';
 import {bendingMould} from './bending-bed.js';
 import {yardFinish} from './shipyard-wash.js';
+import {strandSill} from './keel-strand-bed.js';
 
 const {sin,cos,hypot,abs,min,max}=Math;
 const sat=x=>max(0,min(1,x));
@@ -21,7 +22,9 @@ const cuts={
   scale:.259
  },
  KeelboneToAirlock:{
-  ends:[274,99,11.15,274,141,9.67],
+  // Let the shelf emerge before the narrowest part of the aged lip.
+  // It used to expose 8 mm of the vertical side across the centre.
+  ends:[274,99,10.71,274,141,9.67],
   wet:'48504a',dry:'897c65',
   line:(x,z)=>[120-z,x-273],
   scale:.263
@@ -123,6 +126,7 @@ const cargo=`
   c=zone*(.69+.316*foot)*(.79+.23*h);
   c*=1.-.38*roll-.212*ribshadow;
   c+=vec3(.107,.09,.048)*roll*wear;
+  ${strandSill}
 `;
 const gutter=`
   vec2 a=world.xz-vec2(254.,122.);
