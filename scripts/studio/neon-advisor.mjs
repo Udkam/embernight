@@ -30,6 +30,7 @@ const help = `用法  node scripts/studio/neon-advisor.mjs [--advisor carbon|neo
 只输入可外发的文字摘要。不要输入密钥、工程代码、存档、个人信息或文件路径。`;
 
 class AdvisorError extends Error {}
+class AdvisorTimeout extends AdvisorError {}
 function check(ok, message) {
   if (!ok) throw new AdvisorError(message);
 }
@@ -75,7 +76,8 @@ export async function consult(stage, text, key, signal, advisor='neon') {
   } catch (error) {
     if (signal?.aborted) throw new AdvisorError('已停止等待，已发请求可能计费。');
     const timeout = error.name === 'TimeoutError' || ['UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT'].includes(error.cause?.code);
-    throw new AdvisorError((timeout ? '等待回复超时。' : '网络、TLS 或响应格式异常。') + '请求可能已计费，未重试。');
+    if (timeout) throw new AdvisorTimeout('等待回复超时。请求可能已计费，未重试。');
+    throw new AdvisorError('网络、TLS 或响应格式异常。请求可能已计费，未重试。');
   }
   const reason = {400:'请检查请求参数或密钥',401:'密钥无效',403:'请检查权限和计费',404:'指定模型或接口不可用',429:'达到配额或速率限制'};
   check(response.ok, `Google HTTP ${response.status}，${reason[response.status] ?? '服务未完成请求'}。未重试。`);
@@ -91,6 +93,19 @@ export async function consult(stage, text, key, signal, advisor='neon') {
   check(advice && !control.test(advice) && !sensitive.test(advice) && !advice.includes(key),
     '没有可安全显示的顾问正文。' + suffix);
   return {stage, model, thinking_level:request.generation_config.thinking_level, usage, advice};
+}
+
+// Timeouts do not tell us whether the model finished a paid request.
+// In an interactive session leave a fresh, empty prompt. Never feed
+// the previous brief or confirmation back to the model automatically.
+export async function consultRound({stage,text,key,signal,advisor,session}, stream=stderr) {
+  try {
+    return await consult(stage,text,key,signal,advisor);
+  } catch (error) {
+    if (!(error instanceof AdvisorTimeout) || !session || signal?.aborted) throw error;
+    stream.write(error.message + '本轮没有可采纳的意见，下一轮将重新输入并确认。\n');
+    return null;
+  }
 }
 
 async function pipeText() {
@@ -184,8 +199,9 @@ async function main() {
       const answer = await readPrompt(rl,`\n${request.input}\n\n发送给 ${model} · ${level}（按量计费），输入 ${confirm} 确认，回车取消。\n`);
       if (answer !== confirm || rl.closed) return;
       stderr.write('等待顾问意见…\n');
-      present(await consult(stage,text,key,controller.signal,advisor),json);
-      if (!session) return;
+      const result = await consultRound({stage,text,key,signal:controller.signal,advisor,session});
+      if (result) present(result,json);
+      if (!session || rl.closed) return;
       stage = await readPrompt(rl,'下一轮输入 art / plan / review / verify，直接回车退出。各轮独立，仅复用密钥。\n');
       if (!stage) return;
       check(Object.hasOwn(instructions,stage), '阶段应为 art、plan、review 或 verify。');

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {prepare,consult} from '../scripts/studio/neon-advisor.mjs';
+import {prepare,consult,consultRound} from '../scripts/studio/neon-advisor.mjs';
 
 const script = fileURLToPath(new URL('../scripts/studio/neon-advisor.mjs',import.meta.url));
 const token = 'fake-key-only-for-offline-tests';
@@ -122,6 +122,30 @@ test('failures, incomplete output and unsafe replies never retry, expose secrets
     await assert.rejects(consult('review',story,token),e=>e.message.includes(expected) && !e.message.includes(token));
   }
   assert.equal(fetch.mock.calls.length,cases.length);
+});
+
+test('a timed-out session discards the brief, does not repeat a paid call, and accepts a new independent review',async t=>{
+  const request={stage:'art',text:story,key:token,advisor:'carbon',session:true};
+  let log='';
+  const sink={write(line){log+=line;}};
+  const fetch=t.mock.method(globalThis,'fetch');
+  for(const code of ['UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT']){
+    fetch.mock.mockImplementation(()=>{throw new Error(token,{cause:{code}});});
+    assert.equal(await consultRound(request,sink),null);
+    await assert.rejects(consultRound({...request,session:false},sink),/等待回复超时/);
+  }
+  assert.equal(fetch.mock.calls.length,4);
+  assert.match(log,/可能已计费，未重试/);
+  assert.ok(!log.includes(token)&&!log.includes(story));
+  fetch.mock.mockImplementation(()=>Response.json({...reply,model:'gemini-4-carbon',steps:[output('抬高远岸')]}));
+  const next=await consultRound({...request,stage:'verify',text:'屋脊消失前能否看清河堤？'},sink);
+  assert.equal(next.advice,'抬高远岸');
+  assert.equal(next.stage,'verify');
+  assert.equal(next.model,'gemini-4-carbon');
+  assert.equal(fetch.mock.calls.length,5);
+  assert.ok(!fetch.mock.calls[4].arguments[1].body.includes(story));
+  fetch.mock.mockImplementation(()=>new Response(null,{status:403}));
+  await assert.rejects(consultRound(request,sink),/403/);
 });
 
 test('cancelling in flight aborts the request and reports possible usage',async t=>{
