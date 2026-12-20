@@ -6,6 +6,7 @@ import {poleStarEcho} from './ebb/pole-star-echo.js';
 import {paintRamWake,whaleSplash} from './ebb/whale-wake.js';
 import {paintReedVibration} from './ebb/carillon-echo.js';
 import {millShut} from './tide/upper-yard-layout.js';
+import {paintInkThresholds} from './tide/ink-threshold.js';
 import { bellPulse } from './tide/sparks.js';
 import * as T from '../vendor/three.min.js';
 import { breathe } from './breath.js';
@@ -234,7 +235,7 @@ export function vapor(scene) {
     }
     // The gate's arc follows the actual clipping plane of this exit.
     // It drops on the last kill, across all five directions of the gallery.
-    if (frame.mode === 'play') {
+    if (frame.mode === 'play' && !paintInkThresholds(s,frame,room,dye)) {
       for (const path of room.paths) {
         if(path.to==='Grove'&&millShut(s,frame))continue;
         const sealed = !roadOpen(s, path);
