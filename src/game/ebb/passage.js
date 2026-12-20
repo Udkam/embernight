@@ -55,6 +55,7 @@ import { courseText,dockPrompt,ferrySlip } from './ferry.js';
 import {canalCrossing,canalKey,canalRoom,canalRoute} from './machine-guide.js';
 import {nightPassage} from './night-passage.js';
 import {yardTrip,tripGuide,approachStreet} from './yard-guide.js';
+import {lowerPass,lowerGuide} from './lower-passage.js';
 import {skySignal} from './sky-survey.js';
 import {kilnTraceSignal} from './kiln-trace.js';
 import {serviceEnd,serviceHandle,serviceNote,serviceOpen} from './machine-cut.js';
@@ -168,6 +169,7 @@ export function deepMarker(s,id){
 }
 export function deepTask(s){
   const o=islands[s.id],a=s.tide.arc;
+  const lower=lowerPass(s);if(lower)return lower.clue;
   if(paperAside(s))return paperAside(s);
   if(s.id===driftId&&driftClue(s))return driftClue(s);
   const stage=s.fight?.strokes||[];
@@ -390,6 +392,7 @@ export function deepGuide(s){
 }
 function nextGuide(s){
   if(s.fight||s.cut||s.death||!s.run)return null;
+  const lower=lowerGuide(s);if(lower)return lower;
   const {id,p}=s,room=areas[id],qgoal=journeyGoal(s),a=s.tide.arc;
   if(id===paperHomeRoom&&!paperLand(s)){
     const aim=paperAt();if(dist(p,aim)<1.46)return null;
