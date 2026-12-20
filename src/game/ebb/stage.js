@@ -19,6 +19,8 @@ import {mountLung,mountWhaleSlip} from './whale-slip.js';
 import {mountWolfCairn} from './wolf-cairn.js';
 import {mountFloe} from './floe-stage.js';
 import {mountFloeRoad} from './floe-road.js';
+import {mountSummitRoad} from './summit-road.js';
+import {mountMoraine} from './summit-stage.js';
 import {mountCairnSpur} from './wolf-cairn-spurs.js';
 import {mountHeadgate} from './reed-return-set.js';
 import {debtReceipt,mountReceipt} from './receipt.js';
@@ -464,6 +466,7 @@ function walkway(link,mat,colors,light){
   const ice=mountCairnSpur(link,batch,light);
   if(ice)return ice;
   if(link.slug==='CrustToFloat'||link.slug==='MoraineToFloat')return mountFloeRoad(link,batch,light);
+  if(link.slug==='BiscuitToMoraine'||link.slug==='MoraineToSnowdrift')return mountSummitRoad(link,batch,light);
   if(link.slug==='FloatToWinder')return mountSpringSplice(link,batch,light);
   if(link.slug==='MayflyToPetals')return mountReedCauseway(link,batch,light);
   if(link.slug==='SoundingToWashbank')return mountWhiteTrace(link,batch,light);
@@ -939,6 +942,7 @@ export function mountDelta(scene,kit,light,stage){
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
+    if(id==='Moraine'){const obj=mountMoraine(o,batch,light,letter(id));built.set(id,obj);root.add(obj.group);return obj;}
     if(id==='Float'){const obj=mountFloe(o,batch,light,letter(id));built.set(id,obj);root.add(obj.group);return obj;}
     if(id==='Muzzle'){
       const obj=mountWolfCairn(o,batch,light,letter(id));

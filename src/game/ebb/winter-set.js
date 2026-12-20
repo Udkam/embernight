@@ -6,6 +6,7 @@ import {saddleShoulder,teaPassStone} from './tea-saddle.js';
 import {winterControl} from './winter-banks.js';
 import {crossings,roadAllowed} from './delta.js';
 import {winterCoil,drawWinterCable,winterLineOpen} from './winter-cable.js';
+import {mountSaddle} from './summit-pass.js';
 
 const {sin,cos,min,max,abs,hypot}=Math;
 const coord=(p,h)=>[p[0],h,p[1]];
@@ -66,6 +67,7 @@ export function buildWinterWay(b,way){
  else if(cloister)walkCliff(b,o);else bankFace(b,o);
 }
 export function mountWinterWay(way,batch,light){
+ if(way.slug==='CrustToMoraine')return mountSaddle(way,batch,light);
  const root=new T.Group(),b=batch(),mat=light.material();
  buildWinterWay(b,way);root.add(b.bake(mat));root.name='SnowTrace_'+way.slug;
  root.userData.drawWinter=()=>[];return root;

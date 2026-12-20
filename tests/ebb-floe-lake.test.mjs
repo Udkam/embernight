@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../src/vendor/three.min.js';
 import {clear,tideLand} from '../src/game/land.js';
+import {byway} from '../src/game/tide/ground.js';
 import {lots,within} from '../src/game/terrain.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {islands,crossings,roadAllowed,finished} from '../src/game/ebb/delta.js';
@@ -177,7 +178,10 @@ test('the rifts and torn rafters do not occupy a path, including an unreleased c
      assert.ok(o.props.some(([u,v,r])=>Math.hypot(x-o.x-u,y-o.y-v)<=r+.001));continue;
     }
     const q={x,y};
-    if(rooms.some(id=>clear(q,.01,id))||tideLand.road(q,.001)||gradeProfile(weir.winter,x,y).edge>0||lots.some(l=>within(l,x,y,.003)))
+    // tideLand.road covers the upper city only. Normal lower-town
+    // roads have their own full-width test, even under the two mouths.
+    if(rooms.some(id=>clear(q,.01,id))||tideLand.road(q,.001)||byway(q,.001,true,0x7fffffff)||
+       gradeProfile(weir.winter,x,y).edge>0||lots.some(l=>within(l,x,y,.003)))
      assert.fail(name+' intersects the survey at '+[x,y,h]);
    }
   }
