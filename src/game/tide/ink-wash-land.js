@@ -4,6 +4,7 @@ import {carpentry,frame,interp} from '../ebb/festival-joinery.js';
 import {limb,fan,young} from './grove-arbor.js';
 import {escarpment,sedge} from './ink-marsh.js';
 import {windowWater,windowPine} from './ink-window.js';
+import {inkShores,margin} from './ink-shore.js';
 
 const {sin,cos}=Math,basin=areas.Ink;
 const outline=basin.edge.map(p=>[p.x,p.y]);
@@ -140,8 +141,64 @@ function outcrop(face,rim,offset){
  face(ledges[0],'2b373a');face(ledges.at(-1),'303938');
 }
 
+// The two outlets cut into one bank. Trace its crown on the physical
+// perimeter, interrupting the layered face at the actual swept mouths.
+// The lower bed runs out at different angles, right down into the river.
+function shoreline(face){
+ const section=[
+  [5.11,.063,.31],[5.71,.61,2.13],[5.996,.72,2.94],[6.21,1.18,3.91],
+  [6.57,.689,2.71],[6.83,.21,1.67],[7.16,.31,1.49],[7.38,.583,2.151],
+  [7.681,1.201,3.72],[7.814,1.079,3.37],[8.043,.694,2.06],
+  [8.297,1.217,3.54],[8.353,1.279,3.22],[8.464,.942,3.61],
+  [8.747,.168,1.91],[9.476,.182,1.58],[9.693,.698,3.51],
+  [9.817,1.034,3.91],[10.11,.549,2.76],[10.739,.478,2.73],
+  [10.973,1.294,4.102],[11.254,.924,3.273],[11.692,.197,.683],
+ ];
+ const vertex=i=>outline[i%outline.length];
+ const tangent=i=>{
+  const [ax,az]=vertex(i-1),[bx,bz]=vertex(i+1),d=Math.hypot(bx-ax,bz-az);
+  return [(bz-az)/d,(ax-bx)/d];
+ };
+ const steps=new Set([6,7,8,9,10,11]);
+ for(let i=1;i<section.length;i++){
+  const a=section[i-1][0],b=section[i][0],n=Math.ceil((b-a)*21);
+  for(let j=0;j<n;j++)steps.add(a+(b-a)*j/n);
+ }
+ steps.add(section.at(-1)[0]);
+ let previous,k=1;
+ for(const station of [...steps].sort((a,b)=>a-b)){
+  while(section[k][0]<station)k++;
+  const from=section[k-1],to=section[k],blend=(station-from[0])/(to[0]-from[0]);
+  const [,ledge,reach]=interp(from,to,blend),index=Math.floor(station),f=station-index;
+  const [x,z]=interp(vertex(index),vertex(index+1),f);
+  const [nx,nz]=interp(tangent(index),tangent(index+1),f);
+  const fold=.14*sin(.62*x-2.137*z)+.178*sin(1.112*x+.728*z);
+  const shelf=.61+.27*sin(.681*z+.63*x)-.331*fold;
+  const point=(offset,h)=>{
+   const u=x+nx*offset,v=z+nz*offset;
+   const free=Math.min(...inkShores.map(r=>margin(r.way,u,v)));
+   // Bury the shoulders under the slate at the actual elbow. Nobody
+   // catches a hoof on the broken ledge or steps up onto the soft toe.
+   return [u,Math.min(h,-.126+.41*Math.min(1,free)),v];
+  };
+  const row=[
+   point(-.19,-.081),point(.076,.026+fold*.286),point(.323*ledge,-.09+.286*fold),
+   point(.53*ledge,-.109-.344*shelf),point(.807*ledge,-.263-.263*shelf-.071*fold),
+   point(.937*ledge,-.698-.861*shelf),point(1.124*ledge,-.667-.854*shelf),
+   point(.31*ledge+.41*reach,-1.129-.945*shelf+.63*fold),
+   point(.74*reach,-2.791+.661*fold-.461*shelf),point(reach,-4.945),
+  ];
+  if(previous)for(let j=1;j<row.length;j++){
+   const stone=['444b42','665d44','585642','485345','354945','525649','424c42','263836','253736'][j-1];
+   face([previous[j-1],previous[j],row[j],row[j-1]],stone,0,.821+.278*shelf);
+  }
+  previous=row;
+ }
+}
+
 export function buildWashRim(b){
  const {face}=carpentry(b);
+ shoreline(face);
  windowPine(face);
  escarpment(face,[[-86.563,-.119,18.347],[-79.712,-.123,13.294],[-78.63,-.121,12.827],
   [-77.962,-.093,14.372],[-78.197,-.137,14.847],[-84.217,-.113,18.42]],'33453c');

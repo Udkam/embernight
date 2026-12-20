@@ -127,14 +127,30 @@ const pool=`
    float wisp=grit(eddy*vec2(2.15,4.831)+1.324*bleed+.29*swash);
    float broken=smoothstep(.643,.831,wisp+.146*swash);
    float glaze=fill*(1.-.59*live);
+   // The last cedar cleft empties into the east lip. The spreading
+   // threads dissipate before the invitation, without a closed ripple.
+   if(inkSpring>.5&&gp.x>-72.4&&gp.y<25.1){
+    vec2 trickle=gp-vec2(-63.134,17.071);
+    float run=-.624*trickle.x+.781*trickle.y;
+    float across=.781*trickle.x+.624*trickle.y-.215*sin(run*1.13)+.26*(bleed-.467);
+    float along=max(0.,run);
+    float width=.307+.179*along;
+    float fade=(1.-smoothstep(3.16,8.381,run))*smoothstep(-.317,.079,run)*(1.-.684*live);
+    float fan=(1.-smoothstep(.084,width,abs(across)))*fade;
+    float fork=grit(vec2(3.284*across+.526*bleed,1.157*run-speed*1.71));
+    float hiss=grit(vec2(across*3.4,run*4.793+1.693*fork-speed*2.711));
+    c=mix(c,vec3(.036,.118,.123),.64*fan);
+    c+=vec3(.167,.217,.179)*fan*smoothstep(.483,.81,fork*.584+.611*hiss);
+   }
    vec2 offset=(gp-vec2(${windowMoon.x},24.46))*vec2(.238,.201);
-   offset+=vec2(.038*swash+.118*(bleed-.54),.084*(wisp-.5));
+   float flicker=grit(vec2(.482*gp.x,6.174*gp.y+.852*swash-speed*.41));
+   offset+=vec2(.038*swash+.118*(bleed-.54)+.264*(flicker-.51),.084*(wisp-.5));
    float mirror=1.-smoothstep(.948,1.056,length(offset));
    float halfLight=smoothstep(.918,1.044,length(offset-vec2(.216,-.147)));
    float split=mix(.217+.471*halfLight,1.,inkPhase.w);
    float glint=glaze*mirror*split*(.421+.49*bleed+.108*swash);
    vec3 colour=mix(vec3(.16,.373,.325),vec3(.474,.296,.138),.51*inkPhase.z+.396*inkPhase.w);
-   c+=colour*glint*(.823+.417*inkPhase.w);
+   c+=colour*glint*(.671+.229*inkPhase.w)*(.316+.771*smoothstep(.24,.759,flicker+.16*swash));
    c+=vec3(.091,.129,.128)*broken*glaze*(.39+.383*bleed);
    vec2 drift=gp-inkWake.xy;
    float wake=length(drift+inkWake.zw*.31)-.763+.14*bleed+.048*swash;
@@ -198,6 +214,19 @@ const slab=`
   c=mix(c,c*vec3(.417,.614,.656),damp);
   c+=vec3(.062,.103,.088)*damp*smoothstep(.586,.727,slab);
   c+=vec3(.077,.056,.027)*(1.-smoothstep(.011,.054,abs(depth-.342)))*scuff;
+  if(b.y>25.49&&world.y<.172){
+   // The inkstone continues beneath its two feet. Deep cuts absorb
+   // the warm flecks first. Keep the river line lower than the runnel.
+   float layer=grit(vec2(slant.x+slab*.337,2.714*world.y-.298*b.x+.419*slab));
+   float chip=grit(vec2(4.632*slant.x+.91*layer,1.823*slant.y+world.y*1.51));
+   float band=smoothstep(.412,.837,layer+.306*chip-.136);
+   float submerge=1.-smoothstep(-4.257,-.926,world.y+.39*layer);
+   vec3 peat=mix(vec3(.069,.118,.109),vec3(.162,.171,.128),band);
+   peat*=.612+.337*slab+.186*chip+.176*max(0.,n.y);
+   peat=mix(peat,vec3(.022,.058,.069),submerge);
+   peat+=vec3(.094,.135,.118)*(1.-smoothstep(.016,.183,abs(world.y+4.246-.125*layer)))*chip;
+   c=mix(c,peat,(.497+.259*submerge+.137*(1.-layer))*smoothstep(25.49,30.37,b.y));
+  }
   if(b.y<13.217&&b.x< -69.813){
    float wash=world.y+.091*scuff+.108*grit(vec2(b.x*1.328,world.y*4.947));
    float wet=1.-smoothstep(.198,.393,wash);
@@ -215,14 +244,16 @@ export function basinPaint(light,[a,b]){
  pigments(rock);
  Object.assign(rock.uniforms,{printGain:{value:0},atelier:{value:0}});
  const inkPhase={value:new Vector4()},inkHart={value:new Vector4()},inkSpill={value:new Vector4()},inkWake={value:new Vector4()};
- Object.assign(water.uniforms,{inkPhase,inkHart,inkSpill,inkWake,inkSlabs:{value:new Vector4(a.x,a.y,b.x,b.y)}});
- if(water.fragmentShader?.includes(key))water.fragmentShader='uniform vec4 inkPhase,inkHart,inkSpill,inkSlabs,inkWake;\n'+water.fragmentShader.replace(key,pool+key);
+ const inkSpring={value:0};
+ Object.assign(water.uniforms,{inkPhase,inkHart,inkSpill,inkWake,inkSpring,inkSlabs:{value:new Vector4(a.x,a.y,b.x,b.y)}});
+ if(water.fragmentShader?.includes(key))water.fragmentShader='uniform float inkSpring;uniform vec4 inkPhase,inkHart,inkSpill,inkSlabs,inkWake;\n'+water.fragmentShader.replace(key,pool+key);
  if(rock.fragmentShader?.includes(key))rock.fragmentShader=rock.fragmentShader.replace(key,slab+key);
  return {water,rock,update(s,reduced){
   const active=s.id==='Ink'&&!!s.fight;
   const hart=active&&s.fight.key==='hart'&&s.enemies.find(e=>e.model==='Hart'&&e.hp);
   const spill=reflectedSpill(hart);
   const run=reduced||active?0:Math.min(1,s.p.drift||0);
+  inkSpring.value=+(s.p.groveRoot===true);
   inkWake.value.set(s.p.x,s.p.y,Math.cos(s.p.a)*run,Math.sin(s.p.a)*run);
   inkPhase.value.set(reduced?0:s.played||0,+active,+(s.tide.ledger.paper==='won'),+(s.tide.ledger.hart==='won'));
   inkHart.value.set(hart?.x??0,hart?.y??0,+!!hart?.image,0);

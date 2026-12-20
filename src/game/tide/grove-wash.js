@@ -4,6 +4,7 @@ import {groveBeam,groveContact} from './grove-read.js';
 import {groveAllowed} from './grove-bank.js';
 import {trees,wells} from './grove-land.js';
 import {chime} from './script.js';
+import {willowBend} from './willow-bend.js';
 
 const point=q=>'vec2('+q.x.toFixed(4)+','+q.y.toFixed(4)+')';
 const pocket=w=>'length(gp-'+point(w)+')-'+w.r.toFixed(4);
@@ -62,6 +63,7 @@ const bank=`
    peat+=vec3(.583,.281,.079)*warm+vec3(.016,.198,.237)*cold;
    c=peat;
    if(gp.x< -39.8)${overflow}
+   ${willowBend}
    float chimeEdge=length(gp-${point(chime)});
    float path=abs(gp.y-25.161+sin(gp.x*1.113)*.34)+.721*smoke;
    float bankLight=moonTide.y*(1.-smoothstep(.19,1.938,path))*(1.-smoothstep(-49.4,-44.71,gp.x))
@@ -147,6 +149,8 @@ const wood=`
   }
   c+=vec3(.081,.091,.049)*dry;
   c*=1.-damp*.263;
+  if(gp.x> -34.2&&gp.x< -23.8&&gp.y>5.9&&gp.y<12.8&&world.y<.297)
+   ${willowBend}
   if(moonImpact.z>0.&&world.y<1.414){
    float force=1.-smoothstep(.49,1.846,length(gp-moonImpact.xy));
    c+=vec3(.792,.391,.061)*force*(1.-moonImpact.w)*(.31+.62*step(1.5,moonImpact.z));
@@ -176,13 +180,18 @@ const southernPool=`
    delta.x-=12.571*smoothstep(4.982,15.612,delta.x);
    float ripple=grit(delta*vec2(.707,2.948)+.44*scuff);
    float depth=-world.y-.099+.113*(ripple-.51);
-   float sink=smoothstep(.021,.377,depth);
-   float dusk=smoothstep(.283,1.83,depth);
-   vec3 stain=mix(vec3(.214,.185,.119),vec3(.059,.147,.142),sink);
-   stain=willowWash(stain,delta,.862,ripple);
-   stain+=vec3(.114,.122,.108)*smoothstep(.589,.799,ripple)*sink;
-   stain*=.71+.178*scuff+.291*ripple;
-   c=mix(c,mix(stain,vec3(.031,.075,.087),dusk),smoothstep(.054,.099,-world.y));
+   float seam=grit(vec2(.814*delta.x+delta.y*.617,5.371*depth+delta.y*.943+.314*ripple));
+   float veins=grit(vec2(6.148*delta.x+.682*delta.y+ripple*2.8,delta.y*.78+depth));
+   float sink=smoothstep(.109,1.48,depth+.344*seam-.117*veins);
+   float band=smoothstep(.484,.812,veins+.33*seam-.129);
+   vec3 stain=mix(vec3(.183,.152,.092),vec3(.087,.126,.102),sink);
+   stain=willowWash(stain,delta+vec2(.232*seam,1.413*depth),.487*(1.-.52*sink),ripple);
+   stain+=vec3(.078,.072,.038)*band*(1.-.711*sink);
+   stain*=.453+.26*scuff+.314*ripple+.317*seam+.156*veins;
+   float submerged=1.-smoothstep(-4.369,-2.973,world.y+.179*seam);
+   stain=mix(stain,vec3(.026,.065,.071),submerged);
+   stain+=vec3(.093,.159,.139)*(1.-smoothstep(.02,.123,abs(world.y+4.246-.127*ripple)))*band;
+   c=mix(c,stain,smoothstep(.054,.099,-world.y));
   }
  }
 `;

@@ -1,3 +1,5 @@
+import {stain} from '../ebb/festival-joinery.js';
+
 export const beastCrossing=Object.freeze({id:'BeastEarthenNeck',ends:['Grove','Hunt'],shape:'forest-neck',
  points:[[-37.92,8.95,0,2.59],[-38.37,7.19,0,3.72],[-38.69,5.62,0,4.49],
  [-39.22,3.11,0,5.27],[-39.71,.83,0,5.24],[-40.07,-1.47,0,3.96],[-40.48,-3.33,0,2.91]]});
@@ -38,14 +40,14 @@ export function buildBeastShoulder(b,project){
   const p=sections[i-1],q=sections[i];
   if([.15,.34,.62,.88].some(t=>project(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t).edge>-.053))continue;
   const a=[p[0],p[2],p[1]],u=[q[0],q[2],q[1]],A=[p[0]+1.45,p[2]-.36,p[1]+.42],U=[q[0]+1.49,q[2]-.46,q[1]+.49];
-  b.facet([[a[0],-2.14,a[2]],[u[0],-2.14,u[2]],u,a],'4c5244',false,0,.901);
-  b.facet([a,u,U,A],'636c51',true,0,.856);
-  b.facet([A,U,[U[0],-2.14,U[2]],[A[0],-2.14,A[2]]],'414d44',false,0,.846);
+  b.facet([[a[0],-2.14,a[2]],[u[0],-2.14,u[2]],u,a],stain('4c5244'),false,0,.901);
+  b.facet([a,u,U,A],stain('636c51'),true,0,.856);
+  b.facet([A,U,[U[0],-2.14,U[2]],[A[0],-2.14,A[2]]],stain('414d44'),false,0,.846);
   if(i%2===0){
    const [x,h,y]=u;
    for(let k=0;k<5;k++){
     const u=.19*k,t=.31+k*.11;
-    b.facet([[x+u,h+.003,y+.09],[x+u+t,h+.036,y-.22],[x+u+.53,h-.02,y+.21]],k%2?'697355':'7c7854',true,0,.845);
+    b.facet([[x+u,h+.003,y+.09],[x+u+t,h+.036,y-.22],[x+u+.53,h-.02,y+.21]],stain(k%2?'697355':'7c7854'),true,0,.845);
    }
   }
  }

@@ -1,3 +1,4 @@
+import {willowBend} from './willow-bend.js';
 // Applied only to the Hound's work floor. Its world-space water stain
 // follows the bank even while the room palette changes on the threshold.
 const ground=neck=>`
@@ -37,6 +38,15 @@ const ground=neck=>`
     c=mix(c,land,.886*(1.-face));
     c*=mix(vec3(1.),vec3(1.11,1.018,.85)*(.86+.28*silt),face);
   }
+  ${neck?`
+   if(world.z>.16&&world.y<1.01){
+    if(world.y<-.056||n.y<=.68){
+     float joint=grit(vec2(.831*world.x+.527*world.z,world.y*3.951+.328*world.x));
+     c=mix(vec3(.027,.054,.058),vec3(.113,.131,.093),smoothstep(-2.41,.282,world.y+.219*joint));
+     c*=.731+.413*joint;
+    }
+    if(world.y>-.317)${willowBend}
+   }`:''}
 `;
 
 function localPigment(m,layer){
