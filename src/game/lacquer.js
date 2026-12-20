@@ -22,7 +22,9 @@ const vertex = `
     paint = color.rgb;
     world = q.xyz;
     ceramic = vec2(uv.x,1.-uv.y);
-    N = normalize(mat3(modelMatrix) * normal);
+    // Folding silk and telescoping joints use non-uniform scale. Transform
+    // the surface covector before returning from view to world coordinates.
+    N = normalize((normalMatrix * normal) * mat3(viewMatrix));
     sun = (lightSpace * q).xyz * .5 + .5;
     q.y *= vertical;
     gl_Position = projectionMatrix * viewMatrix * q;
