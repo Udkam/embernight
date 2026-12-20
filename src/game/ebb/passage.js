@@ -421,7 +421,7 @@ function nextGuide(s){
     const q=letter(id);
     if(dist(p,q)<1.969)return null;
     line.push(...pathAround(id,p,q,false));
-    return {goal:id,to:id,label:'寄笺',local:true,line,pos:line[0]||q,road:null};
+    return {goal:id,to:id,label:'寄笺',signal:'letter',local:true,line,pos:line[0]||q,road:null};
   }
   // The paper pilot can show how to reach the instrument on request.
   // Neither a lit lamp nor a preview is a second interaction or a solution.

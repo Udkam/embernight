@@ -1,6 +1,6 @@
 // Street signs identify a door. Only the active route may carry the gold
 // needle. Its footprint, tangent and shadow all come from one walkable line.
-import {crossings,crossWays,islands} from './delta.js';
+import {crossings,crossWays,islands,keyhole} from './delta.js';
 import {gradePlan,gradeProfile} from './graded-path.js';
 import {kilnProfile} from './kiln-way.js';
 import {allowDraft} from './kiln-spine.js';
@@ -115,12 +115,33 @@ export function mouthSign(path){
   const q=profile&&gradeProfile(profile,x,y);
   return q&&q.edge<.4?null:{x,y,floor:q?.floor||0};
 }
+
+// The button and its hit rectangle belong to the action that E would
+// actually perform. A broader search can return a different, nearer prop
+// whose interaction radius is shorter. Never put the button on that prop.
+export function guideOffer(s,g,action,distant){
+  if(action)return action;
+  if(!distant||!islands[s.id])return distant;
+  if(distant.id==='challenge'&&(keyhole(s,s.id)||g&&!g.local))return null;
+  if(g&&['recall','reread','replay'].includes(distant.id)&&
+    (!g.local||g.signal==='letter'))return null;
+  // On the far side of a barrier the first step takes priority over a
+  // letter seal projected straight through the obstruction.
+  if(distant.id==='letter'&&g?.signal==='letter'&&g.line?.length>1)return null;
+  return distant;
+}
 export function routeMarker(p,g,project,{w,h,portrait},low){
   const line=g?.line?.length?g.line:g?.pos?[g.pos]:null;
   if(!line)return null;
   // A short first segment must never grow into a ray through a shop.
   // Walk the polyline for a few metres. If it bends, use the local tangent.
   const hero=project(p);
+  if(g.signal==='letter'&&g.local&&line.length===1){
+    const q=line[0],{x,y}=project(q,1.04);
+    if(x>51&&x<w-51&&y>(portrait?157:x<409?165:96)&&y<min(h-86,low)-21&&
+       !(abs(x-hero.x)<46&&y<hero.y&&hero.y-y<91))
+      return {x,y,q,seal:true,showLabel:true};
+  }
   if(g.threshold){
     const q=g.threshold.point,v=project(q,.091),z=project(g.threshold.next,.091);
     const {x,y}=v,d=hypot(x-hero.x,y-hero.y);
@@ -144,7 +165,7 @@ export function routeMarker(p,g,project,{w,h,portrait},low){
     const distance=hypot(x-hero.x,y-hero.y);
     if(distance<30||abs(x-hero.x)<31&&y<hero.y&&hero.y-y<67)continue;
     const a=z&&hypot(z.x-x,z.y-y)>1?Math.atan2(z.y-y,z.x-x):Math.atan2(y-hero.y,x-hero.x);
-    return {x,y,a,q,showLabel:!g.threshold&&distance>69&&x>62&&x<w-62&&!(abs(x-hero.x)<72&&y<hero.y&&hero.y-y<106)};
+    return {x,y,a,q,showLabel:!g.threshold&&g.signal!=='letter'&&distance>69&&x>62&&x<w-62&&!(abs(x-hero.x)<72&&y<hero.y&&hero.y-y<106)};
   }
   return null;
 }

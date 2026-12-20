@@ -20,7 +20,7 @@ import { topLayout, promptCentre, gauge, portraitHUD, keysHUD, touchHUD, message
 import { stroke } from './tide/woodcut.js';
 import { limit } from './tide/keeper.js';
 import { names as deepPlaces, isDelta, islands } from './ebb/delta.js';
-import {drawStreets,routeMarker,throughLine} from './ebb/river-map.js';
+import {drawStreets,routeMarker,throughLine,guideOffer} from './ebb/river-map.js';
 import {drawCoasts,plotTitle} from './ebb/shore-chart.js';
 import { spans, southLanding } from './tide/survey.js';
 import { fork,pilot,awake,pilotLine } from './ebb/skiff.js';
@@ -288,14 +288,16 @@ function guide(d, s, view, L, opts, g) {
   const { p } = s,
     { w, h, u, mx, portrait } = L;
   const { group, text, shade, diamond, icon, region, medallion, circle, segment, glow } = d;
-  const target = nearby(s, true);
+  const interact = nearby(s);
+  const offer = guideOffer(s,g,interact,interact?null:nearby(s,true));
+  const letterRoute=!interact&&g?.signal==='letter'&&(!offer||offer.id==='letter');
+  const target=letterRoute?null:offer;
   const px = view.viewport.scaleX / u,
     low = h - (opts.touch ? 222 : 118);
   const project = (q, z = 0) => {
     const a = view.project(q.x, q.y, z + (q.floor || 0));
     return { x: a.x / u, y: a.y / u };
   };
-  const interact = nearby(s);
   if (!s.fight) {
     const from = areas[s.id],
       road = W.atRoad(p);
@@ -353,7 +355,10 @@ function guide(d, s, view, L, opts, g) {
     }
     if(g&&(traced||isDelta(s.id))&&!following&&!interact&&!s.banner&&!s.tide?.turn&&!s.tide?.pressure){
       const v=routeMarker(p,g,project,L,low);
-      if(v&&(!g.local||s.pin||g.road||!isDelta(s.id))){
+      if(v?.seal&&letterRoute){
+        diamond(v.x,v.y,6.12,ink,pale,1.46);
+        text(g.label,v.x,v.y-18,14.73,bone,'center','serif',590,112,3.29);
+      }else if(v&&(!g.local||s.pin||g.road||!isDelta(s.id)||letterRoute)){
         glow(v.x,v.y,22,'#ffcf6741');
         icon('arrow',v.x,v.y,11.21,gold,v.a);
         if(v.showLabel&&!g.road)text(g.label,v.x,v.y+20,14.73,pale,'center','body',590,112,3.29);
@@ -385,6 +390,7 @@ function guide(d, s, view, L, opts, g) {
     if (target) {
       const stern=target.id==='driftStory'&&!interact;
       const a = stern?project({...target.pos,y:target.pos.y+1.88},1.39):
+        target.id==='letter'&&!interact?project(target.pos,1.04):
         project(target.pos, target.id === 'stall' ? 4.68 : 2.744);
       // The passengers step in behind the handwheel. Place the whole
       // label, including its touch region, above their landing.
@@ -432,7 +438,7 @@ function guide(d, s, view, L, opts, g) {
           text(target.name,a.x,a.y-17,14.12,'#dbcaaa','center','serif',520,105,2.81);
         }
       } else if (!interact&&a.x>=22&&a.x<=w-22&&!(target.id==='turn'&&awake(s))&&
-          !(s.id===drumRoom&&target.id==='craft')&&!(isDelta(s.id)&&g&&!g.local&&['recall','reread','replay'].includes(target.id))) {
+          !(s.id===drumRoom&&target.id==='craft')) {
         const k = 4.67 * sin(s.now * 2.77);
         diamond(a.x, a.y + k, 8.62, ink, gold, 1.691, 1.233);
         diamond(a.x, a.y + k, 3.92, pale);
