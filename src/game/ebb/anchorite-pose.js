@@ -2,6 +2,7 @@
 // child's joints. Sample the existing score each frame, including on resume.
 import {ahead,clamp,direction,dist,wrap,PI} from '../land.js';
 import {finalKey} from './courts.js';
+import {clockReply} from './seventh-score.js';
 
 const {sin,min,max}=Math;
 const ease=x=>{const t=clamp(x);return t*t*(3-2*t);};
@@ -220,17 +221,33 @@ function perform(s,e,u,root,j,reduced){
  windup(j,key,rise*(1-drop),drop*out,turning*out,reduced);
 }
 
+// In the broken pose the bell and the bowl lean past the combat cylinder.
+// Keep just the transformed boxes, never a pooled actor or its mesh.
+const outlines=new WeakMap();
+function silhouette(part){
+ part.updateWorldMatrix(true,false);
+ const box=part.geometry.boundingBox,points=[];
+ for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])
+  for(const z of [box.min.z,box.max.z]){
+   const p=box.min.clone().set(x,y,z).applyMatrix4(part.matrixWorld);
+   points.push({x:p.x,y:p.z,z:p.y});
+  }
+ return points;
+}
+export function clockOutline(s,e){
+ const pose=outlines.get(e);
+ return pose&&pose.time===s.now&&pose.stagger===e.stagger?pose.boxes:null;
+}
 export function poseAnchorite(s,e,item,pose,reduced){
  const b=s.fight,u=b?.bellScore;
+ outlines.delete(e);
  restoreHeels(item.parts);
  if(b?.key!==finalKey||!u||!e.hp||e.gather||e.phaseTime||e.transform)return null;
  const {root,parts:m}=item,j=hands(m);
- if(e.attack){
-  swing(j,e.attack.id,pose);
-  plant(e,root,m);
-  return e.attack.id;
- }
- perform(s,e,u,root,j,reduced);
+ if(e.attack)swing(j,e.attack.id,pose);
+ else perform(s,e,u,root,j,reduced);
  plant(e,root,m);
- return null;
+ if(clockReply(s)===e)
+  outlines.set(e,{time:s.now,stagger:e.stagger,boxes:[j.head,j.bell,j.bowl,j.body,...j.ties].map(silhouette)});
+ return e.attack?.id??null;
 }

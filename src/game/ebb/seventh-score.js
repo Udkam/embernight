@@ -307,6 +307,19 @@ export function bellInteract(s){
   q.expires=min(q.expires,s.fight.timer+(q.name==='bend'?z.wind-z.t+.25:.31));
   return relief(s,e,u,q.name==='bend'?'光已折向空处':'冷釉封火');
 }
+// A guard can open the keeper to an execution without stopping his clock.
+// Share the same physical clearance through the return and the next windup,
+// but only the score knows if the second beat was actually interrupted.
+const spentBeat=(s,z)=>!s.fight.strokes?.some(q=>q.id===z.mark&&!q.hit&&!q.cut);
+export function clockReply(s){
+  const u=activeBell(s),c=u?.chain;
+  if(!c||s.fight.coda)return null;
+  const e=owner(s);
+  if(!e)return null;
+  if(c.ended==='parry'&&!u.live)return e.stagger>0||s.fight.timer<u.next?e:null;
+  if(c.ended||c.step<2||c.step>3)return null;
+  return e.stagger>0||c.step===3||!u.live||spentBeat(s,u.live)?e:null;
+}
 export function bellCue(s){
   const u=activeBell(s),z=u?.live;
   if(!u)return '';
@@ -325,7 +338,13 @@ export function bellCue(s){
     if(z.reply)return '钟腕已松 · 趁收势出刀';
     return {approach:'收钟横压 · 退到圈外，或回刀截响',dodge:'脚印落两响 · 回刀只截头响',parry:'横钟不可挡 · 侧移或回刀截响'}[z.mode];
   }
-  if(z?.name==='chain')return chainNote(z.beat);
+  if(z?.name==='chain'){
+    // The score holds the last note for a few ticks after its hit shape
+    // has left the field. Never invite a second guard in that gap.
+    if(z.beat===2&&spentBeat(s,z))return '下一拍还在 · 离开旧脚印';
+    if(z.beat===3&&spentBeat(s,z))return '钟舌将落 · 留意新脚印';
+    return chainNote(z.beat);
+  }
   // The clock keeps running in the short gaps between the four strokes.
   // Keep the last footprint in mind until the keeper commits to a new one.
   if(!z&&runningChain(u.chain))
@@ -344,7 +363,8 @@ export function bellCue(s){
   }
   const boss=owner(s);
   if(boss?.stun>0&&!s.fight.coda){
-    if(u.chain?.ended==='parry')return '钟腕已松 · 趁收势出刀';
+    if(u.chain?.ended==='parry')return boss.stagger>0||s.p.swing?.key==='execute'?
+      '半声折断 · 钟腕已松':'钟腕已松 · 趁收势出刀';
     if(u.chain?.ended==='recover')return '钟舌已沉 · 现在反击';
     if(u.ear?.used&&u.chain?.step===0)return '空响 · 现在反击';
   }

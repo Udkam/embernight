@@ -6,6 +6,8 @@ import {oilRun} from './oil-yard-replay.mjs';
 import {habit} from './pilot.mjs';
 import {passage} from './ebb-pilot.mjs';
 import {actorStage} from './ebb-actor-stage.mjs';
+import {anchoriteReplay} from './ebb-anchorite-replay.mjs';
+import {bossNote} from '../src/game/ebb/signs.js';
 import {fishAtSluice} from '../src/game/tide/sluice-cues.js';
 import {applyLayout,standard} from '../src/game/layout.js';
 import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
@@ -65,12 +67,21 @@ function plate(width,height,reduced=false,options={}){
  };
  function render(s,floor=false){
   const p=s.p,e=s.enemies[0],court=areas[s.id];
-  const spread=clamp(1.26-dist(p,court)*.085),open=clamp(.351+.119*spread);
-  const f=s.id==='Epicycle'?orreryView(court,p,e,ratio):s.id==='Umbra'?
+  const spread=clamp(1.26-dist(p,court)*.085),master=s.id==='DryHeart';
+  const open=clamp((master?.655:.351)+.119*spread);
+  const f=s.id==='Epicycle'?orreryView(court,p,e,ratio):s.id==='Umbra'||master?
    {x:mix((p.x+e.x)/2,court.x,.183+.281*spread),z:mix((p.y+e.y)/2,court.y,.231+.316*spread)-.741*open,
     phi:mix(portrait?.941:.766,portrait?.956:.674,open),w:portrait?mix(17.6,23.4,open):mix(24.681,30.238,open)}:
    {x:p.x+clamp((e.x-p.x)*.206,-2.63,2.63),z:p.y+clamp((e.y-p.y)*.151,-1.943,1.943),
     phi:portrait?.941:.766,w:portrait?14.942:22.822};
+  // The second phase frames the pair more steeply than the six-seal
+  // introductions. These exchanges happen before the refuge is requested.
+  if(master&&e.phase>=2){
+   const span=Math.max(Math.abs(p.x-e.x),Math.abs(p.y-e.y)*ratio*.716);
+   f.x=mix(p.x,e.x,.493);f.z=mix(p.y,e.y,.472);f.phi=portrait?1.08:.823;
+   f.w=Math.max(f.w,span+(portrait?6.73:9.238),portrait?19.4:Math.max(31.7,ratio*18.166));
+   if(p.swing?.key==='execute')f.w*=.951;
+  }
   const top=f.w*(runtime.touch&&!portrait?1.031:1);
   const z=f.z+(runtime.touch?(portrait?1.853:.094):-.381),y=.675+(p.floor||0);
   cam.left=-top/2;cam.right=top/2;cam.top=top/ratio/2;cam.bottom=-cam.top;
@@ -286,4 +297,155 @@ test('four simultaneous damage reports preserve both equal hits on the airborne 
   }
  }});
  assert.ok(found);
+});
+
+function firstClock(){
+ const j=anchoriteReplay(4,'beat1');
+ wait(j,267);j.press('guard');
+ return j;
+}
+function clearClock(frame,actors){
+ const ink=[...frame.labels,...frame.shades],v=new T.Vector3();
+ // Check actual posed vertices, independently of the runtime box projection.
+ for(const name of ['Anchorite','Pilgrim']){
+  actors.named(name).traverse(mesh=>{
+   const a=mesh.geometry?.attributes.position;
+   if(!a||!mesh.visible)return;
+   for(let i=0;i<a.count;i++){
+    v.fromBufferAttribute(a,i).applyMatrix4(mesh.matrixWorld);
+    const p=frame.at({x:v.x,y:v.z},v.y);
+    for(const mark of ink)if(!misses(mark,p))assert.fail((mark.msg??'shade')+' over '+mesh.name);
+   }
+  });
+ }
+}
+
+test('breaking the actual second beat hands the catch to the third toll, with one prompt outside the moving bell',async()=>{
+ const actors=await actorStage(),j=firstClock(),s=j.s,e=s.enemies[0];
+ const views=screens.map(args=>plate(...args));
+ for(let n=268;n<=420;n++){
+  j.step({});
+  if(n<274)continue;
+  const caught=n<309,late=n>=381;
+  if(!late){
+   assert.match(bossNote(s,e),/半声折断 · 钟腕已松/);
+   assert.equal(s.tide.arc.ring,caught?2:0);
+  }
+  const shown=[274,288,308,309,320,334,367,401].includes(n);
+  for(let i=0;i<screens.length;i++){
+   const [w,h,quiet]=screens[i];
+   if(i===0||i===2)actors.show(s,quiet,w/h);
+   const frame=views[i](s),key=quiet?'重  处决':'L  处决';
+   if(!late){
+    check(frame,[key,caught?'完美弹反':'第三声',caught?'15':'124']);
+    assert.equal(frame.labels.length,3);
+    assert.equal(frame.shades.length,1);
+    assert.ok(labelsFor(frame,caught?'15':'124')[0].x<frame.at(e).x);
+    if(!caught)assert.ok(labelsFor(frame,'第三声')[0].x>frame.at(e).x);
+   }else{
+    assert.ok(!labelsFor(frame,'完美弹反').length);
+    assert.ok(!labelsFor(frame,'半声折断').length);
+   }
+   if(shown)clearClock(frame,actors);
+  }
+ }
+});
+
+test('a buffered heavy spends the prompt once without reviving the old break or hiding the two real damages',async()=>{
+ const actors=await actorStage(),j=firstClock(),s=j.s,e=s.enemies[0];
+ wait(j,42);
+ const hp=e.hp,cp=checkpoint(s);
+ assert.ok(validCheckpoint(cp));
+ const old=replayTheater(cp).s;
+ assert.ok(!old.fx.some(f=>f.kind==='word'));
+ assert.match(bossNote(old,old.enemies[0]),/半声折断/);
+ actors.show(old);
+ check(plate(1280,720)(old),['L  处决','124']);
+ check(plate(390,844,true,{numbers:false,touch:true})(old),['重  处决']);
+ j.press('heavy');
+ for(let n=310;n<=451;n++){
+  j.step({});
+  if(![349,350,372,401,416,440,450].includes(n))continue;
+  if(n===350){
+   assert.equal(s.p.swing.key,'execute');
+   assert.equal(s.p.swing.target,e.id);
+  }
+  if(n===372){
+   assert.equal(e.stagger,0);
+   assert.equal(hp-e.hp,79);
+  }
+  for(const [w,h,quiet,opt] of screens){
+   actors.show(s,quiet,w/h);
+   const frame=plate(w,h,quiet,opt)(s);
+   clearClock(frame,actors);
+   const key=quiet?'重  处决':'L  处决';
+   assert.equal(labelsFor(frame,key).length,n===349?1:0);
+   if(n===372){
+    check(frame,['124','79','+8','第三声']);
+    assert.ok(labelsFor(frame,'+8')[0].x>frame.at(e).x);
+    assert.ok(labelsFor(frame,'79')[0].x<frame.at(e).x);
+   }
+   if(n>=350){
+    const old=['完美弹反','半声折断','破势','重击 · 回钟'];
+    assert.ok(!frame.labels.some(q=>old.includes(q.msg)));
+   }
+  }
+ }
+});
+
+test('a premature guard breaks poise on the return but never erases the late landing',async()=>{
+ const actors=await actorStage(),j=anchoriteReplay(4,'beat1'),s=j.s,e=s.enemies[0];
+ wait(j,249);j.press('guard');
+ for(let n=250;n<=504;n++){
+  j.step({});
+  if(![270,274,309,334,380,420,504].includes(n))continue;
+  if(n===270){assert.match(bossNote(s,e),/可弹开/);continue;}
+  assert.equal(s.fight.bellScore.chain.ended,null);
+  if(n===504){
+   assert.equal(s.p.hp,47);
+   assert.match(bossNote(s,e),/留意新脚印/);
+   for(const [w,h,quiet,opt] of screens){
+    actors.show(s,quiet,w/h);
+    const loss=plate(w,h,quiet,opt)(s);
+    check(loss,['−23']);
+    clearClock(loss,actors);
+   }
+   continue;
+  }
+  assert.equal(s.p.hp,70);
+  assert.match(bossNote(s,e),/离开旧脚印|离开旧落点/);
+  assert.doesNotMatch(bossNote(s,e),/折断|钟腕已松|可弹开/);
+  if(n===420)assert.ok(s.fight.strokes.some(z=>z.clockBeat===3&&!z.hit));
+  for(const [w,h,quiet,opt] of screens){
+   actors.show(s,quiet,w/h);
+   const frame=plate(w,h,quiet,opt)(s),key=quiet?'重  处决':'L  处决';
+   clearClock(frame,actors);
+   if(n===274)check(frame,['弹反','9']);
+   if(n===309)check(frame,[key,'第三声','110']);
+   assert.ok(!frame.labels.some(q=>q.msg==='半声折断'||q.msg==='完美弹反'));
+  }
+ }
+});
+
+test('a real return from beyond reach can miss and leaves both charges spendable',async()=>{
+ const actors=await actorStage(),j=anchoriteReplay(4,'beat1'),s=j.s,e=s.enemies[0];
+ wait(j,189,{x:1,y:0});wait(j,78);j.press('guard');wait(j,7);
+ assert.ok(dist(s.p,e)>8&&e.stagger>0);
+ actors.show(s);
+ const out=plate(1280,720)(s);
+ check(out,['破势','完美弹反','15']);
+ assert.ok(!labelsFor(out,'L  处决').length);
+ const hp=e.hp;
+ wait(j,35);
+ assert.ok(s.p.swing.key==='return'&&s.p.swing.beat&&!s.p.swing.hit);
+ assert.ok(dist(s.p,e)>4&&dist(s.p,e)<6);
+ assert.equal(s.tide.arc.ring,2);
+ assert.equal(e.hp,hp);
+ for(const [w,h,quiet,opt] of screens){
+  actors.show(s,quiet,w/h);
+  const frame=plate(w,h,quiet,opt)(s);
+  check(frame,[quiet?'重  处决':'L  处决','完美弹反','重击 · 回钟','15']);
+  assert.ok(!labelsFor(frame,'第三声').length);
+  clearClock(frame,actors);
+ }
 });

@@ -3,6 +3,8 @@ import {primary} from './layout.js';
 import {selectMark} from './intent.js';
 import {bells} from './contact.js';
 import {penAngle} from './ebb/strokes.js';
+import {clockReply} from './ebb/seventh-score.js';
+import {clockOutline} from './ebb/anchorite-pose.js';
 import {atSluice,cordAtSluice,fishAtSluice,palmAtSluice} from './tide/sluice-cues.js';
 
 // One undirected press can claim at most one broken enemy. The other
@@ -17,6 +19,40 @@ function current(s,it){
  if(it.msg==='重击 · 回钟'&&s.tide?.arc)return s.tide.arc.ring===2;
  if(it.msg==='先碎钟')return bells(s).some(b=>b.answer);
  return true;
+}
+
+// A returning blade might still miss. Keep the charge in the existing
+// gauge; the third toll replaces the catch only once it has really sounded.
+function clockReport(s,labels,clock){
+ const ringing=labels.findLast(it=>it.rank===1&&(it.msg==='第三声'||it.msg==='第三声 · 逆轮收轨'));
+ const g=s.p.swing,queued=s.p.follow?.kind==='return'||g?.key==='return'&&!g.beat;
+ const taking=g?.key==='execute'&&g.target===clock.id&&!g.beat;
+ return labels.filter(it=>{
+  if(taking&&it.rank===0&&it.serial===clock.id)return false;
+  if(it.rank!==1)return true;
+  if(it.msg==='半声折断')return false; // Already on the keeper's status line.
+  if(!clock.stagger&&it.msg==='破势')return false;
+  if(queued&&it.msg==='重击 · 回钟')return false;
+  if(it.msg==='完美弹反'||it.msg==='弹反')return !ringing||ringing.serial<it.serial;
+  return true;
+ });
+}
+
+function reserveClock(s,e,at,px,boxes,opening){
+ if(opening)boxes.push({...at(s.p,1.21),a:px*1.69,b:px*1.14});
+ const parts=clockOutline(s,e);
+ if(!parts){
+  if(!opening)return;
+  // A UI-only render (for instance before the first resumed 3D frame).
+  boxes.push({...at(e,3.62),a:px*2.31,b:px*1.97});
+  return;
+ }
+ for(const part of parts){
+  const pts=part.map(q=>at(q,q.z));
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
+  boxes.push({x:(l+r)/2,y:(t+b)/2,a:(r-l)/2+4,b:(b-t)/2+4});
+ }
 }
 
 // Keep the cuts in a ring open. Reserving the entire enclosing box would
@@ -73,7 +109,7 @@ function paintedEdges(s,at){
 
 // Use the same projected space as the text. A low camera, an airborne
 // opponent and a stooping fighter must not share a fixed screen offset.
-function reserveActors(s,at,px,boxes){
+function reserveActors(s,at,px,boxes,clock){
  for(const q of [s.p,...s.enemies]){
   if(!q.hp||q.targetable===false)continue;
   const hero=q===s.p,height=hero?2.4:(q.size||1)*(q.boss?2.96:2.21);
@@ -81,6 +117,7 @@ function reserveActors(s,at,px,boxes){
   const head=at(q,base+height),feet=at(q,base+.16);
   boxes.push({x:head.x,y:(head.y+feet.y)/2,a:px*(hero?.66:Math.max(.56,q.r)),
    b:Math.abs(feet.y-head.y)/2+px*(q.boss?.45:.31)});
+  if(q.model==='Anchorite')reserveClock(s,q,at,px,boxes,clock===q);
  }
  for(const q of s.shots){
   if(q.dead||q.ally)continue;
@@ -164,7 +201,8 @@ export function combatFeedback(placeLabels,labels,occupied,s,at,px,L,d){
   frames.delete(d);
   return placeLabels(labels,occupied,w,h);
  }
- const live=labels.filter(it=>current(s,it));
+ const clock=clockReply(s);
+ const live=(clock?clockReport(s,labels,clock):labels).filter(it=>current(s,it));
  const baseline=placeLabels(live,occupied.slice(),w,h);
  // The original grid may reject one of two simultaneous hits. Retry the
  // omitted numbers in the remaining intervals, respecting their own serials.
@@ -175,14 +213,29 @@ export function combatFeedback(placeLabels,labels,occupied,s,at,px,L,d){
  const prev=frames.get(d),same=prev?.fight===s.fight&&prev.w===w&&prev.h===h;
  const places=new Map();
  const boxes=occupied.slice(),lines=paintedEdges(s,at);
- reserveActors(s,at,px,boxes);
+ reserveActors(s,at,px,boxes,clock);
  const result=[];
  for(const it of baseline){
   const width=d.metrics?.(it.msg,it.size,it.font,700)?.width||0;
   const a=width?(width/2+4)*it.scale:it.a*it.scale;
   const b=(it.size*.54+3)*it.scale;
   const ref=origin.get(key(it)),old=same&&prev.places.get(key(it));
-  const item={...it,a:it.rank===0?Math.max(32,a):a,b};
+  const shade=it.rank===0&&clock&&it.serial===clock.id;
+  const item={...it,a:it.rank===0?Math.max(shade?53:32,a):a,b:shade?Math.max(b,14):b};
+  if(clock){
+   // Leave the keeper's crown to the execution prompt. The actual number
+   // keeps its source side as it changes amount during the automatic cut.
+   const mark=it.rank&&s.fx.find(f=>f.serial===it.serial);
+   const hit=it.rank>1&&mark?.id===clock.id;
+   const healed=mark?.actor<0&&mark.tone==='mint'&&/^\+\d+$/.test(it.msg);
+   const answer=it.rank===1&&['第三声','完美弹反','弹反'].includes(it.msg);
+   if(hit||answer||healed){
+    const side=hit?it.side:clock.id%2===0?1:-1;
+    item.x=at(clock,1).x+side*(px*2.41+a+7);
+    if(hit)item.y=ref.y;
+    else if(healed||it.msg!=='第三声')item.y=Math.min(ref.y,at(s.p,healed?4.41:3.09).y-b-5);
+   }
+  }
   if(old&&Math.hypot(ref.x-old.x,ref.y-old.y)<px*1.5){
    item.x=ref.x+old.dx;item.y=ref.y+old.dy;
   }
