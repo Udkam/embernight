@@ -1,6 +1,6 @@
 // Navigation is measured along the same landings as player motion. Two
 // vertices can share X,Y with 3.6 m of clearance between their floors.
-import { tideLand, dist } from '../land.js';
+import { tideLand, dist, areas, inside } from '../land.js';
 import { wards, avenues } from './wards.js';
 import { ferries, inlets } from './inlets.js';
 import { quays } from './paths.js';
@@ -9,7 +9,8 @@ import {wharfPassages} from './wharf-survey.js';
 import {skiffFloor} from './medicine-skiff.js';
 import {harborGrade,harborLower} from './harbor-layout.js';
 
-import {freightRoad,marketRoad} from './town-layout.js';
+import {freightRoad,marketRoad,section} from './town-layout.js';
+import {groveBank,groveBankBounds} from './grove-bank.js';
 import {westernJoin,westernReturn,goodsGrade} from './port-quarter.js';
 
 const A = [0, 57.8], S = [0, 38.8], N = [0, 19.6], W = [-11.32, 29], E = [11.52, 29],
@@ -33,6 +34,24 @@ const xyz=({points})=>points.map(q=>q.slice(0,3));
 const pos = ([x, y, floor = 0]) => ({ x, y, floor });
 const networks = new Map();
 export const southLanding=pos(U),eastLanding=pos(V);
+
+// The former ferry meets the high root on one continuous surface after
+// the shoal. Keep both ends of the old flat approach in the graph.
+const orchard=[-43.2,20.63],northTurn=[-48.36,11.36];
+const above=([x,y])=>[x,y,section(groveBank,x,y).floor];
+const ridge=groveBank.points.map(above),fork=above([-57.74,22.88]);
+const saddle=[ridge[5],above([-55.38,17.25]),[-51.57,17.81],[-46.24,19.42],orchard];
+const oldFerry=ferries.Parchment.points;
+export const paperLine=p=>[G,orchard,oldFerry[0],...(p.groveRoot?[fork]:[]),oldFerry[1],annex.Ink];
+const mouth=[-48,-2.69],turn=[-42.21,11.99];
+// Pass the entire northwest corner of the press before turning east,
+// leaving space for the skiff to look beyond the next bend from either end.
+const bankLines=[
+  [G,turn,[-47.15,10.63],northTurn,[-47.92,10.22],[-48.96,8.02],[-50.95,5.79],[-51.33,1.07],[-50.82,-2.29],mouth,B],
+  [mouth,[-44.18,.39],[-43.61,4.36],[-41.21,7.51],[-38.4,7]],
+  [orchard,...ridge.slice(0,4),fork,...ridge.slice(4),northTurn],saddle,
+];
+export const exposedLines=p=>p.groveRoot===true?bankLines:[];
 
 const travel = {
   Bend: {"before":[[-112.2,28.5]]},
@@ -69,14 +88,18 @@ export function spans(p) {
     [...ferries.Basin.points,annex.Keel],
     [...ferries.Lintel.points,annex.Loom],
     [annex.Ink, ...ferries.Track.points,annex.Keel],
-    [G,[-43.2,20.63],...ferries.Parchment.points,annex.Ink],
+    paperLine(p),
     [A,[6.5,59.71],[10,59.14],...ferries.Viaduct.points,annex.Loom],
     [G, [-38.4, 7], [-40, -1], B],
     p.bridge === 'ew' ? [W, [0, 29], E] : [S, [0, 29], N],
   ];
   for (const [name,way] of Object.entries(avenues)) {
     const start=seats[way.street], end=seats[way.end];
-    lines.push([start,...(travel[name]?.before || []),...way.points,...(travel[name]?.after || []),...(end ? [end] : [])]);
+    // The roads share two mouths in Bamboo. Carry the ridge straight
+    // across the north court and let the bend visit the southern seat.
+    const from=name==='Ridge'?[avenues.Bend.points[0]]:
+      name==='Bend'?[avenues.Ridge.points[0],start]:[start];
+    lines.push([...from,...(travel[name]?.before || []),...way.points,...(travel[name]?.after || []),...(end ? [end] : [])]);
   }
   lines.push([V,...xyz(marketRoad).slice(1),[3.02,4.92],H]);
   if(p.skiff){
@@ -85,11 +108,7 @@ export function spans(p) {
       [-5.03,42.13,skiffFloor(-5.03,42.13)],seam,U],[seam,berths.turn[0]]);
   }
   if(p.freight)lines.push([[ -8,29,-3.6],...xyz(freightRoad),[-8.67,51.16],[-7.42,54.86],[-5,59.419],A]);
-  if(p.groveRoot){
-    const mouth=[-47.93,-.72],turn=[-42.21,11.99];
-    lines.push([G,turn,[-47.15,10.63],[-50.63,8.19],[-51.07,4.12],[-50.38,.42],mouth,[-48.11,-2.89],B]);
-    lines.push([mouth,[-44.18,.39],[-43.61,4.36],[-41.21,7.51],[-38.4,7]]);
-  }
+  lines.push(...exposedLines(p));
   const heights=points=>points.map(([x,y])=>[x,y,goodsGrade({x,y}).floor]);
   if(p.westWing)lines.push([A,[-5,59.419],...heights([...westernJoin,...westernReturn.slice(2)]),[-39.41,58.63],[-40.58,54.67],annex.Keel]);
   if(p.sluice){
@@ -139,15 +158,20 @@ function create(p, goal) {
   return [...vertices.values()];
 }
 
-function height(p, v) {
+function height(p, v, steps) {
   // Sample at the same pitch as move(). With different pitches a glancing
   // line can pass one test and graze a lamppost in the other.
-  const n = Math.ceil(dist(v, p) / 0.172);
+  const length=dist(v,p),n=Math.ceil(length/.172);
   let floor = p.floor;
   for (let k = 1; k <= n; k++) {
     const q = { x: p.x + (v.x - p.x) * k / n, y: p.y + (v.y - p.y) * k / n };
     if (!tideLand.support(q, p.r || 0.393, { bridge: p.bridge, floor, sluice: p.sluice, freight:p.freight,westWing:p.westWing,groveRoot:p.groveRoot,skiff:p.skiff })) return null;
+    // The northern face of the inkstone is much steeper than the actual
+    // walking sill. Do not leave the bank by climbing that face diagonally.
+    if(!steps&&p.groveRoot&&p.floor===0&&crossesRoot(q,q)&&
+        q.floor-floor>1.14*length/n)return null;
     floor = q.floor;
+    if(steps)steps.push(q);
   }
   return floor;
 }
@@ -164,6 +188,20 @@ function walkable(p,v) {
   return true;
 }
 
+// A diagonal can graze the screw, a notch in the saddle or the visitor
+// well before it reaches a waypoint. Keep turning room on the approach
+// and on reused segments, falling back to body width on a narrow exit.
+function turningRoom(q){
+  if(!q.groveRoot)return null;
+  const press=q.floor===0&&q.x>-54&&q.x<-43&&q.y>-5&&q.y<15;
+  const bank=q.floor>0&&q.x>-61&&q.x<-54&&q.y>11&&q.y<21;
+  if(!press&&!bank&&dist(q,areas.Ink)>4.7)return null;
+  const body=q.r||.393;
+  for(const r of press?[1.14,.89,body+.172]:bank?[.78,body+.172]:[body+.11])
+    if(r>body&&tideLand.support({x:q.x,y:q.y},r,q))return {...q,r,groveRoot:true};
+  return null;
+}
+
 // Rooms have wide aprons behind pillars, trees and the stall. When the
 // centre-line is hidden, find a short approach on the actor's own floor.
 // Try the larger fan first. Only very tight corners need the second pass.
@@ -171,12 +209,22 @@ function approach(p,nodes) {
   const order = (q) => nodes.map((v) => ({ v, d: dist(q,v) + Math.abs(q.floor - v.floor) }))
     .sort((a,b) => a.d - b.d);
   function attach(q, ranked) {
-    const nearby = ranked.filter(({d})=>d<=Math.max(11.3,ranked[0].d+2.3));
+    // The solid invitation in Ink masks the central node from the north.
+    // Compare all reachable exits inside this basin even if the shortest
+    // one lies outside the normal search radius, then test body clearance.
+    const inInk=inside(areas.Ink,q,0);
+    const nearby = ranked.filter(({d,v})=>d<=Math.max(11.3,ranked[0].d+2.3)||inInk&&inside(areas.Ink,v,0));
     nearby.sort((a,b) => a.d + a.v.length - b.d - b.v.length || b.d - a.d);
-    let head = nearby.find(({v})=>sight(q,v))?.v;
+    const wide=turningRoom(q);
+    const shortest=nearby.find(({v})=>sight(q,v));
+    // Leave space to round the corner, without sending the traveller
+    // around the whole saddle when only a narrower exit lies ahead.
+    const clear=wide&&shortest&&nearby.find(({v,d})=>
+      (q.floor===0||d+v.length<=shortest.d+shortest.v.length+2*wide.r)&&sight(wide,v));
+    let head=(clear||shortest)?.v;
     // A long apron can exceed the nearest-node radius. Once its far end
     // is visible keep that forward cue instead of turning back to the pier.
-    if (head?.next && (dist(q,head)<1.247 || dist(q,head.next)>11.3) && sight(q,head.next))
+    if (head?.next && (dist(q,head)<1.247 || dist(q,head.next)>11.3) && sight(clear?wide:q,head.next))
       head=head.next;
     return head;
   }
@@ -219,12 +267,48 @@ function approach(p,nodes) {
 }
 
 const cache = new WeakMap();
+const [left,right,top,bottom]=groveBankBounds;
+const crossesRoot=(a,b)=>Math.max(a.x,b.x)>=left&&Math.min(a.x,b.x)<=right&&
+  Math.max(a.y,b.y)>=top&&Math.min(a.y,b.y)<=bottom;
+
+// A direct sightline between two flat stones can climb a metre over the
+// exposed root. Keep its true changes of grade without adding hundreds of
+// near-duplicate steering targets on either side.
+function rises(line,steps,start,end){
+  const a=steps[start].floor,b=steps[end].floor;
+  let error=.011,cut=start;
+  for(let i=start+1;i<end;i++){
+    const d=Math.abs(steps[i].floor-a-(b-a)*(i-start)/(end-start));
+    if(d>error){error=d;cut=i;}
+  }
+  if(cut===start)return;
+  rises(line,steps,start,cut);
+  line.push(steps[cut]);
+  rises(line,steps,cut,end);
+}
+// Free walking aims for a turning point. A marker several metres along
+// that same heading also needs the height of the tread under it.
+export function followGrade(p,goal){
+  const route=trace(p,goal);
+  if(!p.groveRoot)return route;
+  const line = [];
+  for (const q of route) {
+    const a=line.at(-1)||p;
+    if(crossesRoot(a,q)){
+      const steps=[a];
+      const end=height(a===p?p:{...p,...a,groveRoot:true,skiff:p.skiff},q,steps);
+      if(end!=null&&Math.abs(end-q.floor)<.016)rises(line,steps,0,steps.length-1);
+    }
+    line.push(q);
+  }
+  return line;
+}
 export function trace(p, goal) {
   if (!Object.hasOwn(seats,goal)) return [];
   const key = p.bridge + (p.sluice ? '+' : '-') + (p.freight ? 'f' : '-') + (p.westWing ? 'w' : '-') + (p.skiff?'s':'-') + (p.groveRoot?'g':'-') + goal;
   const last = cache.get(p);
   if (last?.key === key && dist(last, p) < 0.52 && Math.abs(last.floor - p.floor) < 0.35 &&
-      last.line.length && (dist(last,p) < 0.00001 || (dist(p,last.line[0])>0.832 && sight(p,last.line[0])))) return last.line;
+      last.line.length && (dist(last,p) < 0.00001 || (dist(p,last.line[0])>0.832 && sight(turningRoom(p)||p,last.line[0])))) return last.line;
   if (!networks.has(key)) networks.set(key, create(p, goal));
   const head = approach(p,networks.get(key));
   const line = [];

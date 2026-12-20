@@ -1,13 +1,16 @@
 import {areas,inside} from '../land.js';
 import {activeLot,within,surveyFoot,plat,districts,lots} from '../terrain.js';
 import {townFoot,freightRoad,marketRoad} from '../tide/town-layout.js';
+import {rootChart} from '../tide/root-chart.js';
+import {upperYard} from '../tide/upper-yard-layout.js';
+import {exposedLines,paperLine} from '../tide/survey.js';
 import {lower} from '../tide/ground.js';
 
 const {abs,min,max,hypot}=Math;
 // A room is a gameplay boundary. The player only sees a bank where
 // the union of all open surfaces actually drops to water. Split edges
 // at real intersections, including coincident ends on the mill apron.
-function shoreline(shapes){
+function shoreline(shapes,newEdges){
  const strokes=[];
  for(const a of shapes){
   const near=shapes.filter(b=>a!==b&&a.x1>=b.x0&&a.x0<=b.x1&&a.y0<=b.y1&&a.y1>=b.y0);
@@ -35,7 +38,9 @@ function shoreline(shapes){
     const t=(lo+hi)*.5,px=x+t*dx,py=y+t*dy;
     const above=shapes.some(q=>within(q,px-dy*w,py+dx*w));
     if(above===shapes.some(q=>within(q,px+dy*w,py-dx*w)))continue;
-    strokes.push([[x+dx*lo,y+dy*lo],[x+dx*hi,y+dy*hi]]);
+    const line=[[x+dx*lo,y+dy*lo],[x+dx*hi,y+dy*hi]];
+    strokes.push(line);
+    if(!a.room&&newEdges)newEdges.push(line);
    }
   }
  }
@@ -54,6 +59,7 @@ function reach(zone){
  if(!bound){
   const rooms=zone.rooms.map(roomShape),pieces=lots.filter(q=>q.zone===zone);
   const all=[...rooms,...pieces];
+  if(zone===upperYard)all.push(roomShape('Ink'));
   bound={rooms,pieces,x0:min(...all.map(q=>q.x0)),x1:max(...all.map(q=>q.x1)),
    y0:min(...all.map(q=>q.y0)),y1:max(...all.map(q=>q.y1))};
   surveyBounds.set(zone,bound);
@@ -65,11 +71,16 @@ function reach(zone){
 export function outlines(zone,p){
  const {pieces:solids,rooms}=reach(zone);
  const mask=solids.reduce((v,q,i)=>v|(activeLot(q,p.openRoutes||0,p)?1<<i:0),0);
- const key=zone.id+'/'+mask;
+ const opened=zone===upperYard&&p.groveRoot===true;
+ const key=zone.id+'/'+mask+(opened?'/root':'');
  if(cache.has(key))return cache.get(key);
  const courtyards=solids.filter((q,i)=>mask&(1<<i));
- const shapes=[...rooms,...courtyards];
- const survey={zone,shapes,courtyards,shore:shoreline(shapes),
+ // Include the Ink shore in the union only after the shoal. Its east
+ // line disappears where the newly exposed root actually meets it.
+ if(opened)courtyards.push(plat(rootChart(),zone));
+ const shapes=opened?[...rooms,roomShape('Ink'),...courtyards]:[...rooms,...courtyards];
+ const fresh=opened?[]:null;
+ const survey={zone,shapes,courtyards,shore:shoreline(shapes,fresh),fresh,
   x0:min(...shapes.map(q=>q.x0)),x1:max(...shapes.map(q=>q.x1)),
   y0:min(...shapes.map(q=>q.y0)),y1:max(...shapes.map(q=>q.y1))};
  cache.set(key,survey);return survey;
@@ -136,6 +147,33 @@ function drawRoof(d,ring,xy,k,wide){
 const bound=(q,t)=>q.x0<t.x1&&q.x1>t.x0&&q.y0<t.y1&&q.y1>t.y0;
 function localBounds(p,w,h){return {x0:p.x-w,x1:p.x+w,y0:p.y-h,y1:p.y+h};}
 
+// The large map has an engraved, cached city beneath the live overlay.
+// Keep the original paper landing legible through the newly exposed bank.
+// The pale paths stay below the gold of the player's moving pin.
+export function drawExposedBank(d,p,v){
+ if(p.groveRoot!==true)return;
+ const {courtyards,fresh}=outlines(upperYard,p);
+ const k=min(v.rx,v.ry),xy=(x,y)=>v.at({x,y});
+ const view=localBounds({x:v.cx,y:v.cy},v.width*.5/v.rx,v.height*.5/v.ry);
+ if(!courtyards.some(q=>bound(q,view)))return;
+ const detail=v.z>1.26;
+ const shore=fresh.map(([a,b])=>[...xy(...a),...xy(...b)]);
+ if(detail)for(const line of shore)d.segment(...line,'#0c24318c',k*1.32);
+ for(const q of courtyards)if(bound(q,view))regionFill(d,q,xy,q.home==='Haven'?'#375456e0':'#2b504bf2');
+ for(const line of shore)d.segment(...line,'#9ac4a8',max(.91,k*.25));
+ const tracks=exposedLines(p).map(line=>line.map(q=>xy(...q)));
+ const paper=paperLine(p).slice(1);
+ // Stop before the two woodcuts. The revealed section between the old
+ // landing stones meets the root at precisely the same fork as the guide.
+ const end=paper.pop(),last=paper.at(-1);
+ paper.push([last[0]+(end[0]-last[0])*.53,last[1]+(end[1]-last[1])*.53]);
+ tracks.push(paper.map(q=>xy(...q)));
+ for(const line of tracks)d.shape(line,null,'#152a2ec9',max(1.4,k*.72),false);
+ for(const line of tracks)d.shape(line,null,'#b8c6a5d4',max(.77,k*.258),false);
+ for(const q of courtyards)if(bound(q,view))
+  for(const block of q.blocks||[])drawRoof(d,block,xy,k,k>=4);
+}
+
 export function drawCoasts(d,s,xy,k,centre,halfX,halfY,detail=null){
  const view=localBounds(centre,halfX,halfY),drawn=new Set(),wide=!!detail;
  const world=areas[s.id]?.delta;
@@ -146,7 +184,7 @@ export function drawCoasts(d,s,xy,k,centre,halfX,halfY,detail=null){
   const sheet=outlines(zone,s.p);
   if(!bound(sheet,view))continue;
   const {shapes,courtyards,shore}=sheet;
-  for(const id of zone.rooms)drawn.add(id);
+  for(const q of shapes)if(q.room)drawn.add(q.room);
   for(const q of shapes){
    if(!bound(q,view))continue;
    const known=!wide||s.seen[q.room||q.home];

@@ -1,7 +1,7 @@
 import { areas, dist, tideLand } from '../land.js';
 import { lower, pipe, wheel, streets } from './ground.js';
 import { cargo, chime, drain, crank, stall, challenge } from './script.js';
-import { trace } from './survey.js';
+import { trace, followGrade } from './survey.js';
 import { districtNote, cityTask } from './errands.js';
 import { counterTarget } from './undertow.js';
 import {sluiceHint} from './sluice-cues.js';
@@ -212,9 +212,9 @@ export function guide(s) {
   const mark=fork?{key:'answer',name:'桥下铜管'}:
     (gate||s.pin||s.id===goal&&t.arc)?landmark(s,goal):null;
   if(s.id===goal&&!mark)return null;
-  const line = trace(p, mark?.key === 'ward' ? goal : mark?.key || goal);
+  const line = followGrade(p, mark?.key === 'ward' ? goal : mark?.key || goal);
   if (!line.length) return null;
-  const to = line.map((q) => tideLand.site({ ...q, bridge: p.bridge },0.048)).find((id) => id && id !== s.id) || goal;
+  const to = line.map((q) => tideLand.site({ ...q, bridge: p.bridge, groveRoot:p.groveRoot },0.048)).find((id) => id && id !== s.id) || goal;
   const pos = line[0];
   const local = mark && s.id === goal && to === goal;
   const label = local ? (mark.key === 'answer' && !lower(p) ? '下楼梯' : mark.name) : titleOf(to);
