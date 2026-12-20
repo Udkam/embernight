@@ -61,7 +61,8 @@ import { penAngle } from './paint.js';
 import {drawMirrorPane} from './silver-pane.js';
 import {postPacket,paintPacket} from './post-packet.js';
 import {drawWhaleIntake,whaleCourt} from './whale-pressure.js';
-import {drawWolfTrail,wolfRoom} from './wolf-sight.js';
+import {drawWolfTrail,wolfRoom,wolfRanks} from './wolf-sight.js';
+import {paintWolfReach} from './wolf-cairn-reach.js';
 import {paintSharkWake} from './shark-wake.js';
 import {lionCourt} from './lion-watch.js';
 import {mouthSign} from './river-map.js';
@@ -271,15 +272,18 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   }
   drawReversedRails(d,s,project,opts.reduced);
   const layers=b.strokes||[],front=lunarFront(s.id,layers);
+  const prints=s.id===wolfRoom?wolfRanks(layers):null;
   const stagePad=s.id==='Apron'?s.p.r*.226:0;
   const fuseLayout=s.id===lionCourt?lionFuseLayout(s,layers,project,scale,w,h):null;
   if(s.id===lionCourt)paintSnippedFuses(d,s,layers,project,w,h,fuseLayout);
   const well=s.id==='Simmer'?foremostSteam(layers):null;
   const opticOwners=s.id==='Sight'?new Map(s.enemies.map(e=>[e.id,e.model])):null;
-  const list=layers.some(z=>z.kind==='curtain')?[...layers.filter(z=>!z.cuttable),...layers.filter(z=>z.cuttable)]:layers;
+  const list=prints?.size?[...layers.filter(z=>!prints.has(z)),...Array.from(prints.keys()).reverse()]:
+    layers.some(z=>z.kind==='curtain')?[...layers.filter(z=>!z.cuttable),...layers.filter(z=>z.cuttable)]:layers;
   const box=(z,a,x,y)=>project(point(z,a,x,y));
   for(const z of list) {
     if(z.cut||z.veiled>z.t)continue;
+    if(prints&&(z.kind==='paw'||z.kind==='pawline')&&(!prints.has(z)||prints.get(z).hidden))continue;
     if(z.glazeTrack!=null&&z.hit)continue;
     const left=z.wind-z.t,ready=left<=0,t=clamp(z.t/z.wind),a=penAngle(z),width=z.r;
     const danger=z.kind==='refuge',wire=z.cuttable,brush=z.kind==='ink',dry=z.kind==='seal';
@@ -294,14 +298,14 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     const shadowLive=s.id==='Judges'&&ready&&(litCast(z)||z.kind===juryFold&&!z.hit);
     const glass=glassMark(s,z);
     const skyLive=ready&&!z.hit&&skyMark(s.id,z);
-    c.save();c.globalAlpha*=skyLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
+    c.save();c.globalAlpha*=prints?.has(z)&&ready||skyLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
     const thick=ready?3.14:urgent?2.78:1.61;
     const circular=(r,a0=0,span=TAU,n=44)=>Array.from({length:n+1},(_,j)=>project(ahead(z,a0+span*j/n,r)));
     function polyline(pts,col,size){shape(pts,null,col,size,false);}
     const path=(x,y)=>box(z,a,x,y);
     // Preserve an unobstructed face and armour rim in large fields; ground
     // markings remain visible between and behind the feet.
-    if(glass||skyMark(s.id,z)||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
+    if(prints?.has(z)||glass||skyMark(s.id,z)||(s.id===lionCourt&&(z.kind==='fuse'||z.kind==='lionRail'))||(s.id==='Judges'&&z.kind==='judgment')||
       z.shape===juryFold||z.shape==='shade'||z.shape==='reel'||z.shape==='sluice'||z.r>2.9||z.shape==='box'||z.shape==='pleat'||z.kind==='curtain'||z.glazeTrack!=null||brush)
       faces(c,s,project,scale,w,h,true);
     else if(wire||z.kind==='firing')faces(c,s,project,scale,w,h,false);
@@ -316,7 +320,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     if(s.id===whaleCourt&&z.kind==='flux'&&z.pull===-1){
       drawWhaleIntake(d,z,path,opts.reduced);c.restore();continue;
     }
-    if(s.id===wolfRoom&&drawWolfTrail(d,z,path,ready,urgent)){c.restore();continue;}
+    if(prints&&drawWolfTrail(d,z,path,ready,urgent,s.p.r*.226,prints.get(z))){c.restore();continue;}
     if(s.id==='Cutcloud'&&paintTypeBlock(d,z,path,project,scale,t,ready,opts.reduced)){c.restore();continue;}
     if(s.id==='StarExchange'&&surveyCutMarked(z)){
       paintSurveyCut(d,z,s.p.r*.226,project,ready);c.restore();continue;
@@ -412,6 +416,10 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       }else diamond(x,y,ready?7.1:5.11,tint);
     }
     c.restore();
+  }
+  if(prints){
+    c.save();faces(c,s,project,scale,w,h,true);
+    paintWolfReach(d,s,project);c.restore();
   }
   const sky=skyContact(s);
   if(sky){

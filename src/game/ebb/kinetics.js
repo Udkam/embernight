@@ -1,3 +1,4 @@
+import {poseWolf,wolfSocket} from './wolf-cairn-pose.js';
 import {poseEclipseTurn} from './eclipse-pose.js';
 import {groundedBrush} from './brush-weight.js';
 // All local rotations are measured from the authored joint, never a world
@@ -15,6 +16,7 @@ const drape=new Set(['brush','shade','fan','judge','marionette','potter','bride'
 export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
   if(!e.delta)return false;
   const name=e.model,k=e.posture,g=id=>parts[name+id];
+  if(name==='WhiteWolf')return poseWolf(e,root,g,t,walk,move,down,reduced);
   const {drive,load,twist,release,cast,follow}=pose;
   const body=g('Body'),head=g('Head'),breath=sin(t*2.173+e.id);
   const beat=sin(walk)*move,air=sin(t*(e.fly?5.28:3.61)+e.id);
@@ -256,6 +258,7 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
 }
 export function lowerSocket(e,m,place){
   if(!e.delta)return null;
+  if(e.model==='WhiteWolf')return wolfSocket(e,m,place);
   if(e.model==='ShadowCourt')return judgeSocket(e,m,place);
   if(e.model==='Bead'||e.model==='Gecko'){
     const pin=glassSocket(e,m,place);

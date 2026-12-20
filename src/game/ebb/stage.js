@@ -13,6 +13,8 @@ import {mountRehearsalFixture} from './rehearsal-plate.js';
 import {mountGillWheel} from './gillwheel-set.js';
 import {mountGillHouse,gillRoom,gillLanding} from './gill-house.js';
 import {mountLung,mountWhaleSlip} from './whale-slip.js';
+import {mountWolfCairn} from './wolf-cairn.js';
+import {mountCairnSpur} from './wolf-cairn-spurs.js';
 import {mountHeadgate} from './reed-return-set.js';
 import {debtReceipt,mountReceipt} from './receipt.js';
 import {mountCounterReturn} from './measure-return-set.js';
@@ -426,7 +428,9 @@ function court(o,mat,colors,axleRails=null){
   if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&!kilnWorks(o))apron(o,b,colors,thresholdTread,axleRails);
   return b.bake(mat);
 }
-function walkway(link,mat,colors){
+function walkway(link,mat,colors,light){
+  const ice=mountCairnSpur(link,batch,light);
+  if(ice)return ice;
   const sounding=reedLanding(link,batch,mat);
   if(sounding)return sounding;
   const [,,,floor,side,trim,gilt,lamp]=colors,b=batch(),seed=rnd(178);
@@ -850,6 +854,11 @@ export function mountDelta(scene,kit,light,stage){
   };
   const build=(id)=>{
     const o=islands[id];
+    if(id==='Muzzle'){
+      const obj=mountWolfCairn(o,batch,light,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     if(id==='Crystal'){
       const obj=mountSnowChapel(o,batch,light,stage.parts,letter(id));
       built.set(id,obj);root.add(obj.group);
@@ -923,7 +932,7 @@ export function mountDelta(scene,kit,light,stage){
         const {a,b,way}=q;
         q.v=chapelTrack(way)?mountChapelTrack(way,batch,light):lockApproach(way)?mountLockApproach(way,batch,light):way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
           way.bank?mountOuterBank(way,batch,light):way.slug==='KeelboneToGills'?gillLanding(way,batch,light):
-          glassLanding(way,batch,light)||walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b));
+          glassLanding(way,batch,light)||walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b),light);
         q.render=way.lung||way.clock?(()=>[]):way.supply?(q.v.userData.drawTea||(()=>[])):way.reed?q.v.userData.drawReedBank:way.measure?q.v.userData.drawMeasure:way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
         if(['WitherToSnowdrift','ShardgateToTeaBarges','VitrifyToTeaBarges'].includes(way.slug)){
           teaApproach(q.v,way.slug==='WitherToSnowdrift');

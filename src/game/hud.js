@@ -4,6 +4,7 @@ import {expiredFlueTip} from './ebb/flue-floor.js';
 import {expiredGroveTip} from './tide/grove-read.js';
 import { phaseNames } from './tide/bills.js';
 import { tell, bossNote } from './ebb/signs.js';
+import {oldWolfRule} from './ebb/wolf-cairn-read.js';
 import {wordOf} from './ebb/oath.js';
 import {pairMeters} from './ebb/pair-sight.js';
 import {lockMeters} from './ebb/lock-sight.js';
@@ -40,6 +41,8 @@ export function displayedNotice(s){
   if(s.fight&&(s.id==='StarExchange'||s.id==='ReedWeir')&&
     (s.toast?.msg===islands[s.id].rule||s.id==='StarExchange'&&s.toast?.msg==='实心星槽才落脚。脚落后才定斩向，见金缺口可弹。'))return null;
   if((s.id==='Umbra'||s.id==='Epicycle')&&s.fight&&s.toast?.msg===islands[s.id].rule&&
+    bossNote(s,s.enemies.find(e=>e.boss&&e.hp)))return null;
+  if(s.id==='Muzzle'&&s.fight&&(s.toast?.msg===oldWolfRule||s.toast?.msg===islands[s.id].rule)&&
     bossNote(s,s.enemies.find(e=>e.boss&&e.hp)))return null;
   return s.toast;
 }

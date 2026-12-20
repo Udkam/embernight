@@ -1,6 +1,7 @@
 import {proofNote} from './receipt.js';
 import {curtainCue} from './apron-brake.js';
 import {juryHint} from './jury-mask.js';
+import {wolfCue} from './wolf-cairn-read.js';
 import {eclipseHint} from './eclipse-tide.js';
 import {orreryHint} from './orrery-track.js';
 import {mailWaypoint} from './postmark.js';
@@ -192,6 +193,7 @@ export function deepTask(s){
     const theater=filmLine(s);if(theater)return theater;
     const eclipse=eclipseHint(s,boss);if(eclipse)return eclipse;
     const orrery=orreryHint(s,boss);if(orrery)return orrery;
+    const wolf=wolfCue(s,boss);if(wolf)return wolf;
     const cloth=shadeBrief(s);if(cloth)return cloth;
     const authored=bankLine(s)||docketHint(s)||iceHint(s)||scaleClue(s)||mirrorHint(s)||whaleBrief(s);if(authored)return authored;
     const crossing=ferryBeat(s);

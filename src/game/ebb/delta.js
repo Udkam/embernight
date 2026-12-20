@@ -75,7 +75,7 @@ export const books = [
     ['Crust','初霜湾','First Frost', [['Otter','Icicle'],['Fox','Otter']], '冰棱锁步后再横闪','窄窄的冰辙里躺着一根红毛线。你把它拴在手腕上。'],
     ['Moraine','逐雪峰','The Moraine', [['Musk','Icicle'],['Icicle','Fox']], '等鹿刨冰，向角外躲','桦树上刻着两行相反的箭头。向下那行矮得出奇。'],
     ['Float','漂灯湖','Lesser Floes', [['Fox','Otter','Otter']], '狐影会扑向旧脚印，逆着它走','冰下数得清七盏灯。踩到第八块冰，水里亮了一下。'],
-    ['Muzzle','狼烟塔','Wolf Cairn', [['WhiteWolf']], '见爪印离开连线，等二扑再追','狼把绳头吐给你，鼻尖在绳结上拱了一下。'],
+    ['Muzzle','狼烟塔','Wolf Cairn', [['WhiteWolf']], '引开两扑，避过冰上爪痕再追','狼把绳头吐给你，鼻尖在绳结上拱了一下。'],
     ['Snowdrift','盐雪台','Salt Snow', [['Musk','Puffer'],['Fox','Musk','Icicle']], '别把霜痕铺在回头路上','松软的雪堆里埋着一个孤零零的手套。内侧绣着一只鱼。'],
     ['Crystal','葬雪礼堂','White Chapel', [['SnowBride']], '暖灯能解霜，避开合拢的冰花','冰娘取下盖头，那是一整面缀着鱼骨的网。网底已经空了。'],
    ]},

@@ -3,6 +3,8 @@ import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {axleRim,lungTrench,ribHaul,lungRimHeight} from './iron-lung-way.js';
 import {kettleStone,kettleYard} from './kettle-yard.js';
+import {haulingCoat} from './wolf-cairn-finish.js';
+import {slideKnees} from './wolf-cairn-spurs.js';
 const {hypot,sin,cos,abs,min,max}=Math;
 const mix=(a,b,t)=>a+(b-a)*t;
 
@@ -100,5 +102,8 @@ export function lungMesh(b,way,landing=null){
 }
 export function mountLung(way,batch,light,landing){
  const b=batch(),root=new T.Group();
- root.name=way.slug;lungMesh(b,way,landing);root.add(b.bake(light.material()));return root;
+ root.name=way.slug;lungMesh(b,way,landing);
+ root.add(b.bake(way.slug===ribHaul?haulingCoat(light):light.material()));
+ if(way.slug===ribHaul)root.add(slideKnees(way,batch,light));
+ return root;
 }
