@@ -705,14 +705,23 @@ export function mount(scene, model, light, stage) {
         const cool = a.color.getZ(k) > a.color.getX(k) * 1.37;
         const oldWood=groveLamp(o,v);
         const key = [Math.round(v.x / 1.726), Math.round(v.z / 1.79), Math.round(v.y / 2.776),+cool,+retiredNeckLamp,+oldOilLamp,+oldPierLamp,oldMarket,oldWood].join('/');
-        if (!clusters.has(key)) clusters.set(key, { x: 0, y: 0, z: 0, cool, n: 0, retiredNeckLamp, oldOilLamp, oldPierLamp, oldMarket, oldWood });
+        if (!clusters.has(key)) clusters.set(key, { x: 0, y: 0, z: 0, cool, n: 0, retiredNeckLamp, oldOilLamp, oldPierLamp, oldMarket, oldWood, sources: [] });
         const q = clusters.get(key);
+        if (q.sources.at(-1) !== o) q.sources.push(o);
         q.x += v.x;
         q.y += v.z;
         q.z += v.y;
         q.n++;
       }
     });
+  }
+  // The first city shares coordinates with the river districts. Keep the
+  // owners of each glow outside the render receipt. A cutaway can hide a
+  // lamp, a whole district or just one of two meshes feeding the same glow.
+  const sources = [...clusters.values()].map(q => q.sources);
+  function visibleSource(o) {
+    for (; o && o !== model; o = o.parent) if (!o.visible) return false;
+    return o === model;
   }
   const lamps = [...clusters.values()].map((q) => ({
     x: q.x / q.n,
@@ -1308,8 +1317,9 @@ export function mount(scene, model, light, stage) {
         }
     }
     const activeLamps = frame.wardrobe ? [] : lamps.filter(
-      (q) =>
+      (q, i) =>
         inView(q.x, q.y, 6) && !(showNeck&&q.retiredNeckLamp) &&
+        (!s.tide || sources[i].some(visibleSource)) &&
         !stage.keel?.retiredLight?.(s,frame,q) &&
         !(modernDock&&(q.oldPierLamp||Math.abs(q.x)<3.6&&q.y>45.82&&q.y<46.44)) &&
         !(marketCut&q.oldMarket) &&
