@@ -2,6 +2,7 @@ import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {audienceSeat,paperSilkStone} from './backstage.js';
+import {toneInkSill} from './ink-quay-paint.js';
 import {belowCarrier} from './theater-yard.js';
 import {stain} from './festival-joinery.js';
 import {flyBoards,flySill,flyLanding,washCourse} from './wick-rise.js';
@@ -495,6 +496,7 @@ export function mountBackstageWay(way,batch,light){
  // A room print on this lower surface would shine through every seam.
  if(way.silk.kind==='sceneCarrier'||way.silk.kind==='flyloft')mat.uniforms.printGain={value:0};
  mat.uniforms.bakedClay.value=['paperSilk','flyloft','audienceUnderwalk','dyePress'].includes(way.silk.kind)?0:.53;mat.uniforms.quay.value=way.silk.kind==='paperSilk'?1:1.14;
+ if(way.slug==='AlbumToWings')toneInkSill(mat);
  const lumber=['sceneCarrier','rigSill','proscenium'].includes(way.silk.kind);
  if(lumber){
   mat.uniforms.printGain={value:0};

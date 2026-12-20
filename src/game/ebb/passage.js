@@ -33,6 +33,7 @@ import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {squadLabel} from './squad.js';
 import {catchCue} from './catch-cue.js';
 import {washTactic} from './wash-reading.js';
+import {quayHint,paperReturn} from './ink-quay-read.js';
 import {fanCue} from './ink-formation.js';
 import {bankLine,bankCache} from './bank-cues.js';
 import {curtainPoint,cinemaLetter,filmLine} from './cinema.js';
@@ -222,6 +223,7 @@ export function deepTask(s){
     const crossing=ferryBeat(s);
     if(crossing)return {borrow:'靠近余墨，蓄满重击再松开',held:'墨已收住，等墨线接到纸端',laying:'纸板未定，先避开墨与朱印',walk:'走过纸板两端，再攻水墨大师'}[crossing.stage];
     if(s.id==='Washbank')return washTactic(s);
+    const riverInk=quayHint(s);if(riverInk)return riverInk;
     const wet=inkResidue(s),fan=fanCue(s);
     if(wet&&!b.brushFerry&&(b.inkArt?.used||0)<2)return wet.kind==='wet'?'在湿墨上蓄重击':wet.kind==='stamp'?'踩近残印，蓄重击拓印':'在墨痕上蓄重击，借笔铺桥';
     if(fan)return fan.locked?'印已定，绕开脚印':'开扇供印，先打断一翼';
@@ -415,7 +417,7 @@ export function deepGuide(s){
   if(!s.pin&&(offeredSeal(s)||followingInk(s)))return null;
   if(hauling(s))return null;
   if(petalLanding(s)&&!deepSignal(s))return null;
-  return approachStreet(s,nextGuide(s));
+  return approachStreet(s,paperReturn(s,nextGuide(s)));
 }
 function nextGuide(s){
   if(s.fight||s.cut||s.death||!s.run)return null;

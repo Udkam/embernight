@@ -1,4 +1,6 @@
 import {fanCue} from './ink-formation.js';
+import {strokePadding} from './strokes.js';
+import {residualWing} from './ink-quay-read.js';
 import {inkResidue,inkLanding,ferryBeat} from './ink-borrow.js';
 import {ahead,direction,dist,PI} from '../land.js';
 
@@ -7,7 +9,7 @@ export function drawInkWitness(d,s,project,scale,opts){
   const f=fanCue(s);
   const {shape,segment,circle,diamond}=d;
   if(f?.stamp){
-    const w=f.wings.length>1?2.3:1.58,a=f.locked?f.angle:direction(f.stamp,f.point)+.235;
+    const w=f.r+strokePadding(s.p),a=f.locked?f.angle:direction(f.stamp,f.point)+.235;
     for(const e of f.wings){
       const ang=direction(e,f.point),len=dist(e,f.point),span=(f.locked?1.1:1.76)*(.45+.55*f.progress);
       const paper=[at(e,ang,-.22,-span),at(e,ang,len*.68,-span*.72),at(e,ang,len,0),
@@ -18,9 +20,15 @@ export function drawInkWitness(d,s,project,scale,opts){
     }
     if(f.locked){
       const corners=[[-w,-w],[w,-w],[w,w],[-w,w]].map(([x,y])=>project(at(f.point,a,x,y),.122));
-      shape(corners,'#741e1735','#ffe9ba',2.92);
-      const c=project(f.point,.133);
-      diamond(...c,Math.max(5,Math.min(13,scale*.45)),'#ec7042','#34091b',1.96);
+      shape(corners,'#741e1735','#461b16',4.63);
+      shape(corners,null,'#ffe9ba',2.37);
+      // Keep the boot visible. Corner stitches close on the existing
+      // boundary as the impression approaches without growing its area.
+      for(const x of [-1,1])for(const y of [-1,1]){
+        const t=w*(opts.reduced?.79:.91-.275*f.progress);
+        const edge=[[x*w,y*t],[x*w,y*w],[x*t,y*w]].map(([u,v])=>project(at(f.point,a,u,v),.123));
+        shape(edge,null,'#ff9563',3.14,false);
+      }
     }
   }
   const retained=ferryBeat(s);
@@ -52,8 +60,16 @@ export function drawInkWitness(d,s,project,scale,opts){
       const x=(j-2.8)*.247;
       segment(...project(at(m,a,x,-.24),.092),...project(at(m,a,x+.341,.35),.097),'#f8edd594',1.15);
     }
-    const [x,y]=project(m,.177);
-    diamond(x,y-Math.min(18,scale*.67),Math.min(9.3,Math.max(4,scale*.28))*wet,'#edfce0','#14252b',1.71);
+    const wing=hard&&residualWing(s);
+    if(wing?.bird){
+      const angle=direction(m,wing.bird);
+      const point=(u,v)=>project(at(m,angle,u,v),.116);
+      shape([point(.65,-.26),point(1.15,0),point(.65,.26)],null,'#18312b',4.63,false);
+      shape([point(.65,-.26),point(1.15,0),point(.65,.26)],null,wing.release?'#ffde90':'#a8ffe7',2.41,false);
+    }else if(!wing){
+      const [x,y]=project(m,.177);
+      diamond(x,y-Math.min(18,scale*.67),Math.min(9.3,Math.max(4,scale*.28))*wet,'#edfce0','#14252b',1.71);
+    }
   }
 }
 export function drawInkBoat(d,s,project){

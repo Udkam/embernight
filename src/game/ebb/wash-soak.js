@@ -55,18 +55,19 @@ const shelf=`
    float chalk=smoothstep(51.61,56.69,-world.z+.462*coarse)*sunk;
    float paste=smoothstep(46.,53.,-world.z)*sunk;
    c*=vec3(1.)+vec3(.27,.157,.106)*paste;
-   vec3 blueStone=vec3(.166,.309,.339)*(.81+.323*scuff+.244*coarse);
-   c=mix(c,blueStone,clamp(chalk*(.68+.205*coarse),0.,.854));
+   vec3 nextBed=northLip*(.81+.323*scuff+.244*coarse);
+   c=mix(c,nextBed,clamp(chalk*(.68+.205*coarse),0.,.854));
  }`;
 
-export function washPaint(light,ground=false){
+export function washPaint(light,ground=false,landing=''){
  const m=light.material(),mark='if(wick.w>.001)';
  m.uniforms.printGain={value:0};
  if(m.fragmentShader?.includes(mark)){
    if(ground){
      prepareCrag();
      Object.assign(m.uniforms,{schist,quarried});
-     m.fragmentShader='uniform sampler2D schist; uniform float quarried;\n'+m.fragmentShader;
+     const stone=landing==='Blotter'?'.181,.216,.194':landing==='Album'?'.279,.184,.116':'.166,.309,.339';
+     m.fragmentShader='uniform sampler2D schist; uniform float quarried; const vec3 northLip=vec3('+stone+');\n'+m.fragmentShader;
    }
    m.fragmentShader=m.fragmentShader.replace(mark,(ground?shelf:paper)+mark);
  }

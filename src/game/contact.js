@@ -249,7 +249,8 @@ export function closestFoe(s, origin = s.p, limit = 100, choose = () => true) {
   }
   return target;
 }
-export const front = (e, p) => abs(wrap(direction(e, p) - e.a)) < 1.132;
+export const frontHalfAngle=1.132;
+export const front = (e, p) => abs(wrap(direction(e, p) - e.a)) < frontHalfAngle;
 export function energy(s, event) {
   const p = s.p;
   p.chain = 2.19;

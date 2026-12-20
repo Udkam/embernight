@@ -282,7 +282,7 @@ export class LowJourney extends RiverJourney {
     }
     if(s.id==='Album'&&b.inkSet&&b.inkArt?.imprint){
       a.fanImprint=true;
-      hint(s,'残印打开纸背小径。白页渡通了，便能走向衔书檐。',5.22);
+      hint(s,finished(s,'Proof')?'纸背小径已铺开。向东过晒架，可到衔书檐。':'残印已拓。先过白页渡，才能放下纸背小径。',5.22);
     }
     if(b.inkSet?.bank?.opening&&outerCaches[s.id]){
       const led=a.openedBanks??=[];

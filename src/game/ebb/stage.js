@@ -173,6 +173,8 @@ import {mountGlassTow} from './sight-mill-floor.js';
 import {mountWhiteTrace} from './wash-landing.js';
 import {washFork} from './wash-fork.js';
 import {mountWashShelf} from './wash-terrace.js';
+import {inkQuayRoad} from './ink-quay-lanes.js';
+import {mountInkQuay} from './ink-quay.js';
 import {dewCopyRoom} from './dew-copy.js';
 import {mountDewCopy} from './dew-copy-set.js';
 import {mayflyRoom,lampFoot} from './mayfly-plan.js';
@@ -462,6 +464,7 @@ function walkway(link,mat,colors,light){
   if(link.slug==='MayflyToPetals')return mountReedCauseway(link,batch,light);
   if(link.slug==='SoundingToWashbank')return mountWhiteTrace(link,batch,light);
   const dryPass=washFork(link,batch,light);if(dryPass)return dryPass;
+  const paperPass=inkQuayRoad(link,batch,light);if(paperPass)return paperPass;
   if(link.slug==='DustToSight')return mountGlassTow(link,batch,light);
   const sounding=reedLanding(link,batch,mat);
   if(sounding)return sounding;
@@ -904,6 +907,11 @@ export function mountDelta(scene,kit,light,stage){
     }
     if(id==='Washbank'){
       const obj=mountWashShelf(o,batch,light,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
+    if(id==='Blotter'||id==='Album'){
+      const obj=mountInkQuay(o,batch,light,letter(id));
       built.set(id,obj);root.add(obj.group);
       return obj;
     }

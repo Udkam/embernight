@@ -114,6 +114,7 @@ export function interruptInk(s,e,v){
   if(!v.heavy&&!v.special)return false;
   return interruptAt(s,e,m,e);
 }
+export const coverHalfAngle=1.199;
 export function inkCover(s,from=s.p,target=null){
   if(!armed(s)&&s.fight?.key!=='undertowAlbum')return null;
   if(!target)return s.enemies.some(e=>e.hp&&e.model!=='Inkstone'&&inkCover(s,from,e));
@@ -124,7 +125,7 @@ export function inkCover(s,from=s.p,target=null){
     if(g.model!=='Inkstone'||!supported(g)||g.stagger||g.stun||g.attack?.stage==='recover'||dist(g,target)>4.76)continue;
     const gx=g.x-from.x,gy=g.y-from.y,t=(gx*dx+gy*dy)/len;
     if(t<.1||t>.91||Math.abs(dx*gy-dy*gx)>Math.sqrt(len)*(g.r+.32)||
-      Math.abs(wrap(direction(g,from)-g.a))>1.199)continue;
+      Math.abs(wrap(direction(g,from)-g.a))>coverHalfAngle)continue;
     if(lineFree(s.id,g,target,.3))return g;
   }
   return null;

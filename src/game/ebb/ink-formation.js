@@ -76,13 +76,18 @@ export function inkAdmission(s){
   return d.next;
 }
 
+const fanLock=.65,fanBeat=1.2;
+const activeRib=(e,f)=>f.wings.includes(e.id)&&!e.stun&&!e.stagger;
+const fanRadius=n=>n>1?2.3:1.58;
 export function fanCue(s){
   const b=s.fight,d=b?.inkSet,f=d?.fan;
   if(!f||f.printed)return null;
-  const kites=alive(s).filter(e=>f.wings.includes(e.id));
-  if(!kites.length)return null;
-  return {stamp:alive(s).find(e=>e.id===f.stamp),wings:kites,point:f.q || s.p,angle:f.angle,locked:!!f.q,
-    progress:Math.min(1,(b.timer-f.at)/1.2)};
+  const current=alive(s),stamp=current.find(e=>e.id===f.stamp);
+  const kites=current.filter(e=>activeRib(e,f));
+  if(!kites.length||!stamp||stamp.stun||stamp.stagger)return null;
+  const elapsed=b.timer-f.at;
+  return {stamp,wings:kites,point:f.q || s.p,angle:f.angle,locked:!!f.q,r:fanRadius(kites.length),
+    progress:Math.min(1,elapsed/fanBeat),lockProgress:Math.min(1,elapsed/fanLock),left:fanBeat-elapsed};
 }
 
 export function stepFan(s){
@@ -101,7 +106,7 @@ export function stepFan(s){
   }
   if(f.printed)return null;
   const elapsed=b.timer-f.at,pinned=f.q!=null;
-  const acting=wings.filter(e=>f.wings.includes(e.id)&&!e.stun&&!e.stagger);
+  const acting=wings.filter(e=>activeRib(e,f));
   if(!stamp||!acting.length||stamp.stun||stamp.stagger){
     d.nextAt=b.timer+2.88;d.fan=null;
     if(!stamp&&acting.length)for(const e of acting)groundPaper(s,e,.39);
@@ -113,21 +118,21 @@ export function stepFan(s){
     for(const e of acting)e.a=direction(e,s.p);
     stamp.a=direction(stamp,s.p);
   }
-  if(!pinned&&elapsed>=.65){
+  if(!pinned&&elapsed>=fanLock){
     // If the player actually ducked behind a column, the stamp commits to
     // an exposed fan rib, not an invisible point behind masonry.
     const wing=acting.find(e=>lineFree(s.id,e,s.p,.23));
     if(!wing&&!lineFree(s.id,stamp,s.p,.26)){d.fan=null;d.nextAt=b.timer+.62;return null;}
     f.q=copy(s.p);f.angle=direction(wing||stamp,f.q)+.235;voice(s,'hatch',.271,1.31,stamp);
   }
-  if(elapsed<1.2){
+  if(elapsed<fanBeat){
     b.attacker=Math.max(b.attacker,.26);
-    for(const e of [stamp,...acting]){e.foldWind=Math.min(1,elapsed/1.2+.045);e.foldLock=!!f.q;}
+    for(const e of [stamp,...acting]){e.foldWind=Math.min(1,elapsed/fanBeat+.045);e.foldLock=!!f.q;}
     return [stamp.id,...acting.map(e=>e.id)];
   }
-  if(elapsed>=1.2&&f.q){
+  if(elapsed>=fanBeat&&f.q){
     // A narrow print survives a single lost wing; nothing tracks after lock.
-    const r=acting.length>1?2.3:1.58;
+    const r=fanRadius(acting.length);
     const mark=drawStroke(s,stamp,'seal',f.q,r,.018,.251,acting.length>1?27:21,{shape:'box',a:f.angle,fanPrint:true});
     if(mark){
       f.land=mark.id;d.flaps++;

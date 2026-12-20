@@ -31,15 +31,24 @@ export function dryFork(link){
    return [p[0]+sign*axis[0]*depth,p[1]+sign*axis[1]*depth];
  };
  const spans=new Map();
- return (t,u,h=0)=>{
+ const sectionAt=u=>{
    let section=spans.get(u);
    if(!section){
      section=[mouth(islands.Washbank,left,-1,u),middle(u),mouth(islands[link.end],right,1,u)];
      spans.set(u,section);
    }
-   const p=interp(section[1],section[t<0?0:2],abs(t));
-   return [p[0],.022+h-.006*cos(t*3.17),p[1]];
+   return section;
  };
+ const span=(t,u,h=0)=>{
+   const section=sectionAt(u),p=interp(section[1],section[t<0?0:2],abs(t));
+   const seat=Math.max(0,min(1,(t-span.seam(u))/.128));
+   return [p[0],.022+h-.006*cos(t*3.17)-.062*seat*seat*(3-2*seat),p[1]];
+ };
+ span.seam=u=>{
+   const [,m,e]=sectionAt(u);
+   return 1-(1.248+.239*sin(3.81*u))/hypot(m[0]-e[0],m[1]-e[1]);
+ };
+ return span;
 }
 function toe(b,at,n){
  const {face}=carpentry(b);
@@ -68,7 +77,7 @@ function stone(b,at){
      const vertices=[p(y,j),p(y,j+1),p(z,j+1),p(z,j)];
      const mid=interp(vertices[0],vertices[2],.5);
      const raised=vertices.map(q=>interp(q,mid,.029));
-   const tone=abs(z)>.69&&k===1?'899588':j===1?'958670':'786f5c';
+     const tone=abs(z)>.69&&k===1?'877568':j===1?'958670':'786f5c';
      face(raised,tone,0,.921+.124*cos(i*3.18+k+j*.48));
      for(let v=0;v<4;v++){
        const w=(v+1)%4;
@@ -106,18 +115,19 @@ function bamboo(b,at){
    }
  }
 }
-function header(b,at,heavy){
+function header(b,at,heavy,seam){
  const {face}=carpentry(b);
  // The causeway ends under threshold blocks bedded in the same close-set
  // paving as the two older halls. Give each stone a separate worn nosing.
  for(let i=0;i<5;i++){
    const u=-1+i*.4,v=u+.4;
-   const start=(heavy?.742:.791)+.047*sin(i*4.311),tip=1.027+.043*cos(i*1.67);
-   const toe=start+.071,edge=tip-.089;
-   const row=(a,c,rise,drop,color)=>face([at(a,u,rise),at(a,v,rise),at(c,v,drop),at(c,u,drop)],color);
-   row(start,toe,.026,.035,'99937e');
-   row(toe,edge,.035,.035,i%3?'999f90':'91998b');
-   row(edge,tip,.035,.014,'8d978e');
+   const start=-.127+.019*sin(i*4.311),tip=.117+.009*cos(i*1.67);
+   const toe=start+.071,edge=tip-.106;
+   const p=(a,x,h)=>at(a+seam(x),x,h);
+   const row=(a,c,rise,drop,color)=>face([p(a,u,rise),p(a,v,rise),p(c,v,drop),p(c,u,drop)],color);
+   row(start,toe,.026,.035,heavy?'988372':'a88355');
+   row(toe,edge,.035,.035,heavy?(i%3?'857462':'74655c'):(i%3?'9f764f':'8e6c49'));
+   row(edge,tip,.035,-.017,heavy?'736251':'795135');
  }
 }
 export function washFork(link,batch,light){
@@ -130,8 +140,8 @@ export function washFork(link,batch,light){
  }
  toe(b,at,20);
  if(heavy)stone(b,at);else bamboo(b,at);
- header(b,at,heavy);
- const item=b.bake(washPaint(light,true));
+ header(b,at,heavy,u=>span.seam(u*link.width*.5));
+ const item=b.bake(washPaint(light,true,link.end));
  item.name=heavy?'WestStoneDrag':'EastBambooScreen';
  return item;
 }

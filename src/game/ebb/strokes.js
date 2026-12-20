@@ -3,6 +3,7 @@ import {copy,ahead,TAU,direction,PI,nearestSafe} from '../land.js';
 import {cache} from './delta.js';
 const {min,max}=Math;
 export const penAngle=z=>z.a+max(0,z.t-z.wind)*z.spin;
+export const strokePadding=p=>p.r*.226;
 // A stroke has exactly one representation. Its visible silhouette, collision,
 // save representation and input tests share the same footprint and clock.
 export function drawStroke(s,e,kind,p,r,wind,hold,power,opts={}){

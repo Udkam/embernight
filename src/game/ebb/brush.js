@@ -38,6 +38,8 @@ import {shadeLampDraw} from './shade-lamp-set.js';
 import {reelExitSigns} from './reel-exit-set.js';
 import {squadWitness,inkCover,bracedInk} from './squad.js';
 import {washFoot} from './wash-reading.js';
+import {drawStoneGuard} from './ink-quay-read.js';
+import {strokePadding} from './strokes.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
 import {dewFlowerSight} from './dew-bloom.js';
@@ -252,13 +254,14 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     shape(thread,null,'#091a1bda',5.9,false);shape(thread,null,'#c5e1b6',2.0,false);
     diamond(...thread[Math.min(14,Math.floor(t*14))],4.52,'#fff1bd','#193d34',1.7);
     d.arc(x,y-7,14,-Math.PI*.5,-Math.PI*.5+TAU*t,'#b5e9ab',2.58);
-    if(!pair.draft&&y>148)text('续墨',x,y-25.9,14.39,'#ffe8aa','center','serif',630,67,3.12);
+    if(!pair.draft&&y>148)text(s.id==='Blotter'?'重击':'续墨',x,y-25.9,14.39,'#ffe8aa','center','serif',630,67,3.12);
   }
+  if(s.id==='Blotter')drawStoneGuard(s,d,project);
   for(const e of s.enemies){
     if(e.hp&&bracedInk(s,e)) {
       const [i,j]=project(e,.12);d.arc(i,j,11,0,TAU,'#b9ddaa',2.23);
     }
-    if(!e.hp||e.model==='Inkstone')continue;
+    if(!e.hp||e.model==='Inkstone'||s.id==='Blotter')continue;
     const guard=inkCover(s,s.p,e);if(!guard)continue;
     const a=guard.a,parts=Array.from({length:6},(_,i)=>project(ahead(guard,a+(i-2.5)*.26,guard.r+.43),.074));
     shape(parts,null,'#101c28d3',5.51,false);shape(parts,null,'#f3cf8f',2.04,false);
@@ -322,7 +325,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     if(z.glazeTrack!=null&&z.hit)continue;
     const bell=s.id==='DryHeart'&&b.bellScore&&(z.clockBeat||z.listen||z.id===b.bellScore.live?.mark);
     if(bell&&(z.hit||z.paperSafe))continue;
-    const pad=bell&&z.kind!=='ink'&&z.shape!=='ring'?s.p.r*.226:0;
+    const pad=(bell&&z.kind!=='ink'&&z.shape!=='ring'||z.fanPrint)?strokePadding(s.p):0;
     const left=z.wind-z.t,ready=left<=0,t=clamp(z.t/z.wind),a=penAngle(z),width=z.r+pad;
     const danger=z.kind==='refuge',wire=z.cuttable,brush=z.kind==='ink',dry=z.kind==='seal';
     const urgent=left<.361&& !ready;
@@ -404,7 +407,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       const corners=r=>[[-r,-r],[r,-r],[r,r],[-r,r]].map(([x,y])=>box(z,a,x,y));
       shape(corners(width),fill,tint,thick+1.2);shape(corners(width*.799),null,tint,1.21);
       const [x,y]=project(z);
-      text(z.kind==='syllable'?(z.side<0?'日':'月'):'印',x,y,max(17,width*scale*.943),ready?'#ffead5':'#941b13','center','serif',760,1.77*width*scale,.76);
+      if(!z.fanPrint||dist(z,s.p)>1.89)text(z.kind==='syllable'?(z.side<0?'日':'月'):'印',x,y,max(17,width*scale*.943),ready?'#ffead5':'#941b13','center','serif',760,1.77*width*scale,.76);
       if(!ready)shape(corners(width*(.921+.271*(1-t))),null,'#f2c396b8',2.112);
     }else if(z.shape==='wedge'){
       const side=circular(width,a-z.reach,2*z.reach);

@@ -51,7 +51,7 @@ import {sharkWakeUnlaid} from './shark-wake.js';
 import {soundLionWick} from './lion-watch.js';
 
 const {min,max,abs,hypot}=Math;
-import {drawStroke,lane,aimAt,seal,lineAcross,ash,frost,cable,warm,halo,wheel,crack,echoFoot,penAngle} from './strokes.js';
+import {drawStroke,lane,aimAt,seal,lineAcross,ash,frost,cable,warm,halo,wheel,crack,echoFoot,penAngle,strokePadding} from './strokes.js';
 export {drawStroke,penAngle};
 export function touched(z,p,pad=.092){
   const a=penAngle(z),dx=p.x-z.x,dy=p.y-z.y,r=z.r+pad;
@@ -625,7 +625,7 @@ export function ruleStep(s,dt){
     if(z.shape===silverPlate)plateTrace(z,p);
     if(z.verbBeat&&!z.verbThrown)continue;
     if(z.wakeCap!=null&&owner&&sharkWakeUnlaid(z,owner))continue;
-    const touching=!z.paperSafe&&touched(z,p,p.r*.226)&&(z.kind!=='starCut'||onScreenLine(s,z,p,.15));
+    const touching=!z.paperSafe&&touched(z,p,strokePadding(p))&&(z.kind!=='starCut'||onScreenLine(s,z,p,.15));
     if(z.bridgeAt!=null)observeBridge(s,z);
     if(register(s,z,before,touching)){
       finishStep(s);
