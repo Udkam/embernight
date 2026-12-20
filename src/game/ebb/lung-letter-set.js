@@ -13,8 +13,11 @@ export function mountLungLetter(o,put,note,valve){
  const wheel=machine.getObjectByName('LungStitchWheel82'),pedal=machine.getObjectByName('LungStitchTreadle82');
  const needle=machine.getObjectByName('LungStitchNeedle82'),hinge=machine.getObjectByName('LungSpareJoint82');
  const needleHeight=needle.position.y;
- let previous=null,start=null;
+ let previous=null,start=null,owner=null;
  return (s,t,frame)=>{
+  // The dock mesh survives a restore. Only a pickup in the same voyage
+  // can start (or continue) a feed; an older clock must not rewind it.
+  if(owner!==s){owner=s;previous=null;start=null;}
   const active=finished(s,stitchRoom)&&!(s.id===stitchRoom&&s.fight);
   if(valve)valve.visible=!active;
   machine.visible=chute.visible=active;

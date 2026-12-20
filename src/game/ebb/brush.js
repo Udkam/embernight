@@ -181,12 +181,17 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       diamond(x,y-11.4,7.442,lit?q.colour:fog,q.colour,1.882);
       text(q.name,x,y+18,16.379,q.colour,'center','serif',620,76,3.3);
     }
+    const pendingLetter=!s.tide.arc.readings.includes(s.id)&&finished(s,s.id)&&letter(s.id);
+    const paperSign=pendingLetter&&project(pendingLetter,2.744);
     if(s.id!==last&&!route?.road&&dist(s.p,room)<17)for(const {to,path} of creeks[s.id]){
       if(!roadAllowed(s,path))continue;
       if(route?.to===to&&s.id!==heart)continue;
       const q=mouthSign(path);if(!q)continue;
       const [x,y]=project(q,.17+q.floor);
       const next=islands[to],chosen=route?.to===to,c=chosen?'#ffcf79':'#b1c6c6';
+      // A secondary place name may share the paper's world position on
+      // screen. Yield to the active letter until it has been collected.
+      if(!chosen&&paperSign&&abs(x-paperSign[0])<128&&abs(y-paperSign[1])<49)continue;
       if(x<61||x>w-61||y<148||y>h-102||abs(x-mid[0])<84&&abs(y-mid[1])<72)continue;
       if(s.id===heart||chosen||dist(s.p,q)<8.5){
         shade(x,y,chosen?127:107,27,chosen?.754:.51);
@@ -194,13 +199,10 @@ export function strokeLayer(d,s,view,L,opts,route=null){
         if(chosen)diamond(x,y+16,4,c);
       }
     }
-    if(!s.tide.arc.readings.includes(s.id)&&finished(s,s.id)){
-      const note=letter(s.id);
-      if(note){
-        const [x,y]=project(note,.88);
-        d.glow(x,y,33,'#ffe49669');
-        diamond(x,y,5.84,'#ffefb3','#62412b',1.6);
-      }
+    if(pendingLetter){
+      const [x,y]=project(pendingLetter,.88);
+      d.glow(x,y,33,'#ffe49669');
+      diamond(x,y,5.84,'#ffefb3','#62412b',1.6);
     }
     return;
   }
