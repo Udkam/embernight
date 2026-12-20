@@ -22,7 +22,7 @@ export function inkHit(z,x,y,pad){
   if(x< -pad||x>z.reach+pad||dryAt(z,x,pad))return false;
   const {c,r}=profile(z,x);return abs(c-y)<=r+pad;
 }
-export function hairline(d,z,path,scale,t,fired,reduced=false){
+export function hairline(d,z,path,scale,t,fired,reduced=false,trialWidth=0){
   const {circle,shape,segment,diamond}=d;
   const advance=z.reach*min(1,t*1.483),at=(x,f)=>{
     const q=profile(z,x);return path(x,q.c+q.r*f);
@@ -98,6 +98,11 @@ export function hairline(d,z,path,scale,t,fired,reduced=false){
       diamond(...edge,max(3.94,min(6.82,scale*.109)),'#ffe4a7','#511a12',1.58);
     }
     if(plank)continue; // Leave the folding gap open; these marks describe the natural aperture.
+    if(trialWidth>0){
+      for(const sign of [-1,1])
+        shape([path(m-trialWidth,sign*.9),path(m,sign*.526),path(m+trialWidth,sign*.9)],null,'#ffe9b7',2.6,false);
+      continue;
+    }
     const bear=.172+.313*t;
     for(const sign of [-1,1]){
       shape([at(m-w*.32,sign*(bear+.48)),at(m,sign*bear),at(m+w*.32,sign*(bear+.48))],

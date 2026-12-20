@@ -10,7 +10,18 @@ export function buildInkWaterway(b,way){
  const o=way.ink,post=o.kind==='post sorting',low=o.kind==='lower'||post,pal=post?postalPalette:low?lowerPalette:pressPalette;
  const [a,c,y,z]=o.bounds;
  contourSkin(b,{bounds:[a-.23,c+.23,y-.23,z+.23],pitch:.178,footer:pal[0],drop:1.89,
-   sample:(x,y)=>{const p=gradeProfile(o,x,y);return {...p,floor:p.floor+.033};},
+   sample:(x,y)=>{
+    const p=gradeProfile(o,x,y);
+    if(way.slug==='DrownedReturn'&&y>-114.714){
+      // The low channel reaches the deck slightly diagonally. Sink
+      // only the flat overlap into the two sides of its northern tip.
+      const dx=x-336.563,rim=-114.714+(dx<0?-dx*.0928:dx*.02631);
+      // contourSkin takes a further .035 off this sample. After the
+      // overlap the finished surface is .033 below the room floor.
+      return {...p,floor:p.floor+.033-.031*min(1,max(0,(y-rim-.015)*4.3))};
+    }
+    return {...p,floor:p.floor+.033};
+   },
    paint(arr){
     const p=arr[0],warm=min(1,max(0,(p.edge-.32)/1.28));
     if(post){

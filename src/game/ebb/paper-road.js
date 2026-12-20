@@ -4,6 +4,7 @@ import {profile,through} from './quill.js';
 
 export const pageMark=Object.freeze(local('Proof',[-6.95,6.92]));
 export const dryStroke=Object.freeze({kind:'ink',book:0,brush:1,r:.416,reach:4.51,margin:2.332,aperture:.673});
+export const dryPadding=.144;
 export const paperPractice=s=>s.tide?.chronicle?.paper;
 export const paperScore=s=>s.tide?.chronicle?.modern;
 export function unfoldPaper(s){
@@ -29,7 +30,7 @@ export function crossedPaper(s,prev){
  const before=a.y-profile(dryStroke,a.x).c,after=b.y-profile(dryStroke,b.x).c;
  if(before*after>0||Math.abs(before-after)<.0001)return false;
  const k=before/(before-after),x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;
- if(!through(dryStroke,x,y,.144))return false;
+ if(!through(dryStroke,x,y,dryPadding))return false;
  q.crossed=true;
  return true;
 }

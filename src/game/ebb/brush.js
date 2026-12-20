@@ -41,6 +41,7 @@ import {reelExitSigns} from './reel-exit-set.js';
 import {squadWitness,inkCover,bracedInk} from './squad.js';
 import {washFoot} from './wash-reading.js';
 import {drawStoneGuard} from './ink-quay-read.js';
+import {plateSigns,binderAction} from './proof-read.js';
 import {strokePadding} from './strokes.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
@@ -184,7 +185,8 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     }
     if(s.id===heart)procession(d,s,project,opts.reduced);
     if(s.id===last)drawBellThreshold(d,s,project,L);
-    const phases=s.id===pendulaRoom||s.id==='Arcade'?null:puzzle(s);
+    if(s.id==='Proof')plateSigns(s,d,project,L);
+    const phases=s.id===pendulaRoom||s.id==='Arcade'||s.id==='Proof'?null:puzzle(s);
     if(phases)for(const q of phases.posts){
       const [x,y]=project(q),lit=phases.order.indexOf(q.k)<phases.step;
       const r=1.233*scale;
@@ -245,6 +247,8 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     d.segment(...a,...b,steady.lead.model==='MountBinder'?'#f6ebbf':'#adcbef',2.22);
     const u=clamp(steady.beat);
     diamond(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,4.5,'#ffe2a7','#193443',1.72);
+    if(s.id==='Proof'&&steady.lead.model==='MountBinder'&&a[1]>139)
+      text(binderAction(s),a[0],a[1]-25,14,'#ffedb7','center','serif',630,68,3.1);
   }
   const pair=squadWitness(s);
   if(pair){

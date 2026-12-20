@@ -70,7 +70,7 @@ import {mountTideMarket} from './sounding-market.js';
 import {mountMarketStreet} from './sounding-street.js';
 import {mountWickStage} from './wick-stage.js';
 import {mountCatchLanding} from './catch-sill.js';
-import {pageMark,paperPractice,paperScore} from './paper-road.js';
+import {mountProof,proofLanes} from './proof-stage.js';
 import {mountInkWitness} from './ink-witness-set.js';
 import {mountWake} from './farewell-set.js';
 import {mountFlueFloor} from './flue-floor-set.js';
@@ -468,6 +468,7 @@ function walkway(link,mat,colors,light){
   if(link.slug==='SoundingToWashbank')return mountWhiteTrace(link,batch,light);
   const dryPass=washFork(link,batch,light);if(dryPass)return dryPass;
   const paperPass=inkQuayRoad(link,batch,light);if(paperPass)return paperPass;
+  const pressed=proofLanes(link,batch,light);if(pressed)return pressed;
   if(link.slug==='DustToSight')return mountGlassTow(link,batch,light);
   const sounding=reedLanding(link,batch,mat);
   if(sounding)return sounding;
@@ -590,7 +591,6 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const shadeKeepers=[];
   const drawCompany=mountCompany(o,group,batch,light,lamps,shadeKeepers);
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
-  const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of [paperHomeRoom,glassRoom,lockCourt].includes(o.id)||teaRooms.includes(o.id)?[]:o.props){
     if(drawCompany||o.id===pendulaRoom)continue;
     if(o.id===rookRoom)continue;
@@ -715,12 +715,6 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
       const p=z?clamp(z.t/z.wind):0;
       if(block)block.position.y=.898-.47*p;
       if(lever)lever.rotation.z=.348*p;
-    }
-    if(practice){
-      const lessons=paperPractice(s);
-      practice.visible=!!paperScore(s)&&!s.fight;
-      const hinge=practice.getObjectByName('RiverLessonLeaf');
-      if(hinge){hinge.rotation.x=lessons?0:-.533;hinge.position.y=lessons?.crossed?.004:0;}
     }
     if(weir){
       const f=frame.paperMotion;
@@ -918,6 +912,11 @@ export function mountDelta(scene,kit,light,stage){
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
+    if(id==='Proof'){
+      const obj=mountProof(o,batch,light,stage.parts);
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     if(id==='Petals'){
       const obj=mountPetalGarden(o,batch,light,stage.parts);
       built.set(id,obj);root.add(obj.group);
@@ -1086,7 +1085,7 @@ export function mountDelta(scene,kit,light,stage){
       else if(o.id==='Arcade'){
         const slot=puzzle(s),next=slot?.posts[slot.order[slot.step]];
         if(next)lamps.push({x:next.x,y:next.y,z:.319,w:next.k?.165:-.124});
-      }else for(const p of puzzle(s)?.posts||[])lamps.push({x:p.x,y:p.y,z:.747,w:p.k?1.83:-2.018});
+      }else if(o.id!=='Proof')for(const p of puzzle(s)?.posts||[])lamps.push({x:p.x,y:p.y,z:.747,w:p.k?1.83:-2.018});
     }
     lamps.sort((a,b)=>dist(a,s.p)-dist(b,s.p));
     return lamps.slice(0,9);

@@ -62,6 +62,7 @@ import { canFerry,drill,stopClock } from './ferry.js';
 import {marketWelcome} from './market-advice.js';
 import {takeLine,haulStep} from './sounding-carp.js';
 import {pendulaRoom,reverseBeat,turnReverse,pullPendula,pendulaRiteReply} from './pendula-rite.js';
+import {pressProof,proofReply,isProofReply} from './proof-press.js';
 import {streetLit} from './moon-pool-plan.js';
 import { RiverJourney } from '../tide/river.js';
 import { quiesce } from '../tide/route.js';
@@ -653,15 +654,22 @@ export class LowJourney extends RiverJourney {
       const ok=v.order[v.step]===p.k;
       a.pledges[v.type]=ok?v.step+1:v.order[0]===p.k?1:0;
       if(s.id===pendulaRoom)pullPendula(s,p,ok,v.step);
+      else if(s.id==='Proof'){
+        pressProof(s,p,ok,v.step);
+        this.sound(ok?'peg':'crock',.66,[.87,1.04,1.21][p.k]);
+      }
       else{
         ring(s,q.pos,2.67,ok?'mint':'fire',.611);
         this.sound(ok?'peg':'crock',.74,[.87,1.04,1.21][p.k]);
       }
       if(a.pledges[v.type]===3){
+        if(s.id==='Proof'&&isProofReply(s.toast?.msg))s.toast=null;
         a.secrets.push(book.id);
         menu(this,book.gift,pendulaRiteReply(s)||book.reply,[option('resume','收好信物',book.blessing)],book.name+'    /    '+a.secrets.length+' 件信物');
         this.sound('rise',.517,.931);
         this.restock();
+      }else if(s.id==='Proof'){
+        hint(s,proofReply(ok,a.pledges[v.type]),2.58);
       }else if(s.id!==pendulaRoom)hint(s,(ok?'应了第 '+(v.step+1)+' 响。':'错了，听听第一声。')+rites[v.type],4.31);
       this.save(true);return;
     }

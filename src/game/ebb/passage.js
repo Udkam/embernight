@@ -35,6 +35,8 @@ import {catchCue} from './catch-cue.js';
 import {floeCue} from './floe-cue.js';
 import {washTactic} from './wash-reading.js';
 import {quayHint,paperReturn} from './ink-quay-read.js';
+import {proofCue} from './proof-read.js';
+import {proofTitle} from './proof-press.js';
 import {fanCue} from './ink-formation.js';
 import {bankLine,bankCache} from './bank-cues.js';
 import {curtainPoint,cinemaLetter,filmLine} from './cinema.js';
@@ -50,7 +52,7 @@ import {glassCue} from './glass-runnel.js';
 import {lockHint,shiftCard} from './lock-watch.js';
 import {lockCourt} from './lock-layout.js';
 import {basinSignal,basinWitnessSignal} from './under-ledger.js';
-import {paperSignal} from './paper-road.js';
+import {paperSignal,paperScore,paperPractice} from './paper-road.js';
 import {docketHint,docketSignal} from './docket.js';
 import {iceHint} from './ice-relay.js';
 import {thresholdSignal} from './bell-threshold.js';
@@ -170,7 +172,7 @@ export function deepSignal(s,far=false) {
     }else if(id==='Epicycle'&&l&&!a.readings.includes(id))add('letter','掌心天船','托起天船',l,1.969);
     else if(id==='Umbra'&&l&&!a.readings.includes(id))add('letter','灯下的街图','展开折页',l,1.969);
     else if(l&&!a.readings.includes(id))add('letter',id===stitchRoom?'水轮缝机的寄笺':id===dewCopyRoom?'栏边字帖':id===mayflyRoom?'六灯木签':'水下寄笺',id===stitchRoom?'放开送纸槽':id===dewCopyRoom?'展字帖':id===mayflyRoom?'翻灯签':'取走',l,1.969);
-    for(const q of puzzle(s)?.posts||[])add('rune',q.name,id==='Arcade'?'敲响 · '+q.name:'敲响',q,1.713);
+    for(const q of puzzle(s)?.posts||[])add('rune',q.name,id==='Proof'?'压'+proofTitle(q.k)+'片':id==='Arcade'?'敲响 · '+q.name:'敲响',q,1.713);
   }
   const mark=offers.sort((a,b)=>a.d-b.d)[0],again=rallyTarget(s,far);
   if(mark&&(mark.id==='letter'||mark.id==='rune'||mark.id==='reverseWheel'||mark.id==='inkboat'||mark.id==='bankCache'))return mark;
@@ -185,6 +187,7 @@ export function deepMarker(s,id){
   if(paper&&!paper.done)return {key:'paperReceiver',name:paper.receiver,pos:paper.pos,icon:'bell'};
   if(o.quiet&&!finished(s,id))return {key:'craft',name:o.zh,pos:workSignal(s,true)?.pos||o,icon:'bell'};
   const local=s.id===id&&puzzle(s);
+  if(local&&id==='Proof')return {key:'rune',name:'压染留名',pos:local.posts[local.order[local.step]],icon:'bell'};
   if(local)return {key:'rune',name:id===pendulaRoom?'倒转轮':'寻三盏灯',pos:id===pendulaRoom?reversePoint:o,icon:'bell'};
   return {key:'challenge',name:o.zh,pos:o,icon:'bell'};
 }
@@ -193,6 +196,7 @@ export function deepTask(s){
   const seal=sluiceText(s);if(seal)return seal;
   const lower=lowerPass(s);if(lower)return lower.clue;
   if(paperAside(s))return paperAside(s);
+  if(s.id==='Proof'){const cue=proofCue(s);if(cue)return cue;}
   if(s.id===driftId&&driftClue(s))return driftClue(s);
   const stage=s.fight?.strokes||[];
   const postal=s.id==='Posthouse'&&s.enemies.find(q=>q.hp&&q.attack?.postFlight&&!q.attack.postAbort)?.attack;
@@ -316,6 +320,8 @@ export function deepTask(s){
   }
   if(s.id===heart)return quest?.clue||'沿六桥找回河印';
   if(s.id==='Washbank'&&!finished(s,s.id))return keyhole(s,s.id)||'走进晒纸坪   ·   '+o.rule;
+  if(s.id==='Proof'&&!finished(s,s.id))return keyhole(s,s.id)||(paperScore(s)&&!paperPractice(s)?.crossed?
+    '走进纸心应战，或先在左岸试渡':'走进纸心应战');
   if(!finished(s,s.id))return keyhole(s,s.id)||(o.boss?'走到场心叩门   ·   '+o.rule:'走入场内   ·   '+o.rule);
   if(!s.pin&&canalRoom(s.id)&&quest?.id===pendulaRoom&&a.chartRoute==='letters'&&
     a.ferries?.includes('cog')&&!cache(s,4))return quest.clue;
