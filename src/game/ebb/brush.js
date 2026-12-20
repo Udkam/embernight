@@ -35,6 +35,7 @@ import {filmRails} from './film-aperture-sight.js';
 import {shadeLampDraw} from './shade-lamp-set.js';
 import {reelExitSigns} from './reel-exit-set.js';
 import {squadWitness,inkCover,bracedInk} from './squad.js';
+import {washFoot} from './wash-reading.js';
 import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
 import {dewFlowerSight} from './dew-bloom.js';
@@ -241,6 +242,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   }
   const pair=squadWitness(s);
   if(pair){
+    if(s.id==='Washbank')washFoot(d,s,pair,project);
     const {source,target}=pair,[x,y]=project(source,pair.draft?.152:1.02),[a,z]=project(target,pair.draft?.152:1.02);
     const t=clamp(pair.done),cx=x+(a-x)*.46,cy=y+(z-y)*.46-(pair.draft?0:14.1);
     const thread=Array.from({length:15},(_,i)=>{const f=i/14,j=1-f;

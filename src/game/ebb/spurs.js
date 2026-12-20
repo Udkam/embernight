@@ -50,7 +50,7 @@ export function travelClue(s,id){
    return '已应 '+(a.pledges?.[4]||0)+'/3。倒转轮只试灯，去灯前应答取逆轮。';
  if(id==='Pendula'&&a?.ferries?.includes('cog')&&!cache(s,4))
    return s.id===id?'清掉守灯人，再看倒转轮试灯。':'已通折渡。夜图可登船，也能步行去取逆轮。';
- if(id==='Washbank'&&!finished(s,id))return '截断落墨童子的连线，再打砚卫。往砚脊桥或百扇洄，任选其一。';
+ if(id==='Washbank'&&!finished(s,id))return '轻击横切游墨的细线，留湿墨打纸鸢。往砚脊桥或百扇洄，任选其一。';
  if(id==='Shardgate'&&!cache(s,2)&&!finished(s,id))return '过金缮阶可寻三盏灯，带走一只退火的碗。';
  return '';
 }

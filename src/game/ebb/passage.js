@@ -30,6 +30,7 @@ import {carries,uncollected,journeyGoal,charmProgress,seventhCue,bellGoal,unansw
 import {porcelainCue} from './porcelain-cue.js';
 import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {squadLabel} from './squad.js';
+import {washTactic} from './wash-reading.js';
 import {fanCue} from './ink-formation.js';
 import {bankLine,bankCache} from './bank-cues.js';
 import {curtainPoint,cinemaLetter,filmLine} from './cinema.js';
@@ -216,11 +217,10 @@ export function deepTask(s){
     const authored=bankLine(s)||docketHint(s)||iceHint(s)||scaleClue(s)||mirrorHint(s)||whaleBrief(s);if(authored)return authored;
     const crossing=ferryBeat(s);
     if(crossing)return {borrow:'靠近余墨，蓄满重击再松开',held:'墨已收住，等墨线接到纸端',laying:'纸板未定，先避开墨与朱印',walk:'走过纸板两端，再攻水墨大师'}[crossing.stage];
+    if(s.id==='Washbank')return washTactic(s);
     const wet=inkResidue(s),fan=fanCue(s);
     if(wet&&!b.brushFerry&&(b.inkArt?.used||0)<2)return wet.kind==='wet'?'在湿墨上蓄重击':wet.kind==='stamp'?'踩近残印，蓄重击拓印':'在墨痕上蓄重击，借笔铺桥';
     if(fan)return fan.locked?'印已定，绕开脚印':'开扇供印，先打断一翼';
-    if(s.id==='Washbank')return s.enemies.some(q=>q.model==='Kite'&&q.hp>0&&(q.gather||0)<.14)
-      ? '绕到折翼一侧' : '看墨尾，横切细线';
     const tactic=squadLabel(s);if(tactic)return tactic;
     if(b.key===reel){
       const mark=b.strokes?.find(q=>!q.hit&&!q.rested&&q.t>= (q.veiled||0));
@@ -305,6 +305,7 @@ export function deepTask(s){
     if(trail.kind==='sealed')return '路未通 · '+trail.line;
   }
   if(s.id===heart)return quest?.clue||'沿六桥找回河印';
+  if(s.id==='Washbank'&&!finished(s,s.id))return keyhole(s,s.id)||'走进晒纸坪   ·   '+o.rule;
   if(!finished(s,s.id))return keyhole(s,s.id)||(o.boss?'走到场心叩门   ·   '+o.rule:'走近灯架   ·   '+o.rule);
   if(!s.pin&&canalRoom(s.id)&&quest?.id===pendulaRoom&&a.chartRoute==='letters'&&
     a.ferries?.includes('cog')&&!cache(s,4))return quest.clue;

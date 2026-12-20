@@ -164,6 +164,9 @@ import {dewWays} from './dew-walkways.js';
 import {mountDewPavilion} from './dew-pavilion.js';
 import {mountSightMill} from './sight-mill.js';
 import {mountGlassTow} from './sight-mill-floor.js';
+import {mountWhiteTrace} from './wash-landing.js';
+import {washFork} from './wash-fork.js';
+import {mountWashShelf} from './wash-terrace.js';
 import {dewCopyRoom} from './dew-copy.js';
 import {mountDewCopy} from './dew-copy-set.js';
 import {mayflyRoom,lampFoot} from './mayfly-plan.js';
@@ -447,6 +450,8 @@ function walkway(link,mat,colors,light){
   const ice=mountCairnSpur(link,batch,light);
   if(ice)return ice;
   if(link.slug==='MayflyToPetals')return mountReedCauseway(link,batch,light);
+  if(link.slug==='SoundingToWashbank')return mountWhiteTrace(link,batch,light);
+  const dryPass=washFork(link,batch,light);if(dryPass)return dryPass;
   if(link.slug==='DustToSight')return mountGlassTow(link,batch,light);
   const sounding=reedLanding(link,batch,mat);
   if(sounding)return sounding;
@@ -904,6 +909,11 @@ export function mountDelta(scene,kit,light,stage){
     }
     if(id==='Sight'){
       const obj=mountSightMill(o,batch,light,stage.parts,letter(id));
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
+    if(id==='Washbank'){
+      const obj=mountWashShelf(o,batch,light,letter(id));
       built.set(id,obj);root.add(obj.group);
       return obj;
     }

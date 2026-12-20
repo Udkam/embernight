@@ -4,7 +4,6 @@
 import {books,heart,islands,creeks,finished} from './delta.js';
 import {sin,cos,PI,clamp,dist} from '../land.js';
 import {word,hint,ring,voice} from '../contact.js';
-import {hairline} from './quill.js';
 const {abs,max,min,hypot}=Math;
 const tried=new WeakMap();
 const embankment=islands[heart];
@@ -24,6 +23,7 @@ const lanes=creeks[heart].map(({to,path})=>{
     destination:books[o.book].rows[4][0],half:path.width/2,from:to};
 });
 const strips=[[1.366,14.36],[-1.323,17.98],[1.29,21.08]];
+export const whiteMargin=1.016;
 const strings=[14.376,21.02],kiln=[[-1.33,14.64],[1.26,20.84]],snow=[[1.31,21.142],[-1.33,14.22]];
 const slipSpan=Object.freeze({min:11.967,max:22.57,mid:17.97});
 const clock=[0,slipSpan.mid],stars=[[-1.311,14.142],[1.441,17.88],[-1.31,21.076]];
@@ -83,8 +83,8 @@ export function drill(s,save){
     const next=k===0?strips[st.stage]?.[1]:strings[st.stage];
     if(st.z<next&&z>=next){
       const u0=st.u+(u-st.u)*(next-st.z)/(z-st.z);
-      const right=k===0?abs(u0-strips[st.stage][0])<=1.016:!!s.p.dodge&&s.p.dodge.t<.235;
-      if(right){light(s,st);if(st.stage===brief[k].length)complete();}
+      const right=k===0?abs(u0-strips[st.stage][0])<=whiteMargin:!!s.p.dodge&&s.p.dodge.t<.235;
+      if(right){if(k===0)st.failed=false;light(s,st);if(st.stage===brief[k].length)complete();}
       else if(!st.failed){restart();voice(s,'stave',.474,.747,s.p);}
     }
   }else if(k===2){
@@ -123,10 +123,18 @@ export function stopClock(s,save){
   st.wait=.759;ring(s,s.p,1.78,'fire',.354);voice(s,'stave',.617,.801,s.p);
 }
 export function courseText(s){
+  const info=laneAt(s);
+  if(info?.lane.k===0&&insideSlip(info.z)&&canFerry(s,info.lane.destination))
+    return '折渡已通   ·   去白页渡，或步行去漂书汀';
   const st=tried.get(s);
-  if(!st||!laneAt(s)||st.z<9.571||st.z>23.851)return '';
+  if(!st||!info||st.lane!==info.lane||st.z<9.571||st.z>23.851)return '';
   const k=st.lane.k;
   if(canFerry(s,st.lane.destination))return '折渡已通   ·   交互登船，或徒步过桥';
+  if(k===0){
+    if(!st.stage&&st.z>=strips[0][1])return '可直接过桥，或退到第一笔南边重走';
+    const side=strips[st.stage][0]>0?'右':'左';
+    return '折渡   ·   第'+'一二三'[st.stage]+'笔穿过'+side+'侧留白';
+  }
   if(st.failed)return k===2?'汤凉了，回纹碗处重接':'可直接过桥，或退回桥头再试';
   const next=k===2&&st.stage?'步行送到另一只碗   ·   '+st.wait.toFixed(1)+' 秒':
      k===3&&st.stage?'拿到手套。折回红绳起点':k===4&&st.wait?'还差一点。再等下一圈':aims[k];
@@ -139,6 +147,16 @@ export function brushTrial(d,s,project,scale){
   const {segment,shape,diamond,circle,glow}=d;
   const at=(u,z)=>project(along(u,z),.049),done=canFerry(s,lane.destination);
   const paper='#ffedbb',jade='#82ffdc',amber='#ffba5a',blue='#172939';
+  // Actual ink is on the fallen rack. Keep the HUD off the player's feet.
+  if(k===0){
+    if(done)return;
+    for(const [i,[gap,dist]] of strips.entries())for(const side of [-1,1]){
+      const edge=gap+side*whiteMargin,lit=i<st.stage;
+      const point=at(edge,dist),end=at(edge+side*.21,dist);
+      segment(...point,...end,lit?jade:paper,i===st.stage?2.8:1.4);
+    }
+    return;
+  }
   if(done){
     const x=at(0,17.7);
     glow(...x,scale*1.43,'#eeb75637');
@@ -151,14 +169,6 @@ export function brushTrial(d,s,project,scale){
     shape(pts,lit?'#22b19847':'#153143a6',lit?jade:paper,2.171);
     if(lit)diamond(...at(x,y),5.312,jade,blue,1.187);
   };
-  if(k===0){
-    for(const [i,[gap,dist]] of strips.entries()){
-      const path=(x,y)=>at(x-half,dist-y);
-      shape([path(0,-.64),path(half*2,-.64),path(half*2,.64),path(0,.64)],'#eee1c8cc','#c9bca255',.76);
-      hairline(d,{r:.554,reach:half*2,brush:i,margin:gap+half,aperture:1.142,book:0},path,scale,1,true);
-      if(st.stage>i)diamond(...at(gap,dist),7.32,jade,blue,1.81);
-    }
-  }
   if(k===1)for(let i=0;i<2;i++){
     const d0=strings[i],off=st.stage>i?1.381:.011;
     for(let sign of [-1,1]){

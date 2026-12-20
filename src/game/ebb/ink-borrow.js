@@ -1,6 +1,6 @@
 // Residue is a piece of terrain, never an enemy or a lock candidate. One
 // live mark per encounter; hit/collision, paper visuals and return all use it.
-import {areas,dist,ahead,clear,copy,lineFree,lineDist,PI,nearestSafe} from '../land.js';
+import {areas,dist,ahead,clear,copy,lineFree,lineDist,PI,nearestSafe,direction} from '../land.js';
 import {effect,voice,inSwing,onScreenLine} from '../contact.js';
 import {profile} from './quill.js';
 import {staleMarkNames,crossingKind} from './bank-layout.js';
@@ -127,6 +127,13 @@ function cutPaint(s,g,d){
   }
 }
 
+// Without a facing the player can still turn towards a legal target.
+export function inkLiftTarget(s,m,facing){
+  return s.enemies.filter(e=>e.hp>0&&e.gather<.14&&e.paperRole!=null&&e.z>.55&&
+    (m.kind!=='wet'||e.model==='Kite')&&inSwing(m,facing??direction(m,e),5.25,1.51,e,e.r*.3)&&onScreenLine(s,m,e,.26))
+    .sort((a,b)=>dist(m,a)-dist(m,b)||a.id-b.id)[0];
+}
+
 export function brushMove(s,g,d){
   const b=s.fight;
   if(!b||b.waiting||crossingKind(s)||!b.inkSet&&!b.brushFerry)return null;
@@ -146,9 +153,7 @@ export function brushMove(s,g,d){
     for(const z of b.strokes||[])if(z.kind==='ink'&&z.aperture&&!z.cut&&z.t<z.wind+.62&&carryBridge(s,z))break;
   }else{
     const isWet=m.kind==='wet';
-    const e=s.enemies.filter(e=>e.hp>0&&e.gather<.14&&e.paperRole!=null&&e.z>.55&&
-      (!isWet||e.model==='Kite')&&inSwing(m,g.a,5.25,1.51,e,e.r*.3)&&onScreenLine(s,m,e,.26))
-      .sort((a,b)=>dist(m,a)-dist(m,b)||a.id-b.id)[0];
+    const e=inkLiftTarget(s,m,g.a);
     if(!e)return null; // Don't consume a useful opportunity off screen or on a shortfall.
     groundPaper(s,e,isWet?1.469:1.121,false,!isWet);k.grounded++;
     if(!isWet&&b.key==='undertowAlbum')k.imprint=true;
