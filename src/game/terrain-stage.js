@@ -7,6 +7,7 @@ import {teaPigment} from './ebb/tea-atlas.js';
 import {teaGround} from './ebb/tea-ground.js';
 import {porcelainGround} from './ebb/porcelain-ground.js';
 import {washCourt} from './ebb/pulp-ground.js';
+import {rookFooting} from './ebb/rook-bastion-footing.js';
 
 // A carpenter lays one continuous floor, irrespective of the shape
 // of the old encounter underneath. The boards share a sawing axis and
@@ -14,7 +15,7 @@ import {washCourt} from './ebb/pulp-ground.js';
 const finish={
  basalt:'655c53',pine:'514239',brick:'514239',wood:'714c38',clay:'714c38',hemp:'625045',
  snow:'95afb1',jade:'446365',iron:'424843',paper:'916951',sand:'816444',
- terracotta:'735148',tea:'705e49',
+ terracotta:'735148',tea:'705e49',towpath:'674d37',
 };
 const floors={
  Firetrail:'clay',HourDrum:'clay',Clappers:'clay',LongWatch:'clay',UnlitToll:'clay',
@@ -33,7 +34,8 @@ const stageSkin=`
    vec2 p=world.xz;
    bool press=p.x<0.;
    bool playhouse=p.x>399.&&p.x<466.&&p.y<0.;
-   bool mill=!playhouse&&(p.x>234.||p.x>210.&&p.y>23.);
+   bool towpath=abs(rough-.628)<.005;
+   bool mill=!playhouse&&(towpath||p.x>234.||p.x>210.&&p.y>23.);
    bool iron=abs(rough-.609)<.005;
    bool load=abs(rough-.571)<.005&&world.y<-.055;
    bool stone=abs(rough-.723)<.005;
@@ -143,6 +145,7 @@ const stageSkin=`
      float rolling=1.-smoothstep(.32,1.09,length((p-vec2(269.,35.46))/vec2(8.48,6.64))+.082*split);
      pool=max(pool,max(.81*bay,.56*rolling));
    }
+   ${rookFooting}
    float torch=1.-smoothstep(1.14,6.5,length(p-lantern));
    float pale=smoothstep(.29,.72,broad);
    vec3 moon=vec3(.32,.48,.716)+pale*vec3(.26,.19,.096);
@@ -187,7 +190,7 @@ const stageSkin=`
    c=mix(vec3(.064,.074,.061),vec3(.211,.151,.101),damp)*(.62+.27*coarse+.24*fine)*(.64+.36*h);
  }
 `;
-const skinFor=name=>({wood:.571,iron:.609,pine:.647,brick:.647,clay:.685,hemp:.799,terracotta:.761,tea:.837})[name]||.723;
+const skinFor=name=>({wood:.571,iron:.609,towpath:.628,pine:.647,brick:.647,clay:.685,hemp:.799,terracotta:.761,tea:.837})[name]||.723;
 function terrainCoat(light){
  const material=light.material();
  pigments(material);teaPigment(material);

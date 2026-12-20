@@ -4,6 +4,7 @@ import {keelHouse,casing,northCoping} from './mill-hull.js';
 import {dippingJack} from './mill-drive.js';
 import {mountBasin} from './mill-basin.js';
 import {mountTallyHouse} from './mill-tail-set.js';
+import {mountRookSpill} from './rook-bastion-spill.js';
 import {eastBastion,gearPit,spillWell,soundBox,measuringAisle} from './mill-yard.js';
 import {serviceGate} from './machine-cut.js';
 import {sightline} from '../tide/glints.js';
@@ -95,25 +96,6 @@ function mainspring(b){
  beam([258.14,-1.74,70.97],[258.14,.572,70.97],.506,.54,'d59452');
 }
 
-function soundingBoard(b){
- const {beam,face}=carpentry(b);
- well(b,spillWell);
- // A fan of submerged reeds faces the sounding box down the spill.
- for(let i=0;i<7;i++){
-  const x=213.52+i*.519;
-  const q=[x-.18,-.616,62.93-i*.213];
-  beam([x+.371,.076,54.95],q,.194,.134,'c88734');
-  beam(q,[q[0],-.61,63.35],.26,.14,'805336');
- }
- casing(b,soundBox,[[-1.86],[-.57,'31474a'],[.32,'44352e'],[.52,'805936']]);
- for(let j=0;j<17;j++){
-  const x=212.24+j*.303;
-  const at=(k,t)=>[x+k,.54+1.251*t*sin(j*PI/17),77.36+3.23*t];
-  face([at(0,0),at(.276,0),at(.276,1),at(0,1)],j%3?'624a2c':'a78242');
-  beam(at(.13,1),[x+.13,.55,80.59],.192,.14,'483528');
- }
-}
-
 function intake(make){
  make('InvertedKeelHouse',keelHouse);
  make('TowingBank',counterBank);
@@ -128,10 +110,9 @@ function intake(make){
  };
 }
 
-function tail(make){
+function tail(make,light){
  make('WindingBarrel',mainspring);
- make('SoundingBox',soundingBoard);
- return ()=>[];
+ return mountRookSpill(make,spillWell,soundBox,light);
 }
 
 // Slice the intervening part of the building on a plane through the
@@ -161,7 +142,7 @@ const visiblePath=`
  }else{${sightline}}
 `;
 export function mountMillYard(root,batch,light){
- const cells=[[280,23,27,25,intake],[241,42,10,13,mountBasin],[237,70,32,19,tail],
+ const cells=[[280,23,27,25,intake],[241,42,10,13,mountBasin],[237,74,32,23,tail],
   [267,79,19,12,mountTallyHouse]]
   .map(([x,y,w,h,build])=>({x,y,w,h,build}));
  const foot=new T.Vector4();
@@ -178,7 +159,7 @@ export function mountMillYard(root,batch,light){
    const part=b.bake(raised?mask:mat);
    part.name=name;group.add(part);return part;
   };
-  cell.group=group;cell.draw=cell.build(make);root.add(group);
+  cell.group=group;cell.draw=cell.build(make,light);root.add(group);
  }
  return (s,t,f)=>{
   const {x,z,w,depth}=f.center,lamps=[];

@@ -1,5 +1,6 @@
 import {serviceGate} from './machine-cut.js';
 import {southernLots} from './mill-tail.js';
+import {rookByway} from './rook-bastion-way.js';
 
 // Survey in world metres. A room is still the address for an encounter
 // or a letter. Only the works, their foundations and their water occupy
@@ -91,6 +92,6 @@ const tail={
 
 export const millYard={
  id:'mill',rooms,lanes,retired:rooms,
- lots:[feed,returnHall,pumpFloor,winding,tail,...southernLots],
- cuts:[feed.outline,returnHall.outline,winding.outline,tail.outline,...southernLots.map(q=>q.outline)],
+ lots:[feed,returnHall,pumpFloor,winding,tail,...southernLots,rookByway],
+ cuts:[feed.outline,returnHall.outline,winding.outline,tail.outline,...southernLots.map(q=>q.outline),rookByway.outline],
 };

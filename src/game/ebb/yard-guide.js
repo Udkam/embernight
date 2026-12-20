@@ -10,6 +10,7 @@ import {gradeSupport} from '../tide/ground.js';
 import {millNote,millShore,millCrest,millAisle} from './mill-tail.js';
 import {serviceGate} from './machine-cut.js';
 import {porcelainTrip} from './porcelain-trip.js';
+import {rookTrip} from './rook-bastion-guide.js';
 
 const room=(id)=>({x:islands[id].x,y:islands[id].y,floor:0});
 const asPoint=([x,y])=>({x,y});
@@ -102,6 +103,8 @@ function millTrip(s,pin){
 }
 export function yardTrip(s,pin){
  const {p}=s,ward=streetPlan.get(s.id)?.id;
+ const drain=rookTrip(s,pin);
+ if(drain)return drain;
  if(!ward||s.fight||s.cut||s.death||!s.run||!p)return null;
  if(ward==='porcelain')return porcelainTrip(s,pin);
  if(ward==='theater'){

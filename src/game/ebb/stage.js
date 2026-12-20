@@ -69,6 +69,7 @@ import {putPropRoomPiece} from './prop-room-set.js';
 import {mountPorcelainYard,putClayFixture} from './porcelain-yard-set.js';
 import {paperSilkStone} from './backstage.js';
 import {layRookFloor,mountRook,settleRookHub} from './rook-set.js';
+import {layRookBastion,mountRookBastion} from './rook-bastion.js';
 import {rookRoom} from './rook-yard.js';
 import {mountSilverReturn} from './silver-return-set.js';
 import {mountNursery} from './nursery-set.js';
@@ -464,7 +465,8 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const axleRails=o.id===axleWay.end;
   const glass=mountGlasshouse(o,batch,mat,group,clip,creeks[o.id]);
   const slip=o.id===stitchRoom&&mountWhaleSlip(o,group,batch,light);
-  if(!glass&&!slip&&o.id!==driftId&&o.id!==lockCourt&&o.id!==airlockRoom&&o.id!==mooringId)group.add(court(o,mat,colors,axleRails));
+  if(o.id===rookRoom)group.add(layRookBastion(o,batch(),light,layRookFloor));
+  else if(!glass&&!slip&&o.id!==driftId&&o.id!==lockCourt&&o.id!==airlockRoom&&o.id!==mooringId)group.add(court(o,mat,colors,axleRails));
   const axleMouth=axleRails&&mountLockMouth(o,batch,light);
   if(axleMouth){
     axleMouth[0].name='AxleRimClosedRail';axleMouth[1].name='AxleRimOpenRail';
@@ -510,7 +512,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   }
   const renderLedger=mountLedger(o,put,batch,group,mat),renderSplice=mountReelSplice(o,put,batch,spliceMat,group);
   const renderSaltRite=mountSaltRite(o,group,batch,mat),renderKiteYard=mountKiteYard(o,group,batch,mat);
-  const renderRook=mountRook(o,put);
+  const renderRook=mountRookBastion(o,group,batch,light,mountRook(o,put));
   const renderWeight=mountWeightYard(o,group,put,batch,mat);
   const renderJury=mountJury(o,batch,mat,group,(x,y,r)=>put(prop,x,y,1.137*r,.317*side));
   const renderWashCord=mountWashCord(o,batch,group,mat,s=>roadAllowed(s,crossings.WingWashLane));
@@ -534,6 +536,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const docket=o.id==='Registry'?put('DocketReceipt',docketBench.x-o.x,docketBench.y-o.y,1.07,-.221,.027):null;
   const practice=o.id==='Proof'?put('RiverFoldLesson',pageMark.x-o.x,pageMark.y-o.y,1,0,.014):null;
   for(const [x,y,r] of [paperHomeRoom,glassRoom,lockCourt].includes(o.id)||teaRooms.includes(o.id)?[]:o.props){
+    if(o.id===rookRoom)continue;
     if(slip){
       if(x===stitchFoot[0]&&y===stitchFoot[1])lungValve=slip.valve;
       continue;
@@ -721,7 +724,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
       q.mesh.rotation.y=PI*.5-q.a+(take&&(take.frame&1)?.065:0);
     }
     if(sheet)sheet.visible=combat;
-    renderLedger(s,frame);renderSaltRite(s);renderKiteYard(s);renderWinterControl(s);renderJury(s,frame);renderWashCord(s);renderWeight(s);renderRook(s);
+    renderLedger(s,frame);renderSaltRite(s);renderKiteYard(s);renderWinterControl(s);renderJury(s,frame);renderWashCord(s);renderWeight(s);renderRook(s,frame.reduced);
     if(threshold){
       const lock=combat&&s.fight.key===finalKey&&!openingGate(s);
       threshold.visible=lock;
