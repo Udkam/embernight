@@ -10,7 +10,7 @@ import {areas} from '../src/game/land.js';
 import {juryFrame} from '../src/game/ebb/backstage.js';
 import {jurySource,litCast,juryHint} from '../src/game/ebb/jury-mask.js';
 import {shelterInk} from '../src/game/ebb/jury-sight.js';
-import {lowLamp,maskTrip,hoodTrip,juryArchive} from './ebb-jury-replay.mjs';
+import {lowLamp,maskTrip,hoodTrip,juryArchive,juryArchiveOptions} from './ebb-jury-replay.mjs';
 // Only the ink calls are recorded. World projection, pen sizing, captions, touch
 // hit regions and combat art all run through their normal production paths.
 globalThis.window={devicePixelRatio:1};globalThis.Path2D=class {};
@@ -81,23 +81,30 @@ function render(s,touch,portrait=true){
  return {boxes,view,clips,lines,hot:d.hot};
 }
 const miss=(q,p,gap)=>Math.abs(q.x-p.x)>q.a+gap||Math.abs(q.y-p.y)>q.b+gap;
-test('real combat projection accepts both surveyed object vertices and active holes, with or without reduced motion',()=>{
- for(const {j,z} of [maskTrip(),maskTrip(1),hoodTrip(),hoodTrip(1),{j:juryArchive('225-judge-lamp-1')}]){
-  const s=j.s,expected=z?(z.shape==='lane'?1:2):0;
-  for(const touch of [false,true])for(const portrait of [false,true]){
-   const {view,clips,lines}=render(s,touch,portrait);
-   assert.ok(view.points>areas.Judges.edge.length);
-   assert.ok(clips>0);
-   assert.equal(lines.length,expected);
-   if(portrait){
-    const light=jurySource(z||s.fight.strokes.find(litCast));
-    for(const q of [s.p,s.enemies[0],light]){
-     const screen=view.project(q.x,q.y,1.47);
-     assert.ok(screen.x>30&&screen.x<360&&screen.y>195&&screen.y<560);
-    }
+function checkProjection({j,z}){
+ const s=j.s,expected=z?(z.shape==='lane'?1:2):0;
+ for(const touch of [false,true])for(const portrait of [false,true]){
+  const {view,clips,lines}=render(s,touch,portrait);
+  assert.ok(view.points>areas.Judges.edge.length);
+  assert.ok(clips>0);
+  assert.equal(lines.length,expected);
+  if(portrait){
+   const light=jurySource(z||s.fight.strokes.find(litCast));
+   for(const q of [s.p,s.enemies[0],light]){
+    const screen=view.project(q.x,q.y,1.47);
+    assert.ok(screen.x>30&&screen.x<360&&screen.y>195&&screen.y<560);
    }
   }
  }
+}
+for(const [phase,trip] of [['mask',maskTrip],['hood',hoodTrip]])for(const side of [0,1]){
+ test(`real combat projection accepts both surveyed object vertices and active holes, with or without reduced motion (${phase}, side ${side})`,()=>{
+  checkProjection(trip(side));
+ });
+}
+const oldLamp='225-judge-lamp-1';
+test('225 lamp projection keeps the original light in view without active holes',juryArchiveOptions(oldLamp),()=>{
+ checkProjection({j:juryArchive(oldLamp)});
 });
 test('390×844 at 10/110 HP, attack caption, lock, low-health flare and touch areas clear both live emitters',()=>{
  for(const side of [0,1]){

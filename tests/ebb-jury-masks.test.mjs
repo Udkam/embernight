@@ -6,7 +6,7 @@ import {touched} from '../src/game/ebb/paint.js';
 import {juryLights,tribunalBeat} from '../src/game/ebb/jury-director.js';
 import {juryHint,jurySource,juryLightMap,inMaskShadow,lampFootprint,litCast,maskRacks} from '../src/game/ebb/jury-mask.js';
 import {replayTheater} from './ebb-theater-replay.mjs';
-import {maskTrip,firstLamp,hoodTrip,juryArchive} from './ebb-jury-replay.mjs';
+import {maskTrip,firstLamp,hoodTrip,juryArchive,juryArchiveOptions} from './ebb-jury-replay.mjs';
 
 const touches=(z,p)=>touched(z,p,p.r*.226);
 function assertCovered({j,z},side,hp){
@@ -103,8 +103,20 @@ test('walking out during the lit hold hurts once after resuming either cast, sta
  }
 });
 
-test('legacy projections resume without masks, and mismatched casts are rejected before play',()=>{
- const old=juryArchive('225-judge-lamp-1'),s=old.s,z=s.fight.strokes.find(litCast);
+// A current playthrough exercises the same walks, but cannot certify a 223 save.
+const oldIntro='223-qa-Judges-intro';
+test('223 original intro restores before the first judgment',juryArchiveOptions(oldIntro),()=>{
+ const old=juryArchive(oldIntro);
+ assert.equal(old.s.id,'Judges');
+ assert.ok(validCheckpoint(checkpoint(old.s)));
+ old.press('skip');
+ for(let n=0;n<620&&!old.s.fight;n++)old.step({});
+ assert.equal(old.s.fight?.key,'undertowJudges');
+});
+
+const oldLamp='225-judge-lamp-1';
+test('225 legacy projections resume without masks',juryArchiveOptions(oldLamp),()=>{
+ const old=juryArchive(oldLamp),s=old.s,z=s.fight.strokes.find(litCast);
  assert.equal(s.fight.juryMasks,undefined);
  assert.equal(juryLightMap(z,s.p).shade.length,0);
  for(let i=0;i<107;i++)old.step({});
@@ -113,9 +125,16 @@ test('legacy projections resume without masks, and mismatched casts are rejected
  old.step({});
  assert.equal(s.p.hp,47);
  assert.ok(!litCast(z)&&!tribunalBeat(s).activeLine);
- const native=juryArchive('247-old-Judges-first-projectiles-native');
+});
+
+const oldProjectiles='247-old-Judges-first-projectiles-native';
+test('247 native projectiles keep their echo without masks',juryArchiveOptions(oldProjectiles),()=>{
+ const native=juryArchive(oldProjectiles);
  assert.equal(native.s.fight.juryMasks,undefined);
  assert.ok(native.s.fight.strokes.some(q=>q.kind==='echo'));
+});
+
+test('mismatched casts are rejected before play',()=>{
  for(const {j} of [maskTrip(),hoodTrip()]){
   for(const mutate of [
    (b,z)=>delete z.juryMask,(b,z)=>delete b.juryMasks,
