@@ -1,13 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#112230" rx="15"/>
-  <g stroke="#090f19" stroke-width="2.4" stroke-linejoin="round">
-    <circle cx="30" cy="13" r="8" fill="none" stroke="#efa953" stroke-width="4"/>
-    <path d="M21 44 4 55l9 2 8-2-1 6 20-9 14 3-6-9Z" fill="#db3d20"/>
-    <path d="M10 33q0-17 20-17 21 0 24 18 3 13-18 16Q11 53 10 33Z" fill="#fff1cb"/>
-    <path d="M9 31q8-8 28-2t-1 14Q13 47 9 34Z" fill="#0b2833"/>
-    <path d="m18 19 4-6 14 1 5 4-11 4Z" fill="#efa953"/>
-    <path d="M20 47q18 6 28-2l2 8q-10 7-29 0Z" fill="#ff5129"/>
+  <title>枝上无花 · 行山人</title>
+  <rect width="64" height="64" fill="#133338" rx="15"/>
+  <g stroke="#10181c" stroke-width="2.3" stroke-linejoin="round">
+    <path d="M27 13Q11 8 10 23L2 30Q11 31 15 24L12 31L22 27Z" fill="#e94428"/>
+    <ellipse cx="24" cy="11" rx="10" ry="8" fill="#25232a"/>
+    <path d="M12 19L43 9" stroke="#e4b86d"/>
+    <path d="M41 11L41 5L47 4L49 9L54 8L56 14L50 15Z" stroke="#f6cd75" fill="#56ae8a"/>
+    <path d="M16 44Q4 13 30 12Q57 9 51 38L45 45Z" fill="#202027"/>
+    <path d="M20 29Q30 23 36 18Q48 20 49 33L51 36L46 44L39 48L23 41L16 35Z" fill="#f6c48c"/>
+    <path d="M11 43L30 48L46 45L59 57L40 54L24 61L4 55Z" fill="#dc3c23"/>
   </g>
-  <ellipse cx="25" cy="35" rx="4.2" ry="6" fill="#79ffe8"/>
-  <circle cx="25" cy="33" r="2" fill="white"/>
+  <path d="M23 30L33 32L29 35ZM40 32L48 30L44 35ZM23 26L33 27L31 25ZM40 27L47 26L43 25Z" fill="#20181d"/>
+  <path d="M36 22Q33 24 36 28Q39 24 36 22ZM33 40L43 40L39 43Z" fill="#ae3327"/>
+  <ellipse cx="19" cy="41" rx="2" ry="3.4" fill="#58e3c8"/>
+  <path d="M11 46L29 49L20 50ZM31 53L44 50L42 53Z" fill="#ffd488"/>
 </svg>

@@ -116,7 +116,7 @@ export function lastLine(t) {
 export function feedback(s) {
   const t = s.tide;
   return {
-    format: 'embernight-playtest/1', title: '断钟长夜 · 水下第三声', seed: s.seed,
+    format: 'embernight-playtest/1', title: '枝上无花 · 水下第三声', seed: s.seed,
     playedSeconds: Math.round(s.played), route: routes[t.route], bridgeTurns: t.turns,
     keepsakes: [...(t.city?.granted||[])], excursions:[...(t.city?.visited||[])], rides:t.city?.trips||0,
     visits: Object.keys(s.seen).filter((id) => s.seen[id]),

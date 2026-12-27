@@ -359,7 +359,7 @@ export class LowJourney extends RiverJourney {
   presentVerdict(k){
     const s=this.s,a=s.tide.arc,[name,_,end]=verdict[k];
     menu(this,name,end,[option('hub','守下一夜','回退潮台。未找到的信和信物仍在原处。'),option('surface','回上城','热汤摊和旧路全部保留。')],
-      '断钟长夜    /    河印 '+emblems(s).length+'   ·   书信 '+a.readings.length+'   ·   信物 '+a.secrets.length);
+      '枝上无花    /    河印 '+emblems(s).length+'   ·   书信 '+a.readings.length+'   ·   信物 '+a.secrets.length);
   }
   judge(){
     const s=this.s,a=s.tide.arc;

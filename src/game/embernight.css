@@ -147,8 +147,91 @@ canvas,
   padding: 36px;
   background: radial-gradient(ellipse at 50% 49%, #15263a, #050d18 72%);
 }
+/* The launch gesture must remain available above the loading artwork. */
+html:not([data-state='ready']) #fullscreen,
+html:not([data-state='ready']) #display-message {
+  z-index: 1;
+}
+html:not([data-state='ready']) #fullscreen span::after {
+  content: '  Alt + Enter';
+  color: #c6dbd4;
+  margin-left: .65em;
+  font-size: .85em;
+}
 #loading[hidden] {
   display: none;
+}
+#spring-start:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  padding-left: 8.7vw;
+  color: #fff0cb;
+  background: linear-gradient(90deg, #091a21f5, #0a1d25d8 18%, #0c1c2399 32%, transparent 52%),
+              linear-gradient(0deg, #06111c73, transparent 29%);
+  font-family: 'STKaiti', 'KaiTi', 'SimSun', serif;
+}
+#spring-start h1 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-weight: 500;
+  font-size: min(6.1vw, 11.7vh);
+  letter-spacing: .09em;
+  text-shadow: 0 .04em .19em #081616df;
+}
+#spring-start small {
+  background: #973e2d;
+  box-shadow: inset 0 0 0 1.5px #f3ab7466;
+  padding: .43em .18em .29em;
+  margin-left: .4em;
+  font-size: .26em;
+  color: #fff2cb;
+  writing-mode: vertical-rl;
+  letter-spacing: .16em;
+  transform: rotate(3deg);
+}
+#spring-start p {
+  margin: 3.9vh 0 7.8vh .28em;
+  font-size: clamp(18px, min(1.7vw, 3.2vh), 42px);
+  letter-spacing: .11em;
+  line-height: 1.8;
+  color: #e4e8da;
+}
+#spring-start button {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 1.45em;
+  padding: .61em .76em .61em .43em;
+  background: linear-gradient(90deg, #07171b16, #142b3091 74%, #142b3000);
+  border: 0;
+  color: #ffd58b;
+  font: inherit;
+  font-size: clamp(18px, min(1.8vw, 3.3vh), 44px);
+  letter-spacing: .17em;
+}
+#spring-start button::before {
+  content: '';
+  width: .39em;
+  height: .39em;
+  margin-right: -.55em;
+  background: currentColor;
+  transform: rotate(45deg);
+  box-shadow: 0 0 .51em #ffdf86a3;
+}
+#spring-start kbd {
+  border: 1px solid currentColor;
+  border-radius: .21em;
+  padding: .12em .48em;
+  font: .61em/1.43 Georgia, serif;
+  letter-spacing: .055em;
+}
+#spring-start button:is(:focus-visible,:hover) {
+  color: #fff4c7;
+  outline: 1px solid #e1b462a3;
+  outline-offset: .22em;
 }
 #loading svg {
   width: 89px;

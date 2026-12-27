@@ -843,7 +843,7 @@ function satchel(d, s, L, opts) {
   }
   stroke(d,center,gy,155,35,link?'#c74730':'#7c281e',-.048,.943);
   text((opts.touch?'':opts.pad?'A   ':'Enter   ')+'检视',center,gy,18.79,'#fff0d6','center','serif',650,132,2.33);
-  region('inspect',center-83,gy-24,166,48,'检视提灯客');
+  region('inspect',center-83,gy-24,166,48,s.spring?'检视阿缺':'检视行山人');
   for (let i = 0; i < labels.length; i++) {
     const x = center + caps * (i - (labels.length-1)*.5);
     text(labels[i][0], x, statY + 16, portrait ? 14.598 : 15.518, gold, 'center', 'body', 550, null, 2.66);

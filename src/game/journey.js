@@ -330,7 +330,7 @@ const credit = (back) =>
     '制作与音乐',
     credits.map(([a, b]) => option('', a, b, '', 'star', true)),
     '',
-    '断钟长夜　/　序幕',
+    '枝上无花　/　序幕',
     back,
   );
 const closure = () => {
@@ -394,7 +394,7 @@ export class Journey {
     const saved = this.cached;
     const m = panel(
       'title',
-      '断钟长夜',
+      '枝上无花',
       [
         ...(saved
           ? [option('load', '继续守夜', areas[saved.id].zh + '   ·   ' + saved.bag.length + ' 件遗物')]
@@ -818,7 +818,7 @@ export class Journey {
         final[3],
         [option('title', '返回题名'), option('credit', '制作与音乐'), option('start', '再走一夜')],
         final[2],
-        '序幕终   /   断钟长夜',
+        '序幕终   /   枝上无花',
         null,
       ),
     );
@@ -987,7 +987,7 @@ export class Journey {
                 option('cancel', '取消'),
               ],
               '确定要从沉舟埠重新开始吗？',
-              '断钟长夜',
+              '枝上无花',
               back === 'ending' ? 'ending' : 'title',
             ),
           );
@@ -1450,7 +1450,7 @@ export function describe(s) {
     m = s.panel;
   const pt = (v) => ({ x: +v.x.toFixed(2), y: +v.y.toFixed(2) });
   return JSON.stringify({
-    title: '断钟长夜 · Embernight',
+    title: '枝上无花 · Embernight',
     mode: m?.type || (s.cut ? 'movie' : s.death ? 'defeat' : s.fight ? 'battle' : 'explore'),
     lockedTarget: lockedFoe(s)?.id??null,
     lockRelay:lockWitness(s),

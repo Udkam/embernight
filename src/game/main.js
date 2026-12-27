@@ -1,4 +1,10 @@
+import {serviceNarration} from './ebb/machine-cut.js';
 import {latestRehearsal} from './ebb/brush.js';
+import {springPage} from './ebb/spring-beat.js';
+import {martenPage} from './ebb/spring-marten-interact-cue.js';
+import {liveLetter} from './ebb/spring-letter-frame.js';
+import {springSurvey} from './ebb/spring-atlas.js';
+import {rootReady} from './ebb/nursery-way.js';
 import {apronPleats} from './ebb/working-curtain.js';
 import {pendulaRoom,reverseFrame} from './ebb/pendula-rite.js';
 import {reversedTrace} from './ebb/reversed-rails.js';
@@ -10,7 +16,7 @@ import { bindingEditor } from './remap.js';
 import { applyLayout, trialLayout } from './layout.js';
 import { keymap, directions, mouseActions, guideTabs, bindings, openingTips } from './bindings.js';
 import { describe, SAVE, STEP, defaults } from './journey.js';
-import { Crossing } from './ebb/crossing.js';
+import { Campaign, visitGarden, gardenFront } from './ebb/garden-visit.js';
 import { FrameProbe } from './frame-probe.js';
 import { edition, preceding } from './ebb/oath.js';
 import { foilPointer } from './ebb/foil-sight.js';
@@ -28,6 +34,7 @@ import {tubePose,tubeGesture} from './tide/pipe-echo.js';
 import {cableRead,groveSnagPost} from './tide/haul-cue.js';
 import { validCheckpoint, progress, trialKey } from './tide/record.js';
 import { fullscreenControl } from './fullscreen.js';
+import {ferrySunrise,startSpring} from './ebb/spring-start.js';
 import { theatre } from './theatre.js';
 import { inputMode, underCursor } from './intent.js';
 import { Controller } from './controller.js';
@@ -54,7 +61,10 @@ const params = new URLSearchParams(location.search),
 const qa = manual || params.get('verify') === '1';
 // Native offline QA can run the real presentation clock without touching a
 // player's slots. Production never enables the temporary transport.
-const ephemeral = manual || (qa && params.get('transient') === '1');
+const sample = params.get('garden') === '1';
+// This costume is a development-only visit, never a campaign or an offline migration.
+const spring = sample && params.get('spring') === '1' && !window.embernightAsset;
+const ephemeral = sample || manual || (qa && params.get('transient') === '1');
 const music = new Concert(qa),
   ink = pen(ui), frameProbe=qa?new FrameProbe():null;
 const key = qa ? edition + '.qa' : edition;
@@ -66,7 +76,10 @@ const errors = [];
 const temporary = new Map();
 function read(k) {
   try {
-    if (ephemeral) return structuredClone(temporary.get(k) ?? null);
+    // A public visit inherits only the two validated preference records.
+    // Test sessions and campaign slots never pass through to player storage.
+    const inherit=sample&&!qa&&(k===settingsKey||k===bindingsKey)&&!temporary.has(k);
+    if (ephemeral&&!inherit) return structuredClone(temporary.get(k) ?? null);
     let data = localStorage.getItem(k);
     // Read the previous prologue slots only when this browser has no new slot.
     // Normal save and option validation runs before the first write under the new key.
@@ -99,6 +112,8 @@ function write(k, data) {
 function preferences() {
   const o = manual ? null : read(settingsKey);
   const r = { ...defaults };
+  // On desktop, prefer the finished scene. A saved option always wins.
+  if(spring)r.quality=2;
   if (reduced.matches) r.shake = 0;
   for (const k of Object.keys(r)) {
     if (typeof o?.[k] === typeof r[k])
@@ -138,7 +153,26 @@ const opt = preferences();
 const saves = progress(read, write, key);
 const saved = saves.current();
 warmBerth(saved.value?.state);
-const journey = new Crossing(seed, saved.value, opt, {
+function visitRoute(enter) {
+  const url=new URL(location.href);
+  if(enter)url.searchParams.set('garden','1');
+  else {
+    url.searchParams.delete('garden');
+    url.searchParams.delete('spring');
+  }
+  location.replace(url.href);
+}
+const controlsOnly = {
+  flush: clear,
+  releaseCountdown: () => clear('countdown-end'),
+  device,
+  remap: () => editor.open(pad.active,menuTouch)
+};
+const journey = sample ? visitGarden(seed,opt,{...controlsOnly,spring,
+  springQuiet:()=>music.muted||reduced.matches||!music.enabled,
+  leave:()=>visitRoute(false)}) : new Campaign(seed, saved.value, opt, {
+  ...controlsOnly,
+  garden: () => visitRoute(true),
   previous: () => qa ? null : read(SAVE) || read('embernight.vigil.r3'),
   recovered: saved.recovered,
   import(loaded) {
@@ -162,10 +196,6 @@ const journey = new Crossing(seed, saved.value, opt, {
     if (validCheckpoint(data)) download('embernight-' + data.stamp, data);
   },
   report(data) { download('embernight-playtest-' + data.seed, data); },
-  flush: clear,
-  releaseCountdown: () => clear('countdown-end'),
-  device,
-  remap: () => editor.open(pad.active,menuTouch),
   save: (data) => saves.put(data),
   options: (o) => write(settingsKey, o),
 });
@@ -238,6 +268,7 @@ function frameOptions() {
   const o = journey.settings;
   return {
     pad: pad.active,
+    sightKey:spring&&!keymap.KeyV&&!directions.KeyV,
     freeAim,
     held: new Set([...held.values(), ...pad.frame.held]),
     reduced: reduced.matches,
@@ -315,7 +346,8 @@ function keyboard(e) {
       ['Enter','NumpadEnter','Space'].includes(e.code)) return;
   if(e.code==='Tab'&&journey.s.panel?.type==='pause')return;
   const code = e.code,
-    k = journey.s.cut && code === 'Space' ? 'accept' : keymap[code],
+    k = journey.s.cut && code === 'Space' ? 'accept' : keymap[code]||
+      (spring&&code==='KeyV'&&!directions[code]&&!journey.s.panel?'springSight':null),
     dir = directions[code];
   if (!k && !dir) return;
   e.preventDefault();
@@ -542,12 +574,13 @@ function bind() {
     loading.querySelector('span').textContent = '画面中断，正在重连';
   });
   world.addEventListener('webglcontextrestored', () => {
+    worldHeld=null;
     resize();
     loading.hidden = true;
   });
 }
 function syncAccess(s, tips) {
-  const m = s.panel;
+  const m = s.panel, serviceSpeech=serviceNarration(s);
   const label =
     m?.type === 'manual'
       ? m.title +
@@ -559,13 +592,13 @@ function syncAccess(s, tips) {
           : bindings(m.sheet)
               .map((q) => q.label + '，' + q.keys.join(' 或 ') + '。' + q.note)
               .join('。'))
-      : s.panel?.title || sceneCaption(s)?.filter(Boolean).reverse().join('。') || tips?.map((q) => q.text).join('。') || s.banner?.id || '';
+      : serviceSpeech || s.panel?.title || sceneCaption(s)?.filter(Boolean).reverse().join('。') || tips?.map((q) => q.text).join('。') || s.banner?.id || '';
   const paused=m?.type==='pause';
   const hadFocus=access.contains(document.activeElement);
   access.dataset.pause=paused?'1':'0';
   const signature = (paused?'pause~':'') + label + '~' + ink.hot.map((q) => q.key + q.label).join('~');
   if (signature !== a11y) {
-    announce.textContent = label;
+    if(!serviceSpeech||announce.textContent!==label)announce.textContent = label;
     a11y = signature;
     buttons = ink.hot.map((q) => {
       const button = document.createElement('button');
@@ -608,7 +641,7 @@ function syncAccess(s, tips) {
     }
   });
 }
-let worldHeld=null;
+let worldHeld=null,front=null;
 function paint(paperOnly=false) {
   const s = journey.s,
     v = frameOptions();
@@ -617,21 +650,31 @@ function paint(paperOnly=false) {
     stage.resize(lastQuality);worldHeld=null;
   }
   const L=ink.begin(),m=s.panel,measuring=frameProbe?.session;
+  const sheet=spring&&m?.type==='folio'&&!m.page&&!m.world?springSurvey(s,L):null;
+  const atlas=sheet?.key||null;
+  if(sheet)v.atlas=sheet;
   const t=measuring?performance.now():0;
   const showcase=m?.type==='bag'||m?.type==='folio'&&m.page===1;
   const settled=!!(m&&s.run&&!s.ending&&!showcase&&!s.cut);
   const same=settled&&!worldHeld?.showcase&&!worldHeld?.cut&&worldHeld?.s===s&&worldHeld.id===s.id&&worldHeld.time===s.now&&worldHeld.touch===v.touch&&worldHeld.reduced===v.reduced;
-  const worldDraw=offerPending(s)||!(same||paperOnly&&worldHeld&&!showcase);
+  const phrase=spring&&(springPage(s,rootReady(s))||martenPage(s))?m:null;
+  const beat=phrase?(v.reduced?1:Math.min(1,phrase.elapsed||0)):0;
+  const acting=phrase!==worldHeld?.phrase||phrase&&beat!==worldHeld?.beat;
+  const worldDraw=acting||worldHeld?.atlas!==atlas||offerPending(s)||!(same||paperOnly&&worldHeld&&!showcase);
   if(worldDraw){
-    stage.draw(s,v);
-    worldHeld={s,id:s.id,time:s.now,touch:v.touch,reduced:v.reduced,showcase,cut:!!s.cut};
+    if(!s.run && m && !s.cut && !s.ending && !showcase){
+      front ??= gardenFront();
+      front.now=s.now;
+      stage.draw(front,{...v,frontGarden:true});
+    }else stage.draw(s,v);
+    worldHeld={s,id:s.id,time:s.now,touch:v.touch,reduced:v.reduced,showcase,cut:!!s.cut,phrase,beat,atlas};
   }
   const tInk=measuring?performance.now():0;
   if (!s.run && m?.type === 'title') title(ink, s, L, v);
   else if (s.cut && !m) cinema(ink, s, L, v);
   else {
     if (s.run && !s.ending) {
-      if (m?.type !== 'folio') combatArt(ink, s, stage, L, v);
+      if (m?.type !== 'folio'&&!(m&&liveLetter(s,L.w/L.h))) combatArt(ink, s, stage, L, v);
       if(!m){
         hud(ink,s,stage,L,v);
         // Navigation sits in a safe margin, not beneath the warning brush.
@@ -654,7 +697,7 @@ function paint(paperOnly=false) {
   frameId++;
 }
 function resize() {
-  if (!stage) return;
+  if (!stage || !ready) return;
   lastQuality=journey.settings.quality;
   stage.resize(lastQuality);worldHeld=null;
   ink.resize();
@@ -747,8 +790,7 @@ function loop(t) {
       return;
     }
     simulate(dt);
-    // The live scene is frozen while choosing. Only repaint the ink layer
-    // after the first frame, leaving the WebGL drawing buffer alone.
+    // Once the staged gesture has settled, only the ink layer keeps moving.
     paint(leafMoves(journey.s.panel) && journey.s.panel===lastPanel);
     lastPanel = journey.s.panel;
     lastHover = hover;
@@ -789,6 +831,8 @@ function state() {
   if(current.cut&&journey.s.cut)current.cut.line=sceneCaption(journey.s)?.[0]??'';
   return JSON.stringify({
     ...current,
+    ...(sample?{visit:'garden',persistent:false}:{}),
+    ...(spring?{costume:'marten'}:{}),
     ...(editor.active ? { mode: 'remap' } : {}),
     frame: frameId,
     audio: music.info(),
@@ -856,8 +900,36 @@ function state() {
   });
 }
 async function open() {
-  stage = await theatre(world);
-  ink.resize();
+  // Offer a real browser gesture during shader warm-up. Never trigger
+  // fullscreen on navigation or on an unrelated gameplay key.
+  if(spring){
+    loading.querySelector('span').textContent='偷春 · 载入流萤渡';
+    if(fullscreen.supported)fullscreen.show('loading',{u:1});
+    window.addEventListener('keydown',fullscreen.key);
+  }
+  try{
+    stage = await theatre(world,spring);
+    ink.resize();
+    if(spring){
+      loading.querySelector('span').textContent='流萤渡 · 准备山谷光影';
+      stage.resize(journey.settings.quality);
+      await stage.prepare(journey.s,frameOptions());
+      performance.mark('spring-materials');
+      if(params.get('screen')==='1'){
+        fullscreen.show(null,{u:1});
+        const ferry=ferrySunrise(journey.s);
+        await startSpring(document,fullscreen,()=>{
+          stage.resize(journey.settings.quality);
+          stage.draw(ferry,{...frameOptions(),reduced:false});
+        },()=>music.unlock());
+      }
+    }
+  }finally{
+    if(spring){
+      window.removeEventListener('keydown',fullscreen.key);
+      fullscreen.show(null,{u:1});
+    }
+  }
   ready = true;
   bind();
   resize();

@@ -178,7 +178,7 @@ function pause(d,s,L,opts) {
     text(areas[s.id].zh,a,h-71,26.3,paper,'right','serif',630,w*.3,3.1);
     text('行迹 '+q+'　 /　 '+clock,a,h-37,17.2,'#dfddcb','right','serif',550,w*.3,3.1);
   }
-  text(stacked?m.label:'断钟长夜',x,top+7,14.1,gold,'center','serif',600,width*.91);
+  text(stacked?m.label:'枝上无花',x,top+7,14.1,gold,'center','serif',600,width*.91);
   text(m.title,x,top+24+font*.52,font,paper,'center','title',582,width*.92);
   for(const row of items){
     const {it,i,x,y,w,h,n}=row,active=focus(m,opts,i);

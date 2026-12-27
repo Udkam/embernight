@@ -38,7 +38,7 @@ export function fullscreenControl(doc, button, message, resize) {
       if (active()) await leave.call(doc);
       else await enter.call(root);
     } catch {
-      notice('请先点一下游戏窗口再切换全屏。桌面端也可按 F11。');
+      notice(active()?'可按 Esc 退出全屏。':'浏览器未切入全屏。可按 F11 或从浏览器菜单进入全屏。');
     } finally {
       busy = false;
       reflect();
@@ -68,6 +68,7 @@ export function fullscreenControl(doc, button, message, resize) {
   return {
     active,
     supported,
+    enter: () => active() ? Promise.resolve() : toggle(),
     key,
     show(panel, { portrait, small, u }) {
       const layout = [portrait, small, u].join();
@@ -77,7 +78,7 @@ export function fullscreenControl(doc, button, message, resize) {
         button.style.setProperty('--edge-y', (small ? 41 : 48) * u + 'px');
         button.style.setProperty('--ring', Math.max(30, 41 * u) + 'px');
       }
-      const hidden = panel !== 'title' && panel !== 'pause' && panel !== 'options';
+      const hidden = panel !== 'title' && panel !== 'pause' && panel !== 'options' && panel !== 'loading';
       if (button.hidden !== hidden) {
         if (hidden && doc.activeElement === button) doc.getElementById('script')?.focus({preventScroll:true});
         button.hidden = hidden;

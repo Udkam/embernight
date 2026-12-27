@@ -310,5 +310,6 @@ export const credits = [
   ['乐器  /  CC0', 'Versilian Studios Chamber Orchestra 2  ·  Community Edition'],
   ['实录  /  CC0', 'BMacZero  ·  RandomMind   /   OpenGameArt.org'],
   ['音效  /  CC0', 'StarNinjas  ·  Kenney  ·  artisticdude   /   OpenGameArt.org'],
-  ['制作', 'Sculta  ·  Three.js  ·  meshoptimizer  ·  Web Audio'],
+  ['头颈底模  /  CC0', 'MakeHuman  ·  hm08'],
+  ['制作', 'Blender  ·  Sculta  ·  Three.js  ·  meshoptimizer  ·  Web Audio'],
 ];

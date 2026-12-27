@@ -2,23 +2,24 @@ import {activeChronicle,firstLines} from './chronicle.js';
 import {underStory} from '../ebb/under-ledger.js';
 import {paperLines,paperScore} from '../ebb/paper-road.js';
 import {wakeNames,wakeChoice} from '../ebb/farewell.js';
-import { skiff } from '../ebb/skiff.js';
+
 import { die, stroke } from './woodcut.js';
 import { ease, penline, seal, verse, blue, paper, ink, pale, muted, gold } from './printing.js';
 import { clamp } from '../land.js';
 const { max,min,sin }=Math;
 
-// The fractured clock and the traveller already occupy the right of the stage.
-// Let the logotype sit directly on the theatre, brushed towards the casting.
+// The garden and its reflection are live on the right. Keep the ink on the
+// left bank on wide screens and on the upper margin in portrait.
 export function title(d,s,L,opts) {
   const {w,h,mx,portrait,small}=L;
   const {c,group,icon,rect,linear,spaced,text,region,segment,shape}=d;
   const m=s.panel,t=opts.reduced?0:s.now;
   const saved=m.items[0].key==='load';
-  const x=portrait?mx:w*.251;
+  const tight=!portrait&&h<580;
+  const x=portrait?mx:w*(tight?.269:.251);
   const upright=portrait && h>732;
   const size=portrait?min(w*.198,h*.116):min(151,w*.0851,h*.157);
-  const y=portrait?max(106,h*.173):h*.346;
+  const y=portrait?min(h*.22,max(102,h*.173)):h*(tight?.271:.334);
   const {path:p,set}=die(c);
   const wash=portrait?
     [[0,'#030912f6'],[.25,'#03101c8b'],[.401,'#08132003'],[.58,'#07142022'],[.729,'#030d18ad'],[1,'#020910ff']]:
@@ -31,14 +32,17 @@ export function title(d,s,L,opts) {
     d.glow(size*.77,0,size*2.332,'#12445048');
     stroke(d,0,-size*.027,span*1.206,size*1.28,'#06101b',-.088,.84);
     stroke(d,size*.133,size*.048,span*.948,size*.966,'#132631',-.017,.63);
-    // The first crescent rises out of the brush. Two birds cross it.
+    // A bare tip above the waterline and one reflected corolla.
     if(!portrait||upright) {
-      set(-size*1.169,-size*.657,size/120,-.13,()=>{
-        p('M-103 13L-62 5L-101 1L-36-5L-23-13L-56-10Q-85-34-49-65Q-34-79-5-70Q-36-67-36-46Q-41-19 10-15L3-8L70-8L16-4L47-1L-33 0Z','#e0ac65');
-        p('M-55-19Q-90-52-27-70Q-68-61-55-19Z',paper);
-        p('M-121 17L39-4L-94 17L-145 24ZM-160 29L-81 21L-181 33Z','#dfbc84');
-        for(let i=0;i<3;i++)set(63+31*i,-34+i*14+sin(t+i)*3,1-i*.14,-.12+sin(t*.9)*.112,()=>{
-          p('M-28-13Q-6-11 0 1Q7-11 22-12Q3-6 1 8Q-13-9-28-13Z',i?blue:paper);
+      set(-size*1.039,-size*.787,size/120,-.047,()=>{
+        p('M-142 9Q-101-10-65-11L-83-28L-87-43L-74-29L-66-27L-76-52L-59-27L-45-14L-20-20L1-42L-3-60L6-49L16-56L3-33L-6-22L29-29L48-41L44-31L90-33L19-22L-19-12L-63-5Z','#d9b471');
+        p('M11-28Q20-57 36-57Q28-39 11-28ZM-64-20Q-97-19-118-43Q-79-43-64-20Z','#8bb4a0');
+        p('M-148 8L-50 2L79 4L-32 7ZM-76 14L-19 10L-53 16ZM44 10L121 8L71 13Z','#99d7c5');
+        set(1,24,.857,.09*sin(t*.67),()=>{
+          for(let j=0;j<5;j++)set(0,0,1,j*1.25664,()=>{
+            p('M0 1C-12-14-8-22 0-25C10-22 13-15 0 1Z',j%2?'#ffd4b0':paper);
+          });
+          p('M0-9L7-1L0 7L-6 1Z','#e06031');
         });
       });
     }
@@ -50,17 +54,19 @@ export function title(d,s,L,opts) {
         text(r,0,0,size,brush,'center','title',553,size*1.067);
       },dx*size,dy*size,a,1,n);
     });
-    seal(d,'潮骨',size*1.956,size*.221,size*.166);
+    seal(d,'朝颜',size*1.956,size*.221,size*.166);
     stroke(d,size*.381,.522*size,size*2.991,.039*size,'#da4b2f',-.076,.909);
-    spaced('EMBERNIGHT',-size*.117,size*.812,size*.174,pale,size*.112,'latin',571);
+    if(!tight||h>382)spaced('花 开 水 底',-size*.117,size*.858,size*.183,pale,size*.103,'serif',550);
   },x,y);
-  const primary=saved?2:1;
-  const navWidth=min(portrait?w-15:w*.462,599);
-  const navY=portrait?h-(upright?104:66):min(h-64,h*.814);
-  const top=y+size*1.416;
-  const gap=min(84,(navY-top)/(primary+(saved ? .752 : .317)));
-  const first=navY-gap*(saved?2.126:1.206);
-  if(saved)text(m.items[0].text,x,first-gap*.617,16.716,muted,'center','serif',550,navWidth*.852,2);
+  const primary=(saved?2:1)+Number(m.items.some(it=>it.key==='garden'));
+  const navWidth=min(portrait?w-15:w*(tight?.508:.462),599);
+  const navY=portrait?h-(upright?104:69):tight?h-32:min(h-64,h*.814);
+  const top=y+size*(tight&&h<=382?.779:1.155);
+  const half=min(28,h*.081);
+  // Reserve the secondary row before apportioning the primary actions.
+  const gap=min(84,(navY-half-4-top)/(primary+(saved?.72:0)));
+  const first=navY-half-4-gap*(primary-.5);
+  if(saved)text(m.items[0].text,x,first-gap*.762,min(gap*.37,16.7),muted,'center','serif',550,navWidth*.91,2);
   const bw=min(navWidth*.79,387);
   const active=i=>opts.hover?.startsWith('#')?opts.hover==='#'+i:m.index===i;
   for(let i=0;i<primary;i++){
@@ -71,9 +77,12 @@ export function title(d,s,L,opts) {
       stroke(d,x,cy,chip,gap*.786,'#862217',-.024);
       stroke(d,x-6,cy-1,chip*.916,gap*.559,'#c43621',-.043,.922);
       penline(d,x+14,cy+gap*.316,chip*.696,'#f08655',1.717);
-      skiff(d,x-chip*.379+sin(t*1.47)*3.18,cy,gap*.0096,t);
+      set(x-chip*.367+sin(t*1.47)*2.51,cy,gap*.011,-.11,()=>{
+        p('M-23 5Q-15-11 15-15Q11 8-23 5L9-10Z',paper);
+        p('M-12 9Q8-4 23 3Q14 17-12 9Z','#a6dbc2');
+      });
     }else d.shade(x,cy,bw,58,.727);
-    const n=clamp(gap*.496,21.61,39.21);
+    const n=clamp(gap*.527,14,39.21);
     text(it.title.length===2?[...it.title].join('　'):it.title,x,cy,n,on?paper:muted,'center','serif',on?655:584,bw*.583,1.94);
     region('#'+i,x-bw*.5,cy-gap*.462,bw,gap*.924,it.title);
   }
@@ -84,11 +93,11 @@ export function title(d,s,L,opts) {
     if(i>primary)segment(left-2,navY+6,left+2,navY-7,'#c3ac7581',1.173);
     if(on)stroke(d,q,navY,width*.985,36,'#99281b',-.056,.96);
     text(it.title,q,navY,portrait?18.82:19.28,on?paper:'#e0d6be','center','serif',on?655:566,width-15,2.27);
-    region('#'+i,left+1,navY-28,width-2,56,it.title);
+    region('#'+i,left+1,navY-half,width-2,half*2,it.title);
     left+=width;
   }
   const footer=h-(portrait?27:36);
-  text('六 岸 来 信    ·    月 照 暗 房',x,footer,portrait&&!upright?14.67:16.93,'#d7b584','center','serif',597,navWidth-18,2);
+  if(!tight)text(m.items[m.index]?.key==='garden'?'独立试行　·　不写入旅程':'流 萤 渡    ·    映 花 庭',x,footer,portrait&&!upright?14.67:16.93,'#d7b584','center','serif',597,navWidth-18,2);
   if(!portrait&&!opts.touch)
     text(opts.pad?'十字键选择　 A 确认':'方向键选择　 Enter 确认',w-38,footer,16.28,muted,'right','body',498,w*.439,2.39);
 }
@@ -128,7 +137,7 @@ export function cinema(d,s,L,opts){
   const pad=portrait?28:47;
   const left=portrait?mx:pad+58;
   const chosen=wakeChoice(s);
-  const part=chosen?['尾声',wakeNames[chosen]]:titles[c.name] || ['序幕',s.panel?.title||'断钟长夜'];
+  const part=chosen?['尾声',wakeNames[chosen]]:titles[c.name] || ['序幕',s.panel?.title||'枝上无花'];
   rect(0,0,w,top,'#030913');
   rect(0,h-foot,w,foot,'#030913');
   rect(0,h-foot-194*scale,w,194*scale,linear(0,h-foot-194*scale,0,h-foot,[[0,'#04111e00'],[1,caption?'#020610f2':'#02081478']]));

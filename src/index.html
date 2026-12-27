@@ -2,20 +2,20 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <title>断钟长夜 · Embernight</title>
+  <title>枝上无花 · Embernight</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050d18">
-  <meta name="description" content="长夜里，桥下传来三声敲击。提灯走过烛河，决定先救船上的孩子，还是去桥下应声。">
-  <meta property="og:title" content="断钟长夜 · Embernight">
-  <meta property="og:description" content="《断钟长夜》潮骨。转桥放船，或循青灯去桥底应声。碗底的城藏着六封回信，等你把孩子们的名字带回岸上。">
+  <meta name="description" content="枝上无花，水里的朝颜却开了。提灯渡过烛河，循着六封回信，把孩子们的名字带回岸上。">
+  <meta property="og:title" content="枝上无花 · Embernight">
+  <meta property="og:description" content="阿釜托你捎一朵朝颜。可水中最后一朵花，正照着孩子们回家的路。">
   <meta property="og:type" content="website">
   <link rel="icon" href="./assets/pilgrim.svg">
   <link rel="stylesheet" href="./game/embernight.css">
 </head>
 <body>
-  <main id="playfield" aria-label="断钟长夜 · Embernight 潮骨">
+  <main id="playfield" aria-label="枝上无花 · 朝颜园">
     <canvas id="world" aria-hidden="true"></canvas>
-    <canvas id="script" tabindex="0" aria-label="断钟长夜。方向键选择，回车确认，从菜单查看按键与刀谱。"></canvas>
+    <canvas id="script" tabindex="0" aria-label="枝上无花。方向键选择，回车确认，从菜单查看按键与刀谱。"></canvas>
     <nav id="access" aria-label="当前操作"></nav>
     <button id="fullscreen" type="button" aria-keyshortcuts="Alt+Enter" aria-pressed="false" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
@@ -25,17 +25,25 @@
       <span>全屏</span>
     </button>
     <div id="display-message" role="status"></div>
+    <section id="spring-start" hidden aria-labelledby="spring-title">
+      <div>
+        <h1 id="spring-title">枝上无花<small>偷春</small></h1>
+        <p>今年老树没开花。<br>阿缺从倒影里偷了一朵。</p>
+        <button type="button" aria-keyshortcuts="Enter Alt+Enter">
+          <span>全屏进入</span><kbd>Enter</kbd>
+        </button>
+      </div>
+    </section>
     <p id="announce" role="status" aria-live="polite"></p>
     <div id="loading" role="status">
        <svg viewBox="0 0 120 95" aria-hidden="true">
          <g fill="none" stroke="currentColor" stroke-width="2">
-           <circle cx="60" cy="48" r="31"/>
-           <path d="M4 72h34q6-7 7-24C46 31 53 29 60 29S74 31 75 48q1 17 7 24h34M41 65h38M60 28v-8m-14 58q14 8 28 0"/>
-           <path d="M13 48 20 42 26 48 20 54ZM94 48 101 42 107 48 101 54Z"/>
+           <path d="M12 46h33m9 0h55M24 46Q28 35 49 34Q68 32 75 19L88 14M48 34 39 20 39 9M66 28 56 22 54 13M74 19 73 7M59 51h27m-49 2H16M20 84Q60 93 101 83"/>
+           <path d="M65 65C50 45 36 65 51 70C29 76 52 89 62 76C70 92 87 76 73 70C91 59 74 53 65 65Z"/>
          </g>
-         <path fill="currentColor" d="M60 2 65 10 60 18 55 10ZM60 37 63 46 70 49 63 52 60 61 57 52 50 49 57 46Z"/>
+         <path fill="currentColor" d="M38 21Q24 20 21 7Q34 8 38 21M76 19Q85 6 101 8Q91 23 76 19M62 63 64 68 70 70 64 72 62 77 60 72 54 70 60 68Z"/>
        </svg>
-       <span>灯火渡河</span>
+       <span>水底花开</span>
     </div>
     <dialog id="key-editor" aria-labelledby="key-heading">
       <div id="key-content">
