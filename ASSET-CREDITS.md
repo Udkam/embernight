@@ -1,3 +1,38 @@
+# 枝上无花 · 朝颜园
+
+## 《偷春》试行 · 阿缺
+
+阿缺由本项目的 [Blender 脚本](scripts/studio/spring_marten.py) 建模、绑定和导出。游戏加载 [独立模型](src/game/ebb/spring-marten.glb)。人物的白瓷面具、缺耳、双叶围巾、钩刀与白尾花均为项目原创造型。
+
+步态参考 [HOLD · Humanoid Omniskill Loco-manipulation Dataset](https://github.com/rai-opensource/hold)，RAI Institute 与 Boston Dynamics（2026），表演者 Jonathan Foster，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。[提取脚本](scripts/studio/hold_stride.py) 从原比例的 `S6_normal_walk`、`S6_sprint`、`shuffle_turn_in_place` 提取脚底支撑相位，计算左右对称的手摆、肩胯差和升降中位曲线以及转向时差。[游戏数据](src/game/ebb/hold-stride.js) 只含加工后的统计量。动作时长、朝向、幅度和关节约束均按阿缺的体型和玩法重新处理。
+
+### 《偷春》动作表演参考
+
+[Open Motion Project](https://accad.ohio-state.edu/research/motion-lab/mocap-system-and-data)，Advanced Computing Center for the Arts and Design（ACCAD），The Ohio State University。[Male 2 原始数据](https://accad.ohio-state.edu/sites/accad.osu.edu/files/Male2_bvh.zip)按 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 使用。
+
+[节奏提取脚本](scripts/studio/spring_motion_study.py)按每段 BVH 的采样间隔读取骨架，提取、归一化并重采样起步、急停、左右转和转身时的重心、前倾与肩胯相位。阿缺按实际移速及转角混合[这些曲线](src/game/ebb/spring-marten-phrases.js)，并按身形调整幅度与步长。其余动作参考负重、换脚、手部接触及收势的先后关系，角色动作、拟音和道具约束由项目自行制作。游戏未附原始 BVH。所用片段均以 `Male2_` 开头。
+
+- 起步、制动与转向使用 `B1_StandToWalk`、`B2_WalkToStand`、`C1_StandToRun`、`C2_RunToStand`、`C11_RunTurnLeft90`、`C14_RunTurnRight90`、`C16_RunTurnAround`。
+- 观察、拾取、提灯和拟音参考 `A4_LookAround`、`A5_PickUpBox`、`B19_WalkToPickUpBox`、`B20_WalkWithBox`、`C22_RunWithBox` 和上列急停动作。
+- 折枝人、朱批使、画师的行礼、闪转、蓄势和出手参考 `D7_WalkToBow`、`D15_SwitchStance`、`E3_Advance`、`E4_CrossRight`、`E5_Retreat`、`E6_HookRight`、`E7_UppercutLeft`、`E17_BlockMiddleHigh`、`E19_DodgeLeft`。
+
+### 无边卷 · 折鹭
+
+折鹭「回汀」由本项目创作。造型探索使用 OpenAI 图像生成和本地 TripoSR、TripoSG 检视侧面轮廓。[Blender 源脚本](scripts/studio/spring_reed_heron.py)重建了喙冠、分节颈、翼腕、覆羽、长羽扇、双爪和尾羽，绑定 52 骨并制作 `ReedLift` 动作。[投影脚本](scripts/studio/tern_projection.mjs)读取[游戏中的折鹭](src/game/ebb/spring-scroll-tern.glb)，为阿缺的视线和山间的飞影提取眼位与翼展。游戏采用项目制作的网格和动作。
+
+## 行山人
+
+行山人的衣装、发髻、银杏簪、刀、背篓、四肢与动作关节由本项目的 [Blender 制作脚本](scripts/studio/seed_keeper.py) 构建。运行时使用 glTF Transform 和 meshoptimizer 压缩的 `src/game/ebb/seed-keeper.glb`。折枝人沿用原有动作挂点，头身、花枝、叶衣、木杖及双手由项目内的 `pruner-*.js` 在运行时生成。[造型检查脚本](scripts/studio/garden-fit.mjs) 可从游戏提取同一姿态供 Blender 检视。
+
+仅行山人头颈基础几何取自 [MakeHuman 数据集，许可 § C，CC0 1.0](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md)。源文件署名 Manuel Bastioni（2014），Data Collection AB、Joel Palmius 和 Jonas Hauquier（2020）。
+
+- [base.obj](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) · Git blob `d26635e9326e3cca30778fd7b9c00062b03cce09`
+- [asian-female-young.target](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/targets/macrodetails/asian-female-young.target) · Git blob `f862c96add11c31ab1ca75c69e1c67ae5e0e3d5f`
+
+对基础网格应用全权重的成年形态目标，截取头颈并转换到 Blender 的 Z 轴朝上坐标系，保存在 [carrier-face.obj](scripts/studio/carrier-face.obj)。脚本在这份网格上重塑眉弓、眼睑、鼻唇、下颌和颈部，按眼睑内圈构建角膜曲面，另作睫毛、发束、耳饰与服装。
+
+[行山人正面色彩参考](src/game/ebb/carrier-albedo.png) 由 OpenAI ImageGen 根据本项目原创行山人设定生成。脚本对齐五官，将肤色、眉毛、虹膜、唇纹和额饰采样至顶点。检视时再按第二套纹理坐标与局部遮罩还原细节，Blender 场景内嵌同一张图。这张参考保留了少量光影，并非扫描数据。其他游戏的画面仅用于美术调研。
+
 # 潮骨 12 · 新增制作记录
 
 潮骨 38《一纸称重》新增：配重塘铜秤及可动铜梁由 `scripts/studio/paper_scale38.py` 本机 Sculta 原创，无外部材质或模型。

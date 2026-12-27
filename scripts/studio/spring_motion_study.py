@@ -1,0 +1,144 @@
+"""Measure start, stop and turn phrasing on the ACCAD capture stage.
+
+Open Motion Project by ACCAD / The Ohio State University, CC BY 3.0
+https://accad.ohio-state.edu/research/motion-lab/mocap-system-and-data
+https://creativecommons.org/licenses/by/3.0/
+Source Male2_bvh.zip, read in place. Y up, centimetres, per-take frame rate.
+Uses NumPy and SciPy as for hold_stride.py. Only short measurements, adapted
+to the marten's gait, leave this utility. No performer skeleton at runtime.
+"""
+from io import StringIO
+from pathlib import Path
+from zipfile import ZipFile
+from hashlib import sha256
+import sys
+import json
+
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+from hold_stride import solve_bvh
+
+BUNDLE = 'f30dc56f8557d4b9f1bd6b8b0c4218c076471de0a9c1a20f3bc4a8b776cc14b1'
+
+
+def motion(archive, fragment):
+    """Sample a single explicitly identified take without extracting a file."""
+    hits = [k for k in archive.namelist()
+            if k.startswith('Male2_' + fragment) and k.endswith('.bvh')]
+    if len(hits) != 1:
+        raise ValueError((fragment, hits))
+    # Some of these files use CR CR LF. Normalise the line separator once.
+    data = archive.read(hits[0]).decode('utf-8').replace('\r', '')
+    hz, p = solve_bvh(StringIO(data))
+    return hz, {name: xyz * .01 for name, xyz in p.items()}
+
+
+def samples(archive, name):
+    hz, raw = motion(archive, name)
+    p = {key: gaussian_filter1d(x, hz * .033, axis=0, mode='nearest')
+         for key, x in raw.items()}
+    hip = p['Hips']
+    dt = np.arange(len(hip)) / hz
+    # Forward inferred from the actual route, not the performer rest axes.
+    horizontal = hip[:, (0, 2)]
+    velocity = np.gradient(gaussian_filter1d(horizontal, hz * .062, axis=0,
+                                           mode='nearest'), axis=0) * hz
+    speed = np.linalg.norm(velocity, axis=1)
+    travel = velocity / np.maximum(.01, speed[:, None])
+    direction = np.unwrap(np.arctan2(velocity[:, 1], velocity[:, 0]))
+    chest = (p['LeftArm'] + p['RightArm']) * .5
+    span = np.linalg.norm(chest - hip, axis=1)
+    forward = ((chest - hip)[:, (0, 2)] * travel).sum(axis=1)
+
+    def yaw(suffix):
+        axis = p['Left' + suffix] - p['Right' + suffix]
+        return np.unwrap(np.arctan2(axis[:, 2], axis[:, 0]))
+
+    return dict(frame=dt, speed=speed, height=hip[:, 1], direction=direction,
+                spine=np.arcsin(np.clip(forward/span, -1, 1)),
+                pelvis=yaw('UpLeg'), chest=yaw('Arm'),
+                left=p['LeftFoot'][:, 1], right=p['RightFoot'][:, 1],
+                reach=np.linalg.norm(p['RightHand'] - chest, axis=1))
+
+
+def source(path):
+    assert path.is_absolute() and sha256(path.read_bytes()).hexdigest() == BUNDLE
+    return ZipFile(path)
+
+
+# Contact windows in source frames. The two walk takes run at 120 Hz,
+# the run and turn takes run at 30 Hz. At a near-standstill the velocity
+# vector is ill-conditioned, so measure lean along the stable travel axis.
+TAKES = (
+    ('step', 'B1_StandToWalk', 108, 219),
+    ('walkOut', 'B2_WalkToStand', 258, 380),
+    ('push', 'C1_StandToRun', 52, 79),
+    ('stop', 'C2_RunToStand', 28, 56),
+    ('left', 'C11_RunTurnLeft90', 12, 40),
+    ('right', 'C14_RunTurnRight90', 14, 45),
+    ('reverse', 'C16_RunTurnAround', 35, 82),
+)
+
+
+def phrase(archive, name, start, stop):
+    s = samples(archive, name)
+    dt = s['frame'][1]
+    cut = slice(start, stop+1)
+    t = np.linspace(0, 1, stop-start+1)
+    u = np.linspace(0, 1, 17)
+    window = np.minimum(1, np.minimum(t, 1-t)*5)
+    window *= window*(3-2*window)
+    speed = s['speed'][cut]
+
+    def smooth(raw):
+        return gaussian_filter1d(raw, .038/dt, mode='nearest')
+
+    def pack(raw, unit, lower=-1, upper=1):
+        return np.rint(np.interp(u, t, window*np.clip(raw/unit, lower, upper))*1000).astype(int).tolist()
+
+    # Vertical load is the spring-like part of the pelvis excursion.
+    # The separate ordinary gait already lowers the running body.
+    y = smooth(s['height'][cut])
+    load = np.linspace(y[0], y[-1], len(y))-y
+    lean = s['spine'][cut].copy()
+    ok = speed > .24
+    lean = smooth(np.interp(t, t[ok], lean[ok]))
+    twist = s['chest'][cut]-s['pelvis'][cut]
+    twist = smooth(np.arctan2(np.sin(twist), np.cos(twist)))
+    if 'StandTo' in name:
+        lean -= lean[-1]*np.clip((t-.26)/.74, 0, 1)
+    elif 'ToStand' in name:
+        lean -= max(lean[0], np.radians(8))
+    else:
+        lean -= np.radians(11)
+    # Left and right are folded onto the same positive turn sense. Choose
+    # the direction again from the actual bend, including a reversal.
+    if 'TurnLeft' in name or 'Around' in name:
+        twist *= -1
+    return [pack(load, .095, -.12), pack(lean, np.radians(24)), pack(twist, np.radians(18))]
+
+
+def export(path, target):
+    if not target.is_absolute():
+        raise ValueError('Output must be an absolute path')
+    with source(path) as archive:
+        lines = [
+            '// Generated by scripts/studio/spring_motion_study.py from Male2_bvh.zip.',
+            '// Open Motion Project, ACCAD / The Ohio State University. CC BY 3.0.',
+            '// https://accad.ohio-state.edu/research/motion-lab/mocap-system-and-data',
+            '// https://creativecommons.org/licenses/by/3.0/',
+            '// Adapted relative load, inclination and shoulder lead, per mille.',
+            'export const phrases={',
+        ]
+        for tag, name, lo, hi in TAKES:
+            lines.append(f'  // Male2_{name}.bvh')
+            lines.append(f'  {tag}:[')
+            for row in phrase(archive, name, lo, hi):
+                lines.append('    '+json.dumps(row, separators=(',', ':'))+',')
+            lines.append('  ],')
+    target.write_text('\n'.join(lines+['};', '']), encoding='utf-8', newline='\n')
+
+
+if __name__ == '__main__':
+    export(Path(sys.argv[1]), Path(sys.argv[2]))
+
