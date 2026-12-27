@@ -53,7 +53,7 @@ import {spillGate,spillSlug} from './ebb/warm-tail.js';
 import {serviceGate,serviceSlug} from './ebb/machine-cut.js';
 import {winterFrame} from './ebb/winter-banks.js';
 import {crossings} from './ebb/delta.js';
-import { meshBytes } from './embedded.js';
+import { meshBytes, modelFiles, stageModels } from './embedded.js';
 import { mountDelta } from './ebb/stage.js';
 import {driftId,turtleLoad} from './ebb/drift-layout.js';
 import {driftHeight} from './ebb/drift.js';
@@ -70,17 +70,14 @@ import { areas, dist, direction, ahead, mix, clamp, local, PI, sin, cos, abs, mi
 import { bestiary } from './catalog.js';
 import {foldBoss} from './ebb/folded-measure.js';
 
-const kits={embernight:'./embernight.glb',tide:'./tide/tide.glb',ebb:'./ebb/city.glb',keeper:'./ebb/seed-keeper.glb'};
-async function loadModel(name,spring) {
+async function loadModel(name) {
   const file = document.getElementById(name);
   let bytes;
   if (file) {
     bytes = await meshBytes(file);
   } else {
     if(window.embernightAsset)throw Error('MESH_MISSING');
-    const path=name==='tern'?'./ebb/spring-scroll-tern.glb':
-      spring&&name==='keeper'?'./ebb/spring-marten.glb':kits[name];
-    const response = await fetch(new URL(path, import.meta.url));
+    const response = await fetch(new URL(modelFiles[name], import.meta.url));
     if (!response.ok) throw Error('GLB ' + response.status);
     bytes = await response.arrayBuffer();
   }
@@ -115,8 +112,7 @@ export async function theatre(canvas,spring=false) {
   ]:[];
   const light = lighting(renderer,spring);
   if(wake)light.springWater=wake.pondUniforms;
-  const [model, extras, lower, keeperKit,tern] = await Promise.all([
-      ...Object.keys(kits).map(k=>loadModel(k,spring)),spring?loadModel('tern',spring):null]),
+  const [model, extras, lower, keeperKit,tern] = await Promise.all(stageModels(spring).map(loadModel)),
     stage = mountDelta(scene, lower, light, tideStage(scene, extras, light),tern),
     cast = mount(scene, model, light, stage, keeperKit, spring);
   const effects = new T.Scene(),

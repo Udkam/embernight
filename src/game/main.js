@@ -62,8 +62,9 @@ const qa = manual || params.get('verify') === '1';
 // Native offline QA can run the real presentation clock without touching a
 // player's slots. Production never enables the temporary transport.
 const sample = params.get('garden') === '1';
-// This costume is a development-only visit, never a campaign or an offline migration.
-const spring = sample && params.get('spring') === '1' && !window.embernightAsset;
+// Spring remains a temporary visit. Older offline builds only have the keeper.
+const spring = sample && params.get('spring') === '1' &&
+  (!window.embernightAsset || window.embernightAsset.spring === true);
 const ephemeral = sample || manual || (qa && params.get('transient') === '1');
 const music = new Concert(qa),
   ink = pen(ui), frameProbe=qa?new FrameProbe():null;
