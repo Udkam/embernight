@@ -24,7 +24,10 @@ const berths = {
   dockTrace: [A,[landingTrace.x,landingTrace.y]],
   drop: [A,[0,52.7],[-5.712,52.16]],
   answer: [[0,29,-3.6]],
+  westRiser: [U],
   eastRiser: [V],
+  freightIn: [[-8,29,-3.6]],
+  freightOut: [freightRoad.points.at(-1).slice(0,3)],
   turn: [[-2.349,39.41]],
   chime: [G,[-42.8,20.6],[-44.64,23.24]],
   stall: [H,[0,0.53]],
@@ -85,7 +88,11 @@ export function spans(p) {
       ...(p.reeved?[ropeTrack.at(-1)]:[]),...quays.Reed.points.slice(4), W],
     [S, [-2.349, 39.41], U, [-11.32, 38.42]],
     [N, [1.178, 18.51], V, [11.52, 19], E],
-    [U, [-8, 36.976], [-8, 29, -3.6], [0, 29, -3.6], [8, 29, -3.6], [8, 21.024], V],
+    // Leave a body-width of turning room beside the copper mouth and
+    // the valve. A player against either rim can join the middle aisle
+    // locally, without being sent to the far foot of the west stair.
+    [U, [-8, 36.976], [-8,29,-3.6],[-6.1,29,-3.6],[-3.78,29,-3.6],[-1.24,29.47,-3.6],
+      [0,29,-3.6],[1.24,29.47,-3.6],[2.41,29,-3.6],[4.41,29,-3.6],[6.1,29,-3.6],[8,29,-3.6],[8,21.024],V],
     [W, [-17.15, 29], ...(p.reeved?[ropeTrack[0]]:[]),[-22.58, 22.32], [-29, 21], G],
     [N, [0, 9.78], H],
     [E, ...quays.Loft.points.slice(0,3), ferries.Lintel.points[0], ...quays.Loft.points.slice(3), [10.133, 1.48], H],
@@ -197,12 +204,13 @@ function sight(p,v) {
 // cheek, the next turn on the *same route* may be nearer than that point.
 // Test at most the nearby bends, once for all projected sizes this frame.
 const previews=new WeakMap();
+const freightBend=p=>p.freight&&p.floor<0&&p.x< -9.64&&p.x> -19.25&&p.y>27&&p.y<47.29;
 // A raised timber slip already spans the western corner. Only the older
 // unladen quay has a notch between the two perpendicular landings.
 const basinNotch=p=>p.reeved&&!p.keelRamp&&p.x> -26.5&&p.x< -19&&p.y>42&&p.y<52.35;
 export function nearCorner(p,line,range){
   if(!p.r||!p.bridge||line.length<2||
-    !basinNotch(p)&&(p.x< -25||p.x>13||p.y<18||p.y>43))return range;
+    !basinNotch(p)&&!freightBend(p)&&(p.x< -25||p.x>13||p.y<18||p.y>43))return range;
   const cached=previews.get(line);
   if(cached&&cached.p===p&&cached.x===p.x&&cached.y===p.y&&cached.h===p.floor)
     return Math.min(range,cached.limit);
@@ -244,7 +252,7 @@ function turningRoom(q){
   // On the uppermost east tread the inside corner of the market porch
   // is still ahead. Leave room for a diagonal step around the jamb.
   const landing=q.floor===0&&Math.abs(q.x-eastLanding.x)<1.54&&q.y>16.6&&q.y<21.2;
-  if(elbow||saddle||well||landing||basinNotch(q)){
+  if(elbow||saddle||well||landing||basinNotch(q)||freightBend(q)){
     const body=q.r||.393;
     for(const r of [.814,.624,body+.099]){
       if(r>body&&tideLand.support({x:q.x,y:q.y},r,q))
@@ -373,6 +381,8 @@ export function followGrade(p,goal){
 }
 export function trace(p, goal) {
   if (!Object.hasOwn(seats,goal)) return [];
+  const freight=goal==='freightIn'||goal==='freightOut';
+  if(freight&&!p.freight)return [];
   const key = p.bridge + (p.sluice ? '+' : '-') + (p.freight ? 'f' : '-') + (p.westWing ? 'w' : '-') + (p.skiff?'s':'-') + (p.groveRoot?'g':'-') + (p.keelRamp?'k':'-') + (p.reeved?'r':'-') + goal;
   const last = cache.get(p);
   if (last?.key === key && dist(last, p) < 0.52 && Math.abs(last.floor - p.floor) < 0.35 &&
@@ -385,8 +395,8 @@ export function trace(p, goal) {
     // surveyed landings even when the open sightline skips a waypoint.
     const a=line.at(-1)||p;
     if(q.floor!==a.floor&&(q.floor<0||a.floor<0)&&
-        Math.min(a.x,q.x)<9.65&&Math.max(a.x,q.x)>-9.65&&
-        Math.min(a.y,q.y)<36.81&&Math.max(a.y,q.y)>21.19){
+        (freight||Math.min(a.x,q.x)<9.65&&Math.max(a.x,q.x)>-9.65&&
+        Math.min(a.y,q.y)<36.81&&Math.max(a.y,q.y)>21.19)){
       const steps=[a];
       const foot=a===p?p:{...p,...a,groveRoot:p.groveRoot,skiff:p.skiff,keelRamp:p.keelRamp,reeved:p.reeved};
       const end=height(foot,q,steps);

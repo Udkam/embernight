@@ -3,6 +3,8 @@ import {bend} from './ground.js';
 import {freightRoad,section} from './town-layout.js';
 import {carpentry,frame,interp} from '../ebb/festival-joinery.js';
 import {pigments} from '../shore-pigment.js';
+import {wellWear} from './well-wear.js';
+import {wetThroat} from './well-throat.js';
 
 const {sin,cos,max,min,hypot,ceil,atan2,PI}=Math;
 const upper=bend.map(({x,y})=>[x,y]);
@@ -113,6 +115,7 @@ export function rakeShore(b){
 // cheek holds the ends of the rain trough below the older eaves.
 const shoes=[[-18.76,30.27],[-15.1,27.09],[-16.37,30.94],[-17.34,25.52],[-20.76,27.53],[-22.55,25.29]];
 export function stepsAtBend(b){
+ wetThroat(b);
  const {beam,cord,lathe}=carpentry(b);
  for(const [i,[x,y]]of shoes.entries()){
   const at=frame(x,0,y,i%2?.613:.865);
@@ -178,6 +181,16 @@ const wearing=`
  }
 `;
 const ashlar=`
+ if(world.x< -19.5&&world.x> -26.1&&world.z<27.26&&world.z>19.53&&world.y<1.08){
+   vec2 bed=world.xz-vec2(-21.8,22.52);
+   float silt=dot(bed,vec2(.81373,.58123));
+   float sand=grit(world.xz*1.64+coarse*.49);
+   float damp=1.-smoothstep(.24,2.15,silt-.34*sand);
+   float earth=smoothstep(-.84,-.02,world.y)*damp;
+   vec3 wash=vec3(.197,.151,.082)*(.51+.43*coarse+.21*fine+.24*sand);
+   c=mix(c,vec3(1.026,.81,.483)*c+wash*.423,.97*earth);
+   c=mix(c,wash,.64*earth);
+ }
  if(glow<.08 && world.y<-.16 && abs(n.y)<.61){
   float u=world.x*.729+world.z*.618;
   float rain=grit(vec2(2.38*u,world.y*.712));
@@ -196,6 +209,7 @@ export function shoreMaterial(light,paved=false){
  m.uniforms.printGain={value:0};m.uniforms.atelier={value:0};
  if(paved)pigments(m);
  if(m.fragmentShader?.includes(key))m.fragmentShader=m.fragmentShader.replace(key,(paved?wearing:'')+ashlar+key);
+ if(paved)wellWear(m);
  return m;
 }
 

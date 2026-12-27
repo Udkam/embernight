@@ -1,7 +1,7 @@
 import {journeyGoal} from './pursuit.js';
 import {pendulaRoom,reverseFrame} from './pendula-rite.js';
 import {nearCorner} from '../tide/survey.js';
-import {deckLine} from '../tide/first-fork.js';
+import {deckLine,wellCourse} from '../tide/first-fork.js';
 
 // A paper pilot visits a traveller who stopped, or who asked in open
 // space. It never affects the save, the RNG, the quest, or the physics.
@@ -42,8 +42,13 @@ export function pilotLine(s,active,portrait){
   // A nearby question can outlast all three beats. Yield the line to
   // the live count as soon as the wheel starts its demonstration.
   if(s.toast?.pilot&&s.id===pendulaRoom&&reverseFrame(s)?.stage>=0)return null;
-  if(s.toast?.pilot&&awake(s))return s.toast.msg;
-  if(s.id==='Steps'&&!s.tide.route&&!s.pin&&s.p.floor>-.25&&!s.tide.turn&&!s.tide.pressure){
+  if(s.toast?.pilot&&awake(s)){
+    // With captions off a knock need not replace the request toast.
+    // Keep the pilot visible but retire the old errand on that frame.
+    const course=wellCourse(s);
+    return course&&course.signal!=='answer'?course.task:s.toast.msg;
+  }
+  if(s.id==='Steps'&&!s.tide.route&&!s.pin&&s.p.floor>=0&&!s.tide.turn&&!s.tide.pressure){
     const modern=s.tide.chronicle?.modern;
     if(modern?askedPilot(s):awake(s))return '跟着纸船   ·   沿西阶下桥';
     if(portrait)return modern?deckLine(s,true):'向北直过赶市   ·   左边另有两条路';

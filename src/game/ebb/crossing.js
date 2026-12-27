@@ -269,8 +269,8 @@ export class Crossing extends LowJourney {
     if(canAsk(s)&&!mark){
       watchWake(s,true);
       const {tide:t,id}=s,g=guide(s);
-      const query=!s.pin&&id==='Docks'&&!t.ledger.hunt?(t.letter?'纸船朝北。到摊上，记得拿货签对收据。':'先看东边的货签，或跟着纸船过桥。'):
-        !s.pin&&id==='Steps'&&!t.route&&!t.ledger.hunt?'跟着纸船   ·   沿西阶下桥':
+      const query=!s.pin&&id==='Docks'&&!t.ledger.hunt&&g?.signal!=='freightIn'?(t.letter?'纸船朝北。到摊上，记得拿货签对收据。':'先看东边的货签，或跟着纸船过桥。'):
+        !s.pin&&id==='Steps'&&!t.route&&!t.ledger.hunt&&s.p.floor>=0?'跟着纸船   ·   沿西阶下桥':
         g?.clue||(g?.label?'纸船引路   ·   '+g.label:task(s));
       hint(s,query,3.492);
       if(s.toast)s.toast.pilot=true;

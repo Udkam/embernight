@@ -7,6 +7,7 @@ import {pierBell} from './tide/pier-watch-layout.js';
 import {tubeGesture} from './tide/pipe-echo.js';
 import {splitLive} from './tide/first-fork.js';
 import {wharfLook} from './tide/wharf-set.js';
+import {mountDockWinch} from './tide/wreck-hoist.js';
 import {pierPalette} from './tide/pier-pigment.js';
 import {havenFixtures} from './tide/haven-refit.js';
 import {refitOilCourt} from './tide/upper-yard.js';
@@ -628,7 +629,7 @@ export function mount(scene, model, light, stage) {
     if (o.name) nodes[o.name] = o;
   });
   scene.add(model);
-  const originalWinch=nodes.Winch?.position.clone();
+  const dockWinch=mountDockWinch(nodes.Winch,light);
   const pierColour=pierPalette(nodes);
   nodes.Actors.visible = false;
   const minuteMat = light.material(0);
@@ -867,10 +868,7 @@ export function mount(scene, model, light, stage) {
     const marketCut=market.apply(s,frame);
     pierColour(modernDock);
     if(modernDock)nodes.DocksProp1.visible=false;
-    if(originalWinch){
-      if(refit&&s.tide?.voyage)nodes.Winch.position.set(-9.41,1.955,-8.61);
-      else nodes.Winch.position.copy(originalWinch);
-    }
+    dockWinch(s,frame,refit,modernDock);
     nodes.DocksFoundation.visible=nodes.DocksFresco.visible=!(refit&&s.tide.voyage);
     if (splitLive(s)&&!film&&!title) nodes.GroveProp3.visible=false;
     const wood=grovePresent(s,frame);

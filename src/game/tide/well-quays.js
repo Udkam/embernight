@@ -1,5 +1,6 @@
 import {beam} from './upper-craft.js';
 import {hubY,wheel} from './ground.js';
+import {runnel,soundingBox} from './well-runnel.js';
 
 const {ceil,sin,cos}=Math;
 const wet='2b3838',iron='413e35',lime='79705b',stone='625f51',sand='a38663';
@@ -11,7 +12,6 @@ const p=(x,z,k=1)=>[x*k,hubY+k*z];
 const pt=(x,h,z,k=1)=>plan(p(x,z,k),h);
 const yard=(x,z)=>[x,hubY+z];
 const rough=['646158','625f51','72685a','686759','686357'];
-const bath=['454e47','3b5049','43514c','425250','3a4846'];
 
 // These are the contiguous faces of ground.bank. Leave both underground
 // mouths, the two ramps and the gap for the moving span completely open.
@@ -33,7 +33,7 @@ function course(b,x,u,z,v,k,low=0){
   for(let i=1;i<=count;i++){
    const r=i===count?u:x+(u-x)*i/count+.389*sin(i*4.23+j*2.02+x);
    const h=z+j*d;
-   const tint=(low<0?bath:rough)[(i*3+j*13+2)%rough.length];
+   const tint=rough[(i*3+j*13+2)%rough.length];
    const outer=rect(a+.009,r-.009,h+.009,h+d-.009);
    const inner=rect(a+.048,r-.048,h+.061,h+d-.061);
    const grain=.934+.067*cos(i+3.482*j+.781*v);
@@ -193,8 +193,9 @@ function gallery(b){
 
 export function serviceLevel(b){
  for(const k of [-1,1])stair(b,k);
- course(b,-9.64,9.64,-1.8,1.8,1,-3.6);
+ runnel(b);
  gallery(b);
+ soundingBox(b);
  for(const k of [-1,1]){
   vault(b,yard(-6.46*k,1.8*k),yard(9.64*k,1.8*k),-3.6,1.484);
   const lamp=pt(-4.9*k,-3.674,1.52);

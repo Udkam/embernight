@@ -19,7 +19,7 @@ import {pierBell,pierMeet} from './pier-watch-layout.js';
 import {mothVolley} from '../moth-volley.js';
 import {dawnSignal} from './market-dawn.js';
 import {backwashSignal,paperSite} from './backwash.js';
-import {splitLive,onUndecidedDeck,choosingExit,deckLine} from './first-fork.js';
+import {splitLive,onUndecidedDeck,wellCourse,afterWheel,deckLine} from './first-fork.js';
 import {askedPilot} from '../ebb/skiff.js';
 import {wharfEvidence,wharfNote} from './wharf-survey.js';
 import {harborClue,seenHarbor} from './harbor-layout.js';
@@ -186,15 +186,16 @@ export function task(s) {
   if (t.ledger.hunt) return s.id === 'Haven' ? '揭开摊上的碗盖' : s.id === 'Hunt' ? '从东堤回无眠集' : '回无眠集的热汤摊';
   if (t.voyage && s.id === 'Hunt') return t.ledger.watch ? '到兽穴中央敲第三声' : '往北走   ·   当心守闸人';
   if (t.voyage && s.id === 'Haven') return '西去月葬林   ·   摊前可歇脚';
+  const course=wellCourse(s);
+  if(course)return course.task;
   if (t.arc && s.id==='Docks') return t.ledger.pier ? (t.drop?'沿北桥去百灯阶':splitLive(s)?'沿北桥去百灯阶 · 西桩试钟是练习':'北桥找阿釜   ·   西桩可试钟') : (t.letter?'向北救船   ·   收据在无眠集':'向北救船   ·   东桩挂着半枚印');
   if (s.id === 'Docks') return t.drop ? '向北过桥   ·   西栈可绕行' : t.ledger.pier ? '向北过桥   ·   西侧可试钟' : '沿灯火向北';
   if (s.id === 'Steps') {
     if (t.turn) return '潮枢转动中';
     if(townIndicator(s))return '西侧水闸已起 · 下沿回沉舟埠';
-    if (choosingExit(s)) return '沿青灯走到东侧楼梯';
     if (lower(p)) return t.signal ? '沿青灯走到东侧楼梯' : '桥底敲两下，去铜管回第三声';
     if (!t.route) return onUndecidedDeck(s)?deckLine(s):t.arc ? '转轮放船，或循青灯下桥' : '直过桥，或循青灯下桥';
-    return '西去月葬林，北到无眠集';
+    return splitLive(s)?afterWheel(p):'西去月葬林，北到无眠集';
   }
   if (s.id === 'Grove') return (splitLive(s)&&groveAfter(s,signals(s)))||(t.ledger.tow && !t.ledger.shoal ? '往北走   ·   留意灯火' : '沿北桥进兽穴');
   return '听一听水里的钟声';
@@ -208,9 +209,11 @@ export function guide(s) {
   const gate=t.ledger.hunt&&!p.sluice;
   const fork=s.id==='Steps'&&!t.route&&!s.pin;
   if(onUndecidedDeck(s)&&(!s.pin||s.pin==='Steps')&&!askedPilot(s))return null;
-  if(choosingExit(s)){
-    const line=trace(p,'eastRiser');
-    return line.length?{goal:'Steps',to:'Steps',pos:line[0],line,label:'东侧楼梯',local:true,signal:'eastRiser'}:null;
+  const course=wellCourse(s);
+  if(course){
+    const {signal,label}=course,goal=signal==='freightOut'?'Docks':'Steps',local=s.id===goal;
+    const line=trace(p,signal);
+    return line.length?{goal,to:goal,pos:line[0],line,label,local,signal}:null;
   }
   if(!t.arc&&(gate||fork))return null;
   const goal=gate?'Hunt':s.pin||(fork||s.id==='Docks'?'Steps':t.ledger.hunt?'Haven':'Hunt');

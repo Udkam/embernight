@@ -7,6 +7,10 @@ import {checkpoint,validCheckpoint} from '../src/game/tide/record.js';
 import {hubY,station} from '../src/game/tide/ground.js';
 import {wellFoot,bridgePose} from '../src/game/tide/well-layout.js';
 import {wellLandings} from '../src/game/tide/well-quays.js';
+import {section,freightRoad} from '../src/game/tide/town-layout.js';
+import {skiffFloor,skiffNorth,skiffSouth,skiffSection} from '../src/game/tide/medicine-skiff.js';
+import {winchHub} from '../src/game/tide/wreck-hoist.js';
+import {tideLand} from '../src/game/land.js';
 import {tideStage} from '../src/game/tide/stage.js';
 import {mountDelta} from '../src/game/ebb/stage.js';
 import {mount} from '../src/game/rig.js';
@@ -147,6 +151,44 @@ test('new game, two return routes and a legacy crossing in the same production s
   }
   assert.equal(mesh('WellSpan').rotation.y,0);
   assert.equal(trial('reverse','crossAgain').s.p.bridge,'ns');
+ });
+ await t.test('the bell drive stays in the channel between the freight slope and medicine skiff',()=>{
+  const mouth=trial('freight','pipeMouth').s;
+  draw(mouth);
+  const rim=mesh('WinchRim_surface'),stone=mesh('HoistSeat'),axis=mesh('Winch');
+  assert.ok(position(axis).distanceTo(new T.Vector3(...winchHub))<.001);
+  assert.ok(rim.material.uniforms.fade.value<.12&&!rim.material.depthWrite);
+  assert.equal(stone.material.uniforms.fade.value,rim.material.uniforms.fade.value);
+  assert.equal(mesh('BellRigging').material.uniforms.fade.value,1);
+  const shore=trial('freight','surfaced').s;
+  draw(shore);
+  assert.ok(rim.material.depthWrite&&stone.material.depthWrite);
+  const v=new T.Vector3(),body={...shore.p,freight:true,skiff:true,floor:0};
+  let count=0;
+  // Include the whole rim, the old transverse wall, the immersed foot
+  // and both ropes. Test each bank at its own height, not a flat slab.
+  for(const m of [rim,stone,mesh('SluiceWall'),mesh('BellRigging'),mesh('MainHawser'),mesh('SecondHawser')]){
+   const g=m.geometry.attributes.position;
+   for(let k=0;k<g.count;k++){
+    v.fromBufferAttribute(g,k).applyMatrix4(m.matrixWorld);
+    const {x,y:h,z:y}=v;
+    if(x>=-5||y>48.34)continue;
+    const q=section(freightRoad,x,y);
+    const clear=floor=>assert.ok(h<=floor+.077||h>floor+1.85,m.name+' '+v.toArray());
+    if(q.edge>=0)clear(q.floor);
+    else if(y>=skiffNorth&&y<=skiffSouth&&Math.abs(x-skiffSection(y).center)<skiffSection(y).half)clear(skiffFloor(x,y));
+    else if(tideLand.support({x,y},.081,body))clear(0);
+    count++;
+   }
+  }
+  assert.ok(count>1000);
+  const skin=rim.material;
+  draw({...shore,tide:{...shore.tide,chronicle:{...shore.tide.chronicle,modern:false}}});
+  assert.ok(!stone.visible&&rim.material!==skin);
+  assert.ok(position(axis).distanceTo(new T.Vector3(-9.41,1.955,46.39))<.001);
+  draw(reload(shore),true);
+  assert.ok(stone.visible&&rim.material===skin&&rim.material.depthWrite);
+  assert.ok(position(axis).distanceTo(new T.Vector3(...winchHub))<.001);
  });
  await t.test('the grille actually stows clear of the gallery and a saved underpass stays open',()=>{
   const closed=trial('freight','gateClosed').s;

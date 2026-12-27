@@ -33,8 +33,12 @@ function arch(b,x,y,width,h,rise,w,z,angle){
 
 // The former sluice continues *outside* the open shoulders of DockForecourt.
 // The hanging lamp comes off the wall, clear of the east recovery lane.
+export function sluiceSeat(b,hub){
+ // Water inlet behind the axle, with both piers on the same side of
+ // the stair. The arch must not straddle a walking surface.
+ arch(b,hub[0],hub[2]-1.479,1.692,.183,.816,.479,.552,-.046);
+}
 export function oldCityWall(b){
- arch(b,-10.491,44.027,2.27,1.42,1.263,.587,.633,-.36);
  const p=[6.948,2.67,45.584],d=[2.641,2.826,45.232];
  beam(b,[6.948,-2.6,45.584],p,.308,slate,.249,8);
  beam(b,p,d,.149,'574435',.106,5);

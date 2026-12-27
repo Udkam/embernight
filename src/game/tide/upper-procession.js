@@ -4,7 +4,7 @@ import {timings} from './pressure.js';
 import {rigFade,cargoScale,lineDrum} from './loading-quay.js';
 import {brokenHold,displacedStones,northSteps} from './wreck-berth.js';
 import {dockLights,mountWreckLines} from './wreck-lines.js';
-import {bilge,dampStones,foregroundLock,oldCityWall,reedWaterline,spill} from './wreck-bank.js';
+import {bilge,dampStones,foregroundLock,oldCityWall,reedWaterline,spill,sluiceSeat} from './wreck-bank.js';
 import {beam,upperPieces} from './upper-craft.js';
 import {quayWash,soak} from '../shore-pigment.js';
 import {pierChannels} from './pier-watch-stage.js';
@@ -160,7 +160,7 @@ export function mountUpperProcession(scene,light,batch,parts){
  const pool=piece('Bilge',bilge),tide=piece('BreachWater',spill,water);
  const scale=piece('MedicineScale',b=>cargoScale(b,beam),awning);
  const drum=piece('BerthLineDrum',b=>lineDrum(b,beam));
- const west=mountWreckLines(piece,light);
+ const west=mountWreckLines(piece,light,sluiceSeat);
  const ramps=[-1,1].map(k=>piece('SkiffRamp'+k,b=>buildMedicineSkiff(b,k)));
  const rail=piece('SkiffLatch',railPanel);
  const doors=[-1,1].map(k=>piece('SluiceLeaf'+k,b=>gateLeaf(b,k)));

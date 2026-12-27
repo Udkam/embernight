@@ -1,14 +1,14 @@
 import {beam} from './upper-craft.js';
 import {brake,timings} from './pressure.js';
 import {clamp} from '../land.js';
+import {winchHub as hub,winchClearance} from './wreck-hoist.js';
 
 const {PI,sin,cos}=Math;
 const beamDark='382723',tallow='ad8052',rope='c89e65',pitch='261e1b',brass='ae7435',wet='414544';
 const ease=x=>clamp(x)**2*(3-2*clamp(x));
 const offset=(p,x,y,z)=>[p[0]+x,p[1]+y,p[2]+z];
 const place=(a,d,t)=>a.map((x,i)=>x+(d[i]-x)*t);
-const hub=[-9.41,1.955,46.39];
-const sheave=[-8.22,3.27,46.56],yard=[-10.46,3.16,46.54];
+const sheave=offset(hub,1.19,1.315,.17),yard=offset(hub,-1.05,1.205,.15);
 const crown=[-6.143,4.429,50.818];
 const drop=3.481;
 export const dockLights=[
@@ -33,18 +33,17 @@ export function lamp(b,p){
   for(const k of [-1,1])beam(b,middle,point(.326*k,x*.276,y*.276),.016,beamDark);
  }
 }
-function anchorage(b){
+function anchorage(b,seat){
  // The wheel is an existing animated part. Put its axle through the
  // loading wall, and place both rope returns against its actual rim.
  const axle=offset(hub,0,0,-.74);
- for(let i=0;i<3;i++){
-  const z=45.684-i*.64;
-  const a=-13.11+.51*i,x=-7.41-i*.19;
-  const y=1.39+.39*i;
-  b.side([x,z],[a,z],-1.88,y,wet);
-  b.cap([[a,z],[x,z],[x,z-.66],[a,z-.66]],y,'676457');
-  b.side([x,z-.66],[x,z],-1.86,y,'363835');
- }
+ seat(b,hub);
+ // The masonry shoe is immersed beneath the turning rim. Its tapered
+ // south end finishes between both rising banks, clear of the upper lane.
+ const foot=[[-10.781,42.34],[-6.641,42.34],[-6.741,43.724],[-8.49,45.391],
+  [-9.326,45.291],[-10.557,43.504]];
+ for(let i=0;i<foot.length;i++)b.side(foot[i],foot[(i+1)%foot.length],-3.87,-.529,wet);
+ b.cap(foot,-.529,'434b45');
  for(const k of [-1,1]){
   const foot=offset(axle,1.074*k,-2.038,0),top=offset(foot,0,3.836,0);
   beam(b,foot,top,.216,beamDark,.171,7);
@@ -57,6 +56,8 @@ function anchorage(b){
  // A remaining length controls the small delivery boat from behind the wall.
  beam(b,yard,[-6.26,2.83,42.09],.071,tallow);
  beam(b,[-6.26,-1.34,42.09],[-6.26,2.88,42.09],.137,beamDark);
+}
+function brokenMast(b){
  // The flood has splintered the ship's mast just above the hanging lamp.
  const foot=[brake.x-.526,-.314,brake.y-.366],top=[-8.11,3.979,50.154];
  beam(b,foot,top,.419,'614331',.248,8);
@@ -143,8 +144,10 @@ function cable(piece,key,r){
  };
 }
 
-export function mountWreckLines(piece,light){
- const spar=light.material(),mast=piece('BellRigging',anchorage,spar);
+export function mountWreckLines(piece,light,seat){
+ const spar=light.material(),mast=piece('BellRigging',brokenMast,spar);
+ const stone=light.material(),winch=piece('HoistSeat',b=>anchorage(b,seat),stone);
+ stone.transparent=true;
  const bronze=light.material(),hoisted=piece('SalvageBell',bell,bronze);
  const cutaway=[spar,bronze];
  for(const m of cutaway)m.transparent=true;
@@ -154,7 +157,7 @@ export function mountWreckLines(piece,light){
  const droplet=piece('HawserDrop',b=>beam(b,[0,.13,0],[0,0,0],.013,'b2cec7',.044,5,.128));
  let owner,seen=false,start=-Infinity;
  return (s,t,f,show,visibility=1)=>{
-  mast(show);
+  mast(show);winch(show);
   const bell=hoisted(show);
   if(!show){
    main(false);spare(false);cut(false);hook(false);droplet(false);
@@ -162,6 +165,8 @@ export function mountWreckLines(piece,light){
    return 0;
   }
   const won=s.tide.ledger.pier==='won';
+  stone.uniforms.fade.value=winchClearance(s.p,f);
+  stone.depthWrite=stone.uniforms.fade.value>.99;
   for(const m of cutaway){
    m.uniforms.fade.value=visibility;
    m.depthWrite=visibility>.99;
@@ -185,9 +190,9 @@ export function mountWreckLines(piece,light){
    const q=place(crown,sheave,.447);
    bead.position.set(q[0],q[1]-.154-.428*slack-6.17*(drip-.223)**2,q[2]);
   }
-  const end=offset(place(yard,head,.573),.49*slack,-2.72*slack,-1.92*slack);
+  const end=place(place(yard,head,.573),offset(hub,-.152,-1.855,1.217),slack);
   spare(true,yard,won?end:head,.091+.249*slack,-hum);
-  cut(won,head,offset(place(yard,head,.573),.991*slack,-2.31*slack,1.84*slack),.081+.106*slack,hum);
+  cut(won,head,place(place(yard,head,.573),[-7.4,.564,49.89],slack),.081+.106*slack,hum);
   return wet;
  };
 }

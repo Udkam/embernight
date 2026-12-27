@@ -5,6 +5,8 @@ import {wellShade,revealGallery} from './well-shade.js';
 import {hubY} from './ground.js';
 import {soak,quayWash} from '../shore-pigment.js';
 import {onLanding} from './harbor-handoff.js';
+import {wellWear} from './well-wear.js';
+import {tubePose} from './pipe-echo.js';
 
 // Local replacements share the actual GLB hinges and the actual turn.
 // The opening cut, earlier versions and the market preserve their cast.
@@ -16,7 +18,8 @@ export function mountTurningWell(piece,parts,light){
   if(wood!=null)quayWash(mat,wood,true);
   return mat;
  });
- const lower=light.material();
+ wellWear(upper[0]);
+ const lower=wellWear(light.material(),true);
  const banks=piece('WellBanks',wellBanks,upper[0]);
  const span=piece('WellSpan',workingSpan,upper[1]);
  const cradle=piece('WellCradle',wellCradle,upper[2]);
@@ -41,8 +44,14 @@ export function mountTurningWell(piece,parts,light){
   panel.rotation.y=parts.Bridge.rotation.y;
   upper[1].depthWrite=s.p.floor>=-.35;
   for(const mat of upper)mat.uniforms.peel.value=s.p.floor<-.35?s.p.floor:0;
-  if(s.p.floor> -2.1){
-   lights.push({x:-6.44,y:36.7,z:.984,w:-1.37},{x:6.44,y:21.3,z:.984,w:-1.37});
+  const depth=Math.min(1,Math.max(0,(-s.p.floor-1.551)/1.13));
+  if(depth<1){
+   const w=-1.37*(1-depth);
+   lights.push({x:-6.44,y:36.7,z:.984,w},{x:6.44,y:21.3,z:.984,w});
+  }
+  if(depth&&s.id==='Steps'&&!s.tide.relaying){
+   const leaf=tubePose(s,f.reduced)?.leaves[2]??+s.tide.signal;
+   lights.push({x:0,y:27.961,z:-2.112,w:depth*(1.312-.842*leaf)});
   }
   return true;
  };
