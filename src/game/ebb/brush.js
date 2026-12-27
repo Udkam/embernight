@@ -4,6 +4,8 @@ import {glassMark,paintGlass} from './glass-sight.js';
 import {escapementFight} from './catch-cue.js';
 import {lakeFight,floeField} from './floe-cue.js';
 import {paintLake} from './floe-sight.js';
+import {summitFight,summitField} from './summit-cue.js';
+import {paintSummit} from './summit-sight.js';
 import {clearEscapementFaces,escapementMark,paintEscapementMark,paintEscapementActors} from './catch-print.js';
 import {litCast} from './jury-mask.js';
 import {sightOptic,paintSightOptic} from './sight-optics.js';
@@ -48,6 +50,7 @@ import {drawInkWitness,drawInkBoat} from './ink-sight.js';
 import {bankSights} from './bank-sight.js';
 import {dewFlowerSight} from './dew-bloom.js';
 import {rookWarning,rookGroundStroke} from './rook-sight.js';
+import {reedVoice} from './carillon-reeds.js';
 import {driftSights} from './drift-sight.js';
 import {foilSights} from './foil-sight.js';
 import {pairSights} from './pair-sight.js';
@@ -82,6 +85,12 @@ import {netWalk} from './mayfly-net.js';
 import {paintRopeEnds} from './rope-cut.js';
 import {drawGoodsKnot} from './market-haul.js';
 import {orchardRoom,paintOrchard,paintOrchardDew} from './aurora-bloom.js';
+import {springPetals,springRush,paintSpringRush} from './spring-duel-ink.js';
+import {springSeedScene,paintSpringBud} from './spring-vfx-seeds.js';
+import {drawPressGrip} from './spring-press-sight.js';
+import {brushRipple} from './spring-ink-step.js';
+import {scrollInkRim} from './spring-scroll-wake-rim.js';
+import {scrollState} from './spring-scroll-foot.js';
 import { ahead,clamp,dist,cos,sin,PI,TAU } from '../land.js';
 import { primary } from '../layout.js';
 const {max,min,abs}=Math;
@@ -177,6 +186,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   }
   breeze(d,s,L,opts,project,scale);
   if(!b){
+    if(scrollState(s))return;
     brushTrial(d,s,project,scale);inlay(d,s,project,opts.reduced);drawInkBoat(d,s,project);reelExitSigns(d,s,project,L);
     const cache=bankCache(s);
     if(cache&&s.id!=='Dewfall'){
@@ -226,7 +236,13 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     }
     return;
   }
-  drawInkWitness(d,s,project,scale,opts);
+  // The cut left in the paper belongs behind the traveller. Clip only
+  // this floor layer, keeping the direction and the hit position intact.
+  if(scrollState(s)){
+    c.save();faces(c,s,project,scale,w,h,false);
+    drawInkWitness(d,s,project,scale,opts);
+    c.restore();
+  }else drawInkWitness(d,s,project,scale,opts);
   scaleSight(d,s,project);
   if(s.id==='Dewfall'){c.save();faces(c,s,project,scale,w,h,false);}
   bankSights(d,s,project,scale);
@@ -275,7 +291,9 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     shape(parts,null,'#101c28d3',5.51,false);shape(parts,null,'#f3cf8f',2.04,false);
   }
   const v=b.verse,leader=v&&s.enemies.find(e=>e.id===v.owner&&e.hp>0);
-  if(v&&!v.bellLantern&&leader&&!leader.phaseTime&&!leader.transform){
+  // The garden's three stance marks are real, occluded strokes on the pool.
+  if(v&&!v.bellLantern&&leader&&!leader.phaseTime&&!leader.transform&&
+     !(springSeedScene(s)&&leader.model==='Orchardist')){
     const colour=v.opened?(v.lift?'#fbdb8e':'#81ecde'):'#f9a587',j=v.opened?.57:.078;
     const radius=(leader.r+.407)*(v.opened?1.187:1);
     for(let k=0;k<3;k++){
@@ -311,12 +329,27 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   const opticOwners=s.id==='Sight'?new Map(s.enemies.map(e=>[e.id,e.model])):null;
   const lockRoom=escapementFight(s);
   const lake=lakeFight(s);
+  const summit=summitFight(s);
   const list=prints?.size?[...layers.filter(z=>!prints.has(z)),...Array.from(prints.keys()).reverse()]:
     layers.some(z=>z.kind==='curtain')?[...layers.filter(z=>!z.cuttable),...layers.filter(z=>z.cuttable)]:layers;
   const box=(z,a,x,y)=>project(point(z,a,x,y));
   for(const z of list) {
     if(z.cut||z.veiled>z.t)continue;
+    if(s.spring&&s.id==='Landscape'&&(z.kind==='ink'||z.kind==='seal')&&
+      scrollInkRim(d,s,z,project,scale,L,opts.reduced))continue;
+    // Seed wash is depth-tested on the water. Only the contact perimeter
+    // stays here, before generic fades and silhouette clipping.
+    if(s.spring===true&&s.id===orchardRoom&&z.kind==='bud'){
+      if(springSeedScene(s)){
+        const a=penAngle(z);
+        c.save();
+        paintSpringBud(d,z,(x,y)=>box(z,a,x,y),strokePadding(s.p));
+        c.restore();
+      }
+      continue;
+    }
     if(lake&&floeField(s,z))continue;
+    if(summit&&summitField(s,z))continue;
     const lockMark=lockRoom&&escapementMark(s,z);
     if(lockMark){
       if(lockMark!=='spent'){
@@ -344,12 +377,13 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       dry?ready?'#ce3517a2':'#d9341842':ready?'#f45a4163':'#ed78502f';
     const color=rim[z.book]||'#ffd49c';
     const alpha=z.bankPetal&&!z.hit?.964:clamp(min(z.t*11,(z.life-z.t)*7))*(z.hit?.571:1);
+    const reed=z.kind===reedVoice,reedLive=reed&&ready&&z.verbThrown&&!z.hit&&z.t<z.life;
     const lionLive=s.id===lionCourt&&lionDangerLive(z);
     const voucherLive=s.id==='DebtStall'&&receiptLive(z);
     const shadowLive=s.id==='Judges'&&ready&&(litCast(z)||z.kind===juryFold&&!z.hit);
     const glass=glassMark(s,z);
     const skyLive=ready&&!z.hit&&skyMark(s.id,z);
-    c.save();c.globalAlpha*=(bell||stamp||silver||prints?.has(z))&&ready||skyLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
+    c.save();c.globalAlpha*=(bell||stamp||silver||prints?.has(z))&&ready||skyLive||reedLive||lionLive||voucherLive||shadowLive||glass&&ready||stagePad&&apronLive(z)?Math.max(.72,alpha):alpha;
     const thick=ready?3.14:urgent?2.78:1.61;
     const circular=(r,a0=0,span=TAU,n=44)=>Array.from({length:n+1},(_,j)=>project(ahead(z,a0+span*j/n,r)));
     function polyline(pts,col,size){shape(pts,null,col,size,false);}
@@ -393,11 +427,23 @@ export function strokeLayer(d,s,view,L,opts,route=null){
       dewFlowerSight(d,z,project,t,ready?'open':'bud',s.p.r*.226);c.restore();continue;
     }
     if(s.id===orchardRoom){
+      if(s.spring&&z.kind==='flower'&&z.lobes>=5){
+        springPetals(d,z,path,s.p,t,ready,view.viewport.poolInk?.has(z));c.restore();continue;
+      }
       if(paintOrchard(d,z,path,t,ready,thick)){c.restore();continue;}
       if(z.kind==='dew'){paintOrchardDew(d,z,project,t,ready);c.restore();continue;}
     }
     if(s.id==='Simmer'&&z.kind==='steam'&&drawWellSteam(d,z,path,room.edge.map(([x,y])=>project({x:room.x+x,y:room.y+y})),z===well,ready,t)){c.restore();continue;}
-    if(z.kind===stageWeight&&paintWeight(d,z,path,t,ready,opts.reduced,stagePad)||paintBossVerb(d,z,path,project,t,ready,opts.reduced,z.kind==='ledgerBead'?{pad:s.p.r*.226}:null)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick,stagePad)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
+    if(s.id==='Turret'&&z.kind==='rail'&&z.shape==='lane'){
+      const r=width+s.p.r*.226,edge=[path(-s.p.r*.226,-r),path(z.reach+s.p.r*.226,-r),path(z.reach+s.p.r*.226,r),path(-s.p.r*.226,r)];
+      shape(edge,ready?'#8e728f51':null,'#23202e',ready?4.5:3.4);
+      for(const side of [-1,1]){
+        polyline([path(0,side*r),path(z.reach,side*r)],ready?'#fff2f1':'#dab7de',ready?2.25:1.55);
+        for(let u=.28;u<z.reach-.16;u+=.82)polyline([path(u,side*r),path(u+.18,side*r*.54)],'#e9cde8',ready?2.15:1.35);
+      }
+      c.restore();continue;
+    }
+    if(z.kind===stageWeight&&paintWeight(d,z,path,t,ready,opts.reduced,stagePad)||paintBossVerb(d,z,path,project,t,ready,opts.reduced,reed?{pad:s.p.r*.226,competing:list.some(q=>q.kind===reedVoice&&q.verbBeat===z.verbBeat&&q.verbStep===1&&q.verbThrown&&!q.cut&&q.t>=q.wind&&q.t<q.life)}:z.kind==='ledgerBead'?{pad:s.p.r*.226}:null)||paintMooring(d,z,path,t,ready)||paintShutter(d,z,project,t,ready)||paintSharkWake(d,z,path,ready)||drawMirrorPane(d,z,layers,path,opts.reduced)||scaleLane(d,z,path,t,ready,thick)||drawIce(d,z,project,t,ready)||docketNotice(d,z,path,t,ready,thick,s.spring)||drawLockField(d,z,path,project,ready,t,thick)||projectFilm(d,z,path,t,ready,thick,scale)||revealStage(d,z,path,t,ready,thick,stagePad)||contours(d,z,path,t,ready,tint,fill,thick)){c.restore();continue;}
     if(z.shape==='lane'){
       const poly=[path(-pad,-width),path(z.reach+pad,-width),path(z.reach+pad,width),path(-pad,width)];
       if(brush){
@@ -473,6 +519,28 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     }
     c.restore();
   }
+  if(s.spring&&b?.pressGrip){
+    c.save();faces(c,s,project,scale,w,h,true);
+    drawPressGrip(d,s,project,opts.reduced);c.restore();
+  }
+  if(s.spring&&s.id==='Landscape'&&b){
+    const painter=s.enemies.find(e=>e.model==='Shanshui'&&e.hp);
+    if(painter){
+      c.save();faces(c,s,project,scale,w,h,false);
+      brushRipple(d,s,painter,project,opts.reduced);c.restore();
+    }
+  }
+  const lance=springRush(s);
+  if(lance){
+    c.save();faces(c,s,project,scale,w,h,true);
+    // The rush rides just above the petals, on the same plane as its pool mesh.
+    const rail=q=>{
+      const v=view.project(q.x,q.y,.078),xy=[v.x/u,v.y/u];
+      if(view.viewport.shoulder)xy.w=v.w;
+      return xy;
+    };
+    paintSpringRush(d,lance,rail,s.p,opts.reduced,view.viewport.poolInk?.has(lance));c.restore();
+  }
   if(prints){
     c.save();faces(c,s,project,scale,w,h,true);
     paintWolfReach(d,s,project);c.restore();
@@ -481,6 +549,10 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   if(lake){
     c.save();faces(c,s,project,scale,w,h,false);
     paintLake(d,s,project,opts.reduced);c.restore();
+  }
+  if(summit){
+    c.save();faces(c,s,project,scale,w,h,false);
+    paintSummit(d,s,project);c.restore();
   }
   if(lockRoom){
     c.save();faces(c,s,project,scale,w,h,false);

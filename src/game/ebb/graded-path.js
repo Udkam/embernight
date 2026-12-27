@@ -24,6 +24,12 @@ export function surveyWay(profile,points,width){
 // Keep the surveyed high clearance over the old transverse lane.
 export function gradeProfile(o,x,y){
  const main=section(o,x,y,o.kind!=="doubled silver");
+ // A lateral join must meet the full sloping shoulder. A player's radius
+ // and a saved point (.02 m) can select different roads on that overlap.
+ if(o.seams)for(const bank of o.seams){
+  const q=section(bank,x,y,true);
+  if(q.edge> -1.25)main.floor=lerp(main.floor,q.floor,clip(1+q.edge/1.25));
+ }
  const side=o.unload;
  if(!side)return main;
  const low=section(side,x,y,true);

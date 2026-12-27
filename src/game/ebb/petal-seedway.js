@@ -5,6 +5,7 @@ import {gradeProfile} from './graded-path.js';
 import {ebbEstuarySurface as water} from './depth.js';
 import {bindweed} from './petal-trellis.js';
 import {sharedLoam} from './petal-clay.js';
+import {gardenSurface} from './garden-slate.js';
 const {sin,cos,min,max,PI}=Math;
 const clip=t=>max(0,min(1,t));
 
@@ -131,6 +132,7 @@ const silt=`
   float dry=smoothstep(-.46,.18,world.y);
   float surface=clamp(.77+.205*road-.06*wet,.7,.974);
   c=rubbed(mix(c,clay*(.64+.36*h),surface),vec2(course,p.y),false,.681);
+  c=gardenSlates(world.xz,c,wear,.21+.44*wet,h,.851*high*dry);
   float groove=(1.-smoothstep(.08,.164,abs(course)))*(1.-smoothstep(71.7,78.9,-world.z));
   float tick=smoothstep(.137,.233,fract(-world.z*.932))*(1.-smoothstep(.63,.762,fract(-world.z*.932)));
   c*=1.-.397*groove*tick;
@@ -142,7 +144,7 @@ export function mountSeedRun(way,batch,light,surface){
  root.name=way.slug;
  soil.uniforms.printGain={value:0};bark.uniforms.printGain={value:0};
  pigments(soil);soak();
- if(soil.fragmentShader)soil.fragmentShader=soil.fragmentShader.replace('if(wick.w>.001)',silt+sharedLoam+'if(wick.w>.001)');
+ if(soil.fragmentShader)soil.fragmentShader=gardenSurface(soil.fragmentShader).replace('if(wick.w>.001)',silt+sharedLoam+'if(wick.w>.001)');
  surface({facet:(p,c,...v)=>bed.facet(p,stain(c),...v)},way);
  seedShore(way.nursery,bank);lipInlay(way.nursery,bank);
  const lower=bed.bake(soil),upper=bank.bake(bark);

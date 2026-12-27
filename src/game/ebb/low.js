@@ -17,9 +17,11 @@ import {inkLanding} from './ink-borrow.js';
 import {canWake,wakeChoice,wakeChoices} from './farewell.js';
 import {applySeatFoot} from './seat-foot.js';
 import {applyReceiptFoot} from './reel-receipt-foot.js';
+import {applyTicketFurniture} from './ticket-furniture.js';
 import {startColdTurn,stepColdTurn} from './cold-bowl-turn.js';
 import {crossedPaper,unfoldPaper} from './paper-road.js';
 import {docketMemo,setDocket} from './docket.js';
+import {earnedPressTrial} from './spring-press-trial.js';
 import {paperHomeRoom} from './paper-home-layout.js';
 import {preparePaper,paperRelay,placePaper,paperRoute,affirmPaper,paperReceiver,paperHanded} from './paper-home.js';
 import {curtainPoint,cinemaLetter} from './cinema.js';
@@ -49,6 +51,7 @@ import {openPassage} from './oath.js';
 import {addDesk,recognition,collect,workshopPost,handleMail,ringHome,showHomeVerdict} from './postdesk.js';
 import {invite,envelopes,mailWaypoint} from './postmark.js';
 import {closing} from './testimony.js';
+import {springScene,springMapSites,isSpringAtlasSite,springLetter,recipients} from './spring-story.js';
 import {practice} from './workshops.js';
 import {petalRoom,petalSeat,catchPetalDew} from './petal-workbench.js';
 import {dewCopyRoom,dewCopyReply} from './dew-copy.js';
@@ -66,7 +69,7 @@ import {pressProof,proofReply,isProofReply} from './proof-press.js';
 import {streetLit} from './moon-pool-plan.js';
 import { RiverJourney } from '../tide/river.js';
 import { quiesce } from '../tide/route.js';
-import { names,books,heart,last,islands,isDelta,keyhole,finished,emblems,hintTarget,cache,crossWays } from './delta.js';
+import { names,books,heart,last,islands,isDelta,keyhole,finished,keepsake,emblems,hintTarget,cache,crossWays } from './delta.js';
 import { puzzle,letter,deepSignal,rites } from './passage.js';
 import { option, panel } from '../libretto.js';
 import { heal,hint,ring,voice,shards,word,maxSteps } from '../contact.js';
@@ -76,6 +79,19 @@ import { stops } from '../tide/story.js';
 
 const menu=(j,title,text,items,label='沉城纪事')=>j.show(panel('talk',title,items,text,label));
 const leave=()=>option('resume','离开');
+// Switching maps only changes the open folio. An errand outside the
+// garden stays pinned and can be cleared from either map.
+function prepareSpringFolio(s,world=!!s.panel?.world){
+  const m=s.panel;
+  if(m?.type!=='folio'||!springScene(s))return;
+  if(!!m.world!==world){
+    m.detail=false;
+    if(world&&isDelta(s.pin)&&!isSpringAtlasSite(s,s.pin))m.cursor=s.pin;
+  }
+  m.world=world;
+  if(m.page===0)m.title=world?'夜图':'山图';
+  if(!world&&!isSpringAtlasSite(s,m.cursor))m.cursor=s.id;
+}
 const unsignedShift='把交班牌送回南边石台。值房还没签下一更。';
 function clearShiftNote(s){
   if(s.tide?.arc?.lockSigned&&s.toast?.msg===unsignedShift)s.toast=null;
@@ -92,6 +108,7 @@ export class LowJourney extends RiverJourney {
     clearShiftNote(this.s);
     if(this.s.id===airlockRoom&&this.s.toast?.msg==='没有变化。先拉东索。铜浮箱会等碰到舱壁或舱肋才停。')this.s.toast=null;
     applyReceiptFoot(this.s,tideLand.support);
+    applyTicketFurniture(this.s,tideLand.support);
     applySeatFoot(this.s,islands[heart],tideLand.support);
     if(this.s.tide?.arc)this.s.p.openRoutes=crossWays(this.s);
     return result;
@@ -103,6 +120,7 @@ export class LowJourney extends RiverJourney {
   }
   step(input){
     applyReceiptFoot(this.s,tideLand.support);
+    applyTicketFurniture(this.s,tideLand.support);
     applySeatFoot(this.s,islands[heart],tideLand.support);
     applyGroveAccess(this.s);
     if(this.s.tide.arc)this.s.p.openRoutes=crossWays(this.s);
@@ -149,7 +167,8 @@ export class LowJourney extends RiverJourney {
   }
   workshopReply(result){
     const {s}=this,a=s.tide.arc;
-    menu(this,result.b.title,result.b.solution,workshopPost(s,[option('resume','把印记带走',result.route.boon)]),
+    const line=springScene(s)?.solution??result.b.solution;
+    menu(this,result.b.title,line,workshopPost(s,[option('resume','把印记带走',result.route.boon)]),
       result.route.name+'   /   工坊 '+a.workshops.length+' · 已补给');
   }
   counter(){
@@ -189,7 +208,11 @@ export class LowJourney extends RiverJourney {
     if(id===heart)s.done[id]=true;
     if(first)s.banner={id,t:0,duration:2.47};
     if(first&&o.slot===0)hint(s,books[o.book].clue,5.22);
-    if(first&&o.outer)hint(s,o.quiet||o.annex?o.story:ribbons[o.book].introduction,5.65);
+    if(first&&s.spring&&(id==='Registry'||id==='Landscape'))hint(s,springScene(s).arrival,5.65);
+    if(first&&o.outer){
+      const run=ribbons[o.book],scene=springScene(s);
+      hint(s,scene?.arrival??scene?.story??(o.quiet||o.annex?o.story:run.arrivals?.[id]||run.introduction),5.65);
+    }
     a.chapter=id;
     if(underArrive(s)){
       const picked=a.chartRoute?id==='Catch'?'机渠的船票通往回邮。':'写下这里遇见的人，再找庭门的钥。':
@@ -250,7 +273,8 @@ export class LowJourney extends RiverJourney {
         this.restock();
         voice(s,'hatch',.699,.869);voice(s,'pipe',.547,1.14,s.p,.394);
         hint(s,'显影完成   ·   '+score+' 秒   ·   在钟前看合照',6);
-      }else hint(s,'追战已记   ·   '+score+' 秒   ·   不重复领取战利品',5);
+      }else if(s.spring&&b.pressTrial===1)hint(s,'试印通过   ·   '+score+' 秒   ·   归信仍在原处',5);
+      else hint(s,'追战已记   ·   '+score+' 秒   ·   不重复领取战利品',5);
       t.breath=122;
       return;
     }
@@ -259,10 +283,11 @@ export class LowJourney extends RiverJourney {
     if(s.id==='Umbra')streetLit(s);
     if(s.pin===s.id)s.pin=null;
     if(o.boss){s.p.flasks=Math.min(s.p.maxFlasks,s.p.flasks+1);heal(s,18);}
-    const after=o.slot===8?ribbons[o.book].after:o.slot===5?book.reveal:o.slot===4?rites[o.book]:o.story;
+    const scene=springScene(s);
+    const after=scene?.after??scene?.story??(o.slot===8?ribbons[o.book].after:o.slot===5?book.reveal:o.slot===4?rites[o.book]:o.story);
     hint(s,after,5.777);
     if(o.slot===5||o.slot===8){s.tide.arc.narration=s.id;voice(s,'homecall',.849,1,s.p,.349);
-      if(o.slot===5&&rackOf(s))hint(s,'河印已记。退潮台工坊也亮起一张新印票。',4.95);
+      if(o.slot===5&&rackOf(s)&&!scene)hint(s,'河印已记。退潮台工坊也亮起一张新印票。',4.95);
     }
     else voice(s,'pipe',.43,.773,s.p,.361);
     if(s.id===lockCourt&&b.lockWatch){
@@ -353,10 +378,18 @@ export class LowJourney extends RiverJourney {
       '帘后有人摆了六只矮凳。掌镜人反复数着凳子，始终差一只。':bellVerdict(s)||islands[last].story,endings,
       '无名钟室     /     找回 '+n+' 人     ·     '+a.secrets.length+' 件信物');
   }
+  map(back){
+    super.map(back);
+    prepareSpringFolio(this.s);
+  }
+  switchPage(page){
+    super.switchPage(page);
+    if(page===0)prepareSpringFolio(this.s);
+  }
   navigate(dx,dy) {
     const s=this.s,m=s.panel;
     if(m?.type==='folio'&&!m.page&&isDelta(s.id)&&dy){
-      const options=names.filter(id=>id!==last||emblems(s).length>=4);
+      const options=springScene(s)&&!m.world?springMapSites(s):names.filter(id=>id!==last||emblems(s).length>=4);
       m.cursor=options[(options.indexOf(m.cursor)+dy+options.length)%options.length];
       this.sound('click',.267);return;
     }
@@ -365,7 +398,19 @@ export class LowJourney extends RiverJourney {
   press(key,...args){
     const s=this.s,m=s.panel;
     if(m?.type==='folio'&&!m.page&&isDelta(s.id)){
-      if(key.startsWith('loc/')&&isDelta(key.slice(4))){m.cursor=key.slice(4);this.sound('click',.27);return;}
+      const spring=springScene(s);
+      if(key==='springWorld'&&spring){
+        prepareSpringFolio(s,!m.world);
+        this.sound('click',.27);return;
+      }
+      if(key.startsWith('loc/')){
+        const id=key.slice(4);
+        if(isDelta(id)){
+          if(spring&&!m.world&&!isSpringAtlasSite(s,id))prepareSpringFolio(s,true);
+          m.cursor=id;this.sound('click',.27);return;
+        }
+        if(spring)return;
+      }
       if(key==='locate'){m.cursor=s.id;return;}
       if(key==='magnify'||key==='dash'){m.detail=!m.detail;this.sound('note',.32);return;}
     }
@@ -464,17 +509,37 @@ export class LowJourney extends RiverJourney {
       const a=paperRelay(s);if(!a)return;
       const placed=placePaper(s);
       if(placed){s.done[s.id]=true;s.p.openRoutes=crossWays(s);s.pin=paperRoute(s).to;voice(s,'plume',.43,.997,q.pos);}
-      menu(this,a.verb,paperHanded(s)?a.line:a.relayLine,[option('resume','走到新亮的桥头'),option('map','从夜图看新开的木桥')],'藏名檐 · 原路仍可返回');
+      const stamp=s.spring&&recipients[t.chronicle.paperHome];
+      if(stamp){
+        menu(this,stamp.verb,paperHanded(s)?stamp.last:stamp.route,
+          [option('resume',paperHanded(s)?'收起画夹':'去'+islands[a.to].zh),option('map','看山图')],'藏名檐   ·   归信');
+        s.panel.leaf={id:s.id,scene:'hang'};
+      }else menu(this,a.verb,paperHanded(s)?a.line:a.relayLine,[option('resume','走到新亮的桥头'),option('map','从夜图看新开的木桥')],'藏名檐 · 原路仍可返回');
       if(placed)this.save(true);return;
     }
     if(q.id==='paperReceiver'){
       const line=paperReceiver(s);if(!line)return;
       const fresh=affirmPaper(s);
-      menu(this,line.receiver,line.hand,[option('resume','把纸留在这里')],islands[s.id].zh+' · 收件人手记');
+      const stamp=s.spring&&recipients[line.key];
+      if(stamp){
+        const reply=[option('resume','把画留在这里',stamp.last)];
+        if(!finished(s,'Landscape'))reply.push(option('findScroll','在山图上找纸船',stamp.next));
+        menu(this,stamp.name,stamp.answer,reply,'枝上无花   ·   偷春   /   尾声');
+        s.panel.leaf={id:s.id,scene:'answer'};
+      }else menu(this,line.receiver,line.hand,[option('resume','把纸留在这里')],islands[s.id].zh+' · 收件人手记');
       if(fresh){voice(s,'homecall',.434,.903,q.pos);this.save(true);}
       return;
     }
     if(q.id==='docketProof'){
+      if(s.spring){
+        menu(this,'画该送给谁','印官摊开两张纸。一张画着树，一张画着树下的小阿缺。「你长高了。现在两只信夹都够得着了。」',[
+          option('docket/archive','把拓印送给老树','从藏名檐的晴窗回映花庭。'),
+          option('docket/return','给小时候的自己','从藏名檐的灯架回垂露亭。'),
+          leave()
+        ],'墨坊   ·   断印台');
+        s.panel.leaf={id:s.id,scene:'print'};
+        return;
+      }
       menu(this,'木柄上的两道牙印','朱批使把名字按在木柄凹处，印台不留字，他就认不出自己是谁。纸还在。',[option('docket/archive','把名字留在城簿','留下见证。'),option('docket/return','把原纸还给家里','留住那一夜之前的名字。'),leave()],'断印台 · 收据背面');
       return;
     }
@@ -606,7 +671,7 @@ export class LowJourney extends RiverJourney {
       return;
     }
     if(q.id==='seedhouseNote'){
-      menu(this,'七格留种匣','去年雨大，园丁只保住七粒种。花心那圈先收了荆，露还会落。醒过来的枝都从一只芽眼伸出来，断了根，枝就不走了。',[option('resume','把刻词留在匣底')],'七瓣圃 · 晾种坡');
+      menu(this,'七格留种匣','「每年留七粒种子，其余的给下游。」花心能避开花瓣，躲不开水珠。抽根时可斩芽眼，也可侧身让过。',[option('resume','把刻词留在匣底')],'七瓣圃 · 晾种坡');
       return;
     }
     if(q.id==='craft'){
@@ -696,10 +761,13 @@ export class LowJourney extends RiverJourney {
         this.sound('crock',.38,.742);return;
       }
       if(!o.boss)return this.encounter(o.key);
-      const text=o.id===last?'木门上刻着七个名字。你的名字排在末尾。':
-        o.outer?ribbons[o.book].introduction:o.slot===5?book.clue:'门背后传来一声轻敲。'+book.scion+'的信正压在门缝下。';
-      menu(this,o.zh,text,[option('contest','叩门',o.rule),option('hub','回退潮台整备','可从夜图回到已清过的街巷。'),leave()],
-        (o.outer?ribbons[o.book].name:book?.name||'河心')+'    /    刀谱 · '+forms[s.form].name);
+      const run=o.outer&&ribbons[o.book],scene=springScene(s);
+      const text=scene?.challenge??(o.id===last?'木门上刻着七个名字。你的名字排在末尾。':
+        run?run.challenge||run.introduction:o.slot===5?book.clue:'门背后传来一声轻敲。'+book.scion+'的信正压在门缝下。');
+      const rule=scene?.meeting??(scene?.challenge&&run&&keepsake(s,o.book)?run.boon:o.rule);
+      menu(this,o.zh,text,[option('contest',scene?.action??'叩门',rule),
+        option('hub','回退潮台整备',scene?'也能从山图返回已走过的地方。':'可从夜图回到已清过的街巷。'),leave()],
+        (scene?.title??(o.outer?ribbons[o.book].name:book?.name||'河心'))+'    /    刀谱 · '+forms[s.form].name);
       return;
     }
     if(q.id==='recall'){
@@ -711,12 +779,17 @@ export class LowJourney extends RiverJourney {
         return;
       }
       const best=a.echoes.find(x=>x.id===s.id);
-      menu(this,o.zh,o.story,[
-        option('nextRoad','循灯去下一处',islands[hintTarget(s)].zh+'   ·   在夜图中另选也可以。'),
-        ...(canEncore(s,'encore'+s.id)?[option('encore','追战',best?'上次最佳 '+best.best+' 秒。':'强化首敌，改变出场次序。不重复结算首胜战利品。')]:[]),
-        option('hub','回退潮台整备','可在夜图传送至已打通的地点。'),
+      const trial=earnedPressTrial(s,'encore'+s.id);
+      const upriver=trial&&!finished(s,'Landscape');
+      menu(this,o.zh,springScene(s)?.story??o.story,[
+        upriver?option('nextRoad','沿卷桥去无边卷','印台东北面，画师的船还搁在纸上。'):
+          option('nextRoad','循灯去下一处',islands[hintTarget(s)].zh+'   ·   在夜图中另选也可以。'),
+        ...(canEncore(s,'encore'+s.id)?[trial?
+          option('encore','试印 · 进阶','双印内扣时侧闪，扑空再还击。'+(best?'最快 '+best.best+' 秒。':'不影响归信。')):
+          option('encore','追战',best?'上次最佳 '+best.best+' 秒。':'强化首敌，改变出场次序。不重复结算首胜战利品。')]:[]),
+        option('hub','回退潮台整备',s.spring?'在山图中选一处已打通的地点。':'可在夜图传送至已打通的地点。'),
         leave(),
-      ],o.outer?ribbons[o.book].name+'   /   '+ribbons[o.book].stamp:book.name+'    /    '+(o.slot===5?book.reveal:book.scion));
+      ],trial?'墨坊   /   朱批使':o.outer?ribbons[o.book].name+'   /   '+ribbons[o.book].stamp:book.name+'    /    '+(o.slot===5?book.reveal:book.scion));
     }
   }
   closeCut(single=false){
@@ -751,6 +824,14 @@ export class LowJourney extends RiverJourney {
   select(index){
     const s=this.s,t=s.tide,m=s.panel,item=m?.items[index??m.index],key=item?.key,a=t?.arc;
     if(!item||item.disabled||!a)return super.select(index);
+    if(key==='findScroll'&&s.spring&&m.leaf?.scene==='answer'&&paperHanded(s)&&!finished(s,'Landscape')){
+      this.show(null);this.map();this.press('loc/Landscape');return;
+    }
+    if(key==='resume'&&m.leaf?.travel&&springLetter(s)&&!finished(s,'Registry')){
+      s.pin='Registry';this.show(null);
+      hint(s,'沿根桥下山，过了水车往东走。墨坊在河对岸。',5.3);
+      return;
+    }
     if(key?.startsWith('fitting')&&forge(this,key))return;
     if(key?.startsWith('mail/'))return handleMail(this,key);
     if(key==='returnDeep'){t.stopped=false;this.show(null);this.save(true);return;}
@@ -813,7 +894,11 @@ export class LowJourney extends RiverJourney {
       this.save(true);return;
     }
     if(key==='docket/archive'||key==='docket/return'){
-      if(setDocket(s,key.slice(7))){this.show(null);hint(s,docketMemo(s),4.13);voice(s,'peg',.431,.927,s.p);this.save(true);}
+      if(setDocket(s,key.slice(7))){
+        this.show(null);
+        hint(s,s.spring?'画已经印好。再按互动取画，月门就会打开。':docketMemo(s),4.13);
+        voice(s,'peg',.431,.927,s.p);this.save(true);
+      }
       return;
     }
     if(key==='contest'||key==='encore'){
@@ -834,7 +919,8 @@ export class LowJourney extends RiverJourney {
       s.pin=null;
       const errand=key==='seek'?nextErrand(s):null;
       if(errand?.mail)return handleMail(this,errand.mail);
-      const next=errand?(errand.id===last&&s.id===heart?null:errand.id):hintTarget(s);
+      const scroll=key==='nextRoad'&&s.id==='Registry'&&earnedPressTrial(s,'encoreRegistry')&&!finished(s,'Landscape');
+      const next=scroll?'Landscape':errand?(errand.id===last&&s.id===heart?null:errand.id):hintTarget(s);
       s.pin=next&&next!==s.id?next:null;
       this.show(null);
       hint(s,s.pin?'循灯去'+islands[s.pin].zh+'。':errand?.clue||journeyGoal(s)?.clue||'可在夜图另择一路。',4.158);this.save(true);return;

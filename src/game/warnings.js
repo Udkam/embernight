@@ -3,6 +3,8 @@ import { bells } from './contact.js';
 import {primary} from './layout.js';
 import {pierBell} from './tide/pier-watch-layout.js';
 import { drawStrikeMark } from './strike-mark.js';
+import {drawClash} from './ebb/spring-clash.js';
+import {springBearing} from './ebb/spring-dash.js';
 import { keepTell } from './strike-read.js';
 import {lockWitness} from './lock-memory.js';
 import {combatFeedback,staggerNotice} from './combat-feedback.js';
@@ -63,10 +65,12 @@ export function combatArt(d, s, view, L, runtime) {
   const { group, shape, circle, arc, diamond, glow, text, icon, rect } = d;
   const { w, h, u, portrait } = L;
   const p = s.p;
-  const surface={reduced:runtime.reduced,tell:keepTell(s)};
+  const surface={reduced:runtime.reduced,tell:keepTell(s),yaw:view.viewport.yaw};
+  const garden=s.spring&&s.id==='Aurora'&&s.fight;
+  const seal=s.spring&&s.id==='Registry'&&s.fight&&s.enemies.find(e=>e.model==='NailSeal');
   const at = (q, z = 0) => {
     const a = view.project(q.x, q.y, z);
-    return { x: a.x / u, y: a.y / u };
+    return { x: a.x / u, y: a.y / u, w:a.w };
   };
   const px = view.viewport.scaleX / u,
     sy = view.viewport.scaleY / view.viewport.scaleX;
@@ -89,17 +93,16 @@ export function combatArt(d, s, view, L, runtime) {
   }
   // A small ceramic arrow at the feet shows the intended heading even when
   // the blade is in follow-through or the hero is hidden behind a larger foe.
-  if (!s.cut && !s.death && (s.fight || p.speed > 0.18 || p.guard || p.charge)) {
-    const a = p.a,
-      b = at(p, 0.092);
+  if (!view.viewport.shoulder&&!s.cut && !s.death && (s.fight || p.speed > 0.18 || p.guard || p.charge)) {
+    const a = p.a,b = at(p, 0.092);
     const size = px * (1.271 + max(0, -sin(a)) ** 3 * 1.106);
-    const tip = [
+    const tip = s.spring?springBearing(p,at):[
       [0, 1.023],
       [-0.183, 0.873],
       [0, 0.91],
       [0.183, 0.873],
     ].map(([u, r]) => [b.x + cos(a + u) * r * size, b.y + sin(a + u) * r * size * sy]);
-    shape(tip, p.guard ? '#ffda8a' : '#a6ffecdc', '#043737df', 1.253);
+    if(tip)shape(tip, p.guard ? '#ffda8a' : '#a6ffecdc', '#043737df', 1.253);
   }
   for (const f of s.fields) {
     if (f.kind === 'shadow' || f.kind === 'gilt') {
@@ -167,6 +170,14 @@ export function combatArt(d, s, view, L, runtime) {
     reserve(portrait ? w - 40 : w - 71, portrait ? h * 0.283 : L.small ? 164 : 223, 59, 62);
   const body = at(p, 1.215);
   reserve(body.x, body.y, px * 0.587, px * 0.754);
+  const effects=(garden&&view.viewport.clash?.fx)||s.fx;
+  if(garden){
+    const catchPoint=effects.findLast(f=>f.kind==='parry'&&f.t<f.time);
+    if(catchPoint){
+      const q=at(catchPoint,catchPoint.height);
+      reserve(q.x,q.y,px*.57,px*.45);
+    }
+  }
   if (runtime.touch) {
     reserve(w - 89, h - 122, 135, 130);
     reserve(71, h - 77, 84, 76);
@@ -185,11 +196,12 @@ export function combatArt(d, s, view, L, runtime) {
             : 2.876;
     const aboveShoulder = ['Shade', 'Bastion', 'Cantor'].includes(e.model) ? 0.866 : 0;
     const q = at(e, e.z + (hgt + aboveShoulder) * e.size);
-    const off = q.x < 12 || q.x > w - 12 || q.y < -38 || q.y > h - 12;
+    const off = q.w<.076||q.x < 12 || q.x > w - 12 || q.y < -38 || q.y > h - 12;
     if (off) {
-      const a = at(e, 1.3),
-        dx = a.x - w * 0.5,
-        dy = a.y - h * 0.5,
+      const a = at(e, 1.3),yaw=view.viewport.yaw||0;
+      const behind=q.w<.076||a.w<.076;
+      const dx = behind?(e.x-p.x)*cos(yaw)-(e.y-p.y)*sin(yaw):a.x-w*.5,
+        dy = behind?(e.x-p.x)*sin(yaw)+(e.y-p.y)*cos(yaw):a.y-h*.5,
         rot = Math.atan2(dy, dx);
       const v = min((w * 0.5 - 23) / (abs(dx) + 0.001), (h * 0.5 - 58) / (abs(dy) + 0.001));
       const x = w * 0.5 + dx * v,
@@ -227,12 +239,15 @@ export function combatArt(d, s, view, L, runtime) {
     }
     if (e.stagger > 0) {
       const a = at(e, 1.039 + e.z);
-      arc(a.x, a.y, 25, -PI / 2, TAU * clamp(e.stagger / 1.469) - PI / 2, '#ffcd65df', 2.291);
+      const orchard=garden&&e.model==='Orchardist';
+      if(orchard&&p.swing?.key==='execute'&&p.swing.target===e.id&&!p.swing.beat)continue;
+      if(!orchard)arc(a.x, a.y, 25, -PI / 2, TAU * clamp(e.stagger / 1.469) - PI / 2, '#ffcd65df', 2.291);
       const u = e.boss ? at(e, 3.647) : q;
       const msg=staggerNotice(s,e,runtime);
       labels.push({
         rank: 0,
         bar,
+        remaining:orchard?clamp(e.stagger/1.142):null,
         serial: e.id,
         x: u.x,
         y: u.y - 18,
@@ -256,12 +271,16 @@ export function combatArt(d, s, view, L, runtime) {
     const a = at(p, 1.234);
     circle(a.x, a.y, px * 1.018, '#4debfe12', '#a3edff85', 1.379, 1.07);
   }
-  for (const f of s.fx) {
+  for (const f of effects) {
     const u = f.t / f.time,
       k = 1 - u,
       tone = hue[f.tone] || bone;
     const b = at(f, f.height ?? 0.846);
+    if(b.w<.076)continue;
     if (f.kind === 'number' || f.kind === 'word') {
+      // The spring combat meter already shows the real input, including
+      // automatic return cuts. Don't print a second, stale manual command.
+      if(s.spring&&f.kind==='word'&&f.msg==='重击 · 回钟'&&s.fight&&s.tide?.arc)continue;
       if (f.kind === 'number' && !runtime.numbers) continue;
       const m = f.kind === 'number',
         critical = f.critical;
@@ -345,6 +364,14 @@ export function combatArt(d, s, view, L, runtime) {
         }
       }
     } else if (f.kind === 'parry' || f.kind === 'contact' || f.kind === 'streak' || f.kind === 'brace') {
+      if(garden&&f.kind==='brace'&&p.parryGlow>0&&!p.guard)continue;
+      // The black double stroke covers the whole mask when the printmaker
+      // steps in front of the traveller. Limit this change to outgoing hits.
+      const sealHit=seal&&f.kind==='contact'&&f.target===seal.id&&f.response;
+      if(sealHit||garden&&(f.kind==='parry'||f.kind==='contact'&&f.target>0&&f.response)){
+        drawClash(d,f,b.x,b.y,px,u,surface);
+        continue;
+      }
       if(drawStrikeMark(d,f,b.x,b.y,px,u,surface))continue;
       const a = f.kind === 'parry',
         r = px * (a ? 1.423 : 0.696) * (f.size || 1) * k;
@@ -375,7 +402,12 @@ export function combatArt(d, s, view, L, runtime) {
     group(
       () => {
         if (it.rank === 0) d.shade(0, 0, it.bar?it.a*2-4:101, 25, 0.83);
-        text(it.msg, 0, 0, it.size, it.tone, 'center', it.font, 700, null, 3.21);
+        if(it.remaining!=null){
+          d.segment(-30,11,30,11,'#473a33',3.2);
+          d.segment(-30,11,-30+60*it.remaining,11,'#f8ce78',2.4);
+        }
+        const msg=s.spring?(it.msg==='重击 · 回钟'?'重击 · 回枝':it.msg==='第三声'?'落花':it.msg):it.msg;
+        text(msg, 0, 0, it.size, it.tone, 'center', it.font, 700, null, 3.21);
       },
       it.x,
       it.y,

@@ -1,6 +1,7 @@
 import {openingGate,finalKey,darkKey} from './ebb/courts.js';
 import { movement } from './tide/music.js';
 import {lockedFoe} from './intent.js';
+import {belowInk} from './ebb/spring-ink-step.js';
 import {carriedMove,dropLock,lockWitness} from './lock-memory.js';
 import {manualLock,observeLock,settleLock} from './target-relay.js';
 import { guideTabs } from './bindings.js';
@@ -1528,6 +1529,10 @@ export function describe(s) {
         maxHp: e.maxHp,
         poise: e.poise,
         phase: e.phase,
+        ...(s.spring&&s.fight?.pressGrip?.owner===e.id?
+          {grip:{...s.fight.pressGrip}}:{}),
+        ...(s.spring&&e.model==='Shanshui'&&e.attack?.id==='brushDive'?
+          {hiddenInInk:belowInk(s,e)}:{}),
         attack: e.attack && {
           kind: e.attack.id,
           ...(e.attack.keel?{haul:true}:{}),

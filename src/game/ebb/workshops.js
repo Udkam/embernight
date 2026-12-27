@@ -95,7 +95,7 @@ export const designs=[
     objective:v=>'让七瓣全部向阳，转一瓣也带动两旁    '+count(v)+' / 7',
     turn(v,k){const next=v^petalsAt(k);return [next,next===petalGoal];},
     advice:'从起始图样看，第四、第五瓣不要动。其余各转一次。',title:'初开',
-    solution:'七粒露珠滚到花心。最迟来的那一粒，映出你小时候弯腰系鞋带的模样。'
+    solution:'七颗露珠滚到花心。最后一颗里，小时候的你正蹲在岸边，用指头在泥里写「回」。'
   },
 ];
 export function table(s){

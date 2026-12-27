@@ -24,20 +24,36 @@ export function tell(d,s,view,L,opts,top) {
   const n=arc.ring,fill=n===2;
   const bell=b.bells.some(q=>q.answer&&q.hp);
   const gem=(x,y,i)=>{
+    if(s.spring){
+      const on=n>i;
+      // In profile the two notches are readable even on a short phone.
+      // A filled petal is solid, so the cue also works without colour.
+      d.group(()=>{
+        const c=d.c;
+        c.beginPath();c.moveTo(0,8);c.bezierCurveTo(-11,0,-9,-12,0,-7);
+        c.bezierCurveTo(9,-12,11,0,0,8);
+        c.fillStyle=on?ochre:'#132127';c.fill();
+        c.lineWidth=1.6;c.strokeStyle=on?'#fff2bb':'#9aaca9';c.stroke();
+        if(on)d.segment(0,5,.15,-2,'#91542b',1.23);
+      },x,y,i?.33:-.33);
+      return;
+    }
     d.diamond(x,y,8.2,black,n>i?ochre:'#82949f',1.4);
     if(n>i){d.glow(x,y,14,'#ffb7597a');d.diamond(x,y,5.2,ochre);}
   };
+  const auto=s.spring&&fill&&(s.p.follow?.kind==='return'||s.p.swing?.key==='return'&&!s.p.swing.beat);
   const waves=b.waves.length>1?(b.index+1)+' / '+b.waves.length:'';
   if(boss&&(portrait||w<873)){
     // In the stacked layout bossY+48 is *one* live hint. Put the two
     // charges beside the gauge rather than writing through that hint.
     const x=bossX-width*.5-32;
     gem(x-9,bossY+13,0);gem(x+9,bossY+13,1);
-    if(fill)d.text(name,bossX-width*.5-32,bossY-11,16,ochre,'center','serif',610,51,2.6);
+    if(fill)d.text(auto?'还刃':name,bossX-width*.5-32,bossY-11,16,ochre,'center','serif',610,51,2.6);
     if(waves)d.text(waves,bossX+width*.5+32,bossY+13,15,water,'center','latin',655,49,2.68);
   }else{
-    const key=fill?name+' · 回钟':n?'再借一响':'弹反或擦身 · 借响';
-    const compact=bell&&!fill;
+    const key=s.spring?(fill?(auto?'还刃命中回枝':(opts.touch?'':name+' ')+'重击命中回枝'):n?'还差一瓣':'弹反或擦身攒花瓣'):
+      fill?name+' · 回钟':n?'再借一响':'弹反或擦身 · 借响';
+    const compact=bell&&!fill||s.spring&&b.pressGrip&&b.pressGrip.stage!=='recover';
     d.group(()=>{
       d.shade(compact?37:94,1,compact?112:238,37,.636);
       gem(0,0,0);gem(21,0,1);

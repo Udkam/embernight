@@ -21,6 +21,7 @@ export const sharedLoam=`
    vec3 soil=mix(vec3(.412,.311,.216),vec3(.113,.141,.121),margin);
    soil*=.715+.316*stain+.247*vein;
    soil=rubbed(soil,bank,false,.682);
+   soil=gardenSlates(world.xz,soil,1.-margin,.19+.32*margin,1.,.92);
    c=mix(c,soil*(.653+.347*h)+vec3(.052,.031,.015)*warm,joint);
   }
  }`;

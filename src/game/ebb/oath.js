@@ -119,7 +119,9 @@ export function validOath(s, keys, rooms) {
           Number.isFinite(q.best)&&q.best>=0))return false;
     for(const b of books){
       const got=n=>finished(s,b.rows[n][0]);
-      if(got(5)&&!got(3)||got(3)&&!got(1)&&!got(2))return false;
+      // Use the same gate as the actual knock. In the spring visit only,
+      // the drawing collected after the garden duel also admits the bearer.
+      if(got(5)&&!got(3)||got(3)&&keyhole(s,b.rows[3][0]))return false;
     }
     for(const id of a.cleared){
       if(!id.startsWith('undertow'))continue;

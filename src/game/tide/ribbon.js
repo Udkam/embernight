@@ -3,6 +3,7 @@ import { primary } from '../layout.js';
 import { forms, echoes, moves, variations } from '../catalog.js';
 import { artCost, artLock, artPeriod, borrowed, echoOf, maxSteps } from '../contact.js';
 import { canAsk } from '../ebb/skiff.js';
+import { scrollState } from '../ebb/spring-scroll-foot.js';
 import {driftReach} from '../ebb/drift.js';
 import {bellReach} from '../ebb/seventh-score.js';
 import {lockCrank} from '../ebb/lock-watch.js';
@@ -119,7 +120,7 @@ export function portraitHUD(d,s,opts) {
   segment(279,y+6,283,y-7,'#efe7d886',1.16);
   mark(d,'cash',308,y,14.39);
   text(s.cash,324,y,19.8,paper,'left','latin',680,51,2.4);
-  cameo(d,p,44,49,48.8,t);
+  cameo(d,p,44,49,48.8,t,s.spring);
 }
 
 export function activeMoves(s) {
@@ -163,14 +164,16 @@ export function commandLayout(L,count) {
 function notes(d,s,L,opts,layout) {
   if(opts.tips && !s.fight) return;
   const {w,h}=L;
+  const listen=!s.fight&&scrollState(s)&&!nearby(s);
   const entries=s.fight
     ? [['lock',s.locked?'解锁':'锁敌'],['light','轻击'],['heavy','重击'],['heal','灯油']]
     : s.tide?.relaying ? [['move','移动'],['interact','交互']]
-    : [['move','移动'],['interact',canAsk(s)&&!nearby(s)?'问路':'交互'],['heal','灯油'],['manual','刀谱']];
+    : [['move','移动'],listen?[opts.sightKey&&!opts.pad?'springSight':'interact','听水']:
+      ['interact',canAsk(s)&&!nearby(s)?'问路':'交互'],['heal','灯油'],['manual','刀谱']];
   const stack=layout.left<326;
   const budget=stack?w-26:layout.left-54;
   const parts=entries.map(([key,label])=>{
-    const letter=opts.pad&&key==='move'?'左杆':shortcut(key,opts.pad);
+    const letter=key==='springSight'?'V':opts.pad&&key==='move'?'左杆':shortcut(key,opts.pad);
     const width=letter.length===1?16:min(75,letter.length*12.62+4);
     return {key,label,letter,width,span:width+label.length*18.23+37};
   });
@@ -244,6 +247,7 @@ export function touchSlots(s,L,active) {
   put(guard,1,0,.832);
   if(active && !s.fight) put({key:'interact',id:'hand',label:active.action,ready:true},2,1,.739,
     active.id==='rally'?(active.retry?'再战':'整备'):'交互');
+  else if(!s.fight&&!s.cut&&!s.death&&scrollState(s)) put({key:'springSight',id:'hand',label:'听水',ready:true},2,1,.708);
   else if(canAsk(s)&&!echo) put({key:'interact',id:'hand',label:'问路',ready:true},2,1,.708,'问路');
   else if(echo&&!rope&&!tone) {
     if(L.w<11.42*r) moves.push({...echo,x:1.561*r,y:L.h-6.205*r,n:r,scale:.714,hint:echo.label});

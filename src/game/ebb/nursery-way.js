@@ -1,6 +1,32 @@
-import {surveyWay} from './graded-path.js';
+import {gradeProfile,surveyWay} from './graded-path.js';
 
 export const seedReturn='PaperGoesHome',sunCopy='PaperInDawn',seedTerrace='PetalsToAurora',rainTerrace='DewfallToAurora',starSeedCourse='EpicycleToPetals';
+// The first clear persists during an encore, a retreat and a retry. The
+// workshop, paper delivery and the quiet reflection are all independent.
+export const rootGate=1<<26;
+export const rootReady=s=>s?.tide?.ledger?.undertowAurora==='won'&&
+ s.tide.arc?.cleared?.includes('undertowAurora')===true;
+
+// Both ends are part-way down existing roads. A second Petals–Dewfall
+// creek would incorrectly route the two room centres over open water.
+export function rootSpan(high,low){
+ const points=[[245.95,-128.38],[247.17,-126.04],[249.28,-124.03],
+   [252.17,-122.84],[255.04,-122.02],[257.48,-120.58],[260.13,-119.04],[263.43,-118.35]];
+ const width=2.78;
+ const nursery=surveyWay({kind:'nursery root',rise:[
+   [0,1.19,.38],[3,1.17,.17],[5.85,1.06,0],[8.81,.73,.12],
+   [11.16,.41,.04],[14.04,.02,.18],[16.76,-.48,.06],[19.13,-.716,.21],[22,-.713,.35]
+ ]},points,width);
+ nursery.seams=[high.nursery,low.nursery];
+ // The atlas draws thin lines. Extend them to both existing centrelines
+ // across each already walkable shoulder, without widening the root.
+ const turn=way=>{
+  const [x,y]=way.points[1];
+  return [x,y,gradeProfile(way.nursery,x,y).floor,width*.5];
+ };
+ const branch=[turn(high),...nursery.points,turn(low)];
+ return {slug:'NurseryRoot',street:high.street,end:low.street,gate:rootGate,points,width,nursery,branch};
+}
 // Record options do not change. The original centre and endpoint coordinates
 // stay, so a pre-height footmark remains on the lane that earned it. Broad
 // turn-ins make room to pause beside either built sill off the main line.

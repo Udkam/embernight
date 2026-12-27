@@ -39,7 +39,10 @@ export function validPaper(s){
  return !p||paperScore(s)===true&&s.seen.Proof===true&&p.opened===true&&
    typeof p.crossed==='boolean'&&Object.keys(p).length===2;
 }
-export const paperLines=s=>[
+export const paperLines=s=>s.spring?[
+ [s.tide.chronicle?.paperHanded==='return'?'水车边那一大一小，我都看见了。':s.tide.chronicle?.paperHanded==='archive'?'那朵瓷花，船上也有一朵。':'想把画送到山上去？','水墨大师'],
+ ['给船留一条水路。给我留几个落脚的地方。','阿缺'],
+]:[
  [paperPractice(s)?.crossed?'你已从那道白纸走了过去。船也得等那一道白。':'笔锋一合，船便停住。你看岸上还等着一个。','水墨大师'],
  ['这格不是漏写。有人没有号牌，也得替他留个位置。','卷边的字'],
 ];

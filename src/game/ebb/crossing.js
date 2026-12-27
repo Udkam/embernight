@@ -1,6 +1,7 @@
-import {reel,islands,last,heart} from './delta.js';
+import {reel,islands,last,heart,finished} from './delta.js';
 import {beginBell} from './seventh-score.js';
 import {docketKey} from './docket.js';
+import {earnedPressTrial} from './spring-press-trial.js';
 import {iceKey} from './ice-relay.js';
 import {glazedKey} from './glaze-court.js';
 import {scaleKey} from './counter-scale.js';
@@ -92,6 +93,10 @@ export class Crossing extends LowJourney {
     if(id===docketKey&&s.tide.chronicle?.modern){
       b.registryRules=true;hint(s,'认印下的白槽。绕开印面或留在白槽。',3.97);
     }
+    if(earnedPressTrial(s,id)){
+      b.registryRules=true;b.pressTrial=1;
+      hint(s,'双印张开时向侧面闪，合印落空就能反击。',3.97);
+    }
     if(id===iceKey&&s.tide.chronicle?.modern)b.iceWeave=true;
     if(id===glazedKey||id==='encoreVitrify'){
       b.glazeCourt=true;
@@ -177,7 +182,7 @@ export class Crossing extends LowJourney {
     const s=this.s;
     if(s.panel?.type==='pause'&&s.tide.arc)s.panel.items.splice(2,0,option('chronicle','行旅志录','由实遇、实走和实际结局解锁。'));
     if(s.panel?.type==='pause'&&s.tide.arc?.start&&s.fight&&!s.fight.practice)
-      s.panel.items.splice(1,0,option('putOff','暂退本场','留住探索和入场资源。可以回到灯下再战。'));
+      s.panel.items.splice(1,0,option('putOff','暂退本场',s.fight.pressTrial?'保留归信和入场资源，回到印台可再试。':'留住探索和入场资源。可以回到灯下再战。'));
   }
   defeat(){
     const s=this.s,b=s.fight,a=s.tide?.arc;
@@ -190,6 +195,14 @@ export class Crossing extends LowJourney {
     const s=this.s,r=s?.tide?.arc?.fallen;
     if(!r)return super.present();
     const left=rally(s,r.key)?.left??quickRetries;
+    if(earnedPressTrial(s,r.key)){
+      this.show(panel('retry','试印',[
+        left?option('again','再试一次','恢复入场资源，还可再试 '+left+' 次。'):
+          option('rallyHome','在印台整备','补满体力和药，准备好再叩印。'),
+        option('settle','暂退','保留归信，走到印台中央可再试。'),
+      ],'合印不能弹反。双印张开时向侧面走，落空后再还击。','本场受伤 '+r.hurt));
+      return;
+    }
     this.show(panel('retry',battleName(r.key),[
       left?option('again','快速再战','从第一波重开，恢复入场资源。剩 '+left+' 次。'):
         option('rallyHome','回灯下整备','回'+lodgeName(s,r.key)+'补给，再回来。'),
@@ -217,6 +230,12 @@ export class Crossing extends LowJourney {
     if(!row?.held||row.left||s.id!==roomAt[key])return false;
     const id=restSite(s,key);
     this.show(null);this.handlers.flush?.();
+    if(earnedPressTrial(s,key)){
+      this.restock();
+      Object.assign(row,{left:quickRetries,fresh:true});
+      hint(s,'印台已整备。到台中央，再按一次互动即可试印。',4.55);
+      this.save(true);return true;
+    }
     if(id===heart){
       if(!this.travel(heart))return false;
     }else{
@@ -240,7 +259,7 @@ export class Crossing extends LowJourney {
       if(key==='again')return this.rejoin(r.key);
       if(key==='rallyHome')return this.regroup(r.key);
       this.show(null);this.handlers.flush?.();
-      hint(s,'本场暂退。回到原处，点「'+(row.left?'再战':'回灯下整备')+'」。',3.7);
+      hint(s,earnedPressTrial(s,r.key)?'试印已暂停。可到印台中央再试。':'本场暂退。回到原处，点「'+(row.left?'再战':'回灯下整备')+'」。',3.7);
       this.save(true);return;
     }
     if(key==='putOff'&&s.fight&&a?.start){
@@ -259,7 +278,11 @@ export class Crossing extends LowJourney {
     const s=this.s,mark=signals(s);
     if(!s.panel&&mark?.id==='rally'){
       const home=lodgeName(s,mark.target);
-      const m=panel('confirm',mark.name,[
+      const m=earnedPressTrial(s,mark.target)?panel('confirm','试印',[
+        mark.retry?option('rejoin','再战','从头试印，保留归信。'):option('rallyHome','在印台整备','补满体力和药，再叩印。'),
+        ...(!finished(s,'Landscape')?[option('nextRoad','沿卷桥去无边卷','试印留在这里，随时都能回来。')]:[]),
+        option('cancel','先走一步'),
+      ],'朱批使收起双印，等阿缺先出手。',areas[s.id].zh):panel('confirm',mark.name,[
         mark.retry?option('rejoin','再战','从第一波打起，不改探索记录。'):
           option('rallyHome','回灯下整备','去'+home+'补给，再走回来。'),
         option('cancel','先走一步'),

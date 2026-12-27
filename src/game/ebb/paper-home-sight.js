@@ -1,5 +1,5 @@
 import {paperRoute,paperAt,paperLand,paperReceiver} from './paper-home.js';
-import {paperHomeRoom,paperStations} from './paper-home-layout.js';
+import {paperHomeRoom,paperDesk,springReplyOffset} from './paper-home-layout.js';
 import {areas,ahead,dist,PI,clamp,cos,sin} from '../land.js';
 const coal='#182332';
 
@@ -18,15 +18,16 @@ export function paperHomeSigns(d,s,view,L){
  const {u,w,h,portrait}=L;
  const project=(p,z)=>{const a=view.project(p.x,p.y,z);return [a.x/u,a.y/u];};
  const receiver=paperReceiver(s);
- if(receiver&&!receiver.done&&dist(s.p,receiver.pos)<6.35){
-   const a=project(receiver.pos,receiver.key==='archive'?1.321:.83);
+ if(receiver&&!receiver.done&&dist(s.p,receiver.pos)<6.35&&(!s.spring||dist(s.p,receiver.pos)>2.27)){
+   const [x,z]=s.spring?springReplyOffset[receiver.key]:[0,0];
+   const a=project({x:receiver.pos.x+x,y:receiver.pos.y+z},receiver.key==='archive'?1.321:.83);
    emblem(d,...a,receiver.key,5.1,receiver.tone,true);
  }
  if(s.id!==paperHomeRoom)return;
  const q=paperRoute(s),hand=paperAt();
  if(!q&&dist(s.p,hand)<5.32)d.diamond(...project(hand,.71),4.41,'#fff0bf','#273747',1.29);
  if(!q)return;
- const k=paperLand(s),[sx,sy]=paperStations[k].desk,room=areas[s.id],stand={x:room.x+sx,y:room.y+sy};
+ const k=paperLand(s),[sx,sy]=paperDesk(s,k),room=areas[s.id],stand={x:room.x+sx,y:room.y+sy};
  const from=dist(s.p,stand)<5.83?stand:q.pos;
  // Footmarks change shape with the object that received the paper.
  // Do not reveal a route rejected at the ledger, even as offscreen help.

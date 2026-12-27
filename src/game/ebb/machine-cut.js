@@ -14,6 +14,21 @@ export const serviceNote=Object.freeze({
  body:'锁舌脱开时，发条井西边的架脚一起降下来了。走外面的桥还能原样回去；贴槽走，则能从坊墙下绕回井侧。',
 });
 export const serviceOpen=s=>s.tide.arc?.weightService===true;
+export function serviceNarration(s){
+ const m=s.panel;
+ return s.id===serviceEnd&&m?.type==='talk'&&m.title===serviceNote.name&&m.text===serviceNote.body
+   ? m.title+'。'+m.text:null;
+}
+const cameraEase=v=>{const x=Math.max(0,Math.min(1,v));return x*x*(3-2*x);};
+export function serviceChoiceLead(s,portrait){
+ if(s.id!==serviceEnd||s.fight||s.cut||s.death||!s.tide?.voyage||!serviceOpen(s))return null;
+ const p=s.p,r=Math.hypot(p.x-serviceHandle.x,p.y-serviceHandle.y);
+ // Every original valid press is inside the zero region; the motion is
+ // driven by position, not by opening the menu or the route flag.
+ const amount=2.4*cameraEase((r-1.74)/1.86)*(1-cameraEase((r-4.6)/3.6))
+   *cameraEase((p.y-26.60)/.95)*(1-cameraEase((p.y-30.75)/1.27));
+ return amount>0?(portrait?{x:amount,z:0}:{x:0,z:amount}):null;
+}
 export function machineWay(slug,points,width){
  if(slug===gallerySlug)return gallerySurvey(points,width);
  if(slug===rookTailrace)return surveyWay({kind:'rookTailrace',rise:[

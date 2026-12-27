@@ -5,14 +5,32 @@ import {marginNote,uncollected,journeyGoal,bellGoal} from './pursuit.js';
 import {canFerry} from './ferry.js';
 import {deepTask} from './passage.js';
 import {nightPassage} from './night-passage.js';
+import {springScene} from './spring-story.js';
+import {springAtlas} from './spring-atlas.js';
 import {plateLabels,onPlate} from './chart-markers.js';
 import { menuShortcut } from '../layout.js';
 import {coldBench} from './kiln-way.js';
 import {branchLines,oldAlley,streetChain} from './river-map.js';
 import {drawCoasts} from './shore-chart.js';
+import {scrollState} from './spring-scroll-foot.js';
+import {scrollChart} from './spring-scroll-chart.js';
 const {PI,cos,sin}=Math;
 const ivory='#f6edd2',gold='#ffcc7c',ink='#091725',teal='#85d0c7',grey='#8ba6ae';
 export function nightChart(d,s,L,opts){
+  if(scrollState(s))return scrollChart(d,s,L,opts);
+  if(springScene(s)){
+    if(s.panel.world)worldChart(d,s,L,opts);
+    else springAtlas(d,s,L,opts);
+    const y=(L.portrait?76:83)+(s.fight&&deepTask(s)?37:0)+25;
+    const label=s.panel.world?'回山图':'看六岸';
+    d.rect(14,y-17,86,34,opts.hover==='springWorld'?'#2e5d59':'#0e2330db');
+    d.text(label,57,y,16.8,ivory,'center','serif',620);
+    d.region('springWorld',11,y-21,92,42,label);
+    return;
+  }
+  return worldChart(d,s,L,opts);
+}
+function worldChart(d,s,L,opts){
   const {text,spaced,rect,c,linear,rule,region,group,circle,diamond,segment}=d;
   const {mx,w,h,small,portrait}=L,m=s.panel,a=s.tide.arc,edge=portrait?76:83;
   // The folio freezes simulation, not advice. Keep the current cue in its
@@ -154,10 +172,11 @@ export function nightChart(d,s,L,opts){
   const label=focus===last?'河心   ·   终章':annexTitle||(trail?trail.name+'   ·   '+(selected.quiet?'工坊':selected.boss?'外庭':'支路'):ward?ward.name+'    /    '+ward.scion:'下城六岸');
   const goal=journeyGoal(s);
   const currentBattle=s.id===last&&warning;
+  const story=springScene(s,focus)?.story??selected.story;
   const subtitle=focus===last?(currentBattle?'战斗已暂停':bellGoal(s)):
-    route.kind==='sealed'?(s.seen[focus]?selected.story||selected.rule:'对岸尚未到过。'):
+    route.kind==='sealed'?(s.seen[focus]?story||selected.rule:'对岸尚未到过。'):
     marginNote(s,focus)||(!s.pin&&(focus===goal?.id||focus===heart&&(goal?.id===last||goal?.done))?currentBattle?'钟室内正在交战':goal?.clue:'')||
-    (canFerry(s,focus)&&!s.done[focus]?'折渡已通，直接登船去找「'+ward.gift+'」。':keyhole(s,focus)||(s.done[focus]?focus===heart?'补给、换招、归岸':selected.story||'沿桥寻找四枚河印':selected.rule||'沿桥寻找四枚河印'));
+    (canFerry(s,focus)&&!s.done[focus]?'折渡已通，直接登船去找「'+ward.gift+'」。':keyhole(s,focus)||(s.done[focus]?focus===heart?'补给、换招、归岸':story||'沿桥寻找四枚河印':selected.rule||'沿桥寻找四枚河印'));
   text(label,p,ry,portrait?15:19,trail?.colour||ward?.colour||teal,'center','serif',640,sw);
   spaced(selected.zh,p,ry+sep,portrait?23:34,ivory,4.163,'serif',640);
   const body=ry+sep+(portrait?28:51);

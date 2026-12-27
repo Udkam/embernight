@@ -1,6 +1,6 @@
 // The large woodcut shows a slowed, non-interactive demonstration. Read
 // the hit instants from the move definitions rather than timing by frames.
-import { die } from './woodcut.js';
+import { die, pilgrim } from './woodcut.js';
 import { moves } from '../catalog.js';
 import { ease, ink, gold, paper } from './printing.js';
 import { clamp } from '../land.js';
@@ -34,7 +34,7 @@ function mask(d,x,y,k,tilt) {
 
 function traveller(d,x,y,k,lean,hand,t,shadow=false){
   const {path:p,set}=die(d.c);
-  const red=shadow?pool:scarlet, dark=shadow?steel:ruby, trim=shadow?ice:gold, china=shadow?mint:paper;
+  const red=shadow?pool:scarlet, dark=shadow?steel:ruby, trim=shadow?ice:gold;
   set(x,y,k,lean,()=>{
     // Two coat tails and a scarf lead the same weight shift as the feet.
     set(-8,-14,1,.065*sin(5*t),()=>{
@@ -46,17 +46,18 @@ function traveller(d,x,y,k,lean,hand,t,shadow=false){
     p('M-12-19L10-16L24 18L8 34L-9 26L-36 35L-63 14L-43 15L-57 3Z',red,ink,3.1);
     p('M-12-11L-47 18L-26 29L-6 13L-9 26L12 20L2 14Z',dark);
     p('M-53 19L-35 29L-12 23L-33 34ZM5 27L19 16L12 26Z',trim);
-    set(2,-32,1,-.145,()=>{
-      d.circle(-5,-31,9,ink,trim,4.6,.77);
-      p('M-16-24L6-24L7-18L-15-18Z',trim,ink,1.5);
-      p('M-29 3C-32-34 20-31 29-5Q35 11 25 19L-12 21Q-24 18-29 3Z',china,ink,3.4);
-      p('M-26-8L-20 1L-7 7L24 6L16 19L-17 17L-28 7Z',shadow?pool:'#d6af74');
-      p('M-15 0Q-3 2 29-6L29 8L14 16L-6 14Z',ink);
-      d.circle(18,5,4.05,ice,null,0,1.436);
-      d.circle(18,5,2.416,mint);
-      p('M-21-10L-17-5L-21 2M-5-19L0-14L-4-7L3-2',null,shadow?steel:'#945234',1.7);
+    set(1,-33,.646,-.116,()=>{
+      const pen=die(d.c);
+      if(!shadow)return pilgrim(pen);
+      const ghost=tone=>({
+        '#dd3823':pool,'#7e1e1d':steel,'#ff6544':mint,
+        '#f4ce9b':ice,'#c1805c':pool,'#e0bb7c':mint,
+      })[tone]||tone;
+      pilgrim({
+        path:(d,fill,line,w)=>pen.path(d,ghost(fill),ghost(line),w),
+        dot:(x,y,r,fill,h)=>pen.dot(x,y,r,ghost(fill),h),
+      });
     });
-    p('M-24-17L8-11L24-15L22-7L1 1L-24-9Z',red,ink,2.3);
     set(4,1,1,hand,()=>{
       p('M-6-3L28-6L28 4L2 7Z',blue,ink,3);
       d.circle(21,-2,7,trim,ink,2.4);

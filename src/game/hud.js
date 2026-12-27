@@ -1,9 +1,14 @@
 import { strokeLayer } from './ebb/brush.js';
+import {inSpring,springSight} from './ebb/spring-season.js';
+import {fieldRadar,fieldName} from './ebb/spring-field-ink.js';
+import {scrollState,signing,scrollListening} from './ebb/spring-scroll-space.js';
+import {springScene} from './ebb/spring-story.js';
 import {offeredSeal} from './ebb/ink-outlet.js';
 import {dustCue} from './ebb/fallen-cue.js';
 import {obsoleteLockNotice} from './ebb/catch-cue.js';
 import {floeCaption} from './ebb/floe-street.js';
 import {oldFloeTip} from './ebb/floe-cue.js';
+import {oldSummitTip} from './ebb/summit-cue.js';
 import {rites} from './ebb/lantern-rite.js';
 import { drumRoom,lampReach } from './ebb/hour-drum.js';
 import {expiredFlueTip} from './ebb/flue-floor.js';
@@ -43,6 +48,8 @@ export function displayedNotice(s){
   if(arrival!==undefined)return arrival;
   if(obsoleteLockNotice(s))return null;
   if(oldFloeTip(s))return null;
+  if(oldSummitTip(s))return null;
+  if(s.spring&&s.id==='Aurora'&&s.fight&&s.toast?.msg===islands.Aurora.rule)return null;
   if(s.id==='Arcade'&&s.toast?.msg===rites[5]&&offeredSeal(s))return null;
   if(s.id==='Moonpool'&&s.fight&&s.toast?.msg==='穿过月环，再往里绕')return null;
   if(s.id==='Dust'&&s.fight&&s.toast?.msg===islands.Dust.rule){
@@ -74,13 +81,13 @@ export function displayedNotice(s){
 // with other threats the compass keeps tracking them even off screen.
 export function foldedRadar(s,opts){
   return !!s.fight&&opts.hover!=='map'&&
-    ['Judges','HourDrum','Vitrify','Flue','Apron'].includes(s.id)&&
+    (s.spring&&s.id==='Aurora'||['Judges','HourDrum','Vitrify','Flue','Apron'].includes(s.id))&&
     s.enemies.filter(e=>e.hp>0&&e.targetable!==false).length===1;
 }
 function mapTab(d,s,L,opts){
   const x=L.w-(L.portrait?73:92),y=L.portrait?41:47;
   const key=opts.touch?'':primary('map',opts.pad).replace('十字键 ','');
-  const k=key.length>1?41:24,place=plotTitle(s)||'夜图';
+  const k=key.length>1?41:24,place=scrollState(s)?'无边卷':plotTitle(s)||'夜图';
   const left=x-(key?k*.5+36:0),w=key?138:98;
   stroke(d,x,y,w,30,'#07141e',-.064,.73);
   if(key){
@@ -92,12 +99,12 @@ function mapTab(d,s,L,opts){
     d.segment(x-27,y-6,x-27,y+9,gold,1.27);
   }
   d.text(place,x+(key?k*.5:14),y,L.portrait?16.8:17.8,bone,'center','serif',570,key?78:65,2.31);
-  d.region('map',x-w*.5,y-32,w,64,'夜图、行囊与设置');
+  d.region('map',x-w*.5,y-32,w,64,springScene(s)?'山图、行囊与设置':'夜图、行囊与设置');
 }
 // The combat map holds the entire arena still. In the streets the paper
 // window follows the player, with gaps at the river's edge for raised bridges.
 function needle(d,s,L,opts,g) {
-  if(foldedRadar(s,opts))return mapTab(d,s,L,opts);
+  if(scrollState(s)||foldedRadar(s,opts))return mapTab(d,s,L,opts);
   const {group,c,shape,circle,glow,text,region}=d;
   const {w,small,portrait}=L;
   const r=portrait?46:small?51:59, x=w-(portrait?76:small?92:111),y=r+(portrait?10:16);
@@ -118,6 +125,7 @@ function needle(d,s,L,opts,g) {
         [.9,.81],[.18,.95],[-1.16,.77],[-1.37,.34],[-1.29,.16],[-1.48,-.1]].map(([a,b])=>[a*r,b*r]));
       c.clip();
       const districts=!arena&&s.tide?drawCoasts(d,s,(x,y)=>co({x,y}),k,p,1.59*r/k,1.09*r/k):null;
+      if(springScene(s)&&!arena)fieldRadar(d,p,co,k);
       for(const id of arena?[s.id]:isDelta(s.id)?deepPlaces:s.tide?streets:W.names) {
         const area=areas[id];
         if(!arena&&s.tide&&id==='Steps')continue;
@@ -203,7 +211,7 @@ function needle(d,s,L,opts,g) {
     const yy=portrait?r+2:r+5;
     const wide=key.length>1;
     const shift=opts.touch?0:wide?25:16;
-    const place=plotTitle(s)||room.zh;
+    const place=fieldName(s)||plotTitle(s)||room.zh;
     const span=min(79,place.length*(portrait?16.12:18.2));
     if(!opts.touch) {
       const a=-span*.5-5;
@@ -212,7 +220,7 @@ function needle(d,s,L,opts,g) {
     }
     text(place,shift,yy,portrait?16.17:18.1,hot?mint:'#f1ecda','center','serif',590,span,2.63);
   },x,y);
-  region('map',x-1.44*r,y-r,2.88*r,r*2+21,'夜图、行囊与设置');
+  region('map',x-1.44*r,y-r,2.88*r,r*2+21,springScene(s)?'山图、行囊与设置':'夜图、行囊与设置');
 }
 function boss(d, s, L, e) {
   const { w, portrait, small, cozy } = L;
@@ -225,7 +233,9 @@ function boss(d, s, L, e) {
   const extent=min(span*.629,title*e.zh.length+padding);
   // The former center banner covered the body during the entire Umbra
   // turn. Keep its name as a brief annotation of the same boss sash.
-  const turnTitle=phase&&e.model==='Eclipse'&&s.id==='Umbra'&&s.formShift>0?e.second||phaseNames.Eclipse||'半轮反面':null;
+  const turnTitle=phase&&s.formShift>0?
+    s.spring&&(e.model==='Orchardist'||e.model==='NailSeal'||e.model==='Shanshui')?e.second:
+    e.model==='Eclipse'&&s.id==='Umbra'?e.second||phaseNames.Eclipse||'半轮反面':null:null;
   const markWidth=turnTitle?min(span*.31,(small?14.3:16.1)*turnTitle.length+3):0;
   const titleX=x-(markWidth?markWidth*.5+5:0),cx=titleX+padding*.5;
   if(phase) {
@@ -307,10 +317,15 @@ function boss(d, s, L, e) {
   }
 }
 function guide(d, s, view, L, opts, g) {
+  if(view.viewport.letterHold>.08&&!opts.touch)return;
   const { p } = s,
     { w, h, u, mx, portrait } = L;
   const { group, text, shade, diamond, icon, region, medallion, circle, segment, glow } = d;
   const interact = nearby(s);
+  // The first sightline runs from the child's ears to the paper prow.
+  // The threshold stays usable while the opening hint is on screen.
+  const sheet=scrollState(s);
+  if(sheet&&(scrollListening(s)||interact?.id==='leaveScroll'&&s.now-sheet.entry<3.75))return;
   const offer = guideOffer(s,g,interact,interact?null:nearby(s,true));
   const letterRoute=!interact&&g?.signal==='letter'&&(!offer||offer.id==='letter');
   const target=letterRoute?null:offer;
@@ -327,7 +342,7 @@ function guide(d, s, view, L, opts, g) {
     const following=pilot(d,s,g,project,L,opts,interact);
     const traced=s.tide&&g?.line?.length;
     let destinationShown = false;
-    for (const link of from.paths) {
+    for (const link of sheet?[]:from.paths) {
       if (s.tide && (s.tide.turn || s.tide.pressure || p.floor < -0.1 || !lanes.includes(link.id) || (s.id === 'Steps' && !s.tide.route))) continue;
       if (road && road.id !== link.id) continue;
       const next = link.to,
@@ -414,6 +429,24 @@ function guide(d, s, view, L, opts, g) {
       const a = stern?project({...target.pos,y:target.pos.y+1.88},1.39):
         target.id==='letter'&&!interact?project(target.pos,1.04):
         project(target.pos, target.id === 'stall' ? 4.68 : 2.744);
+      const atProw=sheet&&(target.id==='seal'||target.id==='replySeal');
+      let marked=false;
+      if(atProw&&!interact){
+        // The empty mark lies flat on the starboard fold. A floating
+        // label at shoulder height bisects the visitor's face on approach.
+        const rim=project({x:target.pos.x+.43,y:target.pos.y-.53},.34);
+        const brow=project(p,(p.z||0)+1.61);
+        const side=rim.x>w-152||brow.x>rim.x+px*.74&&rim.x>152?-1:1;
+        const tuck=clamp(13+.44*px,29,60);
+        const tx=rim.x+side*tuck,ty=rim.y-11;
+        if(tx>=18&&tx<=w-18&&ty>107&&ty<low-16){
+          segment(rim.x+side*.28*tuck,rim.y-2,tx-side*9,ty,'#d6ac68b8',1.35);
+          diamond(tx,ty,7.41,ink,gold,1.53,1.17);
+          diamond(tx,ty,3.31,pale);
+          text(target.name,tx+side*15,ty,16.164,pale,side>0?'left':'right','serif',600,null,3.48);
+          marked=true;
+        }
+      }
       // The passengers step in behind the handwheel. Place the whole
       // label, including its touch region, above their landing.
       if(target.id==='turn'&&s.id==='Steps'&&interact){
@@ -439,14 +472,17 @@ function guide(d, s, view, L, opts, g) {
         const feet=project(p,p.z||0);
         // In the tall view the flowers and the carpenter's hands are
         // directly above the player. Keep the touch and label together.
-        const under=s.id==='Sounding'||
+        const under=sheet||s.id==='Sounding'||(s.spring&&s.id==='Aurora'&&target.id==='challenge')||
+          s.spring&&['paperInvite','paperRelay','paperReceiver','docketProof'].includes(target.id)||
           (s.id==='Spin'&&target.id==='bankCache')||
           (s.id==='Proof'&&['recall','rune','drySheet'].includes(target.id))||
           (s.id==='Dewfall'&&['letter','bankCache'].includes(target.id))||
           portrait&&(target.id==='keelFit'||
           (s.id==='Aurora'&&['challenge','recall','letter'].includes(target.id)));
-        const below=feet.y+43+.28*px;
-        const anchor=under&&below<=low-28?{x:feet.x,y:below+13}:a;
+        const below=feet.y+43+.28*px+(sheet&&target.id==='inkboat'?54:0);
+        const sternPoint=atProw?project({...target.pos,y:target.pos.y+1.28},.02):null;
+        const berthY=atProw?max(below,sternPoint.y+40):below;
+        const anchor=under&&berthY<=low-28?{x:feet.x,y:berthY+13}:a;
         const label=promptCentre(anchor,feet,project(p,(p.z||0)+1.916),px,L,low);
         const {x,y}=s.id==='Float'&&label.y<feet.y?floeCaption(islands.Float,target.id,label,project,topLayout(L).captionY+34):label;
         const key=s.tide?.city?.trial?.id==='Radio'?'guard':'interact';
@@ -471,7 +507,7 @@ function guide(d, s, view, L, opts, g) {
           diamond(a.x,a.y,5.11,ink,'#cbbaa0',1.41);
           text(target.name,a.x,a.y-17,14.12,'#dbcaaa','center','serif',520,105,2.81);
         }
-      } else if (!interact&&a.x>=22&&a.x<=w-22&&!(target.id==='turn'&&awake(s))&&
+      } else if (!interact&&!marked&&a.x>=22&&a.x<=w-22&&!(target.id==='turn'&&awake(s))&&
           !(s.id==='Spin'&&target.id==='bankCache')&&
           !(s.id==='Proof'&&target.id==='rune')&&
           !(s.id===drumRoom&&target.id==='craft')) {
@@ -489,7 +525,7 @@ function guide(d, s, view, L, opts, g) {
       icon('fire', q.x, q.y, 7, rose);
     }
   }
-  if (s.banner && !s.fight?.duel && !interact && s.played > 0.134) {
+  if (s.banner && !s.fight?.duel && (!interact || (s.spring && s.banner.id==='Mayfly')) && s.played > 0.134) {
     const b = s.banner,
       area = areas[b.id];
     const a = clamp(min(b.t * 4.722, (b.duration - b.t) * 2.181));
@@ -498,7 +534,14 @@ function guide(d, s, view, L, opts, g) {
       () => {
         shade(mx, y, 407, 88, 0.732);
         d.spaced(area.zh, mx, y - 10, portrait ? 31.41 : 33.716, bone, 4.376, 'serif', 650);
-        d.spaced(area.en.toUpperCase(), mx, y + 25, 12.193, gold, 3.55);
+        const line=s.spring&&({
+          Mayfly:'那年阿缺摔下山，老树接住了它。',
+          Petals:'它想给那根枯枝别上一朵花。',
+          Dewfall:'花藏在身后。尾巴却翘了起来。',
+          Aurora:'折枝人把钩尖轻轻搁在水面。'
+        })[b.id];
+        if(line)d.spaced(line,mx,y+24,portrait?14:16,gold,1.08);
+        else d.spaced(area.en.toUpperCase(), mx, y + 25, 12.193, gold, 3.55);
       },
       0,
       (1 - a) * -9,
@@ -567,6 +610,33 @@ function openingLine(d, s, L, opts) {
     }
   }, x, y, 0, alpha);
 }
+function lookout(d,L,opts,sight,pano){
+  const x=L.w-(L.portrait?60:100),y=pano?L.h-(L.portrait?104:58):L.portrait?183:L.small?166:212;
+  const title=sight.playing?'收势':'望春',hot=opts.hover==='springSight';
+  d.shade(x,y,151,43,.845);
+  const key=opts.sightKey&&!opts.touch&&!opts.pad;
+  if(key){
+    stroke(d,x-29,y,23,23,hot?'#e96042':'#a23823',-.1);
+    d.text('V',x-29,y,17.2,bone,'center','latin',640);
+  }
+  d.text(title,x+(key?12:0),y,18.55,hot?mint:pale,'center','serif',610,64,2.9);
+  d.region('springSight',x-54,y-23,108,46,title);
+}
+// Give the landing its own quiet beat. A movement, menu or action ends it.
+// The touch controls never disappear behind a cinematic.
+function landingView(d,L,opts,sight){
+  const {w,h,portrait}=L;
+  const x=portrait?27:Math.max(42,w*.043),y=opts.touch?(portrait?90:58):h-(portrait?165:L.small?82:104);
+  d.group(()=>{
+    if(opts.touch)d.rect(0,0,w,y+116,d.linear(0,0,0,y+116,[[0,'#030d19d9'],[.54,'#0713238c'],[1,'#05101b00']]));
+    else d.rect(0,y-115,w,h-y+116,d.linear(0,y-115,0,h,[[0,'#05101b00'],[.67,'#0713239c'],[1,'#030d19d9']]));
+    d.text('流 萤 渡',x,y-17,portrait?32:38,bone,'left','serif',640,228,3);
+    d.segment(x,y+16,x+134,y+16,'#dfb56c',1.1);
+    d.diamond(x+144,y+16,3.3,gold);
+    d.text('那年阿缺摔下山，老树接住了它。',x,y+42,portrait?16.5:18.8,'#efdfbf','left','serif',510,w-2*x,2.5);
+  },0,0,0,clamp(sight.intro*1.63));
+  lookout(d,L,opts,sight,!opts.touch);
+}
 export function hud(d, s, view, L, opts) {
   const { p } = s,
     { touch } = opts,
@@ -575,6 +645,18 @@ export function hud(d, s, view, L, opts) {
   const e = s.enemies.find((o) => (o.boss || o.mirror) && o.hp > 0);
   const head=topLayout(L);
   const {margin,top,scale:size,objectiveY}=head;
+  const sight=inSpring(s)&&springSight(s,opts.reduced);
+  if(signing(s))return;
+  if(sight&&sight.vision>.19&&!s.p.speed&&!s.p.swing&&!s.p.dodge){
+    if(touch)touchHUD(d,s,L,opts);
+    lookout(d,L,opts,sight,!touch);
+    return;
+  }
+  if(sight&&sight.intro>.14&&!sight.playing&&!s.p.speed&&!s.p.swing&&!s.p.dodge){
+    landingView(d,L,opts,sight);
+    if(touch)touchHUD(d,s,L,opts);
+    return;
+  }
   const vanish = s.death ? clamp(1 - s.death * 4) : 1;
   const route=s.fight?null:guidance(s);
   group(
@@ -688,9 +770,20 @@ export function hud(d, s, view, L, opts) {
       else if (toast && !toast.pilot && (e || !s.fight || toast.msg!==objective(s)) && toast.msg!==bossNote(s,e)) {
         const msg = toast.msg;
         const size = portrait ? 16.72 : 18.168;
-        const {x,y,width} = messageBox(s,L,opts);
+        const box = messageBox(s,L,opts);
+        const {width} = box;
         const rows = d.lines(msg, width, size);
         const height = rows.length * size * 1.401 + 22;
+        // The Counter victory line stays the same; keep its backing out of
+        // the south fork on the viewport families checked at that fork.
+        const counterLine=s.id==='Counter'&&!s.fight&&!s.panel&&!opts.touch&&msg===islands.Counter.story;
+        const aspect=w/h;
+        const counterShelf=counterLine&&(portrait&&aspect>=.43&&aspect<=.50&&height<h*.105
+          ? {x:mx,y:h*.174}
+          : !portrait&&aspect>=1.95&&aspect<=2.15&&width*1.24<w*.41&&h*.243-height*.5>=h*.201&&h*.243+height*.5<=h*.287
+          ? {x:w*.654,y:h*.243}:null);
+        const inCourt=s.spring&&s.id==='NameEaves'&&!s.fight&&!portrait;
+        const {x,y}=inCourt?{x:mx+w*.066,y:h*.836}:counterShelf||box;
         group(
           () => {
             shade(x, y, width * 1.24, height, 0.973);
@@ -714,6 +807,7 @@ export function hud(d, s, view, L, opts) {
         );
       }
       if (!s.tide?.turn) (touch ? touchHUD : keysHUD)(d,s,L,opts);
+      if(sight)lookout(d,L,opts,sight,false);
     },
     0,
     0,

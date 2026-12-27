@@ -2,6 +2,7 @@ import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 import {mountSeedhouse} from './seedhouse.js';
+import {mountGardenRoot} from './garden-root.js';
 import {mountSeedRun} from './petal-seedway.js';
 import {dawnEarth,dawnSlope} from './petal-landing.js';
 import {dawnLanding} from './aurora-water.js';
@@ -221,7 +222,7 @@ export function seedRelief(b,way,warm){
   if(p.every(Boolean))b.facet(p,warm?'a4a178':'4a5447',true,0,.94);
  }
 }
-export function mountNursery(way,batch,light){
+export function mountNursery(way,batch,light,pool){
  if(way.slug===starSeedCourse)return mountSeedRun(way,batch,light,nurserySurface);
  const root=new T.Group(),b=batch();
  root.name=way.slug;
@@ -232,14 +233,19 @@ export function mountNursery(way,batch,light){
   root.add(bank.bake(light.material()));
  }
  const bank=way.slug===rainTerrace?batch():null;
- dawnLanding(floor,way,bank);
+ dawnLanding(floor,way,bank,pool);
  dewMouth(floor,way);
  if(bank)root.add(bank.bake(light.material()));
  root.add(b.bake(floor));
  if([seedTerrace,rainTerrace].includes(way.slug)){
   const grave=batch(),visible=batch();seedRelief(grave,way,false);seedRelief(visible,way,true);
   const dull=grave.bake(light.material()),awake=visible.bake(light.material());root.add(dull,awake);
-  root.userData.drawNursery=(s,f)=>{const done=s.tide.arc?.workshops?.includes('Petals');dull.visible=!done;awake.visible=!!done;setDewWash(floor,s,f?.reduced);return [];};
+  const roots=way.slug===seedTerrace?mountGardenRoot(root,batch,light):null;
+  root.userData.drawNursery=(s,f)=>{
+   const done=s.tide.arc?.workshops?.includes('Petals');
+   dull.visible=!done;awake.visible=!!done;
+   roots?.(s);setDewWash(floor,s,f?.reduced);return [];
+  };
  }
  if(way.slug===seedReturn)root.userData.drawNursery=(s,f)=>{setDewWash(floor,s,f?.reduced);return [];};
  const timber=()=>{const b=batch();return {facet:(p,c,...args)=>b.facet(p,stain(c),...args),bake:m=>b.bake(m)};};

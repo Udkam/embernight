@@ -1,11 +1,13 @@
 // Street signs identify a door. Only the active route may carry the gold
 // needle. Its footprint, tangent and shadow all come from one walkable line.
-import {crossings,crossWays,islands,keyhole} from './delta.js';
+import {crossings,crossWays,gardenRoot,islands,keyhole} from './delta.js';
+import {rootReady,seedTerrace} from './nursery-way.js';
 import {gradePlan,gradeProfile} from './graded-path.js';
 import {kilnProfile} from './kiln-way.js';
 import {allowDraft} from './kiln-spine.js';
 import {oldDecks} from '../terrain.js';
 import {lead} from './skiff.js';
+import {springPaths} from './spring-paths.js';
 
 const {abs,min,max,hypot}=Math;
 const graph=new WeakMap();
@@ -15,17 +17,28 @@ function survey(way){
   const bed=gradePlan(way),spine=bed?.main||bed?.points||way.points;
   const lanes=way.kiln?kilnProfile(way):null;
   const branches=lanes?lanes.map(b=>b.points.map(p=>[p.x,p.y,p.h,b.half])):
-    [spine,bed?.unload?.points,bed?.balcony].filter(Boolean);
+    [spine,bed?.unload?.points,bed?.balcony,way.slug===seedTerrace&&gardenRoot.branch].filter(Boolean);
+  if(way.slug==='MayflyToPetals'&&way===springPaths(crossings).high)
+    branches.push(springPaths(crossings).ridge.nursery.points);
   const points=branches.flat(),x=points.map(p=>p[0]),y=points.map(p=>p[1]);
   map={branches,lanes,minX:min(...x)-6,maxX:max(...x)+6,minY:min(...y)-6,maxY:max(...y)+6};
   graph.set(way,map);
   return map;
 }
 function revealed(q,s,i){
+  if(q.branches[i]===gardenRoot.branch)return rootReady(s);
   const lane=q.lanes?.[i].lane;
   if(lane==='cold')return !!s?.tide?.arc?.coldEarBowl;
   if(lane==='draft')return !!s&&allowDraft(s);
   return true;
+}
+// These visits share a chart, never a mutable road or a permanent gate.
+function localSurvey(way,s){
+  if(s?.spring===true){
+    if(way===crossings.MayflyToPetals)return survey(springPaths(crossings).high);
+    if(way===crossings.MayflyToDewfall)return survey(springPaths(crossings).low);
+  }
+  return survey(way);
 }
 // Paving an alley into a courtyard removes the former bridge from both
 // surveys. A guided route can still run over that surface in the atlas.
@@ -42,7 +55,7 @@ export function visibleStreets(s,reachX,reachY){
   for(const route of Object.values(crossings)){
     if(route.gate&&!(route.gate&open))continue;
     if(oldAlley(route))continue;
-    const q=survey(route);
+    const q=localSurvey(route,s);
     if(q.minX>x+reachX||q.maxX<x-reachX||q.minY>y+reachY||q.maxY<y-reachY)continue;
     for(const [i,points] of q.branches.entries()){
       if(!revealed(q,s,i))continue;
@@ -105,7 +118,7 @@ export function drawStreets(d,s,k,r,co){
 }
 
 export function branchLines(way,s){
-  const q=survey(way);
+  const q=localSurvey(way,s);
   return q.branches.filter((_,i)=>i>0&&revealed(q,s,i));
 }
 export function mouthSign(path){

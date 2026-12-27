@@ -49,12 +49,20 @@ function batches(t){
    const {position:b,pigment:c}=g.attributes;
    for(let i=0;i<g.drawRange.count;i++){
     const d=Math.hypot(b.getX(i)-tip.x,b.getZ(i)-tip.y,b.getY(i)-tip.z);
+    assert.ok(Number.isFinite(d),'a trail or wave wrote a nonfinite world position');
     if(d<.0001)brightest=Math.max(brightest,c.getW(i));
    }
   }
   return brightest;
  };
 }
+test('a counterstep wave without a blade side produces finite effect vertices',t=>{
+ const j=advance(1),s=j.s,render=batches(t);
+ s.fx=[{x:s.p.x,y:s.p.y,kind:'wave',t:.2,time:1.046,tone:'mint',
+   spread:Math.PI,r:1.526,a:1.63,floor:0,serial:134}];
+ render(s,sample(s));
+ render(s,sample(s,true),true);
+});
 function onEdge(s,env,key){
  const arc=env.blade;
  assert.ok(arc?.path,key);

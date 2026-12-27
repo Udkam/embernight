@@ -4,10 +4,13 @@ import {carpentry,frame,stain} from './festival-joinery.js';
 import {openEaves} from './harbour-house.js';
 import {mountDewCopy} from './dew-copy-set.js';
 import {mountPaperHome} from './paper-home-set.js';
+import {mountKeepsake} from './spring-keepsake.js';
 import {bankExit} from './bank-layout.js';
 import {sightOfBank} from './bank-cues.js';
 import {riverWall,bankSeats,drownedMat,washLips} from './dew-sill.js';
+import {buildDewSill} from './spring-field-sill.js';
 import {writingWing,pleatedShade} from './dew-canopy.js';
+import {springWritingWing,springShade} from './spring-dew-canopy.js';
 import {paperLand} from './paper-home.js';
 import {writingStones,washedTimber} from './dew-inkwash.js';
 import {setDewWash} from './dew-inlet.js';
@@ -67,7 +70,7 @@ function flowerHatch(batch,add,surface){
  };
 }
 
-export function mountDewPavilion(o,batch,light,parts,note){
+export function mountDewPavilion(o,batch,light,parts,note,spring=false){
  const group=new Group(),shade=openEaves(light),pinned=openEaves(light);
  const flutter={value:0};
  pinned.material.uniforms.pageWind=flutter;
@@ -92,18 +95,21 @@ export function mountDewPavilion(o,batch,light,parts,note){
  };
  const bed=batch(),sill=batch(),bench=batch(),wing=batch(),sheets=batch();
  bed.cap(o.edge,.004,stain('504639'));washLips(bed);
- riverWall(o,sill);drownedMat(sill);
- bankSeats(o,bench);writingWing(wing,sheets);
+ if(spring)buildDewSill(o,sill);
+ else{riverWall(o,sill);drownedMat(sill);}
+ bankSeats(o,bench);
+ (spring?springWritingWing:writingWing)(wing,sheets);
  add(bed.bake(floor),'WritingSlate',true);
  add(sill.bake(wood),'WashedCrib');
  add(bench.bake(shade.material),'LivingFeet');
  add(wing.bake(shade.material),'DewAwning');
  add(sheets.bake(pinned.material),'DewRail');
  const roofs=[false,true].map(folded=>{
-  const section=batch();pleatedShade(section,folded);
+  const section=batch();(spring?springShade:pleatedShade)(section,folded);
   return add(section.bake(shade.material),folded?'TiedPaper':'PaperRoof');
  });
- const drawHatch=flowerHatch(batch,add,surface),copy=mountDewCopy(o,put,note),receive=mountPaperHome(o,put);
+ const drawHatch=flowerHatch(batch,add,surface),copy=mountDewCopy(o,put,note);
+ const receive=spring?mountKeepsake(o,batch,surface,group,'return'):mountPaperHome(o,put);
  const sheet={x:note.x-1.34,y:note.y-1.25,z:1.443,w:.41};
  const pocket={x:o.x+bankExit.bloom[0],y:o.y+bankExit.bloom[1],z:.251,w:.57};
  const lamps=[sheet];

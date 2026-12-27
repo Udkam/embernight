@@ -1,10 +1,12 @@
 import * as T from '../vendor/three.min.js';
 import {wickEstuary} from './ebb/wick-water.js';
+import {reelEstuary} from './ebb/reel-warehouse-water.js';
+import {springVertex} from './ebb/spring-light.js';
 
 // Mirror actual piers and roofs about the waterline before the water pass.
 // A tiny unlit target is enough for torn silhouettes. No second shadow map,
 // post processing, or texture reads from the active render target.
-export function canalMirror(renderer){
+export function canalMirror(renderer,spring=false){
   const reflection=new T.WebGLRenderTarget(1,1,{minFilter:T.LinearFilter,magFilter:T.LinearFilter});
   const level={value:0},active={value:0};
   const size={value:new T.Vector2(1,1)},wind={value:0};
@@ -30,6 +32,7 @@ export function canalMirror(renderer){
         gl_FragColor=vec4(pigment,1.-min(.86,high*.106));
       }`
   });
+  if(spring)paint.vertexShader=springVertex(paint.vertexShader);
   const layer=13,flag=1<<layer;
   let quality=1;
   function resize(w,h,q){
@@ -38,7 +41,7 @@ export function canalMirror(renderer){
     reflection.setSize(Math.max(1,Math.ceil(w*factor)),Math.max(1,Math.ceil(h*factor)));
     size.value.set(1/w,1/h);
   }
-  function render(scene,camera,water,lit,t,reduced,lamps){
+  function render(scene,camera,water,lit,t,reduced,lamps,surface){
     active.value=0;
     if(!lit)return;
     wind.value=reduced?0:t;
@@ -53,7 +56,7 @@ export function canalMirror(renderer){
     const target=renderer.getRenderTarget(),mode=scene.overrideMaterial,mask=camera.layers.mask;
     const clear=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha(),marked=[];
     try{
-      level.value=water.position.y;
+      level.value=surface??water.position.y;
       scene.traverseVisible(mesh=>{
         if(!mesh.isMesh||mesh===water||mesh.layers.mask&flag||!mesh.geometry?.attributes?.color)return;
         const u=mesh.material?.uniforms;
@@ -123,6 +126,7 @@ export const waterMirror=`
       smoothstep(-80.,-66.,v.y)*(1.-smoothstep(-23.,-12.,v.y));
     vec3 pool=vec3(.042,.125,.133)*(.91+.139*grain+.16*rip);
     c=mix(c,pool+vec3(.134,.049,.019)*smoothstep(.91,2.27,rip+grain),.86*theatre);
+    ${reelEstuary}
     if(bankOpen>.75){
       vec4 foot=texture2D(bankInk,uv);
       vec4 reflection=texture2D(bankInk,uv+warp);

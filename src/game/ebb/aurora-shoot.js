@@ -4,6 +4,9 @@ import {graftKind,graftCuttable,graftTip,graftCenter} from './grafted-bud.js';
 const {sin,cos,PI,min,max}=Math;
 const clip=n=>max(0,min(1,n));
 const ease=t=>clip(t)**2*(3-2*clip(t));
+// A successful ordinary cut in swordsman.js emits this mark at the neck.
+// The stroke itself can already be gone when a display frame arrives.
+export const graftBreak=f=>f.kind==='smash'&&f.tone==='mint'&&f.r===1.06&&f.t<f.time;
 
 // Local +X is the direction of growth. The neck at x=0 sits on the
 // exact cut point. The outer leaves can open without moving that target.
@@ -64,7 +67,7 @@ export function mountGraftedShoot(o,batch,mat,group){
  root.frustumCulled=false;
  const positions=root.geometry?.attributes?.position;
  const source=positions?.array.slice();
- let owner,mark,then,fallen=-Infinity,snap=false,previous=-1;
+ let owner,battle,mark,then,previous=-1;
  function stretch(z,length){
   if(!positions||previous===length)return;
   previous=length;
@@ -77,43 +80,35 @@ export function mountGraftedShoot(o,batch,mat,group){
   root.geometry.computeVertexNormals();
  }
  return (s,f)=>{
-  const active=s.id===o.id&&s.fight&&!s.fight.waiting&&!s.death;
-  if(!active||s!==owner||then>s.now){
-   mark=null;fallen=-Infinity;previous=-1;
+  const active=s.id===o.id&&s.fight&&!s.fight.waiting&&!s.death&&!s.ending&&!s.cut&&!f.frontGarden;
+  if(!active||s!==owner||battle!==s.fight||then>s.now){
+   mark=null;previous=-1;
   }
-  owner=s;then=s.now;
+  owner=s;then=s.now;battle=s.fight;
   if(!active){base.visible=false;return;}
   const z=s.fight.strokes?.find(q=>q.kind===graftKind&&!q.cut&&!q.hit&&q.t<q.life);
-  if(z&&z!==mark){mark=z;previous=-1;fallen=-Infinity;snap=false;}
-  if(!mark){base.visible=false;return;}
-  const grown=ease(mark.t/.419);
-  if(!z&&fallen===-Infinity){
-   snap=!!mark.cut;
-   fallen=s.now;
-  }
-  const spent=!z,fade=spent?f.reduced?1:clip((s.now-fallen)/(snap?.334:.234)):0;
-  if(fade>=1){mark=null;base.visible=false;return;}
+  if(z&&z!==mark){mark=z;previous=-1;}
+  const snap=!z&&mark?.cut&&!f.reduced&&s.fx?.find(v=>graftBreak(v)&&v.x===mark.x&&v.y===mark.y);
+  // Never continue to extend a removed root or replay a cut on reload.
+  // Use the age of the same effect as the flying splinters.
+  if(!z&&(!snap||snap.t>=.334)){mark=null;base.visible=false;return;}
+  const grown=ease(mark.t/.419),fade=snap?snap.t/.334:0;
   base.visible=true;base.position.set(mark.x-o.x,0,mark.y-o.y);base.rotation.y=-mark.a;
   const can=!!z&&graftCuttable(s,z);
   const strain=f.reduced?.86:ease((mark.t-.087)/mark.wind);
   const life=can?(f.reduced?1:.674+.326*grown):.271;
-  const open=can?.128+.731*strain:spent&&snap?.831:.026;
+  const open=can?.128+.731*strain:snap?.831:.026;
   socket.scale.set(1-fade,life*(1-fade),1-fade);
   for(const [i,leaf]of [[-1,left],[1,right]]){
-   const detached=spent&&snap;
-   const cut=detached?4*fade*(1-fade):0;
-   const size=detached?1-fade*fade:life*(1-fade);
-   leaf.visible=can||detached;
+   const cut=4*fade*(1-fade);
+   const size=snap?1-fade*fade:life;
+   leaf.visible=can||!!snap;
    leaf.scale.setScalar(size);
    leaf.position.set(.273*fade,.387*size+.306*cut,i*(.086+.683*fade));
    leaf.rotation.set(i*(open+1.83*fade),i*(.241+.273*strain),-.172*strain-.67*fade,'YXZ');
   }
   const length=graftTip(mark);
-  root.visible=length>.025&&!snap&&(!spent||!f.reduced);
-  if(root.visible){
-   stretch(mark,length);
-   root.scale.y=1-ease(fade);
-   root.position.y=-.071*fade;
-  }
+  root.visible=length>.025&&!snap;
+  if(root.visible)stretch(mark,length);
  };
 }

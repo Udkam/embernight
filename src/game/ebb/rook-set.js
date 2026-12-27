@@ -17,7 +17,7 @@ export function layRookFloor(o,b){
  for(const slab of panels)b.cap(slab,.031,metal,0,.956);
  const rail=(p,q)=>{
   b.line(p,q,.159,.035,'384b50',0);
-  b.line(p,q,.037,.039,'8b9a8b',.011);
+  b.line(p,q,.028,.039,'626f69',.006);
  };
  rail([-15.27,-8.03],[-15.03,11.48]);
  rail([-14.11,-8.47],[-14.27,11.47]);
@@ -25,6 +25,7 @@ export function layRookFloor(o,b){
  rail([-11.28,14.91],[8.53,15.29]);
  for(const yaw of [-.21,0,.23]){
   const g=[[-13.29+3*yaw,13.16-yaw],[-11.27+3*yaw,12.12-yaw]],length=.69;
+  // Thicker fixed riveted seams remain; do not echo the car's active warning color.
   rail(g[0],[g[0][0]+length,g[0][1]-.35]);rail(g[1],[g[1][0]+length,g[1][1]-.35]);
  }
 }

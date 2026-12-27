@@ -2,6 +2,7 @@ import {stain,carpentry} from './festival-joinery.js';
 import {washedTimber,writingStones} from './dew-inkwash.js';
 import {dewLanding} from './petal-landing.js';
 import {ebbEstuarySurface as water} from './depth.js';
+import {mountInkBridge} from './spring-ink-bridge.js';
 
 const {sin,cos,max,min,hypot}=Math;
 const clip=u=>max(0,min(1,u));
@@ -72,8 +73,9 @@ function causeway(b,link,i,ink,east,west){
  }
 }
 
-export function dewWays(link,batch,light,beach){
+export function dewWays(link,batch,light,beach,spring=false){
  const ink=link.slug==='DewfallToPetals',east=link.slug==='DewfallToRegistry',west=link.slug==='MayflyToDewfall';
+ if(spring&&(east||link.slug==='ShadeRegistration'))return mountInkBridge(link,batch,light);
  if(!ink&&!east&&!west)return null;
  const b=batch();
  for(let i=1;i<link.points.length;i++)if(beach?.leg!==i)causeway(b,link,i,ink,east,west);

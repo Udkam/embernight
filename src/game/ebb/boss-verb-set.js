@@ -2,7 +2,7 @@ import {paintLedgerBead} from './receipt-stroke.js';
 import {silverPlate,plateCorners,insidePlate} from './silver-plate.js';
 import {crosswash,washWidth,washEnds} from './whale-crosswash.js';
 import {traceKind,tracePoint,tracePulse} from './borrowed-ink-trace.js';
-import {reedVoice,reedFront} from './carillon-reeds.js';
+import {reedVoice,reedFront,openingReedWidth} from './carillon-reeds.js';
 import {rookRackKind,rookRackIndices,rookRackHold,toothX,toothHalf} from './rook-ratchet.js';
 import {prismKind} from './silver-prism.js';
 import {graftCenter,graftKind,graftTip} from './grafted-bud.js';
@@ -10,7 +10,7 @@ import {glazeRunKind,glazeRunHead,glazeRunWidth,glazeRunOffset} from './glaze-ru
 import {glazeDrawKind,glazeRadius,glazeDrawInner,glazeDrawOuter,glazeDrawTime} from './glaze-draw.js';
 import {gutterCenter,gutterEnds,gutterWidth,netRail} from './boss-verb-stages.js';
 
-export function paintBossVerb(d,z,path,project,t,ready,reduced=false,limits=null){
+export function paintBossVerb(d,z,path,project,t,ready,reduced=false,reedCue=null){
  if(z.kind===silverPlate){
   const border='#211f28',paper='#fff3cb',sepia='#b2a285';
   const frame=plateCorners.map(([u,v])=>path(u,v));
@@ -226,21 +226,23 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false,limits=null
  }
  if(z.kind===reedVoice){
   if(z.verbStep===2&&z.t<z.wind-.66)return true;
-  const [a,b]=reedFront(z),r=z.r,pr=(u,v)=>path(u,v);
-  const extent=[pr(0,-r),pr(z.reach,-r),pr(z.reach,r),pr(0,r)];
+  const [a,b]=reedFront(z),pad=reedCue?.pad||0,r=z.r+pad,pr=(u,v)=>path(u,v);
+  const extent=[pr(-pad,-r),pr(z.reach+pad,-r),pr(z.reach+pad,r),pr(-pad,r)];
   const copper=ready?'#ffeac5':'#dfb992',ink='#35283b';
-  d.shape(extent,ready?null:'#98664744',ink,4.25);
-  d.shape(extent,null,ready?'#b48b6566':copper,ready?1.6:2.0);
+  if(!ready&&!(z.verbStep===2&&reedCue?.competing))d.shape(extent,null,ink,2.6);
+  if(!ready&&!(z.verbStep===2&&reedCue?.competing))d.shape(extent,null,'#bca778',1.1);
   const dir=z.verbStep===1?1:-1,[x,y]=pr(dir===1?0:z.reach,0);
-  d.circle(x,y,10.1,ink,copper,2.15);
-  for(let i=0;i<z.verbStep;i++){const k=z.verbStep===2?i*6.8-3.4:0;d.segment(x+k,y-4,x+k,y+4,copper,2.08);}
-  if(!ready){
-   for(let i=1;i<4;i++){
-    const u=z.reach*i/4;
-    d.shape([pr(u-.43*dir,-r*.63),pr(u+.24*dir,0),pr(u-.43*dir,r*.63)],null,copper,1.6);
-   }
-  }else{
-   const live=[pr(a,-r),pr(b,-r),pr(b,r),pr(a,r)];
+  if(!ready)d.shape([[x-8,y+3],[x-5,y-4],[x+5,y-4],[x+8,y+3]],null,copper,2.15,false);
+  // One short mechanical tongue from the real seat; the outside line
+  // remains the shared visual boundary, not a separate hazard.
+  if(!ready&&z.r===openingReedWidth){
+   d.segment(...pr(0,0),...pr(.89,0),ink,4.1);
+   d.segment(...pr(0,0),...pr(.89,0),copper,1.9);
+  }
+  if(!ready)for(let i=0;i<z.verbStep;i++){const k=z.verbStep===2?i*6.8-3.4:0;d.segment(x+k,y-4,x+k,y+4,copper,2.08);}
+  if(ready){
+
+   const live=[pr(a-pad,-r),pr(b+pad,-r),pr(b+pad,r),pr(a-pad,r)];
    const back=dir<0,lip=back?'#dbf6ff':'#fff1cb';
    if(z.hit||z.cut){
     d.shape(live,null,back?'#b2dbde66':'#c6976866',1.32);
@@ -392,5 +394,5 @@ export function paintBossVerb(d,z,path,project,t,ready,reduced=false,limits=null
   d.diamond(x,y,7.2,ready?'#8b542c':'#3e3027','#f7dca5',2.12);
   return true;
  }
- return paintLedgerBead(d,z,project,t,ready,reduced,limits?.pad);
+ return paintLedgerBead(d,z,project,t,ready,reduced,reedCue?.pad);
 }

@@ -14,6 +14,7 @@ import {rookTrip} from './rook-bastion-guide.js';
 import {wickTrip} from './wick-trip.js';
 import {pressTrip} from './prop-room-trip.js';
 import {rinseTrip} from './wick-trough-trip.js';
+import {filmTrip} from './reel-warehouse-trip.js';
 
 const room=(id)=>({x:islands[id].x,y:islands[id].y,floor:0});
 const asPoint=([x,y])=>({x,y});
@@ -133,6 +134,10 @@ export function approachStreet(s,g){
  if(!g?.line?.length||g.road||g.surveyed||s.fight||s.cut||s.death)return g;
  const p=s.p,ward=streetPlan.get(s.id);
  if(!ward||ward.id==='upper')return g;
+ if(ward.id==='film'||ward.id==='theater'){
+  const bath=filmTrip(s,g);
+  if(bath)return bath;
+ }
  if(ward.id==='wick'||ward.id==='theater'){
   const press=pressTrip(s,g);
   if(press)return press;

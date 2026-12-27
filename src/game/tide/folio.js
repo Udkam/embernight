@@ -1,4 +1,5 @@
 import { nightChart } from '../ebb/chart.js';
+import {springScene} from '../ebb/spring-story.js';
 import { drawExposedBank,drawRopeLane } from '../ebb/shore-chart.js';
 import { isDelta } from '../ebb/delta.js';
 import { areas, clamp } from '../land.js';
@@ -20,7 +21,7 @@ export function tabs(d, s, L, opts) {
   const y = portrait ? small ? 37 : 48 : small ? 39 : 51;
   const span = min(151,(w-(portrait?154:w<892?212:318))/3);
   const page = s.panel.page;
-  const titles=['夜图','行囊','设置'];
+  const titles=[springScene(s)&&!s.panel.world?'山图':'夜图','行囊','设置'];
   const fs=min(25.3,span*.252);
   const arrows=!portrait&&w>837;
   d.shade(mx, y, span*4.57, 79, .63);

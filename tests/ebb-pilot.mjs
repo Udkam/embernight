@@ -470,7 +470,9 @@ export function passage(opts={}){
       command('interact');if(s.panel)command('accept');wait(28);
     }
     if(opts.market){
-      battle('Firetrail');roam('UnlitToll');walk(marketWindow(s),.51);mark('market-window');command('interact');wait(25);
+      battle('Firetrail');roam('UnlitToll');
+      const desk=marketWindow(s);walk({x:desk.x+1.16,y:desk.y+.70},.23);
+      mark('market-window');command('interact');wait(25);
       roam('DebtStall');battle('DebtStall');walk(marketPost(s),.52);mark('market-post');
       command('interact');if(s.panel)command('accept');wait(28);
     }

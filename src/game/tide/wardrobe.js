@@ -1,6 +1,7 @@
 import { clamp, mix, PI, sin, cos } from '../land.js';
 import { forms, moves } from '../catalog.js';
 import { stroke, mark } from './woodcut.js';
+import { rootReady } from '../ebb/nursery-way.js';
 
 const { min, max }=Math;
 const ease=v=>clamp(v)**2*(3-2*clamp(v));
@@ -15,7 +16,7 @@ function playPose(m,slot) {
   m.since=m.elapsed||0;
   m.loupe=0;
 }
-export function wardrobePress(m,key) {
+export function wardrobePress(m,key,spring=false) {
   if (!inBag(m)) return false;
   if (key==='spin-' || key==='spin+') {
     m.rotation=(m.rotation||0)+(key==='spin-'?-1:1)*PI/6;
@@ -34,7 +35,8 @@ export function wardrobePress(m,key) {
   } else if (key==='closer'||key==='further') fit(m,key==='closer'?.25:-.25);
   else if (key==='front') {
     m.rotation=0;m.pitch=0;m.loupe=0;m.pose=-1;
-  } else if (key==='accept'||key==='interact') playPose(m,((m.pose??-1)+1)%3);
+  } else if (spring&&key==='springAct') playPose(m,-2);
+  else if (key==='accept'||key==='interact') playPose(m,m.pose===-2?0:((m.pose??-1)+1)%3);
   else if (/^#[012]$/.test(key)) playPose(m,Number(key[1]));
   else if (['light','heavy','art'].includes(key)) playPose(m,['light','heavy','art'].indexOf(key));
   else return key!=='map';
@@ -81,13 +83,17 @@ export function previewCamera(s,ratio,reduced){
   const headroom=m.pose===1?(reduced?1:ease(age/.389)*ease((1.611-age)/.471)):0;
   const full=tall?max(4.53,ratio*5.88):max(4.63,ratio*(3.963+.61*headroom));
   const base=tall?max(3.979,ratio*9.211):max(8.433,ratio*5.316);
-  const w=close?mix(full,max(1.486,1.839*ratio),q):base;
-  const phi=(tall?.185:.213)+(close?m.pitch||0:0);
+  // Keep rehearsals legible. The last third of a still inspection moves
+  // up and levels out towards the eyes rather than clipping the bun.
+  const face=close && !(m.pose>=0) ? ease((q-.59)/.41) : 0;
+  const torso=mix(full,max(1.486,1.839*ratio),q);
+  const w=close?mix(torso,s.spring?max(1.39,1.397*ratio):max(.665,.862*ratio),face):base;
+  const phi=mix(tall?.185:.213,.044,face)+(close?m.pitch||0:0);
   return {w,phi,scale:close?1:0,
-    mid:close?mix(1.082+.157*headroom,1.48,q):1.123,
+    mid:close?mix(mix(1.082+.157*headroom,1.48,q),s.spring?1.487:1.897,face):1.123,
     dx:close||tall?0:.251*w,
     dy:(close?(tall?.043:.029):tall?.232:0)*w/ratio/cos(phi),
-    angle:1.134+(m.rotation||0)};
+    angle:(s.spring?1.364:1.134)+(m.rotation||0)};
 }
 
 // Pointers are scoped to the leaf where the gesture started. Switching tabs
@@ -129,15 +135,24 @@ export function fittingRoom(d,s,L,opts) {
   region('back',back-31,top-31,portrait?65:156,62,'回到行囊');
   if(!portrait) text((opts.touch?'':opts.pad?'B   ':'Esc   ')+'行囊',back+25,top,17.3,paper,'left','serif',580,98,2.61);
   if((m.loupe||0)<.214){
-    d.spaced('提灯客',mx,top,portrait?29.21:33.32,paper,5.41,'title',590);
+    d.spaced(s.spring?'阿缺':'行山人',mx,top,portrait?29.21:33.32,paper,5.41,'title',590);
     stroke(d,mx,top+24,83,2.75,'#ee6241',-.025);
   }
   const right=w-(portrait?42:61);
   text('复位',right,top,18.91,opts.hover==='front'?paper:warm,'center','serif',610,57,2.4);
   region('front',right-36,top-30,72,60,'复位');
+  if(s.spring){
+    const label=rootReady(s)?'看水':'藏花',y=top+56;
+    const on=m.pose===-2||opts.hover==='springAct';
+    if(on)stroke(d,right,y,67,34,'#a63425',-.04,.97);
+    else d.shade(right,y,90,39,.87);
+    text(label,right,y,18.4,on?paper:warm,'center','serif',610,60,2.4);
+    region('springAct',right-36,y-24,72,48,'演示'+label);
+  }
   const mid=portrait?h*.652:h*.429;
   for(const n of [-1,1]){
-    const x=mx+n*min(w*.401,h*.796);
+    const span=min(w*.401,h*.796),zoom=s.spring?ease(m.loupe||0):0;
+    const x=mx+n*mix(span,mx-41,zoom);
     const key=n<0?'spin-':'spin+';
     d.glow(x,mid,44,'#030916ba');
     icon('arrow',x,mid,17.35,opts.hover===key?paper:warm,n<0?PI:0);

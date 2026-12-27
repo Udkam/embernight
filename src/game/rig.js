@@ -1,4 +1,11 @@
 import {installGroveWellTone} from './tide/grove-well-tone.js';
+import {fitMarten,martenSample,poseMarten} from './ebb/spring-marten.js';
+import {drawGrip} from './ebb/spring-marten-stride.js';
+import {cloneMarten} from './ebb/spring-rig.js';
+import {rootReady} from './ebb/nursery-way.js';
+import {springBeat,springPage} from './ebb/spring-beat.js';
+import {bindClash} from './ebb/spring-clash.js';
+import {springGuardSocket} from './ebb/aurora-pruner.js';
 import {groveFixtures,groveClearance} from './tide/grove-clearance.js';
 import {groveAllowed} from './tide/grove-bank.js';
 import {grovePresent} from './tide/grove-read.js';
@@ -54,10 +61,22 @@ import {poseArcade,arcadeSocket} from './ebb/arcade-motion.js';
 import {poseBasin,basinSocket} from './ebb/silver-basin-pose.js';
 import {poseEscapement} from './ebb/catch-motion.js';
 import {poseIcePaws} from './ebb/floe-motion.js';
+import {poseSummit} from './ebb/summit-motion.js';
 import {poseAnchorite,anchoriteSocket} from './ebb/anchorite-pose.js';
 import {frameSluice} from './tide/sluice-motion.js';
 import {poseCaseCrab} from './ebb/keel-strand-crab.js';
-import {moonCut,moonSampler} from './moonblade-trail.js';
+import {moonCut,moonSampler,raisedEdge} from './moonblade-trail.js';
+import {springMartenFx} from './ebb/spring-marten-fx.js';
+import {springGhosts} from './ebb/spring-dash.js';
+import {fitSpringSeal} from './ebb/spring-seal-model.js';
+import {fitSpringScribe} from './ebb/spring-scribe-model.js';
+import {bindSealPrint} from './ebb/spring-seal-print.js';
+import {pressGrip} from './ebb/spring-press-trial.js';
+import {rideSeal} from './ebb/spring-seal-grip.js';
+import {poseScrollSign} from './ebb/spring-scroll-sign.js';
+import {poseMartenInteract} from './ebb/spring-marten-interact.js';
+import {poseScrollBrush} from './ebb/spring-scroll-boat-brush.js';
+import {faintBrush} from './ebb/spring-ink-step.js';
 import { bells } from './contact.js';
 import { objects, spot } from './libretto.js';
 
@@ -110,26 +129,28 @@ function motion(g) {
   const swivel = g.key === 'wheel' ? -2 * PI * g.beats.length * clamp(t / (g.duration - 0.056)) : 0;
   return { slash, angle, lean, swivel, recover, lift, side };
 }
-function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=false) {
+function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=false, acting=null) {
   const { root, parts: m, mat } = actor;
+  const sample=m.Mantle.userData?.marten?martenSample(p,t,acting,true):null;
+  const now=sample?.now;
   const g = p.swing,
-    dash = p.dodge,
-    run = clamp(p.speed / 5),
-    swinger = step?.swing??sin(p.walk * 2.68),
+    dash = p.dodge===true&&now?.tracked?{t:now.dash*.179}:p.dodge,
+    run = now?.run??clamp(p.speed / 5),
+    swinger = now?.armWave??step?.swing??sin(p.walk * 2.68),
     swing = swinger * run;
   const pulse = sin(t * 2.573),
     hop = abs(swinger) * 0.089 * run;
   // Keep the chest and weapon on the aimed heading. Footwork and the cape
   // react to the direction of travel, including side steps and backing up.
   const trail = run && !dash && !g ? (p.drift ?? p.a) - p.a : 0;
-  const forward = cos(trail),
-    lateral = sin(trail);
+  const forward = now?.forward??cos(trail),
+    lateral = now?.lateral??sin(trail);
   const brace = p.guard > 0 || p.guardTail > 0,
-    charge = clamp(p.charge * 4),
-    ouch = clamp(p.hurt / 0.379);
+    ouch = clamp(p.hurt / 0.379)*(now?.tracked?ease(now.recoil??1):1);
+  let charge = clamp(p.charge * 4);
   let lean = 0.055 + run * 0.199 * forward - 0.37 * ouch,
     spin = 0,
-    shoulder = 0.063 * swing,
+    shoulder = sample?0:0.063*swing,
     angle = -0.317 + 0.064 * pulse - 0.225 * run;
   let wrist = -0.65,
     blade = 0.833 + run * 0.131 - 0.042 * pulse,
@@ -137,16 +158,25 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
     reach = 0.17;
   let neck = -0.167 + 0.032 * pulse + 0.051 * run,
     head = 0.068 * sin(t * 0.965);
-  const roll = !dash ? 0 : dash===true ? 1 : ease(dash.t/.04)*ease((.179-dash.t)/.055);
-  const parry = brace && !g ? (
-    p.guardCD>0 ? ease((.49-p.guardCD)/.054)*ease(max(p.guard,p.guardHeld?p.guardTail:0)/.059) : 1
-  ) : 0;
-  let strike=0;
-  if (g) {
-    const q = motion(g),
-      go = ease(g.t / min(.081,g.beats[0]*.618)) * (1 - q.recover);
-    strike=go;
-    spin = q.swivel;
+  const roll = !dash ? 0 : dash===true ? 1 :
+    ease(dash.t/(now?.tracked ? .071 : .04))*ease((.179-dash.t)/(now?.tracked ? .078 : .055));
+  const raised = v => v.guardCD>0 ?
+    ease((.49-v.guardCD)/.054)*ease(max(v.guard,v.guardHeld?v.guardTail:0)/.059) : 1;
+  let parry=0,strike=0,inherited=0,tuck=roll;
+  function cut(action,weight=1) {
+    const q = motion(action);
+    let raise=now?.tracked?drawGrip(action):ease(action.t/min(.081,action.beats[0]*.618));
+    // While running the hook is folded along the forearm. Let that
+    // fold release before the elbow reaches full extension.
+    if(action===g&&now?.tracked&&!now.entry&&action.key==='cut'){
+      raise+=.68*raise*(1-raise)*now.run;
+    }
+    const go=raise*(1-q.recover)*weight;
+    // A-Que's wrist and elbow already raise the long hook. Keep the
+    // upward cut's pitch near its strike, easing off at floor and ear.
+    if(sample&&q.lift)q.angle=.11*Math.tanh(q.angle/.11);
+    if(action===g)spin=q.swivel+spin*(1-go);
+    else if(q.swivel)spin=Math.atan2(sin(q.swivel),cos(q.swivel))*weight;
     shoulder = mix(shoulder, q.slash * 0.46, go);
     lean = mix(lean, q.lean, go);
     angle = mix(angle, q.angle * 0.662, go);
@@ -155,7 +185,9 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
     arm = mix(arm, -0.427 + q.angle * 0.42, go);
     reach = mix(reach, q.slash * 0.358, go);
     head = mix(head,-shoulder*.658,go);
-  } else if (brace) {
+    return go;
+  }
+  function block(parry) {
     shoulder = mix(shoulder,-.284,parry);
     lean = mix(lean,.201,parry);
     arm = mix(arm,-.63,parry);
@@ -164,16 +196,8 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
     angle = mix(angle,-.54,parry);
     wrist = mix(wrist,1.22,parry);
     head = mix(head,.307,parry);
-  } else if (dash) {
-    lean = mix(lean,.842,roll);
-    shoulder = mix(shoulder,-.284,roll);
-    arm = mix(arm,.718,roll);
-    reach = mix(reach,.579,roll);
-    blade = mix(blade,1.947,roll);
-    angle = mix(angle,-.273,roll);
-    neck = mix(neck,-.646,roll);
-    wrist = mix(wrist,-1.11,roll);
-  } else if (p.charge) {
+  }
+  function drawBack(charge) {
     lean = mix(lean,-.073,charge);
     shoulder = mix(shoulder,.74,charge);
     arm = mix(arm,-1.081,charge);
@@ -183,6 +207,59 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
     wrist = mix(wrist,-1.276,charge);
     head = mix(head,-shoulder*.642,charge);
   }
+  // Only the garden marten records an outgoing pose. Start a new action
+  // from that grip, using the very same curves as the live and sampled arm.
+  if(now?.entry){
+    const {from,at,cut:under}=now.entry;
+    const age=now.t-at,fade=g?1:1-ease(age/.109);
+    if(dash&&now.entry.dashTurn!=null){
+      // The dodge has already changed the game's heading. Unwind the last
+      // visible cut on the model, keeping both hands on the original arc.
+      const look=head;
+      const prior=under?cut(under.from.swing):0;
+      const last=cut(from.swing);
+      inherited=(last+prior*(1-last))*fade;
+      head=mix(look,head,fade);
+      const turn=now.entry.dashTurn+spin;
+      spin=(spin?Math.atan2(sin(turn),cos(turn)):turn)*fade;
+      tuck=min(roll,1-fade);
+    }else if(from.swing)inherited=cut(from.swing,fade);
+    else if(from.charge){
+      charge=clamp(from.charge*4)*fade;
+      drawBack(charge);
+    }else{
+      if(under)inherited=cut(under.from.swing,1-ease((now.t-under.at)/.109));
+      parry=raised(from)*(g?1:1-ease(age/.16));
+      if(now.glow>.26)parry=max(parry,ease(age/.029)*(1-ease((age-.032)/.128)));
+      block(parry);
+      inherited*=1-parry;
+    }
+  }
+  if (g) {
+    strike=cut(g);
+    if(now?.entry){parry*=1-strike;charge*=1-strike;inherited*=1-strike;}
+  } else if (brace) {
+    parry=raised(p);
+    block(parry);
+    inherited*=1-parry;
+  } else if (dash) {
+    // Lift the edge off the floor first. Let the wrist fold in behind
+    // the elbow without delaying the launch of either foot.
+    const exit=now?.entry?.dashTurn!=null;
+    const fold=exit?tuck*tuck:roll;
+    lean = mix(lean,.842,tuck);
+    shoulder = mix(shoulder,-.284,tuck);
+    arm = mix(arm,.718,tuck);
+    reach = mix(reach,.579,tuck);
+    blade = mix(blade,1.947,fold);
+    angle = mix(angle,-.273,exit?1-(1-tuck)**3:roll);
+    neck = mix(neck,-.646,roll);
+    wrist = mix(wrist,-1.11,fold);
+  } else if (p.charge) {
+    drawBack(charge);
+    inherited*=1-charge;
+  }
+  strike+=inherited;
   if(work){
     // The weapon sits off the face until the body gathers across a front foot.
     angle+=work.loose*.362-work.load*.247+work.carry*.242;
@@ -196,20 +273,27 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
   }
   root.visible = true;
   root.scale.setScalar(size);
-  root.rotation.set(0, turnToThree(attackFacing(p)) + spin, -end * 0.87, 'YXZ');
+  const facing=now?.tracked&&!acting?.story&&!acting?.inspect?now.bearing:attackFacing(p);
+  root.rotation.set(0, turnToThree(facing) + spin, -end * 0.87, 'YXZ');
   root.position.set(p.x, (p.floor || 0) + 0.029 + hop + (p.z || 0) - end * 0.28, p.y);
-  m.Mantle.position.y = .682 + (work?.loose ? .022:.028) * pulse - strike * .043 - end * .078 - (work?.load||0)*.037;
+  m.Mantle.position.y = (m.Mantle.userData?.restHeight ?? .682) + (work?.loose ? .022:.028) * pulse - strike * .043 - end * .078 - (work?.load||0)*.037;
   m.Mantle.rotation.set(
     lean + end * 0.732,
     shoulder,
-    -0.058 * swing + 0.251 * ouch + 0.123 * lateral * run,
+    (sample?0:-0.058*swing) + 0.251 * ouch + 0.123 * lateral * run,
     'YXZ',
   );
   m.Moonblade.rotation.set(angle, blade, wrist, 'YXZ');
   const sway=.156+.068*pulse+.16*run;
   m.ArmR.rotation.set(arm,reach,sway,'YXZ');
+  if(sample){
+    const body=p.dodge===true&&now.tracked?{...p,z:now.z}:p;
+    poseMarten(actor,body,t,edgeOnly,{run,strike,inherited,roll,tuck,parry,charge,ouch,swing,lateral,forward,lean,head,shoulder,end,...acting,sample});
+    if(!edgeOnly)mat.uniforms.flash.value=max(ouch*.746,p.parryGlow>.168?.327:p.blink>.28?.144+.14*sin(t*25):0);
+    return;
+  }
   if(edgeOnly)return;
-  m.Visor.rotation.set(neck + 0.167 * end, head, 0.046 * swing - 0.19 * ouch);
+  m.Visor.rotation.set((m.SeedBasket ? .64 : 1) * neck + 0.167 * end, head, 0.046 * swing - 0.19 * ouch);
   m.ArmL.rotation.set(mix(.207+swing*.794+strike*.414,-1.204,parry),mix(shoulder*.72,.543,parry),-sway,'YXZ');
   for (const [side, sign] of signs) {
     const step = sign * swing,
@@ -228,7 +312,13 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
       m['Shin'+side].rotation.x+=.046*work.loose+.095*work.load-.079*work.reach;
     }
     const ribbon = m['Silk' + side];
-    ribbon.rotation.y = sign * 0.292 + 0.094 * sin(t * 3.213) - shoulder * 0.827 + 0.596 * lateral * run;
+    if (m.SeedBasket) {
+      const gust=sin(t*3.213+sign*.642+p.walk*.611);
+      ribbon.rotation.set(mix(-.036-.159*run-.042*gust,-.562,roll),
+        -.035*sign-.081*shoulder+.064*lateral*run,.028*gust+.021*swing);
+      continue;
+    }
+    ribbon.rotation.y = sign * .292 + .094*sin(t*3.213) - shoulder*.827 + .596*lateral*run;
     ribbon.rotation.x = mix(-.002-run*.277,-.973,roll);
     for (let j = 0; j < 7; j++) {
       const f = m['Tail' + side + j];
@@ -290,7 +380,7 @@ function rival(e, item, t) {
   item.mat.uniforms.flash.value = 0.758 * clamp(e.flash * 9);
   if (e.stagger > 0) item.parts.Mantle.rotation.x += 0.588;
 }
-function act(e, item, t, pose,reduced=false, first=false,watch=false) {
+function act(e, item, t, pose,reduced=false, first=false,rookRails=false,watch=false) {
   item.opening=null;
   if (e.model === 'Glass') {
     rival(e, item, t);
@@ -312,7 +402,10 @@ function act(e, item, t, pose,reduced=false, first=false,watch=false) {
     moving = clamp(e.speedNow / 2.35);
   const shiver = sin(t * 3.115 + e.id);
   const drop = 1 - ease((death - 0.188) / 0.813);
-  const size = e.size * max(0.011, drop * ease(1 - e.gather / 0.603));
+  // The keeper at the pool should read at his actual scale on the
+  // first frame. Gathering still protects him during the opening pose.
+  const keeper=mat.defines?.SPRING_PRUNER===1;
+  const size = e.size * max(0.011, drop * (keeper?1:ease(1 - e.gather / 0.603)));
   root.visible = true;
   root.scale.setScalar(size);
   root.position.set(e.x, (e.floor || 0) + e.z + 0.023 - 0.219 * ease(death), e.y);
@@ -322,7 +415,7 @@ function act(e, item, t, pose,reduced=false, first=false,watch=false) {
     -0.23 * recoil + 0.048 * shiver + death * 1.417,
     'YXZ',
   );
-  mat.uniforms.flash.value = max(.648 * clamp(e.flash / 0.107), e.phaseTime ? 0.184 + 0.131 * shiver : 0);
+  mat.uniforms.flash.value = max((keeper?.372:.648) * clamp(e.flash / 0.107), e.phaseTime ? 0.184 + 0.131 * shiver : 0);
   if(model==='Rulekeeper'){
     poseRulekeeper(e,root,m,step,moving,down,reduced);
     return;
@@ -331,7 +424,7 @@ function act(e, item, t, pose,reduced=false, first=false,watch=false) {
     posePoleStar(e,item,pose,step,moving,reduced);
     return;
   }
-  if (poseLow(e,item,t,pose,step,moving,down,reduced))return;
+  if (poseLow(e,item,t,pose,step,moving,down,reduced,rookRails))return;
   if (streetPose(e,item,t,pose,step,moving,down,watch))return;
   if (riverPose(e, item, t, pose, step, moving, down, reduced)) return;
   if (model === 'Moth' || model === 'Crane') {
@@ -601,9 +694,55 @@ function drawHeat(item, e, pose, windups, beams, bellHand) {
   if (power > 0.15) beams.push({ ...tip, w: cue ? 1.96 : power * 1.37, wick: true });
 }
 
+// All views use the same carrier, including the pose sampled for the blade
+// and the actor reflected in the water. The pivots remain separate from
+// the transform that restores each quantized mesh.
+export function fitSeedKeeper(nodes, kit, material) {
+  const hero=kit.getObjectByName('Pilgrim');
+  const joints=['Mantle','ArmR','ArmL','Moonblade','ThighL','ThighR','ShinL',
+    'ShinR','Visor','SilkL','SilkR'];
+  const body=['PaintedFace','Corneas','LashesAndDrops','GinkgoPin','LinenWrap','RedCowl','SeedBasket',
+    'LinenSleeveL','LinenSleeveR','TemperedEdge','BreechesL','BreechesR',
+    'BoundBootL','BoundBootR','FoldL','FoldR'];
+  if (!hero || joints.some(k=>!hero.getObjectByName(k)) ||
+      body.some(k=>!hero.getObjectByName(k)?.isMesh))
+    throw Error('Missing seed carrier surface or joint');
+  const retired=new Set();
+  hero.traverse(o=>{
+    if (!o.isMesh) return;
+    if (!['position','normal','color','uv'].every(k=>o.geometry.hasAttribute(k)))
+      throw Error('Missing seed carrier vertex data for '+o.name);
+    if (o.name==='PaintedFace' || o.name==='Corneas') {
+      const g=o.geometry, {uv1,color_1}=g.attributes;
+      if (uv1?.itemSize!==2 || color_1?.itemSize!==4 ||
+          uv1.count!==g.attributes.position.count || color_1.count!==uv1.count)
+        throw Error('Missing portrait coordinates or blend for '+o.name);
+      g.setAttribute('portraitUV',uv1);
+      g.setAttribute('portraitMix',color_1);
+    }
+    if (['PaintedFace','Corneas','LashesAndDrops'].includes(o.name)) {
+      const g=o.geometry, lid=g.morphAttributes.position?.[o.morphTargetDictionary?.Blink];
+      if (!g.morphTargetsRelative || lid?.count!==g.attributes.position.count)
+        throw Error('Missing eyelid shape for '+o.name);
+      g.setAttribute('lidTravel',lid);
+    }
+    if (o.name==='GinkgoPin') {
+      const g=o.geometry;
+      if (!g.hasAttribute('uv1')) throw Error('Missing hair directions');
+      g.setAttribute('combUV',g.attributes.uv1);
+    }
+    retired.add(o.material);
+    o.material=material;
+  });
+  for (const m of retired) if (m!==material) m.dispose();
+  const mantle=hero.getObjectByName('Mantle');
+  mantle.userData.restHeight=mantle.position.y;
+  nodes.Pilgrim=hero;
+}
+
 // Quantization folds a childless node's offset into its mesh transform.
 // Restore the original Sculta group pivot without moving any vertices.
-export function mount(scene, model, light, stage) {
+export function mount(scene, model, light, stage, keeperKit, spring=false) {
   const nodes = {},
     leaves = [],
     unused = new Set();
@@ -628,6 +767,8 @@ export function mount(scene, model, light, stage) {
   model.traverse((o) => {
     if (o.name) nodes[o.name] = o;
   });
+  if (spring) fitMarten(nodes,keeperKit,environment);
+  else if (keeperKit) fitSeedKeeper(nodes, keeperKit, environment);
   scene.add(model);
   const dockWinch=mountDockWinch(nodes.Winch,light);
   const pierColour=pierPalette(nodes);
@@ -642,12 +783,25 @@ export function mount(scene, model, light, stage) {
     // named Eclipse. Cast roots always come from their own model kit.
     const prototype=bestiary[name]?.delta ? stage.parts[name] : nodes[name] || stage.parts[name];
     if(!prototype) throw Error('Missing Sculta prototype '+name);
-    const root = prototype.clone(true);
+    const root = spring&&name==='Pilgrim'?cloneMarten(prototype):prototype.clone(true);
     if(kind===1&&name==='BackCityTurtle')seatTurtle(root);
     if(kind===1&&(name==='BrassWhale'||name==='Carillon'))coatInstruments(root,name);
     root.visible = true;
     const parts = {},
       mat = light.material(kind);
+    if (spring && name==='Orchardist') mat.defines={...mat.defines,SPRING_PRUNER:1};
+    if (spring && name==='Shanshui'){
+      fitSpringScribe(root);
+      mat.defines={...mat.defines,SPRING_SCRIBE:1};
+      mat.uniforms.soak={value:0};
+      mat.uniforms.paperAir={value:0};
+    }
+    if (spring && name==='NailSeal'){
+      fitSpringSeal(root);
+      mat.defines={...mat.defines,SPRING_NAIL_SEAL:1};
+    }
+    if (spring && ['Kite','Radical','Seedling'].includes(name))
+      mat.defines={...mat.defines,SPRING_CRITTER:1};
     root.traverse((o) => {
       if (o.isMesh) {
         o.material = mat;
@@ -657,6 +811,11 @@ export function mount(scene, model, light, stage) {
       }
       if (o.name) parts[o.name] = o;
     });
+    if (name==='Pilgrim' && kind===1 && parts.Corneas && light.portraitMaterial) {
+      parts.PaintedFace.material=parts.Corneas.material=light.portraitMaterial(mat,'skin');
+      parts.LashesAndDrops.material=light.portraitMaterial(mat,'lashes');
+      parts.GinkgoPin.material=light.portraitMaterial(mat,'hair');
+    }
     scene.add(root);
     return { root, parts, mat };
   }
@@ -784,6 +943,8 @@ export function mount(scene, model, light, stage) {
     if (o.isMesh) o.layers.enable(1);
   });
   const ghosts = Array.from({ length: 4 }, () => make('Pilgrim', 2));
+  const borrowedFlowers=spring?[spirit,sister,...ghosts].map(a=>a.parts.StolenSpring):[];
+  const chippedRim=spring?new T.Vector3():null;
   const reactors = Array.from({ length: 2 }, () => ({ stand: make('Altar'), jewel: make('Seal'), bronze: make('AnswerBell') }));
   const statue = make('Shade'),
     homeScene = make('Threshold', 0),
@@ -815,8 +976,17 @@ export function mount(scene, model, light, stage) {
   const dock=rigDock(make);
   let phantom,groveWellTuning=null;
   const plant=groundLatch();
-  const moon=moonSampler(hero,(arm,p,t)=>pilgrim(arm,p,t,1,0,null,null,true),place);
+  // A historical grip samples the same hillside as its living shoulder.
+  let page=null;
+  const edgePose=(arm,p,t,source,ago,reduced)=>
+    pilgrim(arm,p,t,1,0,null,null,true,spring?{source,ago,reduced,fight:!page||page.combat,scroll:page}:null);
+  const moon=moonSampler(hero,edgePose,place);
+  const martenFx=spring?springMartenFx(hero,edgePose,place):null;
+  const pinClash=spring?bindClash(springGuardSocket,arm=>raisedEdge(arm,place)):null;
+  const pinSeal=spring?bindSealPrint(lowerSocket,place):null;
   function draw(s, t, frame) {
+    page=frame.scroll||null;
+    let clash=null,sealPrint=null;
     const { center, mode, subject } = frame,
       x = center.x,
       z = center.z;
@@ -831,6 +1001,7 @@ export function mount(scene, model, light, stage) {
     const title = mode === 'title',
       film = mode === 'film' || mode === 'ending';
     const p = subject || s.p;
+    const grip=spring&&!subject&&!frame.actors&&pressGrip(s);
     const cover = [p, ...s.enemies.filter(e=>e.targetable!==false)];
     for (const o of places)
       nodes[o.id].visible =
@@ -907,12 +1078,40 @@ export function mount(scene, model, light, stage) {
     nodes.Clapper.position.y = -3.39 - (s.cut?.name === 'sever' ? min(6, s.cut.t * s.cut.t * 3.4) : 0);
     for (let k = 0; k < wheels.length; k++) wheels[k].rotation.z = (k % 2 ? 1 : -1) * t * (0.093 + k * 0.008);
     const opening=firstPerformance(s,frame);
-    const pace=!opening&&combatGait(s,p,frame);
-    pilgrim(hero, stage.keel?.braced?.(s,p,frame)||p, t, subject?.scale || 1, s.death ? clamp(s.death / 0.68) : 0,opening?courierWeight(p):null,pace);
-    if(!s.fight&&!s.cut&&!s.death)stoopAtCarrier(p,hero);
+    const pace=!spring&&!opening&&combatGait(s,p,frame);
+    const returned=spring&&rootReady(s);
+    const acting=spring?{fight:!!s.fight,returned,inspect:!!subject,reduced:!!frame.reduced,sight:frame.sunrise||null,scroll:page}:null;
+    let body=stage.keel?.braced?.(s,p,frame)||p,actorTime=t;
+    if(spring&&s.panel){
+      const m=s.panel,preview=subject&&m.lookAt&&m.pose===-2;
+      const scene=preview?'Aurora':springPage(s,returned);
+      if(scene){
+        const age=max(0,(m.elapsed||0)-(preview?m.since:0));
+        acting.story=springBeat(scene,age,returned,frame.reduced);
+        // Dialogue freezes the journey, but both the paper and the 3D
+        // actor have a one-second phrase. Don't change the saved actor.
+        if(!preview){
+          body={...body,speed:0,dodge:null,swing:null,charge:0};
+          if(!frame.reduced)actorTime+=min(1,age);
+        }
+      }
+    }
+    pilgrim(hero,body,actorTime,subject?.scale||1,s.death?clamp(s.death/.68):0,
+      opening?courierWeight(p):null,pace,false,acting);
+    if(spring)poseMartenInteract(hero,s,frame,body);
+    if(grip)rideSeal(hero.root,grip,frame.reduced,hero.parts,p);
+    if(frame.scroll)poseScrollSign(hero,frame.scroll,s.now,frame.reduced,body,stage.scrollTiles);
+    if(spring){
+      // Canal mirror temporarily adds its private layer to visible meshes.
+      // After the root opens the stolen blossom lives in the reflection.
+      const petals=hero.parts.StolenSpring;
+      for(const flower of borrowedFlowers)flower.visible=!returned;
+      if(returned)petals.layers.disableAll();
+      else {petals.layers.set(0);petals.layers.enable(1);petals.layers.enable(2);}
+    }else if(!s.fight&&!s.cut&&!s.death)stoopAtCarrier(p,hero);
     hero.stride=null;
     if(pace)landCombatStep(s,p,hero,pace);
-    if(!opening&&readStride(s,p,frame)){
+    if(!spring&&!opening&&readStride(s,p,frame)){
       const legs=[hero.parts.ShinL,hero.parts.ShinR];
       for(const leg of legs)leg.updateWorldMatrix(true,false);
       const raw=strideContact(p,legs.map(v=>v.matrixWorld.elements));
@@ -996,25 +1195,25 @@ export function mount(scene, model, light, stage) {
     }
     poseOffer(s,hero,frame,place,handSignal);
     stage.keel?.steady?.(s,hero,frame,place);
-    const twins = s.fx.filter((q) => q.kind === 'ghost').slice(-4);
+    const twins = spring?springGhosts(p,s.fx,frame.reduced):s.fx.filter((q) => q.kind === 'ghost').slice(-4);
     ghosts.forEach((g, i) => {
       const f = twins[i];
       if (!f || subject || s.tide?.relaying) {
         g.root.visible = false;
         return;
       }
-      pilgrim(g, { ...p, floor: f.floor, a: f.a, x: f.x, y: f.y, dodge: true, swing: null }, t - f.t);
+      pilgrim(g, { ...p, floor: f.floor, a: f.a, x: f.x, y: f.y, dodge: true, swing: null }, t - f.t,1,0,null,null,false,spring?{...acting,source:p,ago:f.t}:null);
       if(!s.fight&&!s.cut&&!s.death)stoopAtCarrier(f,g);
-      g.mat.uniforms.fade.value = 0.402 * (1 - f.t / f.time);
+      g.mat.uniforms.fade.value = (spring?(i?.162:.224):.402) * (1 - f.t / f.time);
       g.mat.depthWrite = false;
     });
     if ((!subject || frame.wardrobe) && p.clone > 0) {
-      pilgrim(spirit, { ...p, x: p.x - 0.77, y: p.y + 0.571 }, t - 0.066);
+      pilgrim(spirit, { ...p, x: p.x - 0.77, y: p.y + 0.571 }, t - 0.066,1,0,null,null,false,spring?{...acting,source:p,ago:.066}:null);
       spirit.mat.depthWrite = false;
       spirit.mat.uniforms.fade.value = 0.463 * min(1, p.clone * 4);
     } else spirit.root.visible = false;
     if ((!subject || frame.wardrobe) && p.twin > 0) {
-      pilgrim(sister, { ...p, x: p.x + 0.837, y: p.y + 0.493 }, t - 0.124);
+      pilgrim(sister, { ...p, x: p.x + 0.837, y: p.y + 0.493 }, t - 0.124,1,0,null,null,false,spring?{...acting,source:p,ago:.124}:null);
       sister.mat.depthWrite = false;
       sister.mat.uniforms.fade.value = 0.48 * min(1, p.twin * 4);
     } else sister.root.visible = false;
@@ -1031,6 +1230,8 @@ export function mount(scene, model, light, stage) {
       if(e.model==='SiltWarden'&&e.targetable===false)continue;
       const item = getActor(e);
       let pose = gesture(e);
+      if(spring&&e.model==='Orchardist')pose={...pose,prunerPartner:p};
+      if(grip&&grip.owner===e.id)pose={...pose,pressGrip:grip,pressTarget:p};
       if(e.model==='SiltWarden'||e.model==='StarSurveyor')pose=poleStarRead(s,e,pose);
       if(scale&&(e.id===scale.owner.id||e.id===scale.peer.id)){
         const z=scale.mark,loaded=clamp(z.t/z.wind),drive=clamp((z.t-z.wind)*10.36);
@@ -1038,8 +1239,12 @@ export function mount(scene, model, light, stage) {
         pose={...pose,load:loaded*(1-drive*.75),drive:drive*(coiling?.18:.91),
           twist:loaded*(coiling?-.54:.92),release:drive,follow:drive*.6};
       }
-      act(e, item, t, pose,frame.reduced,opening&&s.fight?.key==='pier',
+      act(e, item, t, pose,frame.reduced,opening&&s.fight?.key==='pier',s.fight?.rookRails===1,
         s.id==='Hunt'&&s.fight?.key==='watch');
+      if(frame.scroll?.won&&frame.actors&&e.model==='Shanshui')
+        poseScrollBrush(item,frame.scroll,s.now,frame.reduced);
+      if(pinClash&&e.model==='Orchardist')
+        clash=pinClash(s,e,hero.parts.Moonblade,item.parts.OrchardistArmR);
       if(e.model==='CaseCrab')poseCaseCrab(s,e,item,frame.reduced);
       if(e.model==='KilnOx')halfBowlPose(e,item);
       if(e.model==='BackCityTurtle')poseTurtle(s,e,item,frame.reduced);
@@ -1047,6 +1252,7 @@ export function mount(scene, model, light, stage) {
       if(e.model==='Lune')poseBasin(s,e,item,frame.reduced);
       if(e.model==='Cog'||e.model==='Spring'||e.model==='Pendulum'||e.model==='Magnet')poseEscapement(s,e,item,frame.reduced);
       if(e.model==='Fox'||e.model==='Otter')poseIcePaws(s,e,item,frame.reduced);
+      if(e.model==='Musk'||e.model==='Icicle')poseSummit(s,e,item,frame.reduced);
       const bellHand=e.model==='Anchorite'&&poseAnchorite(s,e,item,pose,frame.reduced);
       if(e.model==='BrassWhale'){
         const outlets=poseWhale(s,e,item,frame.reduced);
@@ -1079,7 +1285,16 @@ export function mount(scene, model, light, stage) {
         m.HoundJaw.rotation.x += .897*paw(1.94)+.74*rise+.39*paw(5.49);
         m.HoundHead.rotation.x -= .32*paw(1.94)+.303*rise;
       }
-      drawHeat(item, e, pose, windups, beams, bellHand);
+      const veil=spring&&item.mat.uniforms.soak?faintBrush(s,e):0;
+      if(spring&&item.mat.uniforms.soak){
+        item.mat.uniforms.soak.value=frame.reduced?.61*veil:veil;
+        item.mat.uniforms.paperAir.value=e.paperAir||0;
+        if(e.paperAir>=1)item.root.visible=false;
+        if(veil>=.999&&!frame.reduced)item.root.visible=false;
+      }
+      if(veil<.72)drawHeat(item, e, pose, windups, beams, bellHand);
+      else item.mat.uniforms.wick.value.w=0;
+      if(pinSeal&&e.model==='NailSeal')sealPrint=pinSeal(s,e,item);
       if(answer)lightAnswer(item,answer,beams,place);
       if(pose.mark)lightPoleStar(s,e,item,pose.mark,beams,place);
       if(e.model==='Ark' && e.hp) {
@@ -1341,21 +1556,31 @@ export function mount(scene, model, light, stage) {
     else if (p.swing?.beat&&(!blade||!moonCut(p.swing.key)))
       beams.push({ x: p.x + cos(p.a) * 1.472, y: p.y + sin(p.a) * 1.472, z: (p.floor || 0) + 1.057, w: -1.087 });
     for (const f of s.fields)
-      if (f.kind === 'ember' || (f.kind === 'jet' && f.t > f.delay)) beams.push({ ...f, z: 1.04, w: 1.631 });
+      if (f.kind === 'ember' || (f.kind === 'jet' && f.t > f.delay)) {
+        if(s.spring&&Number.isFinite(f.landing))
+          beams.push({...f,z:(f.floor||0)+.19,w:.47*clamp((f.life-f.t)*5.6)});
+        else beams.push({ ...f, z: 1.04, w: 1.631 });
+      }
     if (p.parryGlow > 0.061) beams.unshift({ x: p.x, y: p.y, z: 1.084, w: 2.161 });
     const loads=dock(s,t,frame,beams);
-    const glows = beams.concat(stage.draw(s, t, frame), activeLamps);
+    const glows = beams.concat(stage.draw(clash?{...s,fx:clash.fx}:s, t, frame), activeLamps);
     clearBank.draw(s,frame,showNeck,wood);
     hangLantern(stage.parts,p,keeper,t,s,frame,glows,hero,merchant);
     return {
       p,
+      // The step away from the clip is an acting offset. Leave the actual
+      // interaction point and all gameplay queries at the accepted foot.
+      paperFoot:spring&&s.id==='NameEaves'&&!s.fight&&!frame.hide?
+        {x:hero.root.position.x,y:hero.root.position.z,floor:p.floor}:null,
       room: frame.wardrobe ? { ...room, id:'Inkwell', walls:[] } : frame.river
         ? { ...room, x: frame.river.x, y: frame.river.z, walls: [], river: true }
         : frame.home
           ? { ...room, x: frame.home.x, y: frame.home.z, walls: [] }
           : s.tide && room.id === 'Steps' ? { ...room, walls: [] } : room,
       lamps: glows,
-      windups, falls, loads, blade,
+      // The outer notch is on +X in the source sculpture.
+      chippedRim:spring?hero.parts.EarR.localToWorld(chippedRim.set(.109,.192,.006)):null,
+      windups, falls, loads, blade, clash, martenFx, sealPrint,
     };
   }
   function facing() {

@@ -1,9 +1,21 @@
 import {Vector4} from '../../vendor/three.min.js';
 import {pigments,soak} from '../shore-pigment.js';
+import {gardenSurface} from './garden-slate.js';
+import {springDew} from './spring-ground.js';
+
+const courses=`
+  float stone=g.y+.047*g.x+.326*sin(.53*g.x)+rough*.163;
+  float course=floor(stone*.656),line=fract(stone*.656);
+  float joint=fract(g.x*.314+.43*course+.29*grit(vec2(1.3,course))+.027*rough);
+  float seam=min(min(line,1.-line),min(joint,1.-joint)*1.83);
+  float salt=grit(vec2(floor(g.x*.314+.43*course+.29*grit(vec2(1.3,course))),course));
+  vec3 slate=mix(vec3(.157,.137,.121),vec3(.265,.247,.204),.52*tide+.33*salt+.14*rub);
+  slate*=.72+.28*smoothstep(.005,.027,seam);
+  slate+=.051*exp(-174.*abs(line-.027))*(1.-rub);`;
 
 // The wet slate holds a single drag of the brush, from the desk to the
 // scupper. Its highlights fall away during combat. This is never a tell.
-const wash=`
+const wash=spring=>`
  {
   vec2 g=world.xz-vec2(271.,-98.);
   float wetTime=dewLesson.x,writing=dewLesson.y,fighting=dewLesson.z;
@@ -12,15 +24,8 @@ const wash=`
   float drag=grit(g*vec2(1.263,11.673)+rub*.693+vec2(0.,wetTime*.271));
   float shine=smoothstep(.688,.93,drag);
   float rough=(tide-.5)*.846+(rub-.5)*.359;
-  float radius=length(g);
-  float stone=g.y+.047*g.x+.326*sin(.53*g.x)+rough*.163;
-  float course=floor(stone*.656),line=fract(stone*.656);
-  float joint=fract(g.x*.314+.43*course+.29*grit(vec2(1.3,course))+.027*rough);
-  float seam=min(min(line,1.-line),min(joint,1.-joint)*1.83);
-  float salt=grit(vec2(floor(g.x*.314+.43*course+.29*grit(vec2(1.3,course))),course));
-  vec3 slate=mix(vec3(.157,.137,.121),vec3(.265,.247,.204),.52*tide+.33*salt+.14*rub);
-  slate*=.72+.28*smoothstep(.005,.027,seam);
-  slate+=.051*exp(-174.*abs(line-.027))*(1.-rub);
+  float radius=length(g);${spring?`
+  vec3 slate=mix(vec3(.137,.146,.131),vec3(.302,.259,.196),.69*tide+.31*rub);`:courses}
   slate=rubbed(slate,vec2(g.x-.176*g.y,g.y),false,.641);
   float swept=abs(g.y+.372*g.x+.379+.189*sin(.947*g.x)+rough*.42);
   float brush=swept-.406-.229*cos(.681*g.x)-.512*exp(-.74*abs(g.x-3.55));
@@ -44,7 +49,7 @@ const wash=`
   float ebb=smoothstep(5.57,10.97,g.y+1.187*tide+2.417*rough);
   slate=mix(slate,edge,spray*(1.-.294*walk));
   slate=mix(slate,vec3(.062,.079,.085)+.059*drag,ebb*pow(tide,.875));
-  slate*=1.-.447*wet;
+  slate*=1.-.447*wet;${spring?springDew:''}
   vec3 waterInk=mix(vec3(.057,.092,.106),vec3(.139,.174,.189),.69*tide+.26*rub);
   waterInk+=vec3(.096,.133,.161)*shine*(.631+.21*tide);
   // A few broken glints travel away from the spout. A small, asymmetric
@@ -107,8 +112,12 @@ export function writingStones(m,reach=0){
  m.uniforms.printGain={value:0};
  m.uniforms.dewLesson={value:new Vector4()};
  m.uniforms.dewFoot={value:reach};
- if(m.fragmentShader)m.fragmentShader='uniform vec4 dewLesson;uniform float dewFoot;\n'+
-  m.fragmentShader.replace('if(wick.w>.001)',wash+'if(wick.w>.001)');
+ if(m.fragmentShader){
+  const spring=m.fragmentShader.includes('#define SPRING_GROUND');
+  const source=spring?gardenSurface(m.fragmentShader):m.fragmentShader;
+  m.fragmentShader='uniform vec4 dewLesson;uniform float dewFoot;\n'+
+   source.replace('if(wick.w>.001)',wash(spring)+'if(wick.w>.001)');
+ }
  return m;
 }
 

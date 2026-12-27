@@ -151,6 +151,67 @@ export function mountMachineWay(way,batch,light){
  root.add(b.bake(m));root.name=way.machine.kind==='starShaft'?'CounterToSightShaft':way.machine.kind==='rookTailrace'?'RookTailrace':'WeightServiceTread';root.userData.drawMachine=()=>[];
  return root;
 }
+// One fixed control apron reaches from the existing latch to the existing
+// low mouth. The wide public landing is not a continuation of this trench.
+export const serviceApron=Object.freeze({
+ latch:[serviceHandle.x,serviceHandle.y],
+ mouth:[247.079,31.825],
+ starts:.78, stops:3.40, width:.47,
+});
+export function layServiceDrive(b,o){
+ const [x,y]=serviceApron.latch,[a,c]=serviceApron.mouth,span=hypot(a-x,c-y);
+ const u=(a-x)/span,v=(c-y)/span;
+ const at=(d,w,h)=>[x-o.x+u*d-v*w,h,y-o.y+v*d+u*w];
+ // Flush split plates are continuous work flooring, not an alternate raised
+ // collision layer. Drained inspection treads run between the iron saddles.
+ const begin=serviceApron.starts,end=serviceApron.stops,r=serviceApron.width;
+ for(let i=0;i<6;i++){
+   const a=begin+(end-begin)*i/6,z=begin+(end-begin)*(i+1)/6-.017;
+   for(const side of [-1,1]){
+     const near=.24*side,far=r*side;
+     b.facet([at(a,near,.016),at(z,near,.016),at(z,far,.016),at(a,far,.016)],
+      i%2?'514f47':'625748',true,0,.94);
+   }
+ }
+ b.facet([at(begin,-.235,.015),at(begin,.235,.015),at(end,.235,.015),at(end,-.235,.015)],'3b4546',true,0,.94);
+ for(const d of [1.32,2.10,2.89]){
+   b.facet([at(d,-.215,.018),at(d+.103,-.215,.018),at(d+.103,.215,.018),at(d,.215,.018)],
+    '73664e',true,0,.92);
+ }
+ return {at,span};
+}
+// Both sleeves stay fixed to the existing apron; only the old piston slides.
+export const serviceJoint=Object.freeze({
+ latch:[.43,1.30], outlet:[3.00,3.895], rod:[.58,3.58], stroke:.23,
+});
+export function layServiceJoints(b,at){
+ const {latch,outlet}=serviceJoint;
+ for(const [from,to] of [latch,outlet]){
+  for(const side of [-1,1]){
+   const slot=.154*side,lip=.219*side;
+   b.facet([at(from,slot,.036),at(to,slot,.036),at(to,lip,.067),at(from,lip,.067)],'8f7d5e',true,0,.94);
+   b.facet([at(from,lip,.067),at(to,lip,.067),at(to,lip,.022),at(from,lip,.022)],'5e5545',false,0,.88);
+  }
+ }
+ // The far collar ends at the existing low-mouth profile, rather than
+ // making a second gate or changing its old floor.
+ // The captured end of the old spindle reaches this bed in both rotations.
+ // The rod rides .006m above the liner; that is a sleeve clearance, not
+ // a gap between props. Keep it thinner than the adjacent apron plate.
+ const l=latch[0],q=latch[1];
+ b.facet([at(l,-.154,.026),at(l,.154,.026),at(q,.154,.026),at(q,-.154,.026)],'6d6049',true,0,.91);
+ b.facet([at(l,-.154,.026),at(l,-.154,.059),at(l,.154,.059),at(l,.154,.026)],'817153',false,0,.90);
+ const t=outlet[1];
+ b.facet([at(t-.076,-.219,.067),at(t-.076,.219,.067),at(t,.219,.042),at(t,-.219,.042)],'756449',true,0,.95);
+}
+export function layServiceRod(b,at){
+ const [a,c]=serviceJoint.rod;
+ b.facet([at(a,-.099,.032),at(c,-.099,.032),at(c,.099,.032),at(a,.099,.032)],'a4855d',true,0,.89);
+ // One integral change of section moves through the slot, so the visible
+ // connection has a mechanical register, not a gameplay highlight.
+ const k=c-.28;
+ b.facet([at(k,-.135,.047),at(c,-.135,.047),at(c,.135,.047),at(k,.135,.047)],'b49467',true,0,.92);
+}
 export function mountWeightYard(o,group,put,batch,mat){
  if(o.id!==serviceEnd&&o.id!==serviceHome)return ()=>{};
  if(o.id===serviceEnd){
@@ -158,8 +219,20 @@ export function mountWeightYard(o,group,put,batch,mat){
   const plate=batch(),[x,y]=rel;
   plate.cap([[x-1.22,y-.62],[x+1.03,y-.56],[x+1.23,y+.51],[x-1.16,y+.63]],.025,'504d3b');
   const at=put('TurtleCounterweight',...rel,.57,.69,.035);
-  group.add(plate.bake(mat));
-  return s=>{at.rotation.y=serviceOpen(s)?-.77:.69;};
+  const fixed=batch(),{at:drive,span}=layServiceDrive(fixed,o),rod=batch();
+  layServiceJoints(fixed,drive);layServiceRod(rod,drive);
+  group.add(plate.bake(mat),fixed.bake(mat));
+  const draw=rod.bake(mat);group.add(draw);
+  return s=>{
+    const open=serviceOpen(s);
+    at.rotation.y=open?-.77:.69;
+    // The old state moves one visible piston in its own channel. It is
+    // never a gate, goal marker or living obstruction.
+    const [px,py]=serviceApron.latch,[qx,qy]=serviceApron.mouth;
+    draw.position.x=open?(qx-px)*serviceJoint.stroke/span:0;
+    draw.position.y=0;
+    draw.position.z=open?(qy-py)*serviceJoint.stroke/span:0;
+  };
  }
  // A broad inboard repair bay, no tall puzzle props on the usable floor.
  // Machine plinths sit to the east of the map edge; entries and combat use

@@ -60,7 +60,11 @@ export function rhythm(s,e,dt){
   g.t+=dt;
   const t=clamp((g.t-g.hold)/g.dur),w=sin(PI*t);
   const u=g.style==='rail'?t:g.style==='pounce'?t*(2-t):t*t*(3-2*t);
-  e.a+=clamp(wrap(direction(e,s.p)-e.a),-dt*e.turn,dt*e.turn);
+  // The left-handed painter turns over the brush shoulder when a dash
+  // crosses his centre. Floating point noise at ±π must not flip the turn.
+  let delta=wrap(direction(e,s.p)-e.a);
+  if(s.spring&&e.model==='Shanshui'&&Math.abs(delta)>PI-1e-8)delta=-PI;
+  e.a+=clamp(delta,-dt*e.turn,dt*e.turn);
   e.ai='cross';
   if(t>0){
     const x=g.start.x*(1-u)+g.end.x*u,y=g.start.y*(1-u)+g.end.y*u;

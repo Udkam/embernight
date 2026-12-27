@@ -2,7 +2,7 @@ import * as T from '../../vendor/three.min.js';
 import {contourSkin} from '../terrain-skin.js';
 import {gradeProfile} from './graded-path.js';
 
-export function counterReturnMesh(ground,stone,roof,way){
+export function counterReturnMesh(ground,stone,roof,way,quietRoof=true,shortMeasureEave=true){
  const g=way.measure,[x0,x1,y0,y1]=g.bounds,{sin,cos,abs,hypot,ceil,max,min}=Math;
  contourSkin(ground,{bounds:[x0-.18,x1+.18,y0-.18,y1+.18],pitch:.152,drop:.57,footer:'3a4146',
   sample(x,y){const q=gradeProfile(g,x,y);return {...q,floor:q.floor+.033};},
@@ -60,20 +60,32 @@ export function counterReturnMesh(ground,stone,roof,way){
    if(!intrudes)stone.facet(q,tone,up,lit,shade);
   }
  }
+ const roofEnd=shortMeasureEave?rows.findLastIndex(row=>row.s<=21.581):rows.length-4;
  for(let j=1;j<rows.length;j++){
   const a=rows[j-1],b=rows[j];
   for(const side of ['l','r'])for(let k=1;k<a[side].length;k++){
    const h=['435056','635e58','767264','817767','575b54'][k-1];
    masonry([a[side][k-1],b[side][k-1],b[side][k],a[side][k]],h,true,0,.89+.07*cos(j*.56));
   }
-  if(j<4||j>rows.length-4)continue;
-  const colors=['5f4f48','735952','85685c','66574c','594b44','4e4140','594644','654a41'];
+  if(j<4||j>roofEnd)continue;
+  const colors=quietRoof?['564e46','5b5148','5d5249','5f534a','5e5249','5b5048','584e46','554c45']:
+    ['5f4f48','735952','85685c','66574c','594b44','4e4140','594644','654a41'];
   for(let k=1;k<a.faces.length;k++){
-   roof.facet([a.faces[k-1],b.faces[k-1],b.faces[k],a.faces[k]],colors[k-1],true,0,.85+.14*cos(j*.8+k*.81));
-   if(j%4===0&&k===4)roof.facet([a.faces[k-1],b.faces[k-1],b.faces[k],a.faces[k]].map(([x,z,y])=>[x,z+.026,y]),'8f6955',true,0,.96);
+   roof.facet([a.faces[k-1],b.faces[k-1],b.faces[k],a.faces[k]],colors[k-1],true,0,quietRoof?.9+.036*cos(j*.8+k*.81):.85+.14*cos(j*.8+k*.81));
+   if(j%4===0&&k===4)roof.facet([a.faces[k-1],b.faces[k-1],b.faces[k],a.faces[k]].map(([x,z,y])=>[x,z+.026,y]),quietRoof?'63574c':'8f6955',true,0,quietRoof?.908:.96);
   }
  }
- for(const i of [5,16,27,39,rows.length-6]){
+ if(shortMeasureEave&&roofEnd>=4){
+  // Close the original thin weather roof at the last complete transverse
+  // section, over the repositioned last support pair, not across the gate.
+  const edge=rows[roofEnd].faces,low=([x,z,y])=>[x,z-.086,y];
+  for(let i=1;i<edge.length;i++){
+   const a=edge[i-1],b=edge[i],q=[a,b,low(b),low(a)];
+   roof.facet(q,'574f46',false,0,.90);
+  }
+ }
+ const supports=shortMeasureEave?[5,16,27,roofEnd]:[5,16,27,39,rows.length-6];
+ for(const i of supports){
   const a=rows[i];if(!a)continue;
   for(const side of [-1,1]){
    const rim=side<0?a.left:a.right;

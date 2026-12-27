@@ -1,6 +1,8 @@
 import {reelTail} from './ebb/reel-tail.js';
 import {passageAcoustics} from './tide/acoustic-space.js';
 import {stoveNote,waterlineNote} from './ebb/waterline-sound.js';
+import {springBossFoley} from './ebb/spring-boss-foley.js';
+import {actorFoley} from './ebb/spring-foley-actors.js';
 import { rawBytes } from './embedded.js';
 import {routeCue,admitStrike,maskFor,scoreBreath} from './readable-sound.js';
 import { marks } from './ebb/earmarks.js';
@@ -354,8 +356,14 @@ export class Concert {
     }
   }
   sync(s,opts) {
+    const tell=springBossFoley(this,s,opts.sound);
     const events=s.notes.splice(0);
+    if(s.spring){
+      this.motionPreference??=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+      actorFoley(this,s,events,opts,tell);
+    }
     if (!this.ctx || !this.enabled) return;
+    if(tell)events.push(tell);
     const t=this.ctx.currentTime,name=movement(s);
     const menu=['pause','folio','manual','options','confirm','wake','write'].includes(s.panel?.type);
     const desk=studio(s.panel);

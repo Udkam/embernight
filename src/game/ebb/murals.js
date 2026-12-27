@@ -5,7 +5,7 @@ import {brush} from './artboard.js';
 import {landscape} from './wanli.js';
 import {playhouse} from './shadowplay.js';
 import {porcelain,winter} from './underice.js';
-import {escapement,observatory,drowned} from './afterhours.js';
+import {escapement,observatory,drowned,rookEscapement} from './afterhours.js';
 import {post,glass} from './printshop.js';
 import {harvest,blueprint} from './waterprint.js';
 import {silver} from './filmprint.js';
@@ -23,8 +23,10 @@ import {gillraceMat} from './gillrace-print.js';
 import {mayflyRoom} from './mayfly-plan.js';
 
 const scenes=[landscape,playhouse,porcelain,winter,escapement,observatory,drowned,
-  post,glass,harvest,blueprint,wake,daybreak,silver,unlitLedger,foldPrint,sluicePrint,underPorcelain,yearWatchMat,mayflyMat,gillraceMat];
+  post,glass,harvest,blueprint,wake,daybreak,silver,unlitLedger,foldPrint,sluicePrint,underPorcelain,yearWatchMat,mayflyMat,gillraceMat,rookEscapement];
 export const roomPlate=id=>id==='Gills'?20:id===mayflyRoom?19:id==='LongWatch'?18:id==='Sounding'?17:id===lockCourt?16:id===counterRoom||id===counterEntry?14:id===doubleId?15:null;
+// Texture-only room variant: the main domain lighting remains the old escapement.
+export const roomWorkPrint=id=>id==='Turret'?21:null;
 const canvases=new Map();
 export function board(plate){
   if(!scenes[plate])return null;
@@ -32,7 +34,7 @@ export function board(plate){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=1280;
   const c=canvas.getContext('2d',{alpha:false});
   c.scale(canvas.width/1024,canvas.height/1024);
-  const b=brush(c,291819+859*plate);
+  const b=brush(c,291819+859*(plate===21?4:plate));
   scenes[plate](b);
   for(let i=0;i<5929;i++){
     const x=1024*b.rand(),y=1024*b.rand(),a=b.range(.433,2.712);

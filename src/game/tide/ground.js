@@ -1,7 +1,10 @@
 import {surveyFoot} from '../terrain.js';
+import {scrollFoot,supportInScroll} from '../ebb/spring-scroll-foot.js';
 import {loftLevel,priorSquareLevel} from '../ebb/sounding-loft.js';
 import {starShaft,shaftRooms,rookTailrace} from '../ebb/machine-cut.js';
 import {starSeedCourse} from '../ebb/nursery-way.js';
+import {isSpringFoot,springPaths} from '../ebb/spring-paths.js';
+import {springFieldAt} from '../ebb/spring-fields.js';
 import {axleRim,formerAxle,lungRooms} from '../ebb/iron-lung-way.js';
 import {teaPass} from '../ebb/tea-saddle.js';
 import {kilnFloor,formerKilnFloor,kilnObstruction} from '../ebb/kiln-way.js';
@@ -15,11 +18,12 @@ import {counterEntry,counterRoom} from '../ebb/foil-layout.js';
 import {teaKilnRooms} from '../ebb/tea-kiln-way.js';
 import {seatStops} from '../ebb/seat-foot.js';
 import {receiptStops} from '../ebb/reel-receipt-foot.js';
+import {ticketFurnitureStops} from '../ebb/ticket-furniture.js';
 import {postSortingWay} from '../ebb/ink-waterways.js';
 // One metre per world unit. Sculta (X, Y, Z) -> (x, y, floor) = (X, 29-Y, Z).
 // Keep the level on each body. A camera cut, a pointer ray or a new enemy cannot
 // change which of the two surfaces an actor is standing on.
-import { crossings,crossWays,islands,names as lowerWards } from '../ebb/delta.js';
+import { crossings,crossWays,gardenRoot,islands,names as lowerWards } from '../ebb/delta.js';
 import { quays } from './paths.js';
 import {inspectionFoot} from './dyke-inspection.js';
 import { inlets, ferries } from './inlets.js';
@@ -97,9 +101,21 @@ const promenades = Object.entries({ ...quays,...ferries,...avenues,...crossings 
   ...path, id, points: path.points.map(([x, y]) => ({ x, y })),
 }));
 const kilnWays=Object.values(crossings).filter(way=>way.kiln);
-const gradedWays=Object.values(crossings).filter(gradePlan);
+const gradedWays=Object.values(crossings).filter(gradePlan).concat(gardenRoot);
+// The trial replaces both flat approaches. A rejected step onto a slope
+// must not find the old flat deck underneath, even on the return trip.
+const spring=springPaths(crossings);
+const springGrades=[spring.high,spring.low,spring.ridge,...gradedWays];
+const springFlats=promenades.filter(w=>w.id!==spring.high.slug&&w.id!==spring.low.slug);
 export const kilnSupport=(p,r=.02,h=p.floor)=>kilnFloor(kilnWays,p,r,h);
-export const gradeSupport=(p,r=.02,h=p.floor)=>gradedGround(gradedWays,p,r,h);
+export function gradeSupport(p,r=.02,h=p.floor,foot=p){
+ const visit=isSpringFoot(foot);
+ if(visit){
+  const at=springFieldAt(p.x,p.y,r);
+  if(at&&(h==null||abs(at.floor-h)<=.445))return {...at,way:at.field};
+ }
+ return gradedGround(visit?springGrades:gradedWays,p,r,h,foot.openRoutes||0);
+}
 function trailLength(points){
  return points.slice(1).reduce((d,[x,y],i)=>d+hypot(x-points[i][0],y-points[i][1]),0);
 }
@@ -189,6 +205,9 @@ export function legacyGradeFloor(s){
  const pressBank=s.id==='Tint'||s.id==='Spin';
  if(s.p.floor!==0||s.fight||s.cut||s.death||!nursery&&!lantern&&!chapel&&!theatre&&!stars&&!tea&&!supply&&!lung&&!returned&&!cinema&&!postalBank&&!crewBank&&!machineBank&&!pressBank&&!['Registry','Proof','Landscape','Wick','Wings','Album','Apron','ReelFoyer','Crust','Moraine'].includes(s.id))return null;
  const q=gradeSupport(s.p,.028,null);
+ // Neither the post-victory root nor a temporary spring visit is a
+ // migration from an older flat journey.
+ if(q?.field||q?.way===gardenRoot||q?.way===spring.high||q?.way===spring.low||q?.way===spring.ridge)return null;
  const insideOldBank=id=>{
   const {edge,x,y}=islands[id],u=s.p.x-x,v=s.p.y-y;
   return edge.every(([a,b],i)=>{
@@ -256,9 +275,9 @@ export function legacyKilnFloor(s){
  const flat=h===0&&former.some(v=>v.lane==='through');
  return flat||former.some(v=>abs(v.floor-h)<.031)?q.floor:null;
 }
-export function byway(p, radius = 0.393, open = p.sluice, gates=p.openRoutes||0) {
+export function byway(p, radius = 0.393, open = p.sluice, gates=p.openRoutes||0, foot=p) {
   if (p.floor < -0.32) return null;
-  for (const way of promenades) {
+  for (const way of isSpringFoot(foot)?springFlats:promenades) {
     if (way.kiln||gradePlan(way)||!open && way.id === 'Dyke') continue;
     if(way.gate&&!(gates&way.gate))continue;
     const r = way.width / 2 - radius;
@@ -281,6 +300,7 @@ export function district(areas, roads, inside) {
     });
   }
   function site(p, radius = 0.01) {
+    if(scrollFoot(p))return 'Landscape';
     const town=townFoot(p,radius);
     const crossing=town&&Math.abs(town.floor-(p.floor||0))<.14;
     if(crossing){
@@ -293,6 +313,7 @@ export function district(areas, roads, inside) {
       (wharfSurface(p,radius,p.floor||0)||harborSurface(p,radius,p.floor||0)||goodsFoot(p,radius,p.floor||0)?'Docks':station(p,radius)!=null?'Steps':null);
   }
   function support(q, r, foot, room) {
+    if(!room&&scrollFoot(foot))return supportInScroll(q,r,foot);
     const h = station(q, r, foot);
     if (h != null) {
       q.floor = h;
@@ -308,7 +329,7 @@ export function district(areas, roads, inside) {
     const place = rooms.find((o) => inside(o, q, r));
     if(place){
       const level=place.id==='Sounding'?loftLevel(q.y,q.x):0;
-      if(abs((foot.floor||0)-level)>.49||seatStops(foot,q,r,place)||receiptStops(foot,q,r,place)||place.explore.some((w)=>hypot(q.x-w.x,q.y-w.y)<r+w.r-.00005))return false;
+      if(abs((foot.floor||0)-level)>.49||seatStops(foot,q,r,place)||receiptStops(foot,q,r,place)||ticketFurnitureStops(foot,q,r,place)||place.explore.some((w)=>hypot(q.x-w.x,q.y-w.y)<r+w.r-.00005))return false;
       q.floor=level;return true;
     }
     const kiln=kilnSupport(q,r,foot.floor||0);
@@ -316,7 +337,7 @@ export function district(areas, roads, inside) {
       if(kilnObstruction(q,r,kiln.floor)||draftObstruction(q,r,kiln.floor,foot.openRoutes))return false;
       q.floor=kiln.floor;return true;
     }
-    const grade=gradedGround(gradedWays,q,r,foot.floor||0,foot.openRoutes||0);
+    const grade=gradeSupport(q,r,foot.floor||0,foot);
     if(grade){q.floor=grade.floor;return true;}
     const walk=wharfSurface(q,r,foot.floor||0,foot.skiff);
     if(walk){if(wharfObstruction(q,r))return false;q.floor=walk.floor;return true;}
@@ -328,7 +349,7 @@ export function district(areas, roads, inside) {
     if(inspection){q.floor=inspection.floor;return true;}
     const street=!room&&surveyFoot(q,r,foot.floor||0,foot.openRoutes||0,foot);
     if(street){q.floor=street.floor;return true;}
-    if(!thresholdFoot(q,r,foot.floor||0)&&(abs(foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0)))return false;
+    if(!thresholdFoot(q,r,foot.floor||0)&&(abs(foot.floor||0)>.49||!road(q,r)&&!byway(q,r,foot.sluice,foot.openRoutes||0,foot)))return false;
     q.floor=0;return true;
   }
   return { support, site, road };

@@ -1,7 +1,11 @@
 // The field stroke and its letter are two stages of the same print. Use the
 // existing drawing and one small jointed cast instead of shipping a movie.
 import {proofPrint} from './filmprint.js';
-import {die} from '../tide/woodcut.js';
+import {die,martenLeaf} from '../tide/woodcut.js';
+import {springScene} from './spring-story.js';
+import {springBeat,springPage} from './spring-beat.js';
+import {springPostPrint} from './spring-print.js';
+import {rootReady} from './nursery-way.js';
 import {child} from './children.js';
 import {board} from './murals.js';
 import {books,ribbons,islands,last,heart} from './delta.js';
@@ -84,7 +88,7 @@ function stamps(d,s,t){
     d.text(books[k].scion,x,y+1,13.92,shade,'center','serif',661,41);
   }
 }
-export function paperStage(d,s,x,y,scale,t){
+export function paperStage(d,s,x,y,scale,t,hover){
   const m=s.panel;
   const leaf=m.leaf||{id:islands[s.id]?s.id:heart,scene:'ward',
     home:s.tide.arc.epilogue==='home'&&(s.id==='Haven'||s.id===heart)};
@@ -98,7 +102,14 @@ export function paperStage(d,s,x,y,scale,t){
     }
     set(0,stamp?-19:0,stamp?.88:1,0,()=>{
       fan(d,leaf,t);
-      if(leaf.home)welcome(d,s,t);
+      if(springScene(s,leaf.id)){
+        if(springPostPrint(d,s,leaf,t,hover))return;
+        const returned=rootReady(s),page=springPage(s,returned);
+        const note=leaf.scene==='letter'&&leaf.id==='Mayfly'?'Bough':
+          leaf.scene==='letter'&&leaf.id==='Aurora'&&returned?'Nest':'Rest';
+        martenLeaf(d,page??note,springBeat(page,t,returned));
+        if(leaf.scene==='letter'||stamp)set(-116,69,.46,0,()=>letter(d,t,leaf.scene!=='send'));
+      }else if(leaf.home)welcome(d,s,t);
       else if(leaf.scene==='send'||leaf.scene==='address'){
         child(d,k,-73,-14,.858,t,false,1);child(d,(k+1)%6,75,-17,.886,t+.856,true,-1);
         set(-31,45,.55,0,()=>letter(d,t,false));

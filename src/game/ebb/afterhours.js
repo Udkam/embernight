@@ -20,16 +20,16 @@ function gear(b,x,y,r,n,angle,braise){
     rect(-3,-12,6,8,shadow);round(0,0,11,1,lit);
   });
 }
-export function escapement(b){
+export function escapement(b,quietPerimeter=false){
   const {group,line,fill,oval,rect,round,grad,spot,rand,diff,range}=b;
   const gold='#d9ae6a',brown='#654838',dark='#101e27',lit='#fdde8f';
   rect(0,0,1024,1024,grad(120,65,981,822,['#101c25','#395050','#111b22','#624228','#1b241f']));
-  for(let i=0;i<27;i++)group(512,512,i*tau/27,1,()=>{
+  for(let i=0;i<27;i++)if(!quietPerimeter||i%3===0)group(512,512,i*tau/27,1,()=>{
     rect(-4,270,8,297,'#141519');rect(-4,270,2,297,'#855d33');
     rect(0,282,4,219,'#433c34');oval(0,376,8,8,'#191919');
   });
   for(const [x,y,r,n,v] of [[192,317,121,23,1],[317,195,73,15,0],[356,310,64,13,0],[726,193,103,20,0],[826,325,82,17,1],
-    [851,670,123,25,1],[710,756,65,14,0],[601,843,87,18,0],[259,719,139,28,1],[156,558,72,15,0]])gear(b,x,y,r,n,rand()*PI,v);
+    [851,670,123,25,1],[710,756,65,14,0],[601,843,87,18,0],[259,719,139,28,1],[156,558,72,15,0]]){ const angle=rand()*PI;if(!quietPerimeter)gear(b,x,y,r,n,angle,v); }
   const metal=grad(271,296,662,809,[gold,brown,'#ce8c40','#845a32','#ebbf69','#664938']);
   oval(512,512,284,284,spot(529,508,314,['#556965','#28494d','#1e3d43','#0e2833']));
   for(let [r,w,c] of [[299,21,dark],[297,10,metal],[286,8,metal],[279,1,lit],[237,2,metal],[231,6,metal],
@@ -47,18 +47,20 @@ export function escapement(b){
       line([[0,134],[-15,161],[0,175],[15,161]],'#ab8a4ac2',1.74,true);
     }
   });
-  for(let k=0;k<3;k++){
+  const auxiliary=()=>{for(let k=0;k<3;k++){
     const [x,y]=at(512,512,89,-PI*.5+k*tau/3);
     round(x,y,51,1.73,'#d1bd8e8a');
     for(let i=0;i<10;i++)line([at(x,y,43,i*tau/10),at(x,y,51,i*tau/10)],'#dac09693',1.27);
     line([[x,y],at(x,y,39,k*2.2)],'#d78e327a',3.211);oval(x,y,4,4,'#c9944e81');
   }
+  };if(quietPerimeter)b.alpha(.29,auxiliary);else auxiliary();
   for(let j=0;j<1038;j++){
     const x=rand()*1024,y=rand()*1024;
     line([[x,y],[x+range(.79,7.862),y+diff()*2.538]],'#ffd2811d',range(.347,1.331));
   }
-  moth(b,692,407,.831,.655,'#77a5959a','#ffeeca84','#fee788ac');
+  if(!quietPerimeter)moth(b,692,407,.831,.655,'#77a5959a','#ffeeca84','#fee788ac');
 }
+export const rookEscapement=b=>escapement(b,true);
 function lantern(b,x,y,scale,angle,colour){
   const {group,round,fill,line,rect,oval,spot}=b;
   group(x,y,angle,scale,()=>{

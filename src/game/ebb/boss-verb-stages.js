@@ -8,7 +8,7 @@ import {plateRoom,silverPlate,silverPlan,plateHalf,plateLong,plateHold,platePowe
 import {whaleCourt} from './whale-pressure.js';
 import {crosswash,washPlan,washOuter,washSpan,washTime,washPower,validWash} from './whale-crosswash.js';
 import {traceRoom,traceKind,traceRadius,traceTravel,tracePlan,validTrace} from './borrowed-ink-trace.js';
-import {reedRoom,reedVoice,reedScore,reedTravel,reedWidth,validReed} from './carillon-reeds.js';
+import {reedRoom,reedVoice,reedScore,reedTravel,reedWidth,openingReedWidth,openingReedPlan,validReed} from './carillon-reeds.js';
 import {ahead,clear,direction,dist,PI,clamp} from '../land.js';
 import {prismHold,prismKind,prismPlan,prismWidth,validPrism} from './silver-prism.js';
 import {graftKind,graftLife,graftPlan,graftWidth,validGraft} from './grafted-bud.js';
@@ -80,7 +80,8 @@ function gutterPlan(s,e,p){
 // non-fan controls, existing active saves and invalid corner poses are untouched.
 export const pendingWetVerse=s=>s.fight?.strokes?.some(z=>!z.cut&&z.life>z.t&&["ink","seal"].includes(z.kind));
 export function stageBossVerb(s,e,a){
- if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||moves[e.model]!==a.id)return false;
+ const firstReed=e.model==='Carillon'&&a.id==='tuneSeat';
+ if(!s.fight?.signatureVerbs||scoreRooms[e.model]!==s.id||(!firstReed&&moves[e.model]!==a.id))return false;
  if(e.model==='Postmistress'){
   if(e.phase!==1||s.fight.strokes?.some(z=>z.kind==='letterfold'&&!z.cut&&z.life>z.t))return false;
   const plan=packetPlan(e,s.p);
@@ -113,6 +114,18 @@ export function stageBossVerb(s,e,a){
   a.recovery=Math.max(a.recovery,1.11);
   drawStroke(s,e,glazeRunKind,plan.base,glazeRunWidth,clock(s,a.wind),glazeRunTravel+.02,13,{
    shape:glazeRunKind,a:plan.a,reach:plan.reach,tone:'ceramic',verbStep:1,verbBeat:a.verbBeat
+  });
+  return true;
+ }
+ if(firstReed){
+  if(e.phase!==1||s.fight.reedOpening!==1)return false;
+  const q=openingReedPlan(s,e,s.p);
+  if(!q)return false;
+  a.verbBeat=++s.serial;a.locked=true;a.a=direction(e,q.b);
+  a.recovery=Math.max(a.recovery,1.11);
+  s.fight.special=Math.max(s.fight.special,a.wind+reedTravel+.10);
+  drawStroke(s,e,reedVoice,q.b,openingReedWidth,clock(s,a.wind),reedTravel+.06,13,{
+   shape:reedVoice,a:q.a,reach:q.reach,reedSeat:q.i,tone:'umber',verbBeat:a.verbBeat,verbStep:1
   });
   return true;
  }
@@ -217,7 +230,7 @@ export const heldVerb=(a,z)=>!!a?.verbBeat&&a.verbBeat===z.verbBeat;
 export function releaseBossVerb(s,e,a){
  if(!a.verbBeat)return false;
  const marks=(s.fight?.strokes||[]).filter(z=>z.owner===e.id&&heldVerb(a,z)&&!z.cut);
- for(const z of marks){z.verbThrown=true;if(z.kind===glazeRunKind)s.fight.glazeRun=2;}
+ for(const z of marks){z.verbThrown=true;if(z.kind===glazeRunKind)s.fight.glazeRun=2;if(z.kind===reedVoice&&z.r===openingReedWidth)s.fight.reedOpening=2;}
  return true;
 }
 export function netRail(z){
@@ -231,11 +244,13 @@ export function validBossVerb(s){
  const b=s.fight,shows=b?.strokes?.filter(z=>z.verbBeat!=null)||[];
  const attacks=s.enemies.filter(e=>e.attack?.verbBeat!=null);
  if(b?.glazeRun!=null&&(![1,2].includes(b.glazeRun)||s.id!==glazeDrawRoom||!['undertowVitrify','encoreVitrify'].includes(b.key)))return false;
+ if(b?.reedOpening!=null&&(![1,2].includes(b.reedOpening)||s.id!==reedRoom||b.key!=='undertowBells'||b.signatureVerbs!==1))return false;
  if(b?.signatureVerbs==null)return !shows.length&&!attacks.length;
  if(!(b.signatureVerbs===1&&Object.values(scoreRooms).includes(s.id)&&[('undertow'+s.id),('encore'+s.id)].includes(b.key)))return false;
  const positive=n=>Number.isSafeInteger(n)&&n>0;
  if(attacks.some(e=>e.attack.inkPose!=null&&(e.attack.inkPose!==1||e.model!=='Shanshui'||!Number.isFinite(e.attack.inkFacing))))return false;
- if(attacks.some(e=>!positive(e.attack.verbBeat)||scoreRooms[e.model]!==s.id||moves[e.model]!==e.attack.id))return false;
+ if(attacks.some(e=>!positive(e.attack.verbBeat)||scoreRooms[e.model]!==s.id||(moves[e.model]!==e.attack.id&&
+   !(e.model==='Carillon'&&e.attack.id==='tuneSeat'&&b.reedOpening!=null))))return false;
  return shows.every(z=>positive(z.verbBeat)&&(z.verbThrown==null||z.verbThrown===true)&&
    (s.id==='Crystal'?
      z.kind===kinds.SnowBride&&z.shape==='iceSweepNet'&&z.verbStep===1&&z.r===.249&&z.reach>=4.46&&z.reach<=10.96&&
@@ -245,7 +260,7 @@ export function validBossVerb(s){
      s.id===orreryRoom?validShutter(z):
      s.id===weightRoom?weightValid(z):
      s.id===traceRoom?validTrace(z):
-     s.id===reedRoom?validReed(z):
+     s.id===reedRoom?validReed(z,b.reedOpening):
      s.id==='Manyfaces'?validPrism(z):
      s.id==='Aurora'?validGraft(z):
      s.id===glazeDrawRoom?(validGlazeDraw(z)||(b.glazeRun!=null&&validGlazeRun(z))):

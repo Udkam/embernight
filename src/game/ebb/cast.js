@@ -165,6 +165,7 @@ export const lowerMoves={
   tuneHarp:arc('试音',.834,.547,4.83,1.617,18,{slide:.569}),
   tuneStrike:blast('落簧',1.184,.884,3.907,22),
   tuneFall:fan('颤音',.948,.86,5,.334,8.813,13),
+  tuneSeat:fan('一程簧',.948,.86,0,0,0,13),
   tuneChase:lunge('强拍',.739,.742,10.824,.994,19),
   cometStreak:lunge('拖芒',.913,.722,9.43,.537,13,{release:.284}),
   flareFall:blast('陨火',1.003,.933,2.422,15),

@@ -1,15 +1,19 @@
-import {Group,Mesh} from '../../vendor/three.min.js';
+import {Group,Mesh,Vector4} from '../../vendor/three.min.js';
 import {paintOnlyLayer} from '../lacquer.js';
 import {carpentry,stain,frame} from './festival-joinery.js';
 import {openEaves} from './harbour-house.js';
 import {mountAuroraBloom} from './aurora-bloom-set.js';
 import {mountGraftedShoot} from './aurora-shoot.js';
 import {mountPaperHome} from './paper-home-set.js';
+import {mountKeepsake} from './spring-keepsake.js';
 import {mountOrchardBeds,orchardBed} from './orchard-growing-bank.js';
 import {shoreProps} from './banks.js';
 import {pondStillness} from './aurora-still.js';
 import {dawnFloor,silverImage,paperGlow} from './aurora-water.js';
 import {fallenBough,ghostVines} from './aurora-bough.js';
+import {springAuroraWood} from './spring-aurora-wood.js';
+import {springFrameBank,springGardenTools} from './spring-aurora-shore.js';
+import {wetGardenStone} from './spring-aurora-bed.js';
 import {coldFrame,rootsAndStone,seedWindow} from './aurora-shore.js';
 
 function slip(b){
@@ -21,28 +25,50 @@ function slip(b){
  beam(at(.298,-.012,.373),at(.596,.147,-.16),.047,.048,'574121');
 }
 
-export function mountDawnGarden(o,batch,light,parts,note){
- const group=new Group(),lamps=[],shade=openEaves(light),still=pondStillness();
+// A stage owns its water. A path can be built before the courtyard, but
+// reflection, basin and all three approaches must see the same uniforms.
+export function gardenPool(o){
+ const still=pondStillness(),water={value:new Vector4()},wake={value:new Vector4()};
+ let state;
+ return {water,wake,get state(){return state;},update(s,f){
+  state=still(s,!!f.reduced);
+  water.value.set(state.clock,state.awake,state.scattered,state.gold);
+  wake.value.set(s.p.x-o.x,s.p.y-o.y,state.wave,state.wet);
+  return state;
+ }};
+}
+export function mountDawnGarden(o,batch,light,parts,note,shared){
+ const pool=shared||gardenPool(o);
+ const group=new Group(),lamps=[],shade=openEaves(light);
  group.position.set(o.x,0,o.y);
- const floor=dawnFloor(light.material()),surface=light.material();
+ const floor=dawnFloor(light.material(),false,pool),surface=light.material();
  floor.uniforms.printGain={value:0};surface.uniforms.printGain={value:0};
- const ground=batch(),walls=batch(),plant=batch(),tool=batch(),window=batch(),trunk=batch(),letter=batch();
+ const spring=!!light.springWater||Object.keys(light.season||{}).length>0;
+ const ground=batch(),walls=batch(),plant=batch(),tool=batch(),window=batch(),letter=batch();
  const shadow=batch(),seeds=batch();
  const add=(mesh,name,flat=false)=>{
   mesh.name=name;if(flat)mesh.layers.set(paintOnlyLayer);
   group.add(mesh);return mesh;
  };
  ground.cap(o.edge,.004,stain('554c3f'));
- coldFrame(o,walls,plant);rootsAndStone(o,tool);
+ if(spring){
+  springFrameBank(o,walls,plant);springGardenTools(o,tool);
+ }else{
+  coldFrame(o,walls,plant);rootsAndStone(o,tool);
+ }
  const lightAt=seedWindow(walls,window);
- fallenBough(trunk);ghostVines(shadow,seeds);slip(letter);
+ ghostVines(shadow,seeds);slip(letter);
  add(ground.bake(floor),'RainGarden',true);
  const dry=paperGlow(light.material(),floor);
+ if(spring){wetGardenStone(dry);wetGardenStone(shade.material);}
  add(walls.bake(dry),'NurseryEmbankment');
  add(plant.bake(surface),'WaterVines');
  add(tool.bake(shade.material),'BrokenPresses');
  const paper=add(window.bake(surface),'DawnWindow');
- const wood=add(trunk.bake(dry),'OverturnedStock');
+ // Only this tree carries longitudinal grain. Leave the bank on paper ink.
+ const trunk=spring?null:batch();
+ if(trunk)fallenBough(trunk);
+ const wood=add(spring?springAuroraWood(paperGlow(light.material(),floor)):trunk.bake(dry),'OverturnedStock');
  const message=add(letter.bake(surface),'OrchardSlip',true);
  message.position.set(note.x-o.x,0,note.y-o.y);
  const mirror=(mesh,name)=>{
@@ -59,19 +85,18 @@ export function mountDawnGarden(o,batch,light,parts,note){
   item.traverse(q=>{if(q.isMesh)q.material=surface;});
   group.add(item);return item;
  };
- const bloom=mountAuroraBloom(o,put),archive=mountPaperHome(o,put);
+ const bloom=mountAuroraBloom(o,put);
+ const archive=spring?mountKeepsake(o,batch,surface,group,'archive'):mountPaperHome(o,put);
  const graft=mountGraftedShoot(o,batch,surface,group);
  const trays=shoreProps(o).filter(orchardBed).map(q=>mountOrchardBeds(o,q,batch,surface,group));
  const lamp={x:o.x+lightAt[0],y:o.y+lightAt[2],z:lightAt[1],w:0};
  const letterLight={x:note.x,y:note.y,z:.648,w:.443};
  const draw=(s,t,f)=>{
-  const state=still(s,!!f.reduced);
+  const state=shared?.state||pool.update(s,f);
   shade.update(s,f);
   shade.material.uniforms.clearance.value=state.fighting?.426:.247;
   bloom(s,f);archive(s,t,f);graft(s,f);
   for(const update of trays)update(s);
-  floor.uniforms.dawnWater.value.set(state.clock,state.awake,state.scattered,state.gold);
-  floor.uniforms.dawnWake.value.set(s.p.x-o.x,s.p.y-o.y,state.wave,state.wet);
   gold.visible=state.gold>.001;
   paper.visible=state.won&&!state.fighting;
   message.visible=paper.visible&&!s.tide.arc.readings.includes(o.id);

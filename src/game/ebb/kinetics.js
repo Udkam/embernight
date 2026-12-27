@@ -1,3 +1,4 @@
+import {poseRookTorque} from './rook-pose.js';
 import {posePruner,prunerSocket} from './aurora-pruner.js';
 import {poseWolf,wolfSocket} from './wolf-cairn-pose.js';
 import {poseEclipseTurn} from './eclipse-pose.js';
@@ -11,15 +12,23 @@ import {poseJudge,judgeSocket} from './jury-pose.js';
 import {braceGecko,glassSocket} from './glass-gesture.js';
 import {poseStrings,hangStrings,stringSocket} from './strings-pose.js';
 import {articulate} from './pantomime.js';
+import {poseCritter} from './spring-critters.js';
+import {poseNailSeal,nailSealSocket} from './spring-nail-seal.js';
 const {sin,cos,abs,min,max,PI}=Math;
 const four=new Set(['backplate','ox','otter','musk','fox','wolf','drifter']);
 const drape=new Set(['brush','shade','fan','judge','marionette','potter','bride','chimes','relic','paperwright','stitch','clipper']);
-export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
+export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false,rookRails=false){
   if(!e.delta)return false;
   const name=e.model,k=e.posture,g=id=>parts[name+id];
+  if(name==='Shanshui'&&g('Body')?.material?.defines?.SPRING_SCRIBE===1){
+    root.userData.brushWeight=groundedBrush(e,root,g,reduced,t);
+    return true;
+  }
+  if(name==='NailSeal'&&g('Body')?.material?.defines?.SPRING_NAIL_SEAL===1)
+    return poseNailSeal(e,root,g,t,pose,walk,move,down,reduced);
   if(name==='WhiteWolf')return poseWolf(e,root,g,t,walk,move,down,reduced);
   const {drive,load,twist,release,cast,follow}=pose;
-  const body=g('Body'),head=g('Head'),breath=sin(t*2.173+e.id);
+  const body=g('Body'),head=g('Head'),breath=sin(t*2.173+e.id),baseY=root.position.y;
   const beat=sin(walk)*move,air=sin(t*(e.fly?5.28:3.61)+e.id);
   const focus=e.phase>1?1:0,burst=e.phaseTime?sin(PI*e.phaseTime/e.leap):0;
   const yaw=e.flank*(load*.48-drive*.66),cyclist=k==='saw'||k==='wheel';
@@ -243,12 +252,16 @@ export function poseLow(e,{root,parts},t,pose,walk,move,down,reduced=false){
   if(name==='ShadowCourt')poseJudge(e,g,t,reduced,down);
   if(name==='Gecko')braceGecko(e,g);
   pivotPose(e,body,root,head,g);
+  if(body.material?.defines?.SPRING_CRITTER===1)poseCritter(e,root,g,t,pose,walk,move,down,reduced,baseY);
   if(k==='marionette')hangStrings(e,g,reduced);
+  if(rookRails&&name==='GearRook')poseRookTorque(e.attack,g,reduced);
   root.userData.brushWeight=e.model==='Shanshui'?groundedBrush(e,root,g,reduced):null;
   return true;
 }
 export function lowerSocket(e,m,place){
   if(!e.delta)return null;
+  if(e.model==='NailSeal'&&m.NailSealBody?.material?.defines?.SPRING_NAIL_SEAL===1)
+    return nailSealSocket(e,m,place);
   if(e.model==='WhiteWolf')return wolfSocket(e,m,place);
   if(e.model==='ShadowCourt')return judgeSocket(e,m,place);
   if(e.model==='Orchardist')return prunerSocket(e,m,place);

@@ -49,7 +49,8 @@ export function paperReceiver(s,id=s.id){
 export function paperReceiverSignal(s,far=false){
  const q=paperReceiver(s);
  if(!q||s.fight||s.cut||s.panel||s.death||s.countdown||dist(s.p,q.pos)>(far?6.35:1.574))return null;
- return {id:'paperReceiver',name:q.receiver,action:q.done?'重读':'走近细看',pos:q.pos};
+ const name=s.spring?(q.key==='archive'?'接住碎瓷的新枝':'水里那只小爪子'):q.receiver;
+ return {id:'paperReceiver',name,action:q.done?'重读':s.spring?'按下爪印':'走近细看',pos:q.pos};
 }
 export function affirmPaper(s){
  const q=paperReceiver(s);

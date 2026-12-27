@@ -3,10 +3,11 @@
 // Use the same support query as movement, including the previous height,
 // body radius, local obstacles and the current set of open shutters.
 import {dist,tideLand} from './land.js';
+import {copySpringFoot} from './ebb/spring-paths.js';
 const {ceil,abs,hypot,max,min,round}=Math;
 const memo=new WeakMap();
 const stride=.153;
-const footprint=p=>({
+const footprint=p=>copySpringFoot(p,{
  x:p.x,y:p.y,r:p.r||.377,floor:p.floor||0,bridge:p.bridge,
  openRoutes:p.openRoutes||0,sluice:p.sluice,freight:p.freight,westWing:p.westWing,
  groveRoot:p.groveRoot,skiff:p.skiff,keelRamp:p.keelRamp,reeved:p.reeved,courtInner:p.courtInner

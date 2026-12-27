@@ -10,7 +10,7 @@ const point=(x,y)=>({x,y,floor:gradeProfile(path.nursery,x,y).floor});
 const base={id:'Petals',p:point(244.57,-131.6)};
 test('the actual raised shared road has both local endpoints, without selecting a global destination',()=>{
  const q=seedhouseRoad(base);
- assert.equal(q.to,'Aurora');assert.equal(q.label,'晓钟花园');
+ assert.equal(q.to,'Aurora');assert.equal(q.label,'映花庭');
  assert.ok(q.pos.x>base.p.x&&q.pos.floor>.8);
  const back=seedhouseRoad({...base,id:'Aurora'});
  assert.equal(back.to,'Petals');assert.ok(back.pos.x<base.p.x);
@@ -21,7 +21,7 @@ test('actual old road preview keeps a pin and preserves the workshop flag and pr
  const s=JSON.parse(readFileSync(process.env.EAVES_FIXTURE+'/145-PetalsToAurora-1-mid.json')).state;
  assert.ok(s.tide.arc.workshops.includes('Petals'));
  assert.equal(s.pin,null);
- assert.match(deepTask(s),/通晓钟花园/);
+ assert.match(deepTask(s),/通映花庭/);
  assert.equal(deepGuide(s).to,'Aurora');
  const marked={...s,pin:'Dewfall'};
  assert.match(deepTask(marked),/垂露亭/);

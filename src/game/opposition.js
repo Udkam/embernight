@@ -8,6 +8,7 @@ import {plateRoom,plateWait,silverPlan} from './ebb/silver-plate.js';
 import {washPlan,washWait} from './ebb/whale-crosswash.js';
 import {ventPlan,ventHits} from './tide/hound-vent.js';
 import {lampPosts} from './tide/foes.js';
+import {openingReedPlan} from './ebb/carillon-reeds.js';
 import {stageBossVerb,releaseBossVerb,pendingWetVerse} from './ebb/boss-verb-stages.js';
 import {orreryKey,heldMooring} from './ebb/orrery-mooring.js';
 import {juryRoom,juryKey,jurySpawnSpot} from './ebb/jury-director.js';
@@ -24,6 +25,7 @@ import {measuring,foldBoss} from './ebb/folded-measure.js';
 import {huntBoss} from './ebb/reed-hunt.js';
 import {exchangeBoss} from './ebb/star-exchange.js';
 import {primeDriftJaw} from './ebb/drift.js';
+import {stepPressGrip} from './ebb/spring-press-trial.js';
 import {rookRoom,rookBoss,rookMarch,rookKey} from './ebb/rook-yard.js';
 import {driftId,turtleKey} from './ebb/drift-layout.js';
 import {sampleSharkWake} from './ebb/shark-wake.js';
@@ -273,6 +275,7 @@ export function engage(s, id, config = {}) {
   if(id===rookRoom&&[rookKey,'encore'+rookRoom].includes(config.key))s.fight.rookRails=1;
   if(id==='Epicycle'&&[orreryKey,'encoreEpicycle'].includes(config.key))s.fight.orreryMooring=1;
   if([postRoom,'Judges','Crystal','DebtStall','Simmer','Aurora','Manyfaces','Bells','Landscape','Vitrify',rookRoom,'Bronchus',plateRoom,'LongWatch','Epicycle','Apron'].includes(id)&&['undertow'+id,'encore'+id].includes(config.key))s.fight.signatureVerbs=1;
+  if(id==='Bells'&&config.key==='undertowBells'&&s.fight.signatureVerbs===1)s.fight.reedOpening=1;
   if(id==='Vitrify'&&['undertowVitrify','encoreVitrify'].includes(config.key)&&s.tide?.chronicle?.modern)s.fight.glazeRun=1;
   if(id===postRoom&&[postKey,'encore'+postRoom].includes(config.key))s.fight.postFlightRules=1;
   if(id===juryRoom&&[juryKey,'encore'+juryRoom].includes(config.key)){
@@ -295,6 +298,10 @@ export function future(s, e) {
   return a ? patterns[a.id] : null;
 }
 export function telegraph(s, e, id) {
+  if(s.fight.reedOpening!=null&&e.model==='Carillon'&&e.phase===1&&(id==='tuneFall'||id==='tuneHarp')){
+    if(openingReedPlan(s,e,s.p,(e.cycle||0)+1))id='tuneSeat';
+    else if(id==='tuneFall')id=dist(e,s.p)>5.166?'tuneChase':'tuneHarp';
+  }
   const spec = patterns[id];
   const p = s.p,
     b = s.fight;
@@ -333,7 +340,10 @@ export function telegraph(s, e, id) {
     e.page++;
     if (e.quote) word(s, e, '映 · ' + spec.name, 'violet', 3.441, 0.694);
   }
-  const wind = spec.wind * (b.practice ? 1.43 : 1) * (s.assist ? 1.142 : 1) * (e.elite ? 0.925 : 1);
+  // Let the paper settle before the point sets. The final red warning,
+  // distance clipped by stone screens and the actual travel time stay put.
+  const dip=s.spring&&s.id==='Landscape'&&e.model==='Shanshui'&&id==='brushDive'?.369:0;
+  const wind = (spec.wind+dip) * (b.practice ? 1.43 : 1) * (s.assist ? 1.142 : 1) * (e.elite ? 0.925 : 1);
   e.ai = 'wind';
   e.cycle++;
   e.side = id === 'twinRight' || id === 'houndHook' || id === 'rake2' || id === 'sweep' || id === 'last' || id === 'back' ? -1 : 1;
@@ -385,6 +395,8 @@ export function telegraph(s, e, id) {
   else if (spec.type === 'ward') voice(s, 'rise', 0.482, 0.817, e);
   else if (spec.type === 'line')
     voice(s, e.model === 'Hound' ? 'roar' : 'guard', 0.329, e.model === 'Hound' ? 1.286 : 0.711, e);
+  else if (e.attack.verbBeat && e.model==='Carillon') voice(s,'stave',.37,.89,e);
+  else if (e.attack.verbBeat && e.model===rookBoss) voice(s,'peg',.31,.91,e);
   else if (spec.type === 'fan') voice(s, e.fly ? 'plume' : 'glide', 0.251, e.boss ? 0.712 : 1.177, e);
   else if (spec.type === 'arc')
     voice(
@@ -431,7 +443,13 @@ function release(s, e, a, spec) {
     effect(s,'smash',a.origin,.41,{tone:'gold',r:2.11});
     return;
   }
-  if(releaseBossVerb(s,e,a)){voice(s,e.model==='YearLion'?'gong':e.model==='Lampcutter'?'hatch':e.model==='SnowBride'?'glide':e.model==='Brewer'||e.model==='BrassWhale'?'keel':'peg',.467,.80,e);return;}
+  if(releaseBossVerb(s,e,a)){
+    if(a.id==='tuneSeat'){
+      const seat=s.fight.strokes.find(z=>z.owner===e.id&&z.verbBeat===a.verbBeat&&z.verbThrown&&!z.cut);
+      if(seat)voice(s,'stave',.467,.80,seat);
+    }else voice(s,e.model==='YearLion'?'gong':e.model==='Lampcutter'?'hatch':e.model==='SnowBride'?'glide':e.model==='Brewer'||e.model==='BrassWhale'?'keel':e.model==='Carillon'?'stave':'peg',.467,.80,e);
+    return;
+  }
   if (spec.type === 'fan') {
     if(a.postFlight){
       a.postAbort=dist(e,a.postFlight.o)>.62;
@@ -921,6 +939,7 @@ function arena(s, e, dt) {
   }
 }
 function brain(s, e, dt) {
+  const gripping=s.fight.pressTrial===1&&stepPressGrip(s,e,dt,strikePlayer);
   if (!e.hp) {
     e.fallen = max(0, e.fallen - dt);
     return;
@@ -946,6 +965,7 @@ function brain(s, e, dt) {
     'scorched',
   ])
     e[k] = max(0, e[k] - dt);
+  if(gripping)return;
   if (e.model==='Hart' || e.pools?.length) echoes(s,e,dt);
   if (e.boss && !s.tide?.voyage) arena(s, e, dt);
   if (e.phaseTime > 0) {

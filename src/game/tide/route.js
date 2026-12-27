@@ -111,7 +111,7 @@ export class TideJourney extends Journey {
       Object.assign(s.p,axle,{dodge:null,swing:null,follow:null,kx:0,ky:0});
       if(s.id==='FloodOffice')s.id='DriftDeck';
     }
-    else s.p.floor=legacyKilnFloor(s)??legacyGradeFloor(s)??s.p.floor;
+    else if(!s.tide.arc?.scroll?.inside)s.p.floor=legacyKilnFloor(s)??legacyGradeFloor(s)??s.p.floor;
     // Old replies can retain breadcrumbs, but a reloaded actor stays at its story post.
     if(s.tide.trail)s.tide.trail=[];
     if(westFreight(s))s.p.westWing=true;
@@ -207,7 +207,8 @@ export class TideJourney extends Journey {
   press(key, ...args) {
     const s = this.s, m = s.panel;
     if (m?.type === 'folio') {
-      if (wardrobePress(m,key)) {
+      if (key==='bag' && m.page===1) return this.close();
+      if (wardrobePress(m,key,s.spring)) {
         this.sound('click',.23);
         return;
       }
@@ -256,6 +257,12 @@ export class TideJourney extends Journey {
     }
     if (m?.type === 'write' && ['accept', 'interact'].includes(key)) return this.select();
     if (!m && (s.countdown || s.tide.turn) && !['pause', 'map'].includes(key)) return;
+    // The direct shortcut needs the same turntable, gestures and return
+    // target as opening the equipment leaf via the chart.
+    if (!m && key==='bag' && s.run && !s.cut && !s.death && s.p.hp) {
+      this.map();
+      return this.switchPage(1);
+    }
     return super.press(key, ...args);
   }
   close() {

@@ -10,8 +10,9 @@ import {axleBends,axleRim,lungWay} from './iron-lung-way.js';
 import {teaKilnWay} from './tea-kiln-way.js';
 import {clockBackchannel,clockBackGate,clockBackReady,clockBackWay} from './clock-backchannel.js';
 import {inkWay} from './ink-waterways.js';
+import {springLetter} from './spring-story.js';
 import {backstageWay} from './backstage.js';
-import {nurseryWay} from './nursery-way.js';
+import {nurseryWay,seedTerrace,rainTerrace,rootSpan,rootReady,rootGate} from './nursery-way.js';
 import {observatoryWay} from './observatory-way.js';
 import {netWalk,netGate,netBends,netOpen,netRise} from './mayfly-net.js';
 import {machineWay,serviceGate,serviceSlug,serviceOpen,serviceEnd,serviceHome} from './machine-cut.js';
@@ -73,7 +74,7 @@ export const books = [
    clue:'冰上有两套足迹，三趾朝前，五趾往回。',reply:'「她说总得有人把绳子从那一头拉紧。她就是那个人。」',
    rows:[
     ['Crust','初霜湾','First Frost', [['Otter','Icicle'],['Fox','Otter']], '冰棱锁步后再横闪','窄窄的冰辙里躺着一根红毛线。你把它拴在手腕上。'],
-    ['Moraine','逐雪峰','The Moraine', [['Musk','Icicle'],['Icicle','Fox']], '等鹿刨冰，向角外躲','桦树上刻着两行相反的箭头。向下那行矮得出奇。'],
+    ['Moraine','逐雪峰','The Moraine', [['Musk','Icicle'],['Icicle','Fox']], '把鹿引向冰鸟，角低再闪','桦树上刻着两行相反的箭头。向下那行矮得出奇。'],
     ['Float','漂灯湖','Lesser Floes', [['Fox','Otter','Otter']], '两道爪印要躲，狐扑可弹','冰下数得清七盏灯。踩到第八块冰，水里亮了一下。'],
     ['Muzzle','狼烟塔','Wolf Cairn', [['WhiteWolf']], '引开两扑，避过冰上爪痕再追','狼把绳头吐给你，鼻尖在绳结上拱了一下。'],
     ['Snowdrift','盐雪台','Salt Snow', [['Musk','Puffer'],['Fox','Musk','Icicle']], '别把霜痕铺在回头路上','松软的雪堆里埋着一个孤零零的手套。内侧绣着一只鱼。'],
@@ -211,6 +212,7 @@ for(const [b,run] of ribbons.entries()){
   road(left,right,b%2?3.448:4.124,b%2?-1.808:2.358);
   if(b===1||b===3||b===5)road(right,garden,3.716,b%3?2.322:-2.45);
 }
+export const gardenRoot=rootSpan(crossings[seedTerrace],crossings[rainTerrace]);
 ground('ReelFoyer',478.22,-84.37,'回片廊','The Rewinding Landing',1,10,[],
   '从东侧绞柄放开封幕','门背后还夹着一张从未寄出的戏票。','lobby');
 ground('LampCinema',468.13,-116.48,'丢帧戏院','The Missing Frame',1,11,[['Lampcutter']],
@@ -322,6 +324,7 @@ export const crossWays=s=>{
     (a.marketOpen&&finished(s,'Firetrail')?foilGate.toll:0)|
     (fairDoors(s)?freightGate:0)|
     (shadowRaised(s)?shadowWingGate:0)|
+    (rootReady(s)?rootGate:0)|
     (a.marketReceipt&&finished(s,counterRoom)?foilGate.reopened:0)|
     (finished(s,'LampCinema')&&finished(s,'Landscape')?doubleGate:0)|
     (s.tide.chronicle?.paperInvite&&finished(s,'Registry')?paperGates.reaching:0)|
@@ -343,6 +346,7 @@ export function keyhole(s,id) {
   if(id===counterRoom)return crossWays(s)&foilGate.toll?'':'先在票窗盖早到章';
   if(id===doubleId)return crossWays(s)&doubleGate?'':'分别过无边卷与丢帧戏院，再走上墨幕渡场';
   if(id===lockCourt)return '';
+  if(id==='Registry'&&springLetter(s))return '';
   if(id===paperHomeRoom)return crossWays(s)&paperGates.reaching?'':'从断印台西侧带一页纸来';
   const {book,slot}=islands[id],nodes=books[book].rows,done=i=>finished(s,nodes[i][0]);
   if(islands[id].outer){

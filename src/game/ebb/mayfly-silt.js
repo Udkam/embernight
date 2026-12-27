@@ -1,5 +1,6 @@
 import {pigments,soak} from '../shore-pigment.js';
 import {channel} from './mayfly-light.js';
+import {gardenSurface} from './garden-slate.js';
 
 // One tidal stain for the ground, all four mouths and the low mud shelf.
 // Its pools follow the same bow as the moving reflections. Do not draw a
@@ -39,7 +40,16 @@ const shoal=`
   mud*=.719+.237*churn+.268*stain;
   mud=rubbed(mud,feet+vec2(.16*oz,.106*ox),false,.733);
   mud*=1.-.247*wet;
+  // A Y of worn stone leads to the actual two nursery exits. The old
+  // waterline, reflections and lamp inscriptions stay above the paving.
+  float rise=abs(ox+1.04-.017*oz+.43*sin(.61*oz));
+  float turn=abs(oz+.276*ox+.37*sin(.58*ox));
+  float route=min(rise+.69*max(0.,oz-1.89),turn+.91*max(0.,-ox-4.));
+  float way=1.-smoothstep(1.03,4.95,route+.84*roughness);
+  float yard=1.-smoothstep(1.26,7.64,r+.73*roughness);
+  mud=gardenSlates(world.xz,mud,.123+.887*max(way,yard),wet,1.,.983-.297*liveFight);
   vec3 ink=vec3(.043,.092,.126)+vec3(.089,.074,.067)*silt;
+  ink+=vec3(.012,.109,.116)*gardenSun;
   float shine=smoothstep(.621,.931,grit(feet*vec2(2.373,14.43)+silt*.78));
   ink+=vec3(.092,.104,.101)*shine*(.213+.787*churn);
   vec3 bed=mix(mud,ink,water)+rim*vec3(.106,.112,.093);
@@ -64,7 +74,7 @@ export function siltyFloor(m,loaded=false){
  m.uniforms.liveFight={value:0};
  if(!loaded){pigments(m);soak();}
  if(m.fragmentShader)m.fragmentShader='uniform float liveFight;\n'+
-  m.fragmentShader.replace('if(wick.w>.001)',shoal+'if(wick.w>.001)');
+  gardenSurface(m.fragmentShader).replace('if(wick.w>.001)',shoal+'if(wick.w>.001)');
  return m;
 }
 

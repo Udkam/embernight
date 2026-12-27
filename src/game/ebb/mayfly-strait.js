@@ -115,6 +115,8 @@ export function mountReedCauseway(link,batch,light){
    c*=.833+.332*grain;
    c=mix(c,vec3(.037,.065,.069)+.421*c,damp*.61);
    c*=1.-.49*bank;
+   float join=smoothstep(11.93,16.47,length(world.xz-vec2(227.,-91.)));
+   c=gardenSlates(world.xz,c,1.-bank,.14+.56*bank,h,.857*join*smoothstep(-.371,-.084,world.y));
    c=mix(c,vec3(.026,.031,.065)+.27*c,.735*(1.-smoothstep(-1.112,-.146,world.y)));
   }
   ${sharedLoam}

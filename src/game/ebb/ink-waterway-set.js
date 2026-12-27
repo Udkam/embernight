@@ -6,7 +6,7 @@ const {hypot,sin,cos,min,max}=Math;
 const lowerPalette=['4e5658','625951','7d7664'];
 const pressPalette=['636658','6a6154','96896e'];
 const postalPalette=['424e53','656a60','8a7e69'];
-export function buildInkWaterway(b,way){
+export function buildInkWaterway(b,way,finish){
  const o=way.ink,post=o.kind==='post sorting',low=o.kind==='lower'||post,pal=post?postalPalette:low?lowerPalette:pressPalette;
  const [a,c,y,z]=o.bounds;
  contourSkin(b,{bounds:[a-.23,c+.23,y-.23,z+.23],pitch:.178,footer:pal[0],drop:1.89,
@@ -42,6 +42,7 @@ export function buildInkWaterway(b,way){
     return {colour:warm>.35?pal[2]:pal[1],shade:.9+.078*warm+.025*sin(p.x*.348+p.y*.697)+.019*cos(p.x*.876-p.y*.392)};
    },
  });
+ if(finish)return finish(b,way);
  // One folded retaining lip follows the actual low trough. The higher
  // press path has a narrow receiving rim instead, away from its clay tread.
  const q=o.points;
@@ -56,8 +57,8 @@ export function buildInkWaterway(b,way){
   b.facet([lip(a0,a[2]+height),lip(f0,b0[2]+height),lip(f1,b0[2]+height+.076),lip(a1,a[2]+height+.076)],pal[1],true,0,.877);
  }
 }
-export function mountInkWaterway(way,batch,light){
- const b=batch(),mat=light.material();buildInkWaterway(b,way);
+export function mountInkWaterway(way,batch,light,finish){
+ const b=batch(),mat=light.material();buildInkWaterway(b,way,finish);
  const q=b.bake(mat),root=new T.Group();root.add(q);
  root.name='InkWay105_'+way.slug;root.userData.drawInk=()=>[];
  return root;

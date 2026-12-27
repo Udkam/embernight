@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three.min.js';
 import {turnToThree} from '../swordsman.js';
+import {performScribe} from './spring-scribe-acting.js';
 const limit=(n,a,b)=>Math.min(b,Math.max(a,n)),smooth=n=>{const v=limit(n,0,1);return v*v*(3-2*v);};
 const between=(v,a,b)=>smooth((v-a)/(b-a));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -30,7 +31,26 @@ function support(leg){
  for(let j=0;j<p.count;j++)low=Math.min(low,m[1]*p.getX(j)+m[5]*p.getY(j)+m[9]*p.getZ(j)+m[13]);
  return low;
 }
-export function groundedBrush(e,root,part,reduced){
+
+// ArmL carries both the wrist and the entire brush. With yaw and roll
+// fixed, world tip height is C + A*cos(pitch) + B*sin(pitch). Use the
+// forward branch for the spring brush, the original elbow for the old rig.
+function tipPitch(arm,want,branch){
+ const sample=x=>{arm.rotation.x=x;return height(arm);};
+ const top=sample(0),back=sample(Math.PI),C=(top+back)*.5,A=(top-back)*.5;
+ const B=sample(Math.PI*.5)-C,amp=Math.hypot(A,B);
+ const turn=amp>.001?Math.acos(limit((want-C)/amp,-1,1)):0;
+ return Math.atan2(B,A)+branch*turn;
+}
+
+export function groundedBrush(e,root,part,reduced,t=e.age||0){
+ if(part('Body')?.material?.defines?.SPRING_SCRIBE===1){
+  const a=e.attack;
+  const trace=a?.id==='flyingInk'&&a.inkPose&&a.verbBeat?brushFrames(a,reduced):null;
+  const weight=performScribe(e,root,part,t,reduced,trace,tipPitch);
+  if(weight)weight.sole=Math.min(support(part('LegL')),support(part('LegR')));
+  return weight;
+ }
  const a=e.attack;
  if(!a?.inkPose||a.id!=='flyingInk'||!a.verbBeat)return null;
  const body=part('Body'),head=part('Head'),pen=part('ArmL'),hand=part('ArmR'),
@@ -63,17 +83,9 @@ export function groundedBrush(e,root,part,reduced){
  const blend=strength*vertical;
  pen.rotation.y=mix(pen.rotation.y,1.04*f.set-1.21*f.track+.28*f.rise,blend);
  pen.rotation.z=mix(pen.rotation.z,-.24-.37*f.set+.31*f.track,blend);
- // With parent, yaw and roll fixed, the vertical socket position is
- // C+A*cos(x)+B*sin(x). Stay on the authored inward elbow branch;
- // the shorter alternative midway can snap a joint by a radian.
- const evaluate=x=>{pen.rotation.x=x;return height(pen);};
- const leftHeight=evaluate(0),rightHeight=evaluate(Math.PI);
- const C=(leftHeight+rightHeight)*.5,A=(leftHeight-rightHeight)*.5;
- const B=evaluate(Math.PI*.5)-C,amp=Math.hypot(A,B), phase=Math.atan2(B,A);
- const turn=amp>.001?Math.acos(limit((want-C)/amp,-1,1)):0;
  const nearby=n=>original+limit(Math.atan2(Math.sin(n-original),Math.cos(n-original)),-1.14,1.14);
 
- const x=nearby(phase-turn);
+ const x=nearby(tipPitch(pen,want,-1));
  pen.rotation.x=mix(original,x,vertical);
  return {floor,pitch:pen.rotation.x,tip:height(pen),sole:Math.min(support(left)??floor,support(right)??floor),...f};
 }

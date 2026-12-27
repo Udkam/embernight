@@ -1,4 +1,8 @@
 import {proofNote} from './receipt.js';
+import {paintedRoom,scrollSignal,scrollClue} from './spring-scroll-path.js';
+import {scrollState} from './spring-scroll-foot.js';
+import {springScene,springErrand,recipients} from './spring-story.js';
+import {pressGrip} from './spring-press-trial.js';
 import {orchardCue,orchardRoom} from './aurora-bloom.js';
 import {curtainCue} from './apron-brake.js';
 import {juryHint} from './jury-mask.js';
@@ -33,6 +37,7 @@ import {canEncore,rally,rallyTarget,battleName} from './rally.js';
 import {squadLabel} from './squad.js';
 import {catchCue} from './catch-cue.js';
 import {floeCue} from './floe-cue.js';
+import {summitCue} from './summit-cue.js';
 import {washTactic} from './wash-reading.js';
 import {quayHint,paperReturn} from './ink-quay-read.js';
 import {proofCue} from './proof-read.js';
@@ -53,7 +58,7 @@ import {lockHint,shiftCard} from './lock-watch.js';
 import {lockCourt} from './lock-layout.js';
 import {basinSignal,basinWitnessSignal} from './under-ledger.js';
 import {paperSignal,paperScore,paperPractice} from './paper-road.js';
-import {docketHint,docketSignal} from './docket.js';
+import {docketHint,docketSignal,docketBench} from './docket.js';
 import {iceHint} from './ice-relay.js';
 import {thresholdSignal} from './bell-threshold.js';
 import {scaleClue} from './counter-scale.js';
@@ -91,6 +96,7 @@ export function letter(id) {
 export function deepSignal(s,far=false) {
   const {id,p,tide:{arc:a}}=s,o=islands[id];
   if(!o||!a||s.cut||s.panel?.type==='retry'||s.fight||s.death||s.countdown)return null;
+  if(paintedRoom(s))return scrollSignal(s,far);
   if(hauling(s))return null;
   const fish=carpSignal(s,far);if(fish)return fish;
   if(far&&petalLanding(s))return null;
@@ -103,7 +109,17 @@ export function deepSignal(s,far=false) {
     if(q)return {id:'bowl',name:q.name,action:q.now?'应一声':q.done?'已入席':'还没轮到',pos:q};
   }
   const basin=s.id===heart?[basinSignal(s,far),basinWitnessSignal(s,far)].filter(Boolean).sort((q,r)=>dist(p,q.pos)-dist(p,r.pos))[0]:null;
-  const dry=basin||paperSignal(s)||docketSignal(s)||paperHomeSignal(s,far)||paperInviteSignal(s,far)||paperReceiverSignal(s,far)||skySignal(s,far)||thresholdSignal(s,far);if(dry)return dry;
+  const dry=basin||paperSignal(s)||docketSignal(s)||paperHomeSignal(s,far)||paperInviteSignal(s,far)||paperReceiverSignal(s,far)||skySignal(s,far)||thresholdSignal(s,far);
+  if(dry){
+    if(s.spring){
+      const c=s.tide.chronicle;
+      if(dry.id==='docketProof')return {...dry,name:'笔架下的画',action:'挑一张'};
+      if(dry.id==='paperInvite')return {...dry,name:'月门',action:'取画去藏名檐'};
+      if(dry.id==='paperRelay')return {...dry,name:'系黄布的木夹',action:c.paperHome?'再看一眼':'挂画'};
+      if(dry.id==='paperReceiver')return {...dry,name:recipients[c.paperHome].name,action:c.paperHanded?'再看一眼':'按下爪印'};
+    }
+    return dry;
+  }
   const card=shiftCard(s);
   if(card&&a.lockFirst&&!a.lockSigned&&dist(s.p,card)<(far?10:1.91))
     return {id:'lockCard',name:'交班牌',action:'签下一更',pos:card};
@@ -180,8 +196,10 @@ export function deepSignal(s,far=false) {
   return mark||null;
 }
 export function deepMarker(s,id){
+  if(scrollState(s))return null;
   const o=islands[id];
   if(!o)return null;
+  if(id==='Registry'&&springErrand(s)?.desk)return {key:'docketProof',name:'笔架下的画',pos:docketBench,icon:'bell'};
   if(id===paperHomeRoom)return {key:'paperRelay',name:o.zh,pos:paperAt(),icon:'bell'};
   const paper=paperReceiver(s,id);
   if(paper&&!paper.done)return {key:'paperReceiver',name:paper.receiver,pos:paper.pos,icon:'bell'};
@@ -193,12 +211,29 @@ export function deepMarker(s,id){
 }
 export function deepTask(s){
   const o=islands[s.id],a=s.tide.arc;
+  if(paintedRoom(s)&&!s.fight&&!s.cut&&!s.death)return scrollClue(s);
   const seal=sluiceText(s);if(seal)return seal;
   const lower=lowerPass(s);if(lower)return lower.clue;
+  const errand=springErrand(s);
+  if(errand&&(!s.pin||s.pin===errand.id)&&
+    (s.id!=='Dewfall'||finished(s,s.id)||errand.done||errand.id===s.id))return errand.clue;
   if(paperAside(s))return paperAside(s);
   if(s.id==='Proof'){const cue=proofCue(s);if(cue)return cue;}
   if(s.id===driftId&&driftClue(s))return driftClue(s);
   const stage=s.fight?.strokes||[];
+  if(s.spring&&s.fight){
+    const grip=pressGrip(s);
+    if(grip){
+      if(grip.stage==='wind')return '合印不可格挡   ·   侧闪出朱线';
+      if(grip.stage==='recover')return grip.land?'印官收势   ·   起身后反击':'双印扑空   ·   趁现在反击';
+      return '合印   ·   落地后留意白槽';
+    }
+    if(s.id==='Landscape'){
+      const a=s.enemies.find(e=>e.hp&&e.model==='Shanshui')?.attack;
+      if(a?.id==='brushDive'&&a.stage==='wind')
+        return a.locked?'笔锋已定   ·   向两侧闪开':'画师藏进墨里   ·   看笔尖';
+    }
+  }
   const postal=s.id==='Posthouse'&&s.enemies.find(q=>q.hp&&q.attack?.postFlight&&!q.attack.postAbort)?.attack;
   if(postal?.stage==='wind')return '燕翼循签掠过，两条边线之外可走';
   if(postal?.stage==='recover')return '燕足着地 · 可近身回击';
@@ -234,6 +269,7 @@ export function deepTask(s){
     if(fan)return fan.locked?'印已定，绕开脚印':'开扇供印，先打断一翼';
     const lock=catchCue(s);if(lock)return lock;
     const floe=floeCue(s);if(floe)return floe;
+    const summit=summitCue(s);if(summit)return summit;
     const tactic=squadLabel(s);if(tactic)return tactic;
     if(b.key===reel){
       const mark=b.strokes?.find(q=>!q.hit&&!q.rested&&q.t>= (q.veiled||0));
@@ -261,12 +297,19 @@ export function deepTask(s){
     if(boss?.model==='Shanshui'&&boss.phase>1)return '过纸白，避旧脚印';
     if(s.id==='Turret'){const cue=rackCue(s);if(cue)return cue;}
     if(s.id==='Judges'){const cue=juryHint(s);if(cue)return cue;}
+    if(s.spring&&s.id==='Registry'&&boss?.model==='NailSeal'){
+      const a=boss.attack;
+      if(a&&(a.stage==='wind'||a.stage==='live')){
+        if(a.id==='redDocket'&&!a.contact)return a.stage==='wind'?'重审   ·   红印落下前向侧面闪':'避开印官面前的朱墨';
+        if(a.id==='edict'&&!a.contact)return '双印齐落   ·   先避开印面';
+      }
+    }
     const v=b.verse;
     if(v&&!v.opened&&(o.outer||s.id==='Apron'||s.id==='Flue'))return o.rule;
     if(v&&!v.opened&&v.face===6)return '第七声   ·   往空灯下跑';
     if(v&&!v.opened)return ['避朱印，笔断处回身','冲断提线，或绕到光背后','避开金裂，等窑火熄下去','跟着足迹走进净地','避开轨道，再往里走','看月缺，别停在星环上'][v.face]||o.rule;
     if(v?.lift&&v.age<v.opening+.927)return '破阵   ·   趁缺口追击';
-    if (a.ring===2)return '重击还一响，可清面前的飞弹';
+    if (a.ring===2)return s.spring?'重击回枝，打散迎面的飞弹':'重击还一响，可清面前的飞弹';
     if(o.id==='Dust')return dustCue(s);
     return o.rule;
   }
@@ -310,6 +353,7 @@ export function deepTask(s){
   if(!s.pin&&unansweredBell(s))return quest?.clue||bellGoal(s);
   if(!s.pin&&uncollected(s,s.id)&&s.id==='Umbra')return '月相刻台还有一封寄笺';
   if(!s.pin&&s.id==='LongWatch'&&uncollected(s,s.id)&&!finished(s,'HourDrum'))return '先取寄笺 · 百灯廊合拍后可投信';
+  if(!s.pin&&springScene(s)?.letter&&uncollected(s,s.id))return springScene(s).letter;
   if(!s.pin&&uncollected(s,s.id))return o.slot===8?'取走庭主的信，寄给岸上的孩子':
     charmProgress(s).available?'捡起寄笺 · 已收 '+a.readings.length+' / 48':'捡起寄笺 · 可收入航簿重读';
   if(delivery)return delivery.gate+' · 再去'+islands[delivery.court].zh;
@@ -422,6 +466,7 @@ function gradedShoreGuide(s,goal,clue){
 }
 
 export function deepGuide(s){
+  if(scrollState(s))return null;
   if(!s.pin&&(offeredSeal(s)||followingInk(s)))return null;
   if(hauling(s)||soupInHand(s))return null;
   if(petalLanding(s)&&!deepSignal(s))return null;
@@ -431,6 +476,18 @@ function nextGuide(s){
   if(s.fight||s.cut||s.death||!s.run)return null;
   const lower=lowerGuide(s);if(lower)return lower;
   const {id,p}=s,room=areas[id],qgoal=journeyGoal(s),a=s.tide.arc;
+  const order=springErrand(s),errand=order&&(!s.pin||s.pin===order.id)?order:null;
+  if(errand?.done)return null;
+  if(errand?.id===id){
+    const receiver=paperReceiver(s);
+    const aim=errand.desk?docketBench:receiver&&!receiver.done?receiver.pos:null;
+    if(aim){
+      if(dist(p,aim)<(errand.desk?1.36:1.51))return null;
+      const line=pathAround(id,p,aim,false);
+      return {goal:id,to:id,label:errand.desk?'笔架下的画':recipients[receiver.key].name,
+        local:true,line,pos:line[0]||aim,road:null,clue:errand.clue};
+    }
+  }
   if(id===paperHomeRoom&&!paperLand(s)){
     const aim=paperAt();if(dist(p,aim)<1.46)return null;
     const line=pathAround(id,p,aim,false);
@@ -443,7 +500,7 @@ function nextGuide(s){
   const delivery=mailWaypoint(s,s.pin);
   const lane=yardTrip(s,delivery?.id||s.pin);
   if(lane)return tripGuide(s,lane);
-  const goal=delivery?.id||s.pin||((chosen||a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||localTarget(s);
+  const goal=delivery?.id||s.pin||errand?.id||((chosen||a.epilogue||emblems(s).length>=4||id===heart)?relay:null)||localTarget(s);
   const target=islands[goal];if(!target)return null;
   const remote=canalRoom(id)&&qgoal?.id!==goal&&qgoal?.id!==last;
   const clue=delivery?delivery.gate+' · 再去'+islands[delivery.court].zh:!s.pin&&!remote?qgoal?.clue:null;
@@ -457,7 +514,7 @@ function nextGuide(s){
     line.push(...pathAround(id,p,child,false));
     return {goal:id,to:id,label:child.name,local:true,line,pos:line[0]||child,road:null};
   }
-  if(!s.pin&&!unansweredBell(s)&&uncollected(s,id)){
+  if(!s.pin&&(!errand||errand.id===id)&&!unansweredBell(s)&&uncollected(s,id)){
     const q=letter(id);
     if(dist(p,q)<1.969)return null;
     line.push(...pathAround(id,p,q,false));

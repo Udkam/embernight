@@ -35,7 +35,7 @@ export function washLips(b){
 
 // A crib of bent lengths of timber retains the collapsed southern shoulder.
 // The smooth north cut is continuous with the real, lowered nursery path.
-export function riverWall(o,b){
+export function riverWall(o,b,openSouth=false){
  const {face,beam}=carpentry(b),rows=[];
  for(const [i,p]of o.edge.entries()){
   const q=o.edge[(i+1)%o.edge.length],n=Math.ceil(hypot(p[0]-q[0],p[1]-q[1])/.378);
@@ -49,8 +49,14 @@ export function riverWall(o,b){
     toe(.385+width*.246,-.446+low*.337),toe(.62*width+.223,-.723+.53*low*ripple),
     toe(.82*width+.358,water+.286*ripple+.165*low),toe(width*1.237+.447,water-.047),
     toe(width*1.491+.493,water-.396)];
+   // Only the spring outlet has a second, eroded channel. Tuck the old
+   // toe beneath that cut while retaining the exact island edge.
+   if(openSouth&&y>9.7)for(let k=2;k<=5;k++){
+    const p=row[k],weight=clip(min(p[0]+3.99,1.88-p[0])*1.32);
+    p[1]-=weight*(k===2?.29:.8);
+   }
    rows.push(row);
-   if(low>.68&&u%6!==2){
+   if(low>.68&&u%6!==2&&!(openSouth&&x> -5.33)){
     const k=row[4],t=ripple+.623;
     for(let c=0;c<7;c++){
      const base=[k[0]+.031*c,k[1]-.045,k[2]+c*.057];
@@ -66,7 +72,7 @@ export function riverWall(o,b){
   const q=rows[(i+1)%rows.length];
   for(const [j,c]of ['4c4136','463e34','524230','40372d','444131','2c3833','25313a'].entries())
    face([p[j],q[j],q[j+1],p[j+1]],c,0,.85+.145*sin(i*.707+1.41*j));
-  if(p[0][2]<5.74||sin(i*.221)>.62)return;
+  if(p[0][2]<5.74||sin(i*.221)>.62||openSouth&&p[0][0]> -5.33)return;
   const w=interp(p[2],p[3],.46),z=interp(q[2],q[3],.46);
   beam(w,z,.239,.171,'423329');
  });

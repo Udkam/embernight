@@ -12,6 +12,7 @@ import {rookFooting} from './ebb/rook-bastion-footing.js';
 import {catchFooting} from './ebb/catch-floor.js';
 import {wickGround} from './ebb/wick-ground.js';
 import {propFloor} from './ebb/prop-room-ground.js';
+import {storeGround} from './ebb/reel-warehouse-ground.js';
 import {gradeProfile} from './ebb/graded-path.js';
 
 // A carpenter lays one continuous floor, irrespective of the shape
@@ -291,7 +292,7 @@ function fallbackRoad(b,way,h,finish){
 export function mountTerrain(scene,batch,light){
  const material=terrainCoat(light),entries=[];
  let pottery;
- let screenWood,pressWood;
+ let screenWood,pressWood,filmWood;
  let printed=false;
  function entry(id,region,x,y,w,z,build,kind){
   entries.push({id,region,x,y,w,z,build,kind,mesh:null});
@@ -301,6 +302,9 @@ export function mountTerrain(scene,batch,light){
    b=>layPlot(b,lot),lot.finish);
  }
  for(const id of oldBanks){
+  // The drying bank includes every old foyer corner at full height.
+  // Do not place the buried twelve-sided plate back over the planks.
+  if(id==='ReelFoyer')continue;
   const o=islands[id];if(!o)continue;
   const kind=floors[id]||'basalt',loop=o.edge.map(([x,y])=>[x+o.x,y+o.y]);
   entry(id,null,o.x,o.y,23,23,b=>{
@@ -347,6 +351,7 @@ export function mountTerrain(scene,batch,light){
     const b=batch();row.build(b);
     const coat=row.kind==='terracotta'?(pottery??=slurryCoat(terrainCoat(light))).material:
      row.kind==='wick'?(screenWood??=wickGround(light)):
+     row.kind==='film'?(filmWood??=storeGround(light)):
      row.kind==='press'?(pressWood??=propFloor(light)):material;
     row.mesh=top(b.bake(coat),row.kind);row.mesh.name='Street · '+id;scene.add(row.mesh);
    }

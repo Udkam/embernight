@@ -5,6 +5,7 @@ import { bells, onScreenLine } from './contact.js';
 import { visualRedirect } from './readable-motion.js';
 import { moves } from './catalog.js';
 import {carriedMove} from './lock-memory.js';
+import {belowInk} from './ebb/spring-ink-step.js';
 
 const alive = (e) => e.hp > 0 && e.targetable!==false && !(e.gather > 0.18 || e.phaseTime > 0);
 const available = (s) => [...s.enemies, ...bells(s)];
@@ -53,16 +54,17 @@ export function underCursor(s, view, pt) {
   let best = 1,
     id = 0;
   for (const e of available(s)) {
-    if (!alive(e)) continue;
+    if (!alive(e)||belowInk(s,e)) continue;
     if (s.tide && !onScreenLine(s, s.p, e)) continue;
     const base = (e.z || 0) + (e.floor || 0);
     const height =
       e.kind === 'bell' ? 2.38 : e.model === 'Moth' || e.model === 'Beetle' ? 1.12 : e.boss ? 3.33 : 2.05;
     const lo = view.project(e.x, e.y, base + 0.18),
       hi = view.project(e.x, e.y, base + height);
+    if(lo.w<.076||hi.w<.076)continue;
     const dx = pt.x - lo.x,
       dy = pt.y - clamp(pt.y, hi.y, lo.y);
-    const radius = max(5, view.viewport.scaleX * (e.r + 0.087));
+    const radius = max(5, view.viewport.scaleX * (e.r + 0.087)/(view.viewport.shoulder?(lo.w+hi.w)*.5:1));
     const w =
       Math.hypot(dx, dy) / radius + (0.097 * abs(pt.y - (lo.y + hi.y) / 2)) / (radius + abs(lo.y - hi.y));
     if (w < best && onScreenLine(s, s.p, e)) {
@@ -77,6 +79,7 @@ export function underCursor(s, view, pt) {
 // assisted attack or a line through a pillar.
 export function lockCandidate(s,e,range,screen){
   if(!e||!alive(e)||e.transform||e.targetable===false||e.decoy||e.fake||e.illusion||e.ghostOf||
+     s.locked!==e.id&&belowInk(s,e)||
      e.kind==='bell'||e.kind==='prop'||dist(s.p,e)-e.r>range)return false;
   return onScreenLine(s,s.p,e)&&(!screen||screen(e));
 }
@@ -124,7 +127,7 @@ export function selectMark(s, heading, range, mode = 'free', opts = {}) {
     target = null;
   for (const e of available(s)) {
     if (
-      !alive(e) ||
+      !alive(e) || belowInk(s,e) ||
       (opts.broken && !e.stagger) ||
       (opts.foes && e.kind === 'bell') ||
       opts.ignore?.includes(e.id)

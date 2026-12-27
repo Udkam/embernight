@@ -9,6 +9,7 @@ import {insetBasin,splitLeaves} from './petal-basin.js';
 import {gardenTerrace} from './petal-trellis.js';
 import {coldBanks,waterFlowers} from './petal-waterbed.js';
 import {sharedLoam} from './petal-clay.js';
+import {gardenSurface} from './garden-slate.js';
 
 // The lighter scraped earth belongs to the seven working faces and the
 // four actual approaches. The quiet outer band continues into the slopes.
@@ -40,6 +41,12 @@ const kiln=`
   clay=mix(clay,vec3(.182,.276,.284)+.061*lichen,hollow);
   float rippled=sin(1.641*rad+.418*sin(soil.x*.94)+.402*dab);
   clay+=vec3(.023,.036,.047)*hollow*rippled;
+  float ring=1.-smoothstep(.152,.57,abs(rad-6.65+.146*(lichen-.5)));
+  float path=max(entry,1.-smoothstep(4.84,9.71,rad+.821*dab));
+  float grout=1.-smoothstep(.014,.068,abs(sin(7.*theta+1.32)));
+  clay=gardenSlates(world.xz,clay,path,edgeWet*.48+.39*hollow,1.,
+    (.922-.323*hollow)*(1.-.82*run*bed));
+  clay=mix(clay,mix(vec3(.139,.29,.241),vec3(.549,.537,.343),dab)*(1.-.47*grout),.66*ring);
   c=rubbed(c*.11+.89*clay*(.472+.528*h),soil,false,.658);
   c+=vec3(.067,.063,.041)*warm+vec3(.012,.026,.029)*cold;
   c+=vec3(.119,.24,.173)*blossomWater*hollow*(.695+.305*rippled);
@@ -47,7 +54,7 @@ const kiln=`
 function bedding(light){
  const m=light.material();m.uniforms.printGain={value:0};m.uniforms.blossomWater={value:0};
  pigments(m);soak();
- if(m.fragmentShader)m.fragmentShader='uniform float blossomWater;\n'+m.fragmentShader.replace('if(wick.w>.001)',kiln+sharedLoam+'if(wick.w>.001)');
+ if(m.fragmentShader)m.fragmentShader='uniform float blossomWater;\n'+gardenSurface(m.fragmentShader).replace('if(wick.w>.001)',kiln+sharedLoam+'if(wick.w>.001)');
  return m;
 }
 

@@ -7,6 +7,8 @@ import {activeChronicle} from './chronicle.js';
 import {bowlFrame} from '../ebb/bowl-director.js';
 import {paperFrame} from '../ebb/paper-director.js';
 import {juryArrival,juryArrivalFrame} from '../ebb/jury-director.js';
+import {hangSpringLamp} from '../ebb/spring-marten-lamp.js';
+import {resetLamp} from '../ebb/spring-marten-lamp-model.js';
 import {flueArrival,flueArrivalFrame} from '../ebb/flue-director.js';
 import {kilnJoin,kilnJoinFrame} from '../ebb/kiln-director.js';
 import {paperScore} from '../ebb/paper-road.js';
@@ -33,7 +35,7 @@ export function prologue(s, subject, actor, ratio, reduced, view) {
   if(c.name===lockShiftName)return shiftFrame(s,frame,subject,actor,reduced,portrait);
   if(wakeChoice(s))return wakeFrame(s,frame,subject,actor,reduced,portrait);
   if(c.name==='inkPrologue'){
-    if(paperScore(s))return paperFrame(s,frame,subject,actor,reduced,portrait);
+    if(paperScore(s)||s.spring&&s.tide.arc?.scroll?.inside)return paperFrame(s,frame,subject,actor,reduced,portrait);
     const o=areas.Landscape,p=s.p;
     const pass=span(t,.72,3.433),quit=span(t,2.92,3.67),nip=span(t,.51,1.38)*(1-quit);
     const master=actor('Shanshui',o.x-1.38+pass*.67,o.y-4.19+pass*.76,t,1.468,1);
@@ -135,6 +137,8 @@ export function keep(s, frame, p) {
   return keeperStation(s,p);
 }
 export function hangLantern(parts, p, pose, t, s, frame, lights,hero,merchant) {
+  resetLamp(parts.TideWick);
+  resetLamp(parts.ServiceLamp);
   if (!s.tide?.voyage || frame.hide || frame.wardrobe || s.tide.relaying || !s.run) return;
   // Keep the old amber lamp in the cook's hand as the blue lamp swings
   // away from the wheel. The courier wears that same joint afterwards.
@@ -148,11 +152,20 @@ export function hangLantern(parts, p, pose, t, s, frame, lights,hero,merchant) {
     old.rotation.x = -.16;
   }
   const part = swap ? parts.ServiceLamp : parts.TideWick;
+  if(s.spring&&hero?.parts?.Mantle?.userData.marten&&frame.give==null&&
+     !frame.handoff&&(!swap||swap===1)&&hangSpringLamp(part,p,s,frame,lights,hero,!!swap))return;
   const give = frame.give ?? 1;
   const transfer = Math.sin(PI*give);
-  const h = 1.47+(p.floor||0)+(p.z||0)+.037*sin(p.walk*2.4);
+  // Dip the lamp while the little animal climbs into the crook. Use
+  // simulation time so a skipped render does not replay the gesture.
+  const perch=frame.scroll;
+  const age=s.now-(perch?.boughAt??-100);
+  const dip=perch&&!perch.combat&&age>=0&&age<1.45&&
+    Math.hypot(perch.x-19,perch.z+27.5)<2.4?
+    ease(age/.19)*(1-ease((age-.86)/.59))*(1-ease((p.speed||0)/5)):0;
+  const h = 1.47+(p.floor||0)+(p.z||0)+.037*sin(p.walk*2.4)-.57*dip;
   const angle = p.a + 2.12;
-  const x = p.x + Math.cos(angle)*.591;
+  const x = p.x + Math.cos(angle)*.591-.35*dip;
   const y = p.y + Math.sin(angle)*.582;
   const k = clamp(p.speed / 8);
   part.visible = true;

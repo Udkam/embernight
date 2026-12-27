@@ -1,7 +1,12 @@
 // Pigment, glaze and ink are evaluated on the moving surfaces, including in
 // inspection mode. UV0 stores material attributes, never an image lookup.
 import { reel } from './ebb/delta.js';
-import { gallery,roomPlate } from './ebb/murals.js';
+import {gardenLight} from './ebb/garden-frame.js';
+import {carrierPortrait} from './ebb/carrier-portrait.js';
+import {springVertex,dawnWash} from './ebb/spring-light.js';
+import {fieldCode,leafLight,morningFields} from './ebb/spring-sun.js';
+import {warmSpring} from './ebb/spring-warm.js';
+import { gallery,roomPlate,roomWorkPrint } from './ebb/murals.js';
 import {foldRoom} from './ebb/folded-measure.js';
 import {huntRoom} from './ebb/reed-hunt.js';
 import {exchangeRoom} from './ebb/star-exchange.js';
@@ -12,14 +17,37 @@ import { wardLight, sightline, lightPlates } from './tide/glints.js';
 import { groveInk, kiln, cityGlass, strike } from './tide/glaze.js';
 
 const vertex = `
+  #ifdef CARRIER_LIDS
+    attribute vec3 lidTravel;
+    uniform float eyeClosed;
+  #endif
+  #ifdef CARRIER_LOCKS
+    attribute vec2 combUV;
+    varying vec2 lockPath;
+  #endif
+  #ifdef CARRIER_PORTRAIT
+    attribute vec2 portraitUV;
+    attribute vec4 portraitMix;
+    varying vec3 faceSample;
+  #endif
   varying vec3 paint, world, N;
   varying vec2 ceramic;
   varying vec3 sun;
   uniform mat4 lightSpace;
   uniform float vertical;
   void main() {
-    vec4 q = modelMatrix * vec4(position,1.);
+    vec3 localPoint=position;
+    #ifdef CARRIER_LIDS
+      localPoint+=lidTravel*eyeClosed;
+    #endif
+    #ifdef CARRIER_LOCKS
+      lockPath=combUV;
+    #endif
+    vec4 q = modelMatrix * vec4(localPoint,1.);
     paint = color.rgb;
+    #ifdef CARRIER_PORTRAIT
+      faceSample=vec3(portraitUV,portraitMix.a);
+    #endif
     world = q.xyz;
     ceramic = vec2(uv.x,1.-uv.y);
     // Folding silk and telescoping joints use non-uniform scale. Transform
@@ -46,7 +74,27 @@ const noise = `
 `;
 
 const paint = `
+  #ifdef SPRING_GROUND
+    ${fieldCode}
+  #endif
+  #if defined(CARRIER_PORTRAIT) || defined(CARRIER_LOCKS)
+    uniform float portraitFocus;
+  #endif
+  #ifdef CARRIER_LOCKS
+    varying vec2 lockPath;
+  #endif
+  #ifdef CARRIER_PORTRAIT
+    uniform sampler2D portraitSheet;
+    uniform float portraitReady,eyeDrift;
+    varying vec3 faceSample;
+  #endif
   uniform vec4 drowned;
+  #if defined(SPRING_SCRIBE) || defined(SPRING_HERON)
+    uniform float paperAir;
+  #endif
+  #ifdef SPRING_SCRIBE
+    uniform float soak;
+  #endif
   uniform sampler2D panelArt;
   uniform float time, palette, haunt, flash, kind, flame, shadeStep, fade, pier, peel, bakedClay, quay;
   uniform vec4 wick, tang, printLight;
@@ -57,7 +105,7 @@ const paint = `
   uniform float atelier, eclipse, nightfall;
   uniform vec2 lantern, focus, center;
   uniform vec4 hearth[12];
-  uniform float finalDay, river, printGain;
+  uniform float finalDay, river, printGain, gardenSun;
   varying vec3 paint, world, N, sun;
   varying vec2 ceramic;
   ${noise}
@@ -130,7 +178,24 @@ const paint = `
     tint+=finalDay*vec3(.25,.126,.057);
     tint+=vec3(.457,.086,-.047)*under;
     tint*=mix(.804,1.059,cloud);
+    if(gardenSun>.001){
+      // The same split key follows every piece of the garden. Broad
+      // shadow bands are anchored to stone and leaves, not the viewport.
+      float openSky=smoothstep(.23,.74,cloud*.81+coarse*.19);
+      float sunny=(.31+.69*h)*(.65+.35*openSky);
+      vec3 lightwash=vec3(.334,.495,.545)+vec3(.924,.725,.476)*sunny*t;
+      lightwash+=vec3(.175,.241,.187)*u+vec3(.454,.21,.061)*warm;
+      tint=mix(tint,lightwash,gardenSun);
+    }
     vec3 base=max(1.055*pow(paint,vec3(.41666667))-.055,vec3(.012));
+    #ifdef CARRIER_PORTRAIT
+      if(portraitReady>.5) {
+        vec2 uv=faceSample.xy;
+        if(rough<.27) uv.x+=eyeDrift;
+        vec3 detail=texture2D(portraitSheet,uv).rgb;
+        base=mix(base,detail,faceSample.z);
+      }
+    #endif
     float flake=smoothstep(.746,.787,scuff);
     float blue=china*smoothstep(.153,.264,base.b-base.r);
     base*=1.+(scuff-.5)*(.109+.341*stone);
@@ -174,6 +239,7 @@ const paint = `
         float worn=smoothstep(.39,.61,oxidation*.73+.27*coarse);
         float seam=smoothstep(.24,.48,abs(oxidation-.37));
         c*=.975+.071*seam;
+        #ifndef SPRING_GROUND
         if(printLight.x>.5) {
           vec3 unlit=c;
           ${wardLight}
@@ -230,7 +296,9 @@ const paint = `
           ${kiln}
         }else if(atelier==8.){
           ${cityGlass}
-        }else if(atelier==7.){
+        }else
+        #endif
+        if(atelier==7.){
           c*=vec3(1.174,1.021,.889);
           c+=vec3(.047,.031,.027)*worn;
         }
@@ -260,6 +328,43 @@ const paint = `
         c-=vec3(.031,.026,.02)*tread*low*smoothstep(.577,.662,stain);
       }
     }
+    #ifdef CARRIER_PORTRAIT
+      // A diffuse bounce under the jaw and a soft shadow above the pupil.
+      // Glaze highlights from the world would turn the cornea into brass.
+      float wrap=smoothstep(-.46,.94,dot(n,normalize(vec3(-.71,.51,.65))));
+      float cheek=pow(max(0.,dot(n,normalize(v+vec3(.38,1.,.29)))),18.);
+      vec3 skin=base*mix(vec3(.734,.666,.661),vec3(1.09,1.035,1.077),wrap);
+      skin+=vec3(.043,.023,.013)*cheek+vec3(.061,.046,.027)*pow(edge,3.);
+      skin+=vec3(.035,.017,.011)*(1.-wrap);
+      if(rough<.27) {
+        vec2 centre=vec2(faceSample.x<.5?466.:800.,526.)/1254.;
+        vec2 ray=(faceSample.xy-centre)*1254.;
+        // The reflection stays in the light as the pupils look aside.
+        vec2 focus=ray-vec2(-8.5+n.x*7.,-9.3+n.y*4.);
+        float gleam=exp(-dot(focus,focus)*.056);
+        float spread=exp(-dot(focus,focus)*.006);
+        skin=base*vec3(1.075,1.052,1.042)*(.767+.285*wrap);
+        skin+=vec3(.997,.918,.746)*(.415*gleam+.127*spread);
+      }
+      c=mix(c,skin,.778*portraitFocus);
+    #endif
+    #ifdef CARRIER_LOCKS
+      // Filter strand bands at a distance. Each guide carries its own
+      // curved transverse parameter, so the sheen moves with the scalp.
+      float along=lockPath.y, across=lockPath.x;
+      float f=across+.013*sin(along*17.+across*5.)+.017*cos(along*8.);
+      float width=fwidth(f);
+      float comb=(sin(f*51.)*.41+.32*cos(f*89.+along*13.)+
+        .27*sin(f*127.-along*23.))*(1.-smoothstep(.009,.055,width));
+      float sheen=pow(max(0.,dot(n,normalize(v+vec3(.35,.83,.35)))),7.);
+      float root=.55+.45*sin(along*3.14159);
+      vec3 strand=vec3(.118,.087,.073)+base*.235;
+      strand*=.58+.396*smoothstep(-.46,.89,dot(n,light))+.14*comb;
+      strand+=vec3(.149,.16,.164)*sheen*(.332+.519*root+.229*comb);
+      strand+=vec3(.061,.044,.031)*(comb+.373)*root;
+      strand+=vec3(.103,.066,.039)*pow(edge,3.)*(.364+.636*k);
+      c=mix(c,strand,step(.073,across)*portraitFocus*.937);
+    #endif
     vec3 hot=max(c-.711,vec3(0.));
     c=min(c,vec3(.711))+hot/(1.+hot*3.82);
     c=mix(c,base*vec3(1.09,1.168,1.235)+vec3(.091,.031,.011)+.052*flame,glow);
@@ -310,15 +415,77 @@ const paint = `
        float far=smoothstep(8.6,33.,-deck.y);
        c=mix(c,vec3(.113,.247,.344),.605*far*(1.-.917*glow));
        c+=vec3(.736,.273,.141)*far*exp(-abs(length(vec2(deck.x,world.y-9.17))-8.76)*.48)*.389;
-    } else c=mix(c,mix(vec3(.031,.077,.132),vec3(.096,.051,.103),fire),max(ash,.702*farWall));
+    } else {
+      vec3 night=mix(vec3(.031,.077,.132),vec3(.096,.051,.103),fire);
+      if(gardenSun>.001&&kind<.5){
+        float blueGreen=smoothstep(.006,.112,c.g-c.r);
+        float algae=smoothstep(.071,.224,c.g-c.b);
+        float crest=smoothstep(.34,.88,k*h)*(.36+.64*coarse);
+        vec3 pigment=c*vec3(1.051,1.092,1.047)+vec3(.012,.026,.029);
+        pigment+=vec3(-.029,.053,.064)*blueGreen+vec3(.019,.031,-.036)*algae*crest;
+        pigment+=vec3(.092,.079,.048)*crest*(.41+.59*stone);
+        c=mix(c,pigment,gardenSun);
+        c=mix(c,vec3(.046,.228,.251),gardenSun*ash);
+        float layer=smoothstep(7.8,26.8,focus.y-world.z+.46*world.y);
+        vec3 haze=mix(vec3(.137,.354,.408),vec3(.739,.832,.738),layer);
+        #ifdef SPRING_GROUND
+          layer*=1.-.65*springWeather.x;
+          haze=mix(haze,vec3(.384,.532,.588),springWeather.x);
+        #endif
+        c=mix(c,haze,gardenSun*layer*(.267+.463*layer)*(1.-glow*.77));
+      }
+      c=mix(c,night,(1.-gardenSun)*max(ash,.702*farWall));
+    }
+    #ifdef LIVING_ROOT
+      vec2 cut=world.xz-vec2(254.,-122.);
+      vec2 rings=vec2(dot(cut,vec2(.866,.5)),dot(cut,vec2(-.5,.866)));
+      float knurl=grit(rings*vec2(.812,2.36));
+      float bark=grit(vec2(rings.x*1.934,rings.y*46.5+knurl*5.+world.y*4.));
+      float afloat=smoothstep(.007,.073,base.r-base.b)*smoothstep(-.51,.22,n.y);
+      float dapple=smoothstep(.18,.691,knurl+.133*coarse);
+      vec3 wood=base*mix(vec3(.638,.802,.854),vec3(1.05,1.021,.893),dapple);
+      wood*=.707+.281*h+.245*(bark-.382);
+      wood+=vec3(.095,.062,.028)*smoothstep(.745,.91,bark);
+      c=mix(c,wood,.89*afloat);
+    #endif
+    // SUN_AFTER_VALE
+    #ifdef SPRING_GROUND
+      ${leafLight}
+    #endif
+    #if defined(SPRING_SCRIBE) || defined(SPRING_HERON)
+      // The folded bird and the distant painter emerge through paper mist.
+      if(paperAir>0.){
+        vec2 grain=gl_FragCoord.xy;
+        float fibre=fract(52.982*fract(dot(grain,vec2(.06711,.005837))));
+        if(fibre<smoothstep(.58,1.,paperAir))discard;
+        c=mix(c,vec3(.359,.455,.496),paperAir);
+      }
+    #endif
+    #ifdef SPRING_SCRIBE
+      if(soak>0.){
+        float hair=grit(world.xz*vec2(4.,9.)+world.y*.43);
+        float line=world.y*.184+hair*.099+.038*grit(world.xz*21.);
+        float tide=1.06*(1.-soak);
+        if(line>tide)discard;
+        float rim=smoothstep(tide-.16,tide,line);
+        c=mix(c,vec3(.009,.055,.073),clamp(soak+.63*rim,0.,1.));
+        c+=vec3(.22,.57,.55)*smoothstep(.88,1.,rim)*(.4+.61*hair);
+      }
+    #endif
     gl_FragColor=vec4(c,cutaway*fade*(world.y>.38 && pier>.06?pier:1.));
   }
 `;
 
 const post = `
+  #ifdef SPRING_VISIT
+    uniform vec4 springWeather;
+  #endif
   uniform sampler2D art, zBuffer, bloom;
   uniform sampler2D silhouette, playerZ;
-  uniform float track, nightInk, fighting;
+  uniform float track, nightInk, fighting, sealCover;
+  #ifdef SPRING_VISIT
+  uniform vec3 ridgeDepth;
+  #endif
   uniform vec2 texel;
   uniform float grain, wound, blink, ink;
   uniform vec3 puncture;
@@ -343,6 +510,14 @@ const post = `
     float contrast=length(c-(e+w+n+s)*.25);
     float inner=smoothstep(.141,.42,contrast);
     float recess=crease((x+y)*3.51,z)+crease((x-y)*3.51,z)+crease(x*8.73,z)+crease(y*8.73,z);
+    #ifdef SPRING_VISIT
+      // Fade the distant edge, keeping the nearer side of a silhouette sharp.
+      float recede=springWeather.x*smoothstep(.774,.961,z-max(0.,d));
+      recede=max(recede,ridgeDepth.z*smoothstep(ridgeDepth.x,ridgeDepth.y,z-max(0.,d)));
+      outline*=1.-.969*recede;
+      inner*=1.-.96*recede;
+      recess*=1.-.921*recede;
+    #endif
     c*=1.-recess*vec3(.077,.069,.058);
     // Fine silhouettes retain pigment. On a bright dry edge a pure
     // black outline used to eat the whole width of a tassel or string.
@@ -389,10 +564,32 @@ const post = `
           // During a clash the traveller keeps their own vermilion and
           // ivory. A warm contour cannot be confused with cyan parry cues.
           float firm=nightInk*fighting;
+          float cover=1.;
+          #ifdef SPRING_VISIT
+            // A silhouette drawn at pixel centres and a multisampled
+            // scene can disagree along the traveller's own outline.
+            // Trust the occluder when it also covers neighbouring rays.
+            vec4 inFront=step(z+dz,vec4(nearest-.0004));
+            cover=smoothstep(.5,2.75,dot(inFront,vec4(1.)));
+            firm=nightInk;
+          #endif
           vec3 spirit=mix(hidden*vec3(.98,.801,.711)+vec3(.043,.22,.245),
             hidden*vec3(1.18,1.051,.876)+vec3(.074,.027,.013),firm);
-          c=mix(c,spirit,.794+.156*firm);
-          c=mix(c,mix(vec3(.58,1.,.901),vec3(1.,.874,.55),firm),.94*edge);
+          float body=.794+.156*firm;
+          #ifdef SPRING_VISIT
+            // Let the foreground mask read through the hidden porcelain.
+            // A narrow ink key separates two pale heads at the contact edge.
+            float duel=fighting*firm;
+            float lip=smoothstep(.002,.011,around-nearest);
+            body=mix(body,mix(.69,.975,sealCover),duel);
+            spirit=mix(spirit,hidden*vec3(1.052,1.033,1.)+vec3(.015,.012,.01),sealCover);
+            spirit=mix(spirit,vec3(.052,.11,.145),duel*lip*.9);
+            c=mix(c,vec3(.026,.08,.103),duel*cover*lip*.71);
+            edge=mix(edge,smoothstep(.027,.086,around-nearest),duel);
+            edge*=1.-.72*sealCover;
+          #endif
+          c=mix(c,spirit,cover*body);
+          c=mix(c,mix(vec3(.58,1.,.901),vec3(1.,.874,.55),firm),cover*.94*edge);
        }
     }
     c=pow(max(c,vec3(.003)),vec3(1.051,1.021,.994));
@@ -401,6 +598,11 @@ const post = `
     vec2 q=v-.5;
     float shade=smoothstep(.07,.53,dot(q,q));
     c*=1.-shade*(.517-.171*nightInk);
+    #ifdef SPRING_VISIT
+      ${dawnWash}
+      c=mix(c,old,.414*springWeather.x);
+      c+=vec3(.024,.015,.003)*springWeather.y*glint;
+    #endif
     c+=vec3(.64,.102,.034)*wound*shade;
     c+=vec3(1.,.718,.362)*blink*.061;
     ${strike}
@@ -413,7 +615,36 @@ const post = `
 export const paintOnlyLayer=4;
 
 // One shadow pass over opaque solids. Kept separate from additive traces.
-export function lighting(renderer) {
+const smoothUnit=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+export function springSealCover(s,camera){
+  if(!s.spring||!s.fight||s.cut||s.death)return 0;
+  const model=s.id==='Registry'?'NailSeal':s.id==='Landscape'?'Shanshui':s.id==='Aurora'?'Orchardist':null;
+  if(!model)return 0;
+  const e=s.enemies.find(q=>q.hp>0&&q.model===model);
+  if(!e)return 0;
+  const x=e.x-s.p.x,z=e.y-s.p.y;
+  const look=camera.matrixWorld.elements;
+  const depth=(x*look[8]+z*look[10])/(Math.hypot(look[8],look[10])||1);
+  const range=model==='Shanshui'?5.1:model==='Orchardist'?4.4:3.75;
+  return smoothUnit((range-Math.hypot(x,z))/1.29)*smoothUnit((depth+.22)/.88);
+}
+
+// The blended lens moves from orthographic to projective. A fixed Z-buffer
+// threshold can outline a distant hill through the translucent gorge. Project
+// two metric distances through this frame's actual lens, then attenuate only
+// the far side of the ink edge. Depth testing and the hero stay untouched.
+export function ridgeInkDepth(out,camera,frame){
+  const sheet=frame?.scroll,ridge=sheet?.pass||sheet?.preview;
+  if(!ridge||frame.atlas||sheet.combat)return out.set(0,1,0);
+  // The silhouette is already visible on a low look from the far bank.
+  // A trail becomes active at 19 m. Don't toggle the outline at that seam.
+  const fog=smoothUnit((28-Math.hypot(sheet.x-ridge.x,sheet.z-ridge.z))/9);
+  const d=Math.hypot(camera.position.x-frame.x,camera.position.y-frame.y,camera.position.z-frame.z);
+  const m=camera.projectionMatrix.elements;
+  const screen=z=>.5+.5*(m[14]-z*m[10])/(m[15]-z*m[11]);
+  return out.set(screen(d+10),screen(d+18),fog);
+}
+export function lighting(renderer,spring=false) {
   const direction = new T.OrthographicCamera(-13.85, 13.85, 11.79, -11.79, 0.1, 42);
   direction.position.set(-8.25, 15, 6.6);
   direction.lookAt(0, 0, 0);
@@ -439,9 +670,13 @@ export function lighting(renderer) {
     vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'void main(){gl_FragColor=vec4(1.);}',
   });
+  if(spring)shadowMaterial.vertexShader=springVertex(shadowMaterial.vertexShader);
   const field = (value) => ({ value });
+  const season=spring?morningFields():{};
   const common = {
+    ...season,
     vertical: field(1),
+    gardenSun: field(0),
     atelier: field(0),
     eclipse: field(0),
     nightfall: field(0),
@@ -470,13 +705,27 @@ export function lighting(renderer) {
     shadeStep: field(1 / sunlight.width),
   };
   const panels=gallery();
+  const portrait=carrierPortrait();
   const materials = new Set();
+  function portraitMaterial(owner,layer) {
+    // Share the actor's actual uniform fields, including damage flashes.
+    const m=new T.ShaderMaterial({
+      defines:layer==='hair'?{CARRIER_LOCKS:1}:layer==='lashes'?{CARRIER_LIDS:1}:
+        {CARRIER_PORTRAIT:1,CARRIER_LIDS:1},
+      vertexColors:true, side:owner.side,
+      vertexShader:vertex, fragmentShader:paint,
+      uniforms:{...owner.uniforms,...portrait.uniforms},
+    });
+    materials.add(m);
+    return m;
+  }
+  const surfaceVertex=spring?springVertex(vertex):vertex;
   function material(kind = 0) {
     const m = new T.ShaderMaterial({
       vertexColors: true,
       side: T.DoubleSide,
-      vertexShader: vertex,
-      fragmentShader: paint,
+      vertexShader: surfaceVertex,
+      fragmentShader: spring?'#define SPRING_GROUND 1\n'+paint:paint,
       uniforms: {
         ...common,
         kind: field(kind),
@@ -490,6 +739,16 @@ export function lighting(renderer) {
         quay: field(0),
       },
     });
+    // The bank and path builders detach printGain after construction.
+    // Omit dormant mural code only on that fixed, unprinted scenery.
+    if(spring&&kind===0){
+      const plain=()=>m.uniforms.kind?.value===0&&m.uniforms.printGain!==common.printGain&&
+        m.uniforms.printGain?.value===0;
+      m.customProgramCacheKey=()=>plain()?'garden-unprinted':'garden-painted';
+      m.onBeforeCompile=shader=>{
+        if(plain())shader.fragmentShader=shader.fragmentShader.replace(grounds,'');
+      };
+    }
     if (kind > 1.5 && kind < 3.5) {
       m.side = T.FrontSide;
       m.transparent = true;
@@ -498,9 +757,12 @@ export function lighting(renderer) {
     return m;
   }
   const finalUniforms = {
+    ...season,
     silhouette: field(silhouette.texture),
     playerZ: field(silhouette.depthTexture),
     track: field(0),
+    sealCover:field(0),
+    ridgeDepth:field(new T.Vector3(0,1,0)),
     nightInk: field(0),
     fighting: field(0),
     bloom: field(mist.texture),
@@ -522,7 +784,7 @@ export function lighting(renderer) {
       depthTest: false,
       depthWrite: false,
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: post,
+      fragmentShader: spring?'#define SPRING_VISIT\n'+post:post,
     }),
   );
   const finish = quad.material;
@@ -548,7 +810,15 @@ export function lighting(renderer) {
   screen.add(quad);
   renderer.autoClear = false;
   renderer.info.autoReset = false;
-  function resize(w, h, low) {
+  function resize(w, h, low, fine=false) {
+    // Resolve the colour and depth of the same visible mesh. Keep the
+    // shadow, mirror and post targets single sampled. Geometry coverage
+    // matters most on the small blades, filigree and very distant twigs.
+    const samples=spring&&fine&&renderer.capabilities?.maxSamples>=4?4:0;
+    if(art.samples!==samples){
+      if(art.width===w&&art.height===h)art.dispose();
+      art.samples=samples;
+    }
     art.setSize(w, h);
     common.screenScale.value.set(1 / w, 1 / h);
     silhouette.setSize(w, h);
@@ -559,7 +829,8 @@ export function lighting(renderer) {
     const width = Math.max(0.832, Math.min(1.62, w / 1440));
     finalUniforms.texel.value.set(width / w, width / h);
   }
-  function render(scene, effects, camera, room, p, time, lamps, blink, reduced, center, s) {
+  function render(scene, effects, camera, room, p, time, lamps, blink, reduced, center, s, frame) {
+    portrait.update(s.panel,reduced);
     // Stabilise the moving light in whole shadow texels.
     const x = Math.round(center.x * 52) / 52,
       z = Math.round(center.z * 52) / 52;
@@ -567,10 +838,11 @@ export function lighting(renderer) {
     direction.lookAt(x, 0, z);
     direction.updateMatrixWorld();
     common.lightSpace.value.multiplyMatrices(direction.projectionMatrix, direction.matrixWorldInverse);
-    common.focus.value.set(center.x, center.z);
+    common.focus.value.set(center.x,center.atlas?-168:center.z);
     common.finalDay.value = s.ending || s.cut?.name === 'strike' ? 1 : 0;
     common.time.value = time;
     common.palette.value = room.tone;
+    common.gardenSun.value=room.delta&&s.run?gardenLight(p.x,p.y,s.spring)*(s.fight?.76:1):0;
     const battle=s.fight, foe=room.delta&&s.enemies.find(q=>q.boss&&q.hp);
     const film=battle?.key===reel;
     const page=roomPlate(room.id);
@@ -581,7 +853,7 @@ export function lighting(renderer) {
     const clock=shift?Math.max(0,battle.timer-(battle.inkAt??0)):battle?.timer||0;
     const amount=film?.982:shift?1:foe?.boss?.941:room.outer?(room.quiet?.687:room.boss?.786:.636):room.boss?.521:room.slot===4?.409:.119;
     common.drowned.value.set(domain,fade,clock,amount);
-    common.panelArt.value=domain?panels.take(domain-1):null;
+    common.panelArt.value=domain?panels.take(roomWorkPrint(room.id)??(domain-1)):null;
     // Keep the full blue-and-white roundel at Vitrify. The firing warnings
     // are separate animated geometry above the original porcelain motif.
     // At the steeping well keep the dried tea print, but yield contrast to
@@ -599,7 +871,8 @@ export function lighting(renderer) {
       beam ? time*(known ? .71 : .26) : ready,Number(known),s.fight ? .368:id==='Radio' ? .622:1);
     const visible=voyage && !s.cut && p===s.p && !s.tide.relaying && id!=='Steps' && !p.floor;
     for(let j=0;j<4;j++) {
-      const a=visible && (j ? s.enemies[j-1] : p), v=common.walkers.value[j];
+      const v=common.walkers.value[j];
+      const a=visible && (j ? s.enemies[j-1] : p);
       if(!a || !a.hp) {v.set(0,0,0,0);continue;}
       v.set(a.x,(a.z||0)+Math.max(1.15,a.r*1.15),a.y,Math.max(1.73,a.r*1.97));
     }
@@ -645,7 +918,6 @@ export function lighting(renderer) {
           (1 - point.t / 0.062) * (point.response?(point.response==='perfect'?.469:.326):point.kind==='parry'?1:.622));
       }
     }
-    renderer.info.reset();
     scene.overrideMaterial = shadowMaterial;
     renderer.setRenderTarget(sunlight);
     renderer.clear();
@@ -672,6 +944,10 @@ export function lighting(renderer) {
     finalUniforms.track.value = Number(hidden);
     finalUniforms.nightInk.value = Number(!!(s.run&&s.tide?.voyage&&!room.river));
     finalUniforms.fighting.value = Number(!!s.fight);
+    // A wide hat, a lifted seal or a sweeping sleeve can mask the player.
+    // Restore only the samples hidden behind opaque foreground geometry.
+    finalUniforms.sealCover.value=springSealCover(s,camera);
+    if(spring)ridgeInkDepth(finalUniforms.ridgeDepth.value,camera,frame);
     if (hidden) {
       camera.layers.set(1);
       renderer.setRenderTarget(silhouette);
@@ -697,6 +973,7 @@ export function lighting(renderer) {
     quad.geometry.dispose();
     quad.material.dispose();
     panels.dispose();
+    portrait.dispose();
     shadowMaterial.dispose();
     sunlight.dispose();
     glass.dispose();
@@ -705,5 +982,7 @@ export function lighting(renderer) {
     mist.dispose();
     scumble.dispose();
   }
-  return { material, resize, render, dispose };
+  const prepare=(scene,camera)=>warmSpring(renderer,scene,camera,art,paintOnlyLayer);
+  return { material, portraitMaterial, resize, render, dispose, season, prepare,
+    scrollPrint:()=>typeof document==='undefined'?null:panels.take(0) };
 }

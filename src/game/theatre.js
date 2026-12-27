@@ -1,3 +1,4 @@
+import {serviceChoiceLead} from './ebb/machine-cut.js';
 import {ebbEstuarySurface} from './ebb/depth.js';
 import {tideSheet,starTide} from './ebb/star-tide.js';
 import {poolCut} from './ebb/moon-pool-plan.js';
@@ -5,6 +6,25 @@ import {canalMirror,waterMirror} from './canal-mirror.js';
 import {pierLead} from './tide/pier-read.js';
 import {houndFrame,upperWalkFrame} from './tide/hound-frame.js';
 import {teaFrame} from './ebb/tea-frame.js';
+import {gardenLight,gardenView,frontView,keepDuelInFrame} from './ebb/garden-frame.js';
+import {springWater,petalInk} from './ebb/spring-water.js';
+import {springGround,springLens,springProject} from './ebb/spring-lens.js';
+import {springFrame} from './ebb/spring-season.js';
+import {letterFrame} from './ebb/spring-letter-frame.js';
+import {morningLight,waterLight} from './ebb/spring-sun.js';
+import {springHorizon} from './ebb/spring-horizon.js';
+import {springElder} from './ebb/spring-elder.js';
+import {springSurge} from './ebb/spring-surge.js';
+import {springReeds} from './ebb/spring-reeds.js';
+import {springSpill} from './ebb/spring-spill.js';
+import {springVeins} from './ebb/spring-veins.js';
+import {springWind} from './ebb/spring-wind.js';
+import {springDyeTrace} from './ebb/spring-dyetrace.js';
+import {springSurveyBanks} from './ebb/spring-survey-banks.js';
+import {scrollFrame,sealTime} from './ebb/spring-scroll-space.js';
+import {scrollLook} from './ebb/spring-scroll-view.js';
+import {clearRidgeSight} from './ebb/spring-scroll-boom.js';
+import {scribePosition} from './ebb/spring-scroll-boat-brush.js';
 import {pumpDrain} from './ebb/mill-yard.js';
 import {streetFrame,puppetFrame,drumView,starView} from './street-frame.js';
 import {silverBasinFrame} from './ebb/silver-basin-frame.js';
@@ -50,23 +70,26 @@ import { areas, dist, direction, ahead, mix, clamp, local, PI, sin, cos, abs, mi
 import { bestiary } from './catalog.js';
 import {foldBoss} from './ebb/folded-measure.js';
 
-async function loadModel(name) {
+const kits={embernight:'./embernight.glb',tide:'./tide/tide.glb',ebb:'./ebb/city.glb',keeper:'./ebb/seed-keeper.glb'};
+async function loadModel(name,spring) {
   const file = document.getElementById(name);
   let bytes;
   if (file) {
     bytes = await meshBytes(file);
   } else {
     if(window.embernightAsset)throw Error('MESH_MISSING');
-    const response = await fetch(new URL(name === 'ebb' ? './ebb/city.glb' : name === 'tide' ? './tide/tide.glb' : './embernight.glb', import.meta.url));
+    const path=name==='tern'?'./ebb/spring-scroll-tern.glb':
+      spring&&name==='keeper'?'./ebb/spring-marten.glb':kits[name];
+    const response = await fetch(new URL(path, import.meta.url));
     if (!response.ok) throw Error('GLB ' + response.status);
     bytes = await response.arrayBuffer();
   }
   const loader = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
   const gltf = await loader.parseAsync(bytes, '');
-  return gltf.scene;
+  return name==='tern'?gltf:gltf.scene;
 }
 
-export async function theatre(canvas) {
+export async function theatre(canvas,spring=false) {
   const renderer = new T.WebGLRenderer({
     canvas,
     powerPreference: 'high-performance',
@@ -76,15 +99,26 @@ export async function theatre(canvas) {
   });
   let shaderFault = '';
   renderer.debug.onShaderError = (gl, program, vs, fs) => {
+    // A reset can invalidate a pending link. The renderer will recompile
+    // on restoration. Do not turn a lost context into a permanent error.
+    if(gl.isContextLost())return;
     shaderFault = [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)].join('\n');
   };
   renderer.setClearColor(0x132633, 1);
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-10, 10, 6, -6, 0.1, 72);
-  const light = lighting(renderer),
-    [model, extras, lower] = await Promise.all([loadModel('embernight'), loadModel('tide'), loadModel('ebb')]),
-    stage = mountDelta(scene, lower, light, tideStage(scene, extras, light)),
-    cast = mount(scene, model, light, stage);
+  const bank=canalMirror(renderer,spring);
+  const wake=spring?springWater(bank.uniforms):null;
+  const landscape=spring?[
+    springHorizon(scene),springElder(scene),springSurge(scene),springReeds(scene),
+    springSpill(scene),springVeins(scene),springWind(scene),springDyeTrace(scene),springSurveyBanks(scene)
+  ]:[];
+  const light = lighting(renderer,spring);
+  if(wake)light.springWater=wake.pondUniforms;
+  const [model, extras, lower, keeperKit,tern] = await Promise.all([
+      ...Object.keys(kits).map(k=>loadModel(k,spring)),spring?loadModel('tern',spring):null]),
+    stage = mountDelta(scene, lower, light, tideStage(scene, extras, light),tern),
+    cast = mount(scene, model, light, stage, keeperKit, spring);
   const effects = new T.Scene(),
     vfx = vapor(effects);
   // A moving cloud bank beyond the skyline. All foreground edges, towers and
@@ -153,22 +187,23 @@ export async function theatre(canvas) {
     return `if(v.y>=${f(Math.min(y,v))}&&v.y<${f(Math.max(y,v))}&&
       v.x<${f(x)}+(v.y-${f(y)})*(${f((u-x)/(v-y))}))inside=!inside;`;
   }).join('\n');
-  const bank=canalMirror(renderer),shelf=tideSheet();
+  const shelf=tideSheet();
   const water = new T.Mesh(
     new T.PlaneGeometry(1500, 1500),
     new T.ShaderMaterial({
-      uniforms: { ...bank.uniforms,shelf:{value:shelf},moment: seaTime, channel, rings: { value: -1 }, shallows:{value:new T.Vector4()},
+      uniforms: { ...bank.uniforms,...light.season,...(wake?{homeBloom:wake.homeBloom}:{}),shelf:{value:shelf},moment: seaTime, channel, morning:{value:0}, rings: { value: -1 }, shallows:{value:new T.Vector4()},
         trough:{value:trough},troughOpen:{value:0},sump:{value:sump},sumpOpen:{value:0},tailCut:{value:tailCut},tailCutOpen:{value:0} },
       side: T.DoubleSide,
       vertexShader:
         'varying vec3 loc;void main(){vec4 p=modelMatrix*vec4(position,1.);loc=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
       fragmentShader: `
-      uniform float moment,channel,rings,troughOpen,sumpOpen,tailCutOpen;
+      uniform float moment,channel,rings,troughOpen,sumpOpen,tailCutOpen,morning;
       uniform vec4 shallows;
       uniform vec4 trough[${trough.length}],sump[${sump.length}],tailCut[${tailCut.length}];
       varying vec3 loc;
       ${reflection}
       ${waterMirror}
+      ${wake?petalInk+waterLight:''}
       ${starTide}
       float tex(vec2 u){
         vec3 h=fract(vec3(u.xyx)*vec3(.103,.11,.1));h+=dot(h,h.yzx+33.33);
@@ -176,6 +211,10 @@ export async function theatre(canvas) {
       }
       void main(){
         vec2 v=loc.xz;
+        ${wake?`if(springSurveyLight>.5){
+          gl_FragColor=vec4(surveyRiver(v),1.);
+          return;
+        }`:''}
         ${poolCut}
         // Cut out only the shared walkable footprint behind a real retaining wall.
         ${dryCut('trough',crossings.DrownedReturn.ink,[320,342,-134,-110])}
@@ -187,6 +226,12 @@ export async function theatre(canvas) {
         }
         ${dryCut('tailCut',spill,spill.bounds,.064)}
         float t=moment;
+        ${wake?`if(morning>.001){
+          float fleck;
+          vec3 river=springCurrent(v,t,springCrown.z,fleck);
+          gl_FragColor=vec4(springSea(homeFlower(underBank(river,v),v,1.),loc,fleck),1.);
+          return;
+        }`:''}
         float s=sin(v.x*.93+v.y*.25+t*.8)+sin(2.7*v.y+.13*v.x-t*.43);
         float w=sin(9.3*v.y+.81*sin(v.x*1.52+t)+.65*s+t);
         float f=tex(floor(v*vec2(4.7,21.)+s*.225));
@@ -227,7 +272,14 @@ export async function theatre(canvas) {
         }else if(rings>=0.) c=tideWater(c,v,s,w,f);
         c+=(f-.5)*.039;
         if(shallows.z>.5)c=underStars(c,v,t);
-        gl_FragColor=vec4(underBank(c,v),1.);
+        if(morning>.001){
+          float bend=.5+.5*sin(v.x*.23-v.y*.143+.41*s);
+          vec3 jade=mix(vec3(.032,.178,.209),vec3(.049,.384,.385),bend);
+          jade+=vec3(.045,.09,.078)*s+.021*w;
+          jade+=vec3(.46,.423,.265)*shimmer*clamp(.53+.37*bend,0.,1.);
+          c=mix(c,jade,morning*.88);
+        }
+        gl_FragColor=vec4(${wake?'springSea(homeFlower(underBank(c,v),v,1.),loc,f)':'underBank(c,v)'},1.);
       }`,
     }),
   );
@@ -242,6 +294,7 @@ export async function theatre(canvas) {
     quality = 1,
     last = null, deckFrame=null;
   const follow = { x: 0, z: 0, t: 0, w: 0, phi: 0, theta: 0, last: '' };
+  let priorSheet=null;
   const eye = new T.Vector3(),
     look = new T.Vector3();
   function resize(q = quality) {
@@ -257,13 +310,16 @@ export async function theatre(canvas) {
     quality = q;
     renderer.setSize(w, h, false);
     bank.resize(w,h,quality);
-    light.resize(w, h, quality === 0 || w < 967);
+    light.resize(w, h, quality === 0 || w < 967,quality===2);
     Object.assign(stats, { width: w, height: h, quality, lampCount: cast.lampCount });
     Object.assign(viewport, { width, height });
   }
   function project(x, y, h = 0) {
-    const v = eye.set(x, h, y).project(camera);
-    return { x: (v.x + 1) * width * 0.5, y: (1 - v.y) * height * 0.5 };
+    eye.set(x,h,y);
+    const v=viewport.shoulder?springProject(eye,camera):eye.project(camera);
+    const pixel={ x: (v.x + 1) * width * 0.5, y: (1 - v.y) * height * 0.5 };
+    if(viewport.shoulder)pixel.w=v.w;
+    return pixel;
   }
   const surface=(q)=>deckFrame?driftHeight(deckFrame,q):0;
   const surfaceProject=(x,y,h=0)=>project(x,y,h+surface({x,y}));
@@ -544,10 +600,20 @@ export async function theatre(canvas) {
     return { x: site.x + x, z: site.y + z, theta, phi, w, y, room, subject, actors, hide };
   }
   function frameFor(s, time, view) {
+    if(view.frontGarden){
+      follow.last='front';
+      return frontView(ratio,time,view.reduced);
+    }
     const t = s.now,
       portrait = ratio < 0.928,
       mode = !s.run ? 'title' : s.cut ? 'film' : s.ending ? 'ending' : 'play';
     const step = clamp(t - follow.t, 0, 0.129);
+    const sheet=scrollFrame(s,!!view.reduced);
+    if(sheet&&priorSheet&&sheet.state===priorSheet.state){
+      follow.x+=sheet.ox-priorSheet.ox;
+      follow.z+=sheet.oz-priorSheet.oz;
+    }else if(sheet||priorSheet)follow.last='';
+    priorSheet=sheet;
     let info;
     if (mode !== 'play') info = compose(s, time, view, portrait);
     else {
@@ -746,6 +812,8 @@ export async function theatre(canvas) {
       if(!b)({x,z,phi,w}=fishFrame(s,ratio,{x,z,phi,w},view.reduced));
       if(b?.exchange)({x,z,w}=starView(s,ratio,{x,z,w,phi},view.reduced));
       if(b&&s.id==='Apron')({z,phi,w}=puppetFrame(s,target,ratio,{z,phi,w},view.reduced));
+      const serviceLead=serviceChoiceLead(s,portrait);
+      if(serviceLead){x+=serviceLead.x;z+=serviceLead.z;}
       if (touch && !portrait) w *= 1.031;
       if (!b) {
         w *= 1.056;
@@ -760,9 +828,16 @@ export async function theatre(canvas) {
         phi=mix(phi,portrait?.947:.707,workshop.mix*.63);
         w=mix(w,Math.max(w,workshop.w),workshop.mix);
       }
+      if(s.tide?.arc)({x,z,w,phi,theta}=gardenView(s,ratio,{x,z,w,phi,theta},target,view.reduced));
+      const onBank=sheet&&!b&&Math.hypot(sheet.x,sheet.z+48)<39;
+      const stance=onBank&&sheet.won?scribePosition(sheet,t,!!view.reduced):null;
+      const inkLook=sheet&&!b?scrollLook(sheet,p,t,ratio,view.reduced,stance):null;
+      if(inkLook)({x,z,w,phi,theta}=inkLook);
       if (p.swing?.key === 'execute') w *= 0.951;
       w *= view.zoom || 1;
-      z += touch && portrait ? 1.853 : touch ? 0.094 : -0.381;
+      const closeDuel=s.spring&&!portrait&&s.tide?.arc&&b&&(target?.model==='Orchardist'||
+        s.id==='Registry'&&target?.model==='NailSeal'||s.id==='Landscape'&&target?.model==='Shanshui');
+      if(!closeDuel)z += touch && portrait ? 1.853 : touch ? 0.094 : -0.381;
       const snap =
         mode !== follow.last ||
         view.reduced ||
@@ -785,6 +860,19 @@ export async function theatre(canvas) {
       }
       const room = Wroom(s);
       info = { x, z, y: 0.675 + (p.floor || 0), theta, phi, w, room };
+      if(inkLook){info.y=inkLook.y;info.vista=inkLook.vista;info.opening=inkLook.opening;}
+      if(onBank){
+        const u=(s.now-sheet.sign)/sealTime;
+        const lower=clamp((u-.22)/.39);
+        const painter=actor('Shanshui',sheet.ox+(stance?.x??-2.86),
+          sheet.oz-48+(stance?.z??-3.02),time,sheet.won?-.087:.48,1);
+        const distance=Math.hypot(painter.x-p.x,painter.y-p.y);
+        const veil=clamp((distance-14)/21);
+        Object.assign(painter,{delta:true,flank:1,book:0,posture:'brush',paperAir:veil*veil*(3-2*veil),
+          paperScene:sheet.won?.86-.69*lower:.58});
+        info.actors=[painter];
+      }
+      if(closeDuel)keepDuelInFrame(info,ratio,p,target);
       if (s.tide?.turn && !view.reduced) turningCamera(s, info, portrait);
       if (s.tide?.ledger.hunt === 'lost' && !b && room === 'Hunt') {
         const keeper = actor('Hound',-44.826,-22.36,time,1.187,2);
@@ -794,10 +882,13 @@ export async function theatre(canvas) {
     }
     follow.last = mode;
     follow.t = t;
+    if(sheet&&mode==='play'&&!s.fight){
+      clearRidgeSight(info,sheet,s.p,stage.scrollTiles(sheet),ratio,t,!!view.reduced);
+    }
     const { x, z, phi, w } = info;
     const h = w / ratio;
     const center = { x, z, w, depth: (h * 0.66) / max(0.267, sin(phi)) };
-    return { ...info, mode, h, center, portrait,reduced:!!view.reduced };
+    return { ...info, mode, h, center, portrait,reduced:!!view.reduced,scroll:sheet };
   }
   function Wroom(s) {
     return s.fight?.id || s.id;
@@ -831,6 +922,7 @@ export async function theatre(canvas) {
     return {
       mode: 'film',
       wardrobe: true,
+      reduced: !!reduced,
       room: 'Docks',
       x,
       y,
@@ -845,10 +937,18 @@ export async function theatre(canvas) {
       center: { x, z, w, depth: (h * 0.69) / max(.15,abs(sin(phi))) },
     };
   }
-  function draw(s, view) {
+  function draw(s, view, preparing=false) {
+    if(renderer.getContext().isContextLost())return;
     const gear = s.panel?.type === 'bag' || (s.panel?.type === 'folio' && s.panel.page === 1);
     const t = view.reduced ? 0 : gear ? s.panel.elapsed || 0 : s.now;
-    const f = gear ? showcase(s,view.reduced) : frameFor(s, t, view);
+    const f = view.atlas?.frame || (gear ? showcase(s,view.reduced) : frameFor(s, t, view));
+    f.quality = quality;
+    if(f.atlas&&f.scroll?.pass)f.scroll.pass=null;
+    if(spring){
+      if(!f.atlas&&!f.scroll)springFrame(s,f,ratio);
+      letterFrame(s,f,ratio);
+      morningLight(light.season,f);
+    }
     if (gear)
       s = {
         ...s,
@@ -888,6 +988,7 @@ export async function theatre(canvas) {
         work?{...e,lockWork:work}:reply?{...e,lionRailReply:reply}:e;
     })}:artwork;
     const env = cast.draw(posed, t, f);
+    wake?.update(s,f,env.chippedRim);
     seaTime.value = t;
     channel.value = Number(!!f.river);
     sky.visible = !!(f.river || f.ferry);
@@ -897,27 +998,43 @@ export async function theatre(canvas) {
     const basin=areas[s.id],estuary=basin?.delta&&s.run;
     const tideStyle=estuary?(basin.book<0?(s.fight?.memory??6):basin.book)+1:0;
     water.material.uniforms.shallows.value.set(basin?.x||0,basin?.y||0,tideStyle,estuary&&s.fight?.duel?1:0);
+    water.material.uniforms.morning.value=estuary&&!gear?gardenLight(s.p.x,s.p.y,s.spring):0;
     water.material.uniforms.troughOpen.value=estuary&&!!(s.p.openRoutes&2)?1:0;
     water.material.uniforms.sumpOpen.value=estuary&&!!(s.p.openRoutes&serviceGate)?1:0;
     water.material.uniforms.tailCutOpen.value=estuary&&!!(s.p.openRoutes&spillGate)?1:0;
+    water.visible=!f.scroll;
     water.position.y = estuary?ebbEstuarySurface:f.river ? -4.754 : f.ferry ? -1.941 : canal ? -4.246 : -9.26;
     water.material.uniforms.rings.value = canal ? (s.cut?.name === 'kindle' ? s.cut.elapsed : 12) : -1;
     camera.left = -w * 0.5;
     camera.right = w * 0.5;
     camera.top = h * 0.5;
     camera.bottom = -h * 0.5;
-    camera.position.set(x + 32 * sin(theta) * cos(phi), y + 32 * sin(phi), z + 32 * cos(theta) * cos(phi));
+    const reach=f.atlas?126:32;
+    camera.far=f.atlas?285:72;
+    camera.position.set(x + reach * sin(theta) * cos(phi), y + reach * sin(phi), z + reach * cos(theta) * cos(phi));
     camera.lookAt(look.set(x, y, z));
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    if(f.vista)springLens(camera,{...f,y});
+    const external=f.scroll?{...f,wardrobe:true,home:true,vista:0}:f;
+    for(const draw of landscape)draw(s,t,external);
+    viewport.shoulder=!!f.shoulder;
     Object.assign(viewport, project(0, 0, 0.946), {
       scaleX: width / w,
       scaleY: (width / w) * sin(phi),
       yaw: f.mode==='play'?theta:0,
+      clash: env.clash,
+      letterHold: f.letterHold||0,
+      poolInk: f.poolInk,
       tilt: phi,
     });
-    vfx.draw(artwork, t, f, env, camera);
-    bank.render(scene,camera,water,!!(estuary||canal),t,view.reduced,env.lamps);
+    const ink=env.clash?{...artwork,fx:env.clash.fx}:artwork;
+    vfx.draw(ink, t, f, env, camera);
+    if(preparing)return light.prepare(scene,camera);
+    // Include the reflected bank in the same frame as the main and shadow passes.
+    renderer.info.reset();
+    const shallow=wake&&!gear&&s.id==='Aurora'&&s.p.x>251&&s.p.y< -128;
+    bank.render(scene,camera,water,!f.scroll&&!!(estuary||canal),t,view.reduced,env.lamps,shallow?.018:undefined);
     light.render(
       scene,
       effects,
@@ -929,11 +1046,16 @@ export async function theatre(canvas) {
       clamp(s.freeze * 6.761),
       view.reduced,
       f.center,
-      s,
+      env.clash?ink:s,
+      f,
     );
     if (shaderFault) throw Error(shaderFault);
     Object.assign(stats, {
       room: f.room,
+      vale: f.vale,
+      seedKeeper: !!keeperKit&&!spring,
+      ...(spring?{marten:true,atlas:!!f.atlas,scroll:f.scroll?[f.scroll.i,f.scroll.j,f.scroll.x,f.scroll.z]:null,vista:f.vista||0,pan:f.survey||0,boom:f.boom,shoulder:!!f.shoulder,
+        morning:f.bloom||0,wave:f.sunrise?.radius||0}:{}),
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       geometry: renderer.info.memory.geometries,
@@ -953,11 +1075,14 @@ export async function theatre(canvas) {
     return f;
   }
   function dispose() {
-    const geometry = new Set();
+    const geometry = new Set(),skeletons=new Set();
     scene.traverse((o) => {
       if (o.geometry) geometry.add(o.geometry);
+      if (o.isSkinnedMesh) skeletons.add(o.skeleton);
     });
+    for (const rig of skeletons) rig.dispose();
     for (const g of geometry) g.dispose();
+    for(const draw of landscape)draw.dispose();
     bank.dispose();
     shelf.dispose();
     water.material.dispose();
@@ -969,10 +1094,11 @@ export async function theatre(canvas) {
   resize();
   function targetInView(e){
     const base=(e.floor||0)+(e.z||0);
-    const {x,y}=surfaceProject(e.x,e.y,base+(e.boss?1.67:.91));
-    return x>=8&&x<=width-8&&y>=12&&y<=height-12;
+    const {x,y,w}=surfaceProject(e.x,e.y,base+(e.boss?1.67:.91));
+    return !(w<.076)&&x>=8&&x<=width-8&&y>=12&&y<=height-12;
   }
   function ground(x, y, elevation = 0) {
+    if(last?.vista)return springGround(camera,2*x/width-1,1-2*y/height,elevation);
     const ray = new T.Vector3((2 * x) / width - 1, 1 - (2 * y) / height, 0).unproject(camera);
     const d = camera.getWorldDirection(new T.Vector3());
     const at=h=>{const u=(h-ray.y)/d.y;return {x:ray.x+u*d.x,y:ray.z+u*d.z};};
@@ -982,6 +1108,7 @@ export async function theatre(canvas) {
   }
   return {
     draw,
+    prepare:(s,view)=>draw(s,view,true),
     resize,
     dispose,
     project:surfaceProject,

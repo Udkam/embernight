@@ -3,6 +3,7 @@
 import {areas,dist,nearestSafe} from '../land.js';
 import {clutch,roomAt} from '../tide/script.js';
 import {isDelta,heart,last,reel,islands,finished,deltaWaves} from './delta.js';
+import {earnedPressTrial} from './spring-press-trial.js';
 
 export const quickRetries=2;
 export const rally=(s,key)=>s.tide.arc?.rallies?.[key];
@@ -11,6 +12,7 @@ export function canEncore(s,key){
   if(!a||!o||!Object.hasOwn(deltaWaves,key)||!key.startsWith('encore')||
     !finished(s,id)||a.verdictPending)return false;
   if(id===last)return key===reel&&!!a.epilogue;
+  if(earnedPressTrial(s,key))return true;
   return !o.boss||!!a.epilogue;
 }
 export function restSite(s,key){
@@ -24,7 +26,7 @@ export function park(s,key,point){
   const a=s.tide.arc;
   a.rallies??={};
   const prior=rally(s,key);
-  const q=nearestSafe(roomAt[key],point,.436);
+  const q=nearestSafe(roomAt[key],earnedPressTrial(s,key)?areas.Registry:point,.436);
   const row={x:q.x,y:q.y,left:prior?.left??quickRetries,held:true,fresh:false};
   a.rallies[key]=row;
   a.defers=null; // the older single-room flag is only used when importing
@@ -35,7 +37,8 @@ export function rallyTarget(s,far=false){
   if(!a?.rallies||p.floor<-.25||s.fight||s.cut||s.death||s.countdown||a.fallen)return null;
   const rows=Object.entries(a.rallies).filter(([key,row])=>row.held&&
     roomAt[key]===s.id&&!s.tide.ledger[key]&&(!key.startsWith('encore')||canEncore(s,key)));
-  return rows.map(([key,pos])=>({id:'rally',name:battleName(key),action:pos.left?'再战':'回灯下整备',
+  return rows.map(([key,pos])=>({id:'rally',name:earnedPressTrial(s,key)?'试印':battleName(key),
+    action:pos.left?'再战':earnedPressTrial(s,key)?'在印台整备':'回灯下整备',
     pos,target:key,d:dist(p,pos),retry:pos.left})).filter(v=>v.d<=(far?12.35:2.57)).sort((a,b)=>a.d-b.d)[0]||null;
 }
 export function validRallies(s,keys,rooms){

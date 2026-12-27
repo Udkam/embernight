@@ -52,7 +52,7 @@ const cache=new Map();
 const surveyBounds=new WeakMap();
 // The soaking court runs through the old dye and stage districts. Keep
 // the logical wards independent; draw their shared bank edge only once.
-const companies=districts.filter(z=>z.id==='wick'||z.id==='theater');
+const companies=districts.filter(z=>z.id==='wick'||z.id==='theater'||z.id==='film');
 export const stageCoast={id:'stageCoast',rooms:companies.flatMap(z=>z.rooms)};
 const chartAreas=districts.filter(z=>!companies.includes(z)).concat(stageCoast);
 function roomShape(id){

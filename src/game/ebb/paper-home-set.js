@@ -1,4 +1,4 @@
-import {paperHomeRoom,paperHomeAt,paperCourtyard,paperRack,paperRoutes,paperStations} from './paper-home-layout.js';
+import {paperHomeRoom,paperHomeAt,paperCourtyard,paperRack,paperRoutes,paperStations,paperDesk,springReplyOffset} from './paper-home-layout.js';
 import {paperLand,paperHanded,paperReceiver} from './paper-home.js';
 import {clamp,mix,sin,PI} from '../land.js';
 
@@ -93,9 +93,14 @@ export function mountPaperHome(o,put){
 export function paperEavesGlow(s){
  if(s.fight||s.panel||s.cut)return null;
  const row=paperReceiver(s);
+ if(s.spring&&row){
+  const [x,z]=springReplyOffset[row.key];
+  return {x:row.pos.x+x,y:row.pos.y+z,z:row.key==='archive'?.941:.317,w:row.done?.746:.513};
+ }
  if(row)return {...row.pos,z:row.key==='archive'?1.057:.734,w:row.done?1.32:.894};
  const key=paperLand(s);
  if(s.id!==paperHomeRoom||!paperStations[key])return null;
- const [x,y]=paperStations[key].desk;
+ if(s.spring)return null;
+ const [x,y]=paperDesk(s,key);
  return {x:paperHomeAt[0]+x,y:paperHomeAt[1]+y,z:.92,w:1.391};
 }

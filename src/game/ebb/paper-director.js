@@ -9,6 +9,18 @@ export function paperFrame(s,frame,subject,actor,reduced,portrait){
  const t=s.cut.elapsed,o=areas.Landscape,p=s.p,first=s.cut.index===0,f=foldBeat(t,reduced,first);
  const open=f.pleat,look=f.look;
 
+ if(s.spring&&s.tide.arc?.scroll?.inside){
+   // The same crease and boat appear before, during and after this shot.
+   const master=actor('Shanshui',o.x-1.76,o.y-.67,t,.52,1);
+   Object.assign(master,{delta:true,flank:1,book:0,posture:'brush',phase:1,
+     paperScene:.35+.57*open,a:direction(master,{x:o.x,y:o.y+1.35})});
+   Object.assign(subject,{x:o.x+1.67,y:o.y+2.05,a:direction({x:o.x+1.67,y:o.y+2.05},master)});
+   const shot=frame(o.x-.35+.52*look,o.y+.04,1.73,
+     (15.4-.88*look)*(portrait?1.19:1),reduced?0:.29-.39*look,.39+.19*look,false);
+   shot.actors.push(master);shot.paperMotion=f;
+   return shot;
+ }
+
  const master=actor('Shanshui',o.x-2.83+.25*open,o.y-2.891+.52*open,t,1.39,1);
  Object.assign(master,{delta:true,book:0,posture:'brush',phase:1,a:direction(master,p),paperScene:.39+.61*open});
  Object.assign(subject,{x:p.x,y:p.y,a:direction(p,master)});

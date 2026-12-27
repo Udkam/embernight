@@ -3,9 +3,12 @@ import {pigments,soak} from '../shore-pigment.js';
 import {seedTerrace,rainTerrace,sunCopy} from './nursery-way.js';
 import {gradeProfile} from './graded-path.js';
 import {carpentry} from './festival-joinery.js';
+import {gardenSurface} from './garden-slate.js';
+import {pondInk} from './spring-water.js';
+import {springPondMargin} from './spring-aurora-bed.js';
 
 const mark='if(wick.w>.001)';
-const waterline=`
+const waterline=spring=>`
  uniform vec4 dawnWater;
  uniform vec4 dawnWake;
  float floodLine(vec2 p){
@@ -38,16 +41,36 @@ const waterline=`
   float silt=1.-smoothstep(.043,1.317,line);
   float north=smoothstep(3.74,13.11,-q.y+tide*1.94);
   float run=exp(-1.18*abs(q.x-1.6-1.87*sin(.431*q.y-1.18)));
-  vec3 mud=mix(vec3(.284,.243,.188),vec3(.156,.164,.173),silt*.881);
+  vec3 mud=mix(vec3(.539,.457,.316),vec3(.187,.268,.231),silt*.881);
   float worn=smoothstep(.71,1.75,abs(q.y+.316*q.x-1.119))*.226;
   mud+=vec3(.094,.087,.057)*(1.-worn)*(1.-silt);
   float loam=grit(vec2(1.267*q.x,.734*q.y)+1.137*tide);
   mud*=.632+.204*tide+.263*loam+.156*curl;
   mud=rubbed(mud,q+vec2(.18*q.y,.131*q.x),false,.649);
-  vec3 pool=mix(vec3(.102,.157,.171),vec3(.053,.085,.121),north);
+  float ringPath=1.-smoothstep(.46,3.13,abs(line-1.941)+.61*(tide-.5));
+  vec3 slate=gardenSlates(q+vec2(265.,-139.),mud,.34+.66*ringPath,silt,1.,1.);
+  mud=mix(mud*vec3(.793,.813,.893),slate,.888-.266*battle);
+  // A submerged shelf, a deeper blue channel and a sand line that
+  // bends around the bank. The pale shoals recede during a fight.
+  float shelf=smoothstep(-3.8,-.18,line+.83*(loam-.5)+.46*curl);
+  float moss=smoothstep(.18,.69,tide*.49+loam*.51);
+  vec3 pool=mix(vec3(.036,.295,.321),vec3(.019,.155,.207),north);
+  pool+=shelf*mix(vec3(.042,.078,.041),vec3(.163,.258,.147),moss)*(1.-.72*battle);
+  float paths=abs(sin(2.947*q.x+.743*q.y+3.58*tide+1.819*loam+.22*s));
+  pool+=vec3(.064,.067,.044)*smoothstep(.924,.994,paths)*shelf*curl*(1.-battle);
   pool+=vec3(.051,.061,.089)*run+.071*(tide-.57);
   pool+=vec3(.149,.165,.169)*salt*(.386+.712*tide);
   pool+=vec3(.026,.047,.055)*curl+.021*(ripple-.5);
+  // Submerged stone and thin ribbons of refracted light disappear into
+  // the deeper channel. Keep the pools dark behind the combat markings.
+  pool=mix(pool,slate*vec3(.547,.889,1.08),(.043+.491*shelf)*(1.-.58*battle));
+  vec2 optics=q*vec2(2.242,3.17)+vec2(.51*cos(s*.433),.345*sin(s*.46));
+  optics+=vec2(sin(optics.y*.948+.79*s),cos(optics.x*.82-.55*s))*.78;
+  float net=sin(optics.x+.469*sin(optics.y+1.1*s))+sin(optics.y+.61*cos(optics.x*1.23-s*.727));
+  float braid=1.-smoothstep(.011,.136,abs(net-.172));
+  pool+=vec3(.069,.132,.121)*braid*(.42+.58*shelf)*(.293+.707*curl)*(1.-.781*battle);
+  float lace=1.-smoothstep(.012,.084,abs(line+.102+.116*sin(4.12*q.x+.83*s)+.169*(curl-.5)));
+  pool+=vec3(.297,.283,.215)*lace*smoothstep(.122,.87,ripple)*(1.-.68*battle);
   float glass=exp(-abs(q.x-1.573+.436*q.y+.656*(curl-.5))*1.483);
   pool+=vec3(.351,.168,.053)*glass*lightUp*(.587+tide+.357*salt)*north;
   float distanceToFoot=length(q-dawnWake.xy);
@@ -58,7 +81,7 @@ const waterline=`
   float mouth=min(abs(q.x-1.31),abs(q.y-2.13+.339*(q.x+7.3)));
   float exposed=1.-smoothstep(.49,3.69,mouth+.526*(tide-.5));
   float bank=1.-smoothstep(-.63,2.394,edge+1.079*tide);
-  vec3 margin=mix(vec3(.094,.126,.131),vec3(.218,.219,.247),exposed);
+  vec3 margin=mix(vec3(.10,.198,.196),vec3(.349,.378,.327),exposed);
   margin*=.74+.23*curl+.139*ripple;
   margin=mix(margin,mud,smoothstep(12.4,17.9,q.y)*.77);
   soil=mix(soil,margin,bank*(1.-water*.671));
@@ -72,18 +95,45 @@ const waterline=`
   hollow=min(hollow,min(length(q-vec2(-4.3,-6.2))-1.04,length(q-vec2(-.981,8.423))-.71));
   soil*=1.-.467*(1.-smoothstep(-.112,1.17,hollow+.696*(loam-.5)));
   soil*=1.-.187*north;
+  ${spring?springPondMargin:''}
   return mix(soil,soil*vec3(.634,.681,.773)+vec3(.024,.023,.025),battle);
  }
 `;
 
 function withBasin(source){
- return source.replace(/void main\(\)\s*\{/,header=>waterline+header);
+  return gardenSurface(source).replace(/void main\(\)\s*\{/,header=>waterline(source.includes('#define SPRING_GROUND'))+header);
 }
-export function dawnFloor(m,rain=false){
+export function dawnFloor(m,rain=false,pool){
  if(!m.uniforms.tidePigment){pigments(m);soak();}
- m.uniforms.dawnWater={value:new Vector4()};
- m.uniforms.dawnWake={value:new Vector4()};
- if(m.fragmentShader)m.fragmentShader=withBasin(m.fragmentShader).replace(mark,`
+ m.uniforms.dawnWater=pool?.water??{value:new Vector4()};
+ m.uniforms.dawnWake=pool?.wake??{value:new Vector4()};
+ if(pool?.spring)Object.assign(m.uniforms,pool.spring);
+ if(pool?.spring&&m.fragmentShader){
+  const final='gl_FragColor=vec4(c,cutaway';
+  m.fragmentShader=m.fragmentShader.replace(final,`
+   {
+    vec2 offset=world.xz-vec2(265.,-139.);
+    float shore=floodLine(offset);
+    float ochre=smoothstep(-.56,.49,shore);
+    float dew=smoothstep(-.58,-.12,world.y);
+    float postFight=1.-dawnWater.z;
+    float entry=smoothstep(4.3,12.7,offset.x);
+    float thicket=grit(offset*.247+vec2(.103,.8));
+    float fleck=grit(offset*vec2(1.14,4.342)+thicket*.43);
+    float brushShade=smoothstep(.19,.784,.71*thicket+.29*fleck);
+    float cover=(.51+.46*entry)*(.88-.57*brushShade);
+    vec3 waterTone=c*vec3(.736,.805,.913)+vec3(.015,.025,.049);
+    vec3 silty=c*vec3(.682,.616,.707);
+    silty*=1.-.512*cover;
+    silty+=vec3(.039,.051,.064)*(.783+.217*fleck);
+    float rubble=1.-smoothstep(.023,.171,abs(shore-.514+.55*(thicket-.48)+.18*(fleck-.5)));
+    silty+=vec3(.051,.037,.024)*rubble*brushShade;
+    vec3 natural=mix(waterTone,silty,ochre);
+    c=mix(c,natural,dew*postFight*(.62+.31*entry)*(1.-springSurveyLight*.6));
+   }
+  `+final);
+ }
+ if(m.fragmentShader)m.fragmentShader=(pool?.spring?pondInk+'\n':'')+withBasin(m.fragmentShader).replace(mark,`
   {
    vec2 q=world.xz-vec2(265.,-139.);
    float edge=gardenEdge(q);
@@ -95,14 +145,15 @@ export function dawnFloor(m,rain=false){
    vec3 side=mix(vec3(.038,.051,.074),vec3(.081,.093,.084),stain);
    side+=vec3(.067,.089,.071)*exp(-12.891*abs(world.y+1.112+.147*(stain-.441)));
    c=mix(c,mix(side,clay,level),joint);
+   ${pool?.spring?'c=pondReflection(c,world.xz,joint*level*max(1.-dawnWater.z,homeBloom.z)*(1.-smoothstep(-.22,-.03,floodLine(q))),dawnWake.xy+vec2(265.,-139.),dawnWater.x);':''}
   }
   if(wick.w>.001)`);
  return m;
 }
-export function dawnLanding(m,way,b){
+export function dawnLanding(m,way,b,pool){
  if(![seedTerrace,rainTerrace,sunCopy].includes(way.slug))return;
  const rain=way.slug===rainTerrace;
- dawnFloor(m,rain);
+ dawnFloor(m,rain,pool);
  if(!rain||!b)return;
  // Below the original survey. The approaching runnel carves a wider
  // channel into the south silt where the graded walk sinks to -0.735 m.
@@ -189,11 +240,11 @@ export function silverImage(m,floor,flowers){
    float foot=length(pond-dawnWake.xy);
    paintMask*=.27+.73*smoothstep(.461,1.376,foot);
    vec3 branch=vec3(.025,.044,.058)+.118*base;
-   vec3 lily=base*vec3(.811,.861,.917)*(.827+.247*warp);
+   vec3 lily=mix(base*vec3(1.071,.978,1.),vec3(1.,.924,.764),.157)*(.938+.159*warp);
    vec3 foil=vec3(.544,.281,.051)+base*vec3(.522,.609,.532);
-   float pigment=flowerOnly>1.5?dawnWater.w:flowerOnly>.5?.521+.386*dawnWater.y:.696;
+   float pigment=flowerOnly>1.5?dawnWater.w:flowerOnly>.5?.947+.047*dawnWater.y:.768;
    vec3 mirror=flowerOnly>1.5?foil:flowerOnly>.5?lily:branch;
-   c=mix(bed,mirror,paintMask*pigment*(.633+.363*warp));
+   c=mix(bed,mirror,paintMask*pigment*(.783+.214*warp));
   }
   if(wick.w>.001)`);
  return m;

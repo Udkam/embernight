@@ -349,6 +349,10 @@ export function stagger(s, e) {
   if (e.loping) { e.loping = null; e.z = 0; }
   e.stagger=e.boss?(e.delta?1.142:1.414):e.delta?1.357:1.782;
   if(e.pivot)e.pivot=null;
+  // A broken wind-up drops only this handful. Earlier seeds may still be growing.
+  const a=e.attack;
+  if(s.spring&&a?.id==='sow'&&a.stage==='wind'&&!a.verbBeat&&Array.isArray(a.springBuds))
+    for(const z of s.fight?.strokes||[])if(z.owner===e.id&&z.kind==='bud'&&a.springBuds.includes(z.id))z.cut=true;
   e.attack = null;
   e.next = null;
   e.stun = 0;
@@ -388,8 +392,11 @@ export function tollAnswer(s,at) {
   arc.ring=0;arc.peals++;
   voice(s,'pact',.863,1,at);
   voice(s,'bell',.47,1.42,at,.139);
-  ring(s,at,6.28,'gold',.57);ring(s,at,4.41,'mint',.43);
-  effect(s,'smash',at,.624,{r:4.69,tone:'mint'});
+  const outer=ring(s,at,6.28,'gold',.57),foam=ring(s,at,4.41,'mint',.43);
+  const wake=effect(s,'smash',at,.624,{r:4.69,tone:'mint'});
+  if(s.spring){
+    outer.springPeal='rim';foam.springPeal='foam';wake.springPeal='wake';
+  }
   const hazards=s.fight.strokes;
   const hasWheel=hazards&&arc.secrets?.includes('cog');
   const reversed=hasWheel&&rememberRails(s,hazards);
@@ -509,8 +516,10 @@ export function impact(s, e, v) {
     if(crossing){
       replyMark=mark;
       Object.assign(mark,{response:readImpact(v,blocked,amount,opened),material:materialFor(e.model),target:e.id});
+      if(v.guardSerial!=null)mark.guardSerial=v.guardSerial;
     }
-    shards(s,focus,blocked?'gold':emphasized?'mint':'ivory',emphasized?11:blocked?3:5,z,dir,emphasized?2.24:1.52);
+    const flakes=shards(s,focus,blocked?'gold':emphasized?'mint':'ivory',emphasized?11:blocked?3:5,z,dir,emphasized?2.24:1.52);
+    if(v.guardSerial!=null)flakes.guardSerial=v.guardSerial;
   }
   if (blocked) {
     if(screened&&(!screened.blockWord||screened.blockWord<.4)){
@@ -657,7 +666,9 @@ export function deflect(s, e, shot = null) {
   const pos = ahead(p, angle, 0.878);
   const mark=effect(s, 'parry', pos, 0.453, { a: angle, tone: 'gold', perfect: precise, height: 1.076 });
   if(s.tide?.arc)Object.assign(mark,{response:precise?'perfect':'guard',material:'metal',target:0});
-  shards(s, pos, 'gold', 27, 1.095, angle);
+  if(s.spring&&s.id==='Aurora'&&!shot&&target?.model==='Orchardist')mark.hookOwner=target.id;
+  const flakes=shards(s,pos,'gold',s.spring&&s.id==='Aurora'?7:27,1.095,angle);
+  if(mark.hookOwner!=null)flakes.guardSerial=mark.serial;
   ring(s, p, has(s, 'rim') ? 4.91 : 2.473, 'gold', 0.326);
   phrase(s, precise ? '完美弹反' : '弹反');
   word(s, p, precise ? '完美弹反' : '弹反', 'gold', 2.387, 0.756);
@@ -707,6 +718,7 @@ export function deflect(s, e, shot = null) {
     target.windCD=target.delta&&target.boss?.431:.61;
     impact(s, target, {
       damage: precise ? 19 : 11,
+      guardSerial:mark.hookOwner!=null?mark.serial:null,
       stagger: precise ? 66 : 48,
       push: 0.079,
       dir: angle,

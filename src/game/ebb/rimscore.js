@@ -154,7 +154,12 @@ export function playOuter(s,e,a){
       break;
     case 'bowLion':if(!a.verbBeat)for(let i=0;i<3;i++)fuse(s,e,ahead(e,d+i*TAU/3,4.32),w+.412+.165*i,i+1);break;
     case 'dropSeed':lobes(s,e,p,d,4,3.621,w+.73,0,.527);break;
-    case 'sow':if(!a.verbBeat)for(const side of [-1,1])drawStroke(s,e,'bud',aim(s,ahead(p,d+PI*.5,side*2.189)),1.428,w+.873,1.113,14);break;
+    case 'sow':
+      if(!a.verbBeat)for(const side of [-1,1]){
+        const bud=drawStroke(s,e,'bud',aim(s,ahead(p,d+PI*.5,side*2.189)),1.428,w+.873,1.113,14);
+        if(bud&&s.spring&&s.id==='Aurora'&&e.model==='Orchardist')(a.springBuds??=[]).push(bud.id);
+      }
+      break;
   }
 }
 export function settleOuter(s,e,a){

@@ -2,12 +2,14 @@ import {option,panel} from '../libretto.js';
 import {books,ribbons,heart,last,islands,finished} from './delta.js';
 import {voice,ring,hint,word} from '../contact.js';
 import {testimony,dispatches,memory,familiar,closing} from './testimony.js';
+import {springScene,springLetter} from './spring-story.js';
 import {canWake,wakeChoices} from './farewell.js';
 import {addressee,canPost,envelopes,complete,invite,redirect,stampCount,handed,bells,postSeek} from './postmark.js';
 
 const back=()=>option('resume','收好信');
 const stamp=k=>books[k].scion;
 const ready=k=>'mail/address/'+ribbons[k].id;
+const letters=(s,i)=>springScene(s,ribbons[i].rows[2][0])?.dispatches??dispatches[i];
 const open=(j,paint,title,line,buttons,label)=>{
   const m=panel('talk',title,buttons,line,label);
   m.leaf=paint;j.show(m);
@@ -27,19 +29,23 @@ function stillWaiting(a){
 
 export function recognition(j){
   const s=j.s,o=islands[s.id],i=o.book;
-  const t=memory(o);
-  open(j,{scene:'recognition',id:o.id,actor:i,ack:true},t.title,t.line,[
-    option('mail/close',o.outer?'去找那封信':'记下这句话',t.turn),
-  ],t.label);
+  const t=memory(o),scene=springScene(s);
+  const turn=scene&&o.id==='Landscape'&&s.tide.arc.inkFerry?
+    '给小舟按印送行。墨岸东南另有一艘逆流渡船。':scene?.turn??t.turn;
+  const loose=scene&&o.id==='Landscape';
+  open(j,{scene:'recognition',id:o.id,actor:i,ack:true},scene?.title??t.title,scene?.after??t.line,[
+    option('mail/close',loose?'回到船边':o.outer?'去找那封信':'记下这句话',turn),
+  ],loose?'无边卷　/　还差一印':t.label);
 }
 export function collect(j,progress){
   const s=j.s,o=islands[s.id],a=s.tide.arc,id=o.id,k=o.book;
   const receipt=testimony(id);
   const rate=progress.raised?'四封信作护符，生命上限 +'+progress.bonus+'。':!progress.available?'护符已满。这封信留在碗底。':'再找回 '+progress.next+' 封信，生命上限增加 '+progress.bonus+'。';
-  const options=[option('resume','夹入航簿',rate)];
+  const travel=id==='Aurora'&&springLetter(s)&&!finished(s,'Registry');
+  const options=[travel?option('resume','带画去断印台','沿根桥下到雨沟，从垂露亭向东过桥。'):option('resume','夹入航簿',rate)];
   if(o.slot===8&&canPost(s,k))options.push(option(ready(k),'立刻投信','两岸只能选一岸，收信人会在画境里回灯。'));
   if(o.slot===8&&!canPost(s,k))options.push(option('mail/seek/'+ribbons[k].id,'去'+ribbons[k].rows[1][1],'修好工坊，这封信才能寄出。'));
-  open(j,{scene:'letter',id,actor:k},receipt.label,receipt.line,options,
+  open(j,{scene:'letter',id,actor:k,travel},travel?'半枚爪印':receipt.label,springScene(s,id)?.note??receipt.line,options,
     receipt.name+'   ·   '+o.zh+'   /   已收 '+a.readings.length+' 封');
 }
 export function workshopPost(s,items){
@@ -61,7 +67,7 @@ function readAgain(j,i){
   }
   if(canPost(s,k))options.push(option(ready(k),'投递'+ribbons[k].name+'的信',stillWaiting(a)));
   options.push(option('mail/index','六岸回邮',stampCount(a)+' / 6   ·   选一岸改投或寻找寄笺'),back());
-  open(j,{scene:'letter',id,actor:k},receipt.label,receipt.line,options,
+  open(j,{scene:'letter',id,actor:k},receipt.label,springScene(s,id)?.note??receipt.line,options,
     (page+1)+' / '+all.length+'    ·    '+o.zh+'   /   '+receipt.name);
 }
 function addressBook(j,k=0){
@@ -71,7 +77,8 @@ function addressBook(j,k=0){
   const step=postSeek(s,idx),id=step.id;
   const instruction=step.kind==='desk'?'修好'+islands[desk].zh+'，就能借到一枚印。':
     step.kind==='entry'?step.gate+'，再去'+islands[room].zh+'取信。':'取走'+islands[room].zh+'里庭主守着的信。';
-  const msg=received?run.after:instruction+run.introduction;
+  const scene=springScene(s,room);
+  const msg=received?(scene?.after??run.after):instruction+(scene?.introduction??run.introduction);
   const options=[option('mail/index/'+(idx+1),'下一岸',ribbons[(idx+1)%6].name),
     option('mail/index/'+(idx-1),'上一岸',ribbons[(idx+5)%6].name)];
   if(received)options.unshift(option(ready(idx),sent==null?'写上名字':'已寄给'+stamp(addressee(idx,sent))+' · 改投',stillWaiting(a)));
@@ -82,19 +89,21 @@ function addressBook(j,k=0){
 }
 function address(j,i){
   const s=j.s,a=s.tide.arc,run=ribbons[i],sent=a.posts[run.id],slots=envelopes(a);
-  const buttons=dispatches[i].map(([name],side)=>{
+  const buttons=letters(s,i).map(([name],side)=>{
     const n=addressee(i,side);
     return option('mail/send/'+run.id+'/'+side,'寄给'+stamp(n)+'   ·   '+name,
       sent===side?'当前收信人':slots[n]?'已收一封，画境可再点一盏灯。':'尚未收到，在画境里为你指一次落脚处。');
   });
   buttons.push(option('mail/index/'+i,'先不寄','换一岸看看。'),back());
   open(j,{scene:'send',id:run.rows[2][0],actor:i},'写谁的名字？',
+    springScene(s,run.rows[2][0])?
+    '一封信只能寄给一个人。收信人会在画境里为你标出一次落脚处。改投，灯也跟着走。':
     '一封信，两条路。收到信的人能在自己的画境或钟室中，为你标出一次落脚处。改投也会把灯挪走。',
     buttons,run.name+'   /   '+stamp(i)+' 与 '+stamp((i+1)%6));
 }
 function receipt(j,i,side){
   const s=j.s,a=s.tide.arc,run=ribbons[i],target=addressee(i,side);
-  const [name,msg]=dispatches[i][side];
+  const [name,msg]=letters(s,i)[side];
   const close=complete(a)?'六盏都亮了':stamp(target)+'收到了';
   voice(s,'pipe',.502,.77+.077*target,s.p,.228);voice(s,'homecall',.467,1.18,s.p,.813);
   open(j,{scene:'sent',id:run.rows[2][0],actor:target,side},close,msg,[

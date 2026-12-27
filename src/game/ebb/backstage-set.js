@@ -6,6 +6,7 @@ import {toneInkSill} from './ink-quay-paint.js';
 import {belowCarrier} from './theater-yard.js';
 import {stain} from './festival-joinery.js';
 import {flyBoards,flySill,flyLanding,washCourse} from './wick-rise.js';
+import {storeGround} from './reel-warehouse-ground.js';
 
 const {abs,cos,sin,hypot,min,max}=Math;
 function beam(b,a,z,width,lo,hi,tone){
@@ -89,59 +90,54 @@ function loftStone(x){
  const a=[.338,.236,.288],c=[.184,.294,.359];
  return a.map((u,i)=>Math.round(255*(u+(c[i]-u)*g)).toString(16).padStart(2,'0')).join('');
 }
-function flyLoft(b,o){
- const q=o.points,n=q.findIndex(p=>p[2]>1.08);if(n<1)return;
- const [k,l]=[q[n],q[n+1]],span=hypot(l[0]-k[0],l[1]-k[1]),dx=(l[0]-k[0])/span,dy=(l[1]-k[1])/span;
- const at=(d,w,h)=>[k[0]+d*dx+w*dy,k[2]+h,k[1]+d*dy-w*dx];
- const edge=max(k[3],l[3])+.51;
- const side=-1,anchors=[-.41,span+1.2];
- for(const s of anchors){
-  const a=at(s,side*edge,0),v=at(s+.28,side*edge,0);
-  beam(b,[a[0],a[2]],[v[0],v[2]],.105,k[2]-.82,k[2]+2.47,'543948');
- }
- const a=at(anchors[0],side*edge,0),v=at(anchors[1]+.2,side*edge,0);
- beam(b,[a[0],a[2]],[v[0],v[2]],.073,k[2]+2.28,k[2]+2.45,'7c6152');
- beam(b,[a[0],a[2]],[v[0],v[2]],.106,k[2]-.42,k[2]+.082,'594650');
- // A folded indigo scene with a worn lower hem; scenery points to the winding
- // landing without adding a lure icon or a second visible route that is blocked.
- for(let j=0;j<13;j++){
-  const d=(j+.47)*span/13,g=(j+1.47)*span/13;
-  const w=side*(edge+.044)+.071*sin(j*1.76),e=side*(edge+.044)+.071*sin((j+1)*1.76);
-  const lo=.15+.31*cos(j*.11+.39),hi=.37+.66*cos(j*.144+.18);
-  const v=[at(d,w,2.292),at(g,e,2.292),at(g,e,lo),at(d,w,hi)];
-  const tone=j%3===1?'505b78':'494e68';
-  b.facet(v,tone,false,0,.93);b.facet(v.toReversed(),tone,false,0,.93);
- }
+function flyLoft(b){
+ // Lift the thin brass sill directly from the two cuts of the bank
+ // fascia. This follows both sides of the swept shoulder exactly and
+ // leaves both tide-level entrances open, without a second survey.
+ return {facet(points,tone,up,...extra){
+  b.facet(points,tone,up,...extra);
+  if(up)return;
+  const [p,q]=points;
+  if(min(p[1],q[1])<.139)return;
+  const dx=q[0]-p[0],dy=q[2]-p[2],d=hypot(dx,dy);
+  if(d<.0001)return;
+  const at=(v,t)=>[v[0]-dy/d*t,v[1]+.029,v[2]+dx/d*t];
+  b.facet([at(p,-.084),at(p,.084),at(q,.084),at(q,-.084)],'996541',true,.012);
+ }};
 }
 
 // The return lift carries wet film, not another curtain arch. Its wooden
 // gantry is on the far side of the landing; the pedestrian shoulder is free.
 function audienceSoffit(b,o){
- const r=o.points;
- for(let i=1;i<r.length;i++){
-  const a=r[i-1],z=r[i],dx=z[0]-a[0],dy=z[1]-a[1],n=hypot(dx,dy);
-  if(n<.04||min(a[2],z[2])>-.24)continue;
-  const count=Math.ceil(n/.31);
-  const at=(t,v)=>[a[0]+t*dx-v*dy/n,a[1]+t*dy+v*dx/n];
-  function pt(t,ext,h,side=-1){
-   let v=a[3]+(z[3]-a[3])*t;
-   for(let j=0;j<35&&gradeProfile(o,...at(t,v*side)).edge>-.08;j++)v+=.040;
-   const [x,y]=at(t,(v+ext)*side),y0=a[2]+(z[2]-a[2])*t;
-   return [x,y0+h,y];
+ // The old independently offset rails split at the elbow and their
+ // open ends floated over the gate. Trace a continuous pair of masonry
+ // banks around the swept aisle, from the hinges to the cinema sill.
+ const q=o.points,steps=41;
+ function cut(j,side){
+  const t=j/steps,z=-95.92-8.06*t;
+  const i=q.findIndex(v=>v[1]<=z),p=q[i-1],v=q[i];
+  const u=(z-p[1])/(v[1]-p[1]),x=p[0]+(v[0]-p[0])*u;
+  let lo=0,hi=5.91;
+  for(let k=0;k<10;k++){
+   const mid=(lo+hi)/2;
+   if(gradeProfile(o,x+mid*side,z).edge<-.111)hi=mid;else lo=mid;
   }
-  for(let k=1;k<=count;k++){
-   const f=(k-1)/count,t=k/count;
-   const height=min(1.41,.91+abs((a[2]+z[2])*.5)*.86);
-   const low=.46;
-   const off=.11,H0=.14,H1=.47,H2=.94;
-   b.facet([pt(f,off,-.22),pt(t,off,-.22),pt(t,off,low),pt(f,off,low)],'455261',false,0,.92);
-   b.facet([pt(f,off,low),pt(t,off,low),pt(t,off+.22,low+.057),pt(f,off+.22,low+.057)],'9b7775',true,0,.94);
-   b.facet([pt(f,H1,low+.057),pt(t,H1,low+.057),pt(t,H1,height),pt(f,H1,height)],'514354',false,0,.89);
-   b.facet([pt(f,H1,height),pt(t,H1,height),pt(t,H2,height+.12),pt(f,H2,height+.12)],'876365',true,0,.91);
-   // The lower audience aisle has a minimal hand rail on the open side.
-   b.facet([pt(f,.07,0,1),pt(t,.07,0,1),pt(t,H0,.50,1),pt(f,H0,.50,1)],'544954',false,0,.88);
-   b.facet([pt(f,H0,.50,1),pt(t,H0,.50,1),pt(t,.27,.54,1),pt(f,.27,.54,1)],'9b7775',true,0,.90);
+  const lift=sin(Math.PI*t),top=side<0?.143+lift*.413:.161+lift*.077;
+  const width=.238+lift*(side<0?.642:.217);
+  const at=(d,h)=>[x+side*(hi+d),h,z];
+  return [at(0,-1.447),at(0,top-.174),at(.073,top-.083),at(width,top),
+   at(width+.059,top-.176),at(width+.116,-1.437)];
+ }
+ for(const side of [-1,1]){
+  let last=cut(0,side);
+  b.facet(last,'514354',false,.019);
+  const tones=[side<0?'455261':'544954','876365','9b7775','876365','514354'];
+  for(let j=1;j<=steps;j++){
+   const q=cut(j,side);
+   for(let k=0;k<5;k++)b.facet([last[k],q[k],q[k+1],last[k+1]],tones[k],k>0&&k<3,.019,.881+.082*cos(j*.27));
+   last=q;
   }
+  b.facet(last,'514354',false,.019);
  }
 }
 
@@ -457,6 +453,7 @@ export function buildBackstage(b,way){
   return;
  }
  const o=way.silk,[x,u,y,z]=o.bounds,house=o.kind==='proscenium',seam=o.kind==='paperSilk',loft=o.kind==='flyloft',returning=o.kind==='returnGantry',audience=o.kind==='audienceUnderwalk',postal=o.kind==='postalCut',rig=o.kind==='rigSill',carrier=o.kind==='sceneCarrier',dye=o.kind==='dyePress';
+ if(loft)b=flyLoft(b);
  if(carrier){
   const original=b;
   // Trim the footer, truss and jamb at their actual intersection with
@@ -471,6 +468,10 @@ export function buildBackstage(b,way){
  contourSkin(carrier||rig?plankSkin(b,carrier):b,{bounds:[x-.2,u+.2,y-.2,z+.2],pitch:rig||carrier||dye?.208:.177,footer:dye?'584d47':rig?'47343e':carrier?'534738':postal?'524c47':audience?'414658':returning?'463f43':'563e28',drop:audience||postal||rig?1.27:2.16,
   sample(x,y){
    const p=gradeProfile(o,x,y);
+   if(loft||audience){
+    const flat=max(0,1-abs(p.floor)*9);
+    return {...p,floor:p.floor+.032-.029*flat};
+   }
    // The end flats belong under the old rooms. At -3 mm the rounded
    // tongue showed through the -7 mm drying floor on both sides.
    // The submerged paper sill must keep its original water clearance.
@@ -500,11 +501,12 @@ export function buildBackstage(b,way){
    return {colour:dye?dyePressStone(p):postal?(p.edge<.48?'62574a':row<.133?'735e4e':'8e8270'):audience?(p.edge<.48?'4c5062':row<.105?'495875':'68758a'):returning?(p.edge<.62?'695c55':row<.115?'70615c':'8d766c'):loft?loftStone(p.x):seam?paperSilkStone(p.x):house?'85664d':'947354',shade:.965-.151*outer+.023*cos(p.x*.689+p.y*.851)-.098*max(0,row-.79)};
   },
  });
- if(dye){dyePressInlay(b,o);}else if(rig||carrier){scenerySide(b,o,rig);if(carrier)carrierDeck(b,o);}else if(postal)postalFlume(b,o);else if(audience)audienceSoffit(b,o);else if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(loft)flyLoft(b,o);else rails(b,o);
+ if(dye){dyePressInlay(b,o);}else if(rig||carrier){scenerySide(b,o,rig);if(carrier)carrierDeck(b,o);}else if(postal)postalFlume(b,o);else if(audience)audienceSoffit(b,o);else if(returning){returnCarriageInlay(b,o);returnDryer(b,o);}else if(seam)paperSilkWall(b,o);else if(!loft)rails(b,o);
 }
 export function mountBackstageWay(way,batch,light){
  if(way.silk.kind==='rig'||way.silk.kind==='cloth')return flyLanding(way,batch,light);
- const root=new T.Group(),b=batch(),mat=light.material();
+ const film=way.silk.kind==='flyloft'||way.silk.kind==='audienceUnderwalk';
+ const root=new T.Group(),b=batch(),mat=film?storeGround(light):light.material();
  // The two approaches meet the theatre beneath spaced deck planks.
  // A room print on this lower surface would shine through every seam.
  if(way.silk.kind==='sceneCarrier'||way.silk.kind==='flyloft')mat.uniforms.printGain={value:0};
@@ -536,7 +538,7 @@ export function mountBackstageWay(way,batch,light){
   mat.uniforms.bakedClay.value=way.silk.kind==='sceneCarrier'?.371:.22;
   mat.uniforms.quay.value=1;
  }
- buildBackstage(lumber?{facet:(v,c,...args)=>b.facet(v,stain(c),...args)}:b,way);
+ buildBackstage(lumber||film?{facet:(v,c,...args)=>b.facet(v,stain(c),...args)}:b,way);
  root.add(b.bake(mat));
  root.name='Backstage_'+way.slug;
  if(way.silk.kind==='sceneCarrier'){

@@ -1,6 +1,8 @@
 // Only the four single-beat cuts whose weapon is the courier's moon blade.
 // Delayed shadows, mirrored enemies, secondaries and art attacks retain
 // their own shapes, heights, colours and timing.
+import {martenMotion} from './ebb/marten-motion.js';
+
 const swings=new Set(['cut','draw','finish','return']);
 const none=Object.freeze({stroke:null});
 const {abs,min,max,ceil,cos,sin,atan2,hypot}=Math;
@@ -10,16 +12,38 @@ const blend=(a,b,u)=>a+(b-a)*u;
 export const moonCut=key=>swings.has(key);
 const moonEffect=f=>f.kind==='cut'&&!f.enemy&&f.index===0&&moonCut(f.key);
 
-function sample(arm,place){
+export function sample(arm,place){
  arm.updateWorldMatrix(true,false);
  // Outer silver edge of the blade, in performers.py authoring coordinates.
  return {heel:place(arm,0,-.123,.734),belly:place(arm,0,.059,1.328),tip:place(arm,0,.498,1.801)};
 }
 
-function handJoints({root,parts}){
- // Copy only the four empty pivots. No geometry, scene attachment, shader
- // or pose history. An isolated saved frame gets the same arc as live play.
+// A flank catch or a last-instant guard can succeed before the whole
+// defensive motion finishes. Illuminate the actual raised edge on its own.
+export function raisedEdge(arm,place){
+ const q=sample(arm,place).belly;
+ return {x:q.x,y:q.y,height:q.z};
+}
+
+export function handJoints({root,parts}){
+ // Only empty pivots. The short-legged actor adjusts its grip height to a
+ // planted paw, so historical samples need that same pair of ankle chains.
  const hand={root:root.clone(false),parts:{}};
+ if(parts.Mantle.userData?.marten){
+  // The grip can be re-parented anywhere down the spine and right arm.
+  // Walk the actual attachment chain and share ancestors, never the meshes.
+  const copies=new Map([[root,hand.root]]);
+  function pivot(node){
+   if(copies.has(node))return copies.get(node);
+   const parent=pivot(node.parent),joint=node.clone(false);
+   parent.add(joint);
+   copies.set(node,joint);
+   hand.parts[node.name]=joint;
+   return joint;
+  }
+  for(const joint of [parts.Moonblade,parts.HeelL,parts.HeelR])pivot(joint);
+  return hand;
+ }
  let parent=hand.root;
  for(const k of ['Mantle','ArmR','Moonblade']){
   const part=hand.parts[k]=parts[k].clone(false);
@@ -61,7 +85,17 @@ export function moonSampler(hero,pose,place){
    body.floor=blend(f.floor||0,p.floor||0,before?0:step);
    body.a=before?f.a:f.a+angle*step;
    swing.t=at;swing.beat=before?0:1;
-   pose(hand,body,quiet?t:t-(g.t-at)/(g.scale||1));
+   const ago=(g.t-at)/(g.scale||1);
+   if(hero.parts.Mantle.userData?.marten){
+    const past=martenMotion(p,ago,t);
+    if(past.tracked){
+     body.x=past.x;body.y=past.y;body.floor=past.floor;body.z=past.z;body.a=past.yaw;
+     // Recoil and a winding grip change the angle of every downstream
+     // joint. A hit on this tick must not bend the earlier cutting edge.
+     body.hurt=past.hurt;body.charge=past.charge;
+    }
+    pose(hand,body,quiet?t:t-ago,p,ago,quiet);
+   }else pose(hand,body,quiet?t:t-ago);
    path.push(sample(hand.parts.Moonblade,place));
   }
   const live=sample(hero.parts.Moonblade,place);

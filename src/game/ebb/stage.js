@@ -1,4 +1,6 @@
 import {juryRoom,juryLights} from './jury-director.js';
+import {mountMorningVale} from './morning-vale.js';
+import {mountGardenVfx} from './garden-vfx.js';
 import {eclipseSill} from './observatory-way.js';
 import {gradeProfile as quayGrade} from './graded-path.js';
 import {mountSilverBasin} from './silver-basin-set.js';
@@ -38,7 +40,7 @@ import {exchangeRoom,exchangeBoss} from './star-exchange.js';
 import {surveyor} from './star-set.js';
 import {mountSummit} from './night-summit.js';
 import { areas, lineDist, clamp, dist } from '../land.js';
-import { names, islands, heart, last, finished, crossings, books, creeks, roadAllowed } from './delta.js';
+import { names, islands, heart, last, finished, crossings, books, creeks, roadAllowed, crossWays } from './delta.js';
 import {fitCrossing} from './parcel.js';
 import {mountLanding} from '../tide/firstbell-stage.js';
 import {firstForkSet} from '../tide/first-fork-set.js';
@@ -132,18 +134,20 @@ import {pendulaRoom} from './pendula-rite.js';
 import {fittingProp,kilnPlaces,kilnTrace} from './kiln-trace.js';
 import {wakeMode,wakeDesk,wakeHome,wakeSkiff} from './farewell.js';
 import {docketBench,docketChoice} from './docket.js';
-import {paperHomeRoom,paperRack} from './paper-home-layout.js';
+import {paperHomeRoom,paperRack,paperGates} from './paper-home-layout.js';
 import {mountPaperHome,paperEavesGlow} from './paper-home-set.js';
 import {mountDrift,mountTrestleRig,nightPainter} from './drift-stage.js';
 import {mountFilmSlit} from './film-aperture-set.js';
 import {mountShadeLamps} from './shade-lamp-set.js';
 import {mountReelExit} from './reel-exit-set.js';
 import {mountReelSplice} from './reel-splice-set.js';
+import {mountWarehouse,bathSightline} from './reel-warehouse.js';
 import {mountBackwash} from '../tide/backwash-set.js';
 import {shadeRoom,shadeLampPosts} from './shade-lamp.js';
 import {driftId,mooringId} from './drift-layout.js';
 import {quayAction} from './drift.js';
-import {counterEntry,counterRoom,counterStand,ticketPoint} from './foil-layout.js';
+import {counterEntry,counterRoom,ticketPoint} from './foil-layout.js';
+import {ticketFurniture,ticketWorkingFloor} from './ticket-furniture.js';
 import {mountLedger} from './foil-stage.js';
 import {doubleId} from './pair-layout.js';
 import {lockCourt} from './lock-layout.js';
@@ -165,7 +169,7 @@ import {mountLungLetter} from './lung-letter-set.js';
 import {stitchRoom,stitchFoot} from './lung-letter.js';
 import {lionCourt} from './lion-watch.js';
 import {mountAuroraBloom} from './aurora-bloom-set.js';
-import {mountDawnGarden} from './aurora-garden.js';
+import {mountDawnGarden,gardenPool} from './aurora-garden.js';
 import {orchardTrellis} from './aurora-trellis.js';
 import {orchardRoom} from './aurora-bloom.js';
 import {orchardBed,mountOrchardBeds} from './orchard-growing-bank.js';
@@ -185,6 +189,21 @@ import {mountDewCopy} from './dew-copy-set.js';
 import {mayflyRoom,lampFoot} from './mayfly-plan.js';
 import {mountMayfly} from './mayfly-set.js';
 import {mountMayflyFerry,mountReedCauseway,ferryMouth} from './mayfly-ferry.js';
+import {mountSpringPath,mountSpringScarp,springPanorama} from './spring-paths-set.js';
+import {mountSpringFields,openFieldGate} from './spring-field-set.js';
+import {fieldJoinSurface} from './spring-field-joins.js';
+import {springSites,isSpringAtlasSite} from './spring-story.js';
+import {rootReady,seedReturn,sunCopy} from './nursery-way.js';
+import {mountSpringInkyard} from './spring-inkyard.js';
+import {mountSpringScroll,mountScrollLand} from './spring-scroll-land.js';
+import {mountScrollSky} from './spring-scroll-sky.js';
+import {mountScrollBoat} from './spring-scroll-boat.js';
+import {mountScrollWake} from './spring-scroll-wake.js';
+import {mountScrollTern} from './spring-scroll-tern.js';
+import {mountSpringNameEaves} from './spring-letterhouse.js';
+import {inkMargin,beyondScroll,settleLetterLane} from './spring-ink-bridge.js';
+import {dressScrollBridge} from './spring-scroll-bridge.js';
+import {mountDawnSpan} from './spring-dawn-span.js';
 import {airlockRoom} from './airlock-layout.js';
 import {mountBellThreshold} from './bell-threshold-set.js';
 import {mountCounterScale} from './counter-scale-sight.js';
@@ -233,6 +252,7 @@ const mix=(a,b,n)=>[0,1].map(i=>a[i]+(b[i]-a[i])*n);
 const local=(a,b,r)=>[a+r[0],b+r[1]];
 const at=(rad,a,p=[0,0])=>[p[0]+rad*cos(a),p[1]+rad*sin(a)];
 const rnd=seed=>()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+export {batch as deltaBatch};
 function batch(){
   const position=[],normal=[],uv=[],color=[];
   function vert(pt,y,n,c,lit,t){
@@ -315,6 +335,7 @@ function court(o,mat,colors,axleRails=null){
     // mechanism in this room, not a generic arena, compass or rim.
     layRookFloor(o,b);
     if(o.id==='Wick')paintWickRoster(b);
+    if(o.id===counterEntry)ticketWorkingFloor(b);
     if(o.id===drumRoom)layHourDrum(b);
     if(teaRooms.includes(o.id)){
       if(o.id!==potsRoom)for(const [x,z,r] of o.props)teaFixture(b,o.id,x,z,r);
@@ -382,12 +403,13 @@ function court(o,mat,colors,axleRails=null){
   }
   chapelStone(o,b);layRookFloor(o,b);
   if(puppet)apronAnswerBoard(b);
+  if(o.id===counterEntry)ticketWorkingFloor(b);
   if(o.id==='Washbank')paintWashRunnels(b);
   if(kettleRim(o.id))kettleSettlingBed(b);
   // In the ferry court the open wet center and pale turn tiles, not a
   // borrowed astronomical diagram, establish the path divided by bank.
   if(o.id===drumRoom)layHourDrum(b);
-  else if(!puppet&&o.id!==counterRoom&&o.id!=='Arcade'&&o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!saddleBanks(o.id)&&!kettleRim(o.id)&&!sheet&&!kilnWorks(o)){
+  else if(!puppet&&o.id!==counterEntry&&o.id!==counterRoom&&o.id!=='Arcade'&&o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&o.id!==mayflyRoom&&o.id!=='Washbank'&&!saddleBanks(o.id)&&!kettleRim(o.id)&&!sheet&&!kilnWorks(o)){
   const radius=o.boss?7.62:4.131, origin=[0,0];
   const n=style===1?12:style===4?8:style===3?6:style===5?10:8;
   b.ring(origin,radius,.091,.012,trim,style===4?8:64,.093);
@@ -455,7 +477,9 @@ function court(o,mat,colors,axleRails=null){
   if(o.id!==foldRoom&&o.id!==huntRoom&&o.id!==exchangeRoom&&!kilnWorks(o))apron(o,b,colors,thresholdTread,axleRails);
   return b.bake(mat);
 }
-function walkway(link,mat,colors,light){
+function walkway(link,mat,colors,light,spring){
+  if(spring&&(link.slug==='MayflyToPetals'||link.slug==='MayflyToDewfall'||link.slug==='DewfallToPetals'))
+    return mountSpringPath(link,batch,light);
   if(link.slug==='TintToProps'||link.slug==='TintToJudges')return mountDyeRun(link,batch,light);
   const landing=link.end==='Wick'?mountWickStage:link.end==='Catch'?mountCatchLanding:null;
   const street=mountMarketStreet(link,batch,light,landing);
@@ -480,7 +504,7 @@ function walkway(link,mat,colors,light){
   const beach=ferryMouth(link,batch,light);
   const outlet=quarryOutlet(link,batch,light,beach);
   if(outlet)return outlet;
-  const lettering=dewWays(link,batch,light,beach);
+  const lettering=dewWays(link,batch,light,beach,spring);
   if(lettering)return lettering;
   for(let i=1;i<link.points.length;i++){
     if(beach?.leg===i)continue;
@@ -509,6 +533,8 @@ function walkway(link,mat,colors,light){
         const z=(n+.197)*length/num,pt=at(z,(w+.027)*k);
         if((i===1&&z<4.93)||(i===2&&length-z<4.93))continue;
         if(link.slug==='PendulaToFiretrail')continue;
+        // The opening sheet already covers the first two pairs of jetsam.
+        if(spring&&link.slug==='LandscapeToKiteYard'&&i===1&&z<13.1)continue;
         b.stone(pt,.176,.566+.147*(n%2),lamp,true,side);
       }
     }
@@ -564,10 +590,8 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     }};
   }
   const clockGate=mountClockBank(o,group,batch,mat);
-  if(o.id===counterEntry){
-    put('ReceiptCounter',counterStand.x,counterStand.y,.81,-.41);
-    put('NightTillParcels',counterStand.x-1.43,counterStand.y+1.73,.68,.107);
-  }
+  if(o.id===counterEntry)
+    for(const q of ticketFurniture)put(q.asset,q.x,q.y,q.scale,q.yaw);
   if(o.id===counterRoom){
     put('NightTillParcels',ticketPoint.x,ticketPoint.y,.613,-.293);
   }
@@ -585,6 +609,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
   const pairs=o.id===doubleId?
     [put('FanPress',-10.01,-.59,.61,.342),put('EchoShutter',10.28,-.19,.81,-.177)]:[];
   const renderPendula=mountPendulaRite(o,group,batch,light);
+  const drawWarehouse=o.id==='ReelFoyer'&&mountWarehouse(o,group,batch,light);
   const renderDarkroom=mountDarkroomWitness(o,put),renderGlazeCourt=mountGlazeCourt(o,put,batch,group,spliceMat||mat),renderKilnTrace=mountKilnTrace(o,put),renderFlue=mountFlueFloor(o,put,batch,group,spliceMat||mat),renderWake=mountWake(o,put,mat,batch),renderPaper=mountPaperHome(o,put),renderFilm=mountFilmSlit(o,put),renderReelExit=mountReelExit(o,put),renderRehearsal=mountRehearsalFixture(o,put,batch,mat,group);
   let weir=null,docketPress=null,spyglass=null,paperScale=null,lungValve=null,mayflyLamps=null;
   const debt=o.id===debtReceipt.id?mountReceipt(batch,mat,debtReceipt.x-o.x,debtReceipt.y-o.y,debtReceipt.angle):null;
@@ -697,12 +722,15 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     ornaments.push({part:note,type:'note'});
   }
   const renderApronPleats=mountApronPleats(o,group,batch,mat);
+  const clearMoon=o.id==='Apron'&&bathSightline(group,light);
   return {group,lamps,gong:localGong?.inspect,swallowLetter:swallowLetter.inspect,draw(s,t,frame){
     if(glass)glass(s,t,frame);
     if(drawClappers)drawClappers(s,frame,lamps);
     if(slip)slip.draw(s,t,frame);
     if(drawCompany)drawCompany(s,t,frame);
     if(drawProps)drawProps(s,frame);
+    if(drawWarehouse)drawWarehouse(s,frame);
+    if(clearMoon)clearMoon(s);
     if(axleMouth){
       const open=roadAllowed(s,axleWay);
       axleMouth[0].visible=!open;axleMouth[1].visible=open;
@@ -800,7 +828,7 @@ function mountCourt(o,colors,parts,mat,spliceMat,light){
     }
   }};
 }
-export function mountDelta(scene,kit,light,stage){
+export function mountDelta(scene,kit,light,stage,tern=null){
   const mat=light.material();
   stage.actorBatch=batch;
   stage.parts[foldBoss]=rulekeeperKit(T,batch,mat);
@@ -827,7 +855,34 @@ export function mountDelta(scene,kit,light,stage){
   const drawInspection=mountInspection(scene,light,batch,stage.parts);
   stage.pipeScene=echo.inspect;
   const root=new T.Group(),built=new Map(),previous=stage.draw;
+  // The painting has its own origin and a bounded set of resident surfaces.
+  // Build only on the first crossing. The quay never shares its render root.
+  const heron=tern?mountScrollTern(tern,scene,light):null;
+  let painting;
+  function mountPainting(){
+    if(!painting){
+      const group=new T.Group();
+      group.name='WhiteRiver';scene.add(group);
+      const ctx={group,batch,light},sky=mountScrollSky(ctx),land=mountScrollLand(ctx);
+      painting={group,land,draw:[sky,land,mountScrollBoat(ctx),mountScrollWake(ctx)]};
+    }
+    return painting;
+  }
+  stage.scrollTiles=q=>mountPainting().land.prepare(q);
+  function drawPainting(s,f){
+    heron?.(s,f);
+    if(!f.scroll){if(painting)painting.group.visible=false;return;}
+    mountPainting();
+    painting.group.visible=true;
+    painting.group.position.set(f.scroll.ox,0,f.scroll.oz);
+    for(const draw of painting.draw)draw(s,s.now,f);
+  }
   const inkFlow=mountInkFlow(root,batch,light);
+  const drawVale=mountMorningVale({root,batch,light,parts:stage.parts});
+  const drawFields=mountSpringFields(root,batch,light);
+  const drawGardenFx=mountGardenVfx({root,batch,light,parts:stage.parts});
+  const pool=gardenPool(islands[orchardRoom]);
+  if(light.springWater)pool.spring=light.springWater;
   root.visible=false;scene.add(root);
   const drawMill=mountMillYard(root,batch,light);
   const drawTheaterYard=mountTheaterYard(root,batch,light);
@@ -846,6 +901,7 @@ export function mountDelta(scene,kit,light,stage){
     const a=islands[way.street],b=islands[way.end];
     return {way,a,b,x:(a.x+b.x)/2,z:(a.y+b.y)/2,v:null,render:null};
   });
+  const [exitX,exitZ]=crossings.DewfallToRegistry.points[0];
   let bridgeCount=0,visibleBridges=0;
   stage.locality=()=>({bridgeCount,visibleBridges,bridgeTotal:paths.length,courtCount:built.size});
   stage.juryLamps=()=>built.get(juryRoom)?.group.children.filter(o=>o.name==='JuryHood209').map(o=>o.userData.juryLamp)||[];
@@ -875,8 +931,13 @@ export function mountDelta(scene,kit,light,stage){
     return {parts:Object.fromEntries(points.map(k=>[k,g.getObjectByName(k)?.position.toArray()])),
       lamps:lamps.map(x=>x?.rotation.z)};
   };
-  const build=(id)=>{
+  const build=(id,spring)=>{
     const o=islands[id];
+    if(spring&&id===paperHomeRoom){
+      const obj=mountSpringNameEaves({o,batch,light,creeks:creeks[id]});
+      built.set(id,obj);root.add(obj.group);
+      return obj;
+    }
     if(id==='Arcade'){
       const obj=mountRiverTable(o,batch,light);
       built.set(id,obj);root.add(obj.group);
@@ -924,21 +985,27 @@ export function mountDelta(scene,kit,light,stage){
     }
     if(id==='Petals'){
       const obj=mountPetalGarden(o,batch,light,stage.parts);
+      if(spring)fieldJoinSurface(obj.group.getObjectByName('WetClayFloor').material,id);
+      if(spring)for(const name of ['MorningTerraces','GloryVines'])
+        openFieldGate(obj.group.getObjectByName(name),o.x,o.y);
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
     if(id===mayflyRoom){
       const obj=mountMayflyFerry(o,batch,light,stage.parts,creeks[id],letter(id));
+      if(spring)fieldJoinSurface(obj.group.getObjectByName('RushLanding').material,id);
+      if(spring)openFieldGate(obj.group.getObjectByName('ReedEggs'),o.x,o.y);
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
     if(id===orchardRoom){
-      const obj=mountDawnGarden(o,batch,light,stage.parts,letter(id));
+      const obj=mountDawnGarden(o,batch,light,stage.parts,letter(id),pool);
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
     if(id===dewCopyRoom){
-      const obj=mountDewPavilion(o,batch,light,stage.parts,letter(id));
+      const obj=mountDewPavilion(o,batch,light,stage.parts,letter(id),spring);
+      if(spring)fieldJoinSurface(obj.group.getObjectByName('WritingSlate').material,id);
       built.set(id,obj);root.add(obj.group);
       return obj;
     }
@@ -1007,7 +1074,10 @@ export function mountDelta(scene,kit,light,stage){
       surface.uniforms.bakedClay={value:.28};
       surface.uniforms.quay={value:.53};
     }
-    const obj=mountCourt(o,puppet?puppetHouse:scheme(o),stage.parts,surface,spliceMat,light);
+    const finish=spring&&id==='Landscape'?inkMargin(light.material()):surface;
+    const obj=mountCourt(o,puppet?puppetHouse:scheme(o),stage.parts,finish,spliceMat,light);
+    if(id==='Registry')mountSpringInkyard({o,court:obj,batch,light});
+    if(id==='Landscape')mountSpringScroll({o,court:obj,batch,light});
     built.set(id,obj);root.add(obj.group);
     return obj;
   };
@@ -1017,29 +1087,61 @@ export function mountDelta(scene,kit,light,stage){
     landing(s,t,f,original);pier(s,t,f,original);dawn(s,t,f,original);mail(s,t,f,original);drawInspection(s,f);east(s,t,f,original);renderFirstFork(s,t,f);echo.draw(s,f);showGroveSnag(s,f);drawWharf(s,t,f,original);drawTown(s,t,f,original);seeTown(s);drawGoods(s,t,f,original);drawForecourts(s,t,f);
     drawUpper(s,t,f,original);
     drawOil(s,t,f,original);
-    root.visible=!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
+    drawPainting(s,f);
+    root.visible=!f.scroll&&!!islands[s.id]&&s.run&&f.mode!=='title'&&!f.wardrobe;
     drawTerrain(s,f,root.visible,root.visible&&measuring(s.fight));
     stage.keel?.(s,t,f,original,batch);
     drawRopewalk(scene,stage.parts,light,batch,s,f,original);
     visibleBridges=0;
     gillwheel.draw(s,t,f);
+    if(f.scroll)return [];
     if(!root.visible)return original;
     drawEgret(f);
     const {x,z,w,depth}=f.center,kilnLamps=[],folded=measuring(s.fight);
     inkFlow(s,t,f,folded);
+    pool.update(s,f);
+    drawVale(s,t,f);
+    drawFields(s,f);
+    drawGardenFx(s,t,f);
+    const spring=s.spring===true&&!f.frontGarden;
+    const panorama=spring&&f.vista>0&&!folded?springPanorama(f):null;
+    // The split inkstone overhangs its own island by 23 m. From the
+    // shallow bath this unrelated quarry used to rise behind the vats.
+    // None of its spans connects to a garden landing.
+    const inGarden=spring&&springSites.includes(s.id);
+    // The east bridge already carries feet before a first win. Reveal both
+    // ends as we reach the slate, even if the tracker still says Dewfall.
+    // Distant atlas pages use discovery, never this camera-distance test.
+    const approaching=spring&&(inGarden||s.id==='Registry');
+    const paper=approaching?crossWays(s)&(paperGates.reaching|paperGates.returning|paperGates.keeping):0;
+    const atSill=inGarden&&hypot(Math.min(0,s.p.x-exitX),s.p.y-exitZ)<=12.8;
+    const hideDocket=inGarden&&!atSill&&!rootReady(s)&&!paper&&s.pin!=='Registry';
+    const hidePaper=approaching&&!paper&&s.pin!==paperHomeRoom;
+    const hideScroll=spring&&(inGarden||beyondScroll(s));
     for(const q of paths){
       if(oldDecks.has(q.way.slug))continue;
-      const visible=!folded&&Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25&&roadAllowed(s,q.way);
+      const near=Math.abs(q.x-x)<w*.5+25&&Math.abs(q.z-z)<depth+25;
+      const outlying=hideScroll&&(q.way.street==='Landscape'||q.way.end==='Landscape')||
+        inGarden&&(q.way.street==='Blotter'||q.way.end==='Blotter'||
+        hideDocket&&(q.way.street==='Registry'||q.way.end==='Registry'));
+      const visible=!folded&&(f.atlas?isSpringAtlasSite(s,q.way.street)&&isSpringAtlasSite(s,q.way.end):
+        !outlying&&(panorama?panorama.road(q.way,near):near))&&roadAllowed(s,q.way);
       if(!visible){if(q.v)q.v.visible=false;continue;}
       if(!q.v){
         const {a,b,way}=q;
-        q.v=way.slug==='DriftMooring'?nightPainter(way,batch,light):chapelTrack(way)?mountChapelTrack(way,batch,light):lockApproach(way)?mountLockApproach(way,batch,light):way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?mountNursery(way,batch,light):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
+        const nursery=spring&&way.slug===sunCopy?mountDawnSpan:mountNursery;
+        const scroll=spring&&way.slug==='RegistryToLandscape';
+        q.v=way.slug==='DriftMooring'?nightPainter(way,batch,light):chapelTrack(way)?mountChapelTrack(way,batch,light):lockApproach(way)?mountLockApproach(way,batch,light):way.slug===spillSlug?mountTeaCut(way,batch,light):way.lung?mountLung(way,batch,light,islands[way.end]):way.clock?mountClockBackchannel(way,batch,light):way.supply?mountTeaKiln(way,batch,light):way.reed?mountHeadgate(way,batch,light):way.measure?mountCounterReturn(way,batch,light):way.lantern?mountLanternArcade(way,batch,light):way.silver?mountSilverReturn(way,batch,light):way.nursery?nursery(way,batch,light,pool):way.observatory?mountObservatory(way,batch,light,stage.parts,mat):way.machine?mountMachineWay(way,batch,light):way.kiln?mountKilnWay(way,batch,light,stage.parts):way.ink?mountInkWaterway(way,batch,light,scroll?dressScrollBridge:null):way.silk?mountBackstageWay(way,batch,light):way.winter?mountWinterWay(way,batch,light):
           way.bank?mountOuterBank(way,batch,light):way.slug==='KeelboneToGills'?gillLanding(way,batch,light):
-          glassLanding(way,batch,light)||walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b),light);
+          glassLanding(way,batch,light)||walkway(way,mat,scheme(a.outer||!b.outer&&a.book>=0?a:b),light,spring);
         q.render=way.lung||way.clock?(()=>[]):way.supply?(q.v.userData.drawTea||(()=>[])):way.reed?q.v.userData.drawReedBank:way.measure?q.v.userData.drawMeasure:way.lantern?q.v.userData.drawLantern:way.silver?q.v.userData.drawSilver:way.nursery?(q.v.userData.drawNursery||(()=>[])):way.observatory?q.v.userData.drawObservatory:way.machine?q.v.userData.drawMachine:way.kiln?q.v.userData.drawKiln:way.ink?q.v.userData.drawInk:way.silk?q.v.userData.drawBackstage:way.winter?q.v.userData.drawWinter:mountSkyBridge(way,q.v,stage.parts,mat);
         if(['WitherToSnowdrift','ShardgateToTeaBarges','VitrifyToTeaBarges'].includes(way.slug)){
           teaApproach(q.v,way.slug==='WitherToSnowdrift');
         }
+        if(scroll)inkMargin(q.v.children[0].material,true);
+        if(spring&&way.slug===seedReturn)settleLetterLane(q.v,way,batch);
+        if(way.slug==='PetalsToAurora'&&spring)
+          q.v.add(mountSpringScarp(batch,light));
         root.add(q.v);
         bridgeCount++;
       }
@@ -1051,9 +1153,16 @@ export function mountDelta(scene,kit,light,stage){
     }
     const lamps=[...kilnLamps,...drawMill(s,t,f),...drawMarket(s,t,f),...drawTheaterYard(s,f),...drawPulp(s,f),...drawPorcelain(s,t,f),...drawTea(s,t,f)];
     for(const id of names){
-      const o=islands[id],visible=(!folded||id===foldRoom)&&Math.abs(o.x-x)<w*.5+21&&Math.abs(o.y-z)<depth+23;
+      const o=islands[id],near=id==='Registry'&&atSill||
+        Math.abs(o.x-x)<w*.5+(id==='ReelFoyer'?33:21)&&Math.abs(o.y-z)<depth+23;
+      // Several distant rooms carry tall scenery across the field.
+      // The old southbound bridge retains Mayfly's room id right
+      // up to the landing. Reveal its destination while still on the bridge.
+      const outside=id==='Registry'&&hideDocket||id===paperHomeRoom&&hidePaper||id==='Landscape'&&hideScroll||
+        inGarden&&(id==='Blotter'||id==='Moonpool'||id===exchangeRoom||id==='Arcade'&&(s.p.y< -78||s.p.x>243));
+      const visible=f.atlas?isSpringAtlasSite(s,id):!outside&&(!folded||id===foldRoom)&&(panorama?panorama.shore(o,near):near);
       if(!visible){const q=built.get(id);if(q)q.group.visible=false;continue;}
-      const q=built.get(id)||build(id);
+      const q=built.get(id)||build(id,spring);
       q.group.visible=true;q.draw(s,t,f);
       lamps.push(...q.lamps);
     }

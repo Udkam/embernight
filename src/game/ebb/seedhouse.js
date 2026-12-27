@@ -15,7 +15,7 @@ export function seedhouseSignal(state){
  if(state.id!=='Petals'||state.fight||state.cut||state.death||state.p.floor<.68||
   !state.tide?.arc?.workshops?.includes('Petals'))return null;
  return Math.hypot(state.p.x-seedBoard.x,state.p.y-seedBoard.y)<1.81?
-   {id:'seedhouseNote',name:'七格留种匣',action:'翻看园丁刻词',pos:seedBoard}:null;
+   {id:'seedhouseNote',name:'七格留种匣',action:'读折枝人的刻字',pos:seedBoard}:null;
 }
 // While already on the raised through-road, identify its actual far bank.
 // Do not rewrite the wider journey or make the optional seed box a waypoint.

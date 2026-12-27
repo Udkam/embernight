@@ -1,4 +1,5 @@
 import {graftCuttable,rootRoom} from './ebb/grafted-bud.js';
+import {scrollStep} from './ebb/spring-scroll-space.js';
 import {materialFor,keepTell} from './strike-read.js';
 import {leaveLure} from './ebb/reed-hunt.js';
 import {armFit} from './ebb/fitplay.js';
@@ -359,6 +360,7 @@ function connect(s, g, d, index) {
     skill,
     key,
     index,
+    ...(s.spring===true&&(isSpin||all||key==='flurry')?{sickle:true}:{}),
     hit: hitting,
     height: key === 'dive' ? 1.496 : 0.926,
   });
@@ -406,7 +408,8 @@ function connect(s, g, d, index) {
     (has(s, 'plunge') && key === 'chase') ||
     (has(s, 'flare') && hitting && !ink && (key === 'quake' || key === 'execute'))
   ) {
-    hazard(s, all ? p : ahead(p, dir, 1.212), 'ember', all ? 3.62 : 2.181, all ? 2.677 : 1.923);
+    const embers=hazard(s, all ? p : ahead(p, dir, 1.212), 'ember', all ? 3.62 : 2.181, all ? 2.677 : 1.923);
+    if(s.spring)embers.landing=dir;
   }
   if (g.rivet && hitting && last) {
     hazard(s, p, 'gilt', reach, 0.272, {
@@ -908,7 +911,8 @@ export function swordsman(s, i, dt) {
   p.foot -= d;
   if (p.foot <= 0) {
     p.foot = sprint ? 1.816 : 1.441;
-    voice(s, 'foot' + (Math.floor(p.walk * 1.3) % 4), s.fight ? 0.164 : 0.211, 0.923 + 0.122 * sin(p.walk * 4));
+    if(!scrollStep(s))
+      voice(s, 'foot' + (Math.floor(p.walk * 1.3) % 4), s.fight ? 0.164 : 0.211, 0.923 + 0.122 * sin(p.walk * 4));
     effect(s, 'dust', p, 0.253, { a: dir, tone: 'ash' });
   }
 }

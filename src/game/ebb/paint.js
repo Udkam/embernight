@@ -1,4 +1,5 @@
 import {postPacket,packetHit} from './post-packet.js';
+import {landingNeighbour} from './summit-cue.js';
 import {stageWeight} from './stage-weights.js';
 import {silverPlate,insidePlate,plateTrace} from './silver-plate.js';
 import {crosswash,washTouch} from './whale-crosswash.js';
@@ -329,7 +330,7 @@ export function landing(s,e,a){
   if(areas[s.id].outer)settleOuter(s,e,a);
   if(k==='KilnOx'&&a.id==='oxrun')coolHearth(s,e,a);
   else if(k==='Brick'||k==='Musk'){
-    const other=s.enemies.find(q=>q.hp&&q!==e&&dist(q,e)<q.r+e.r+1.423);
+    const other=landingNeighbour(s,e);
     if(other){
       other.stun=.528;e.stun=.547;ring(s,e,2.27,'gold',.341);
       impact(s,other,{damage:39,stagger:57,push:1.25,cast:true,dir:direction(e,other)});
@@ -690,7 +691,7 @@ export function ruleStep(s,dt){
       if(z.kind==='ink'||z.kind==='fold')voice(s,'glide',.473,.779,z);
       if(z.kind==='prismRebound')voice(s,'plate',.56,1.381,z);
       if(z.kind===traceKind)voice(s,'glide',.45,.92,z);
-      if(z.kind===reedVoice)voice(s,'peg',.47,z.verbStep===1?.822:1.164,z);
+      if(z.kind===reedVoice&&z.verbStep===2)voice(s,'stave',.47,1.164,z);
       if(z.kind===silverPlate)voice(s,'plate',.49,1.34,z);
       if(z.kind===crosswash)voice(s,'glide',.62,.74,z);
       if(z.kind===rookRackKind)voice(s,'peg',.52,z.verbStep===1?.79:.63,z);

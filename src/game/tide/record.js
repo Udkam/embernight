@@ -1,5 +1,8 @@
 import {spillReady,spillGate} from '../ebb/warm-tail.js';
 import {clockBackGate,clockBackReady} from '../ebb/clock-backchannel.js';
+import {rootReady,rootGate} from '../ebb/nursery-way.js';
+import {copySpringFoot} from '../ebb/spring-paths.js';
+import {copyScrollFoot,scrollState,validScroll} from '../ebb/spring-scroll-foot.js';
 import {reedGateReady,reedHeadGate} from '../ebb/reed-return.js';
 import {measureGate,measureReady} from '../ebb/measure-return.js';
 import {silverGate,silverReady} from '../ebb/silver-return.js';
@@ -159,8 +162,9 @@ function validMotion(s) {
     // Probe a copy. The support check resolves stair height in place.
     const q={...p,freight:townFreight(s),westWing:westFreight(s),groveRoot:groveAllowed(s),
       skiff:skiffReady(s),keelRamp:keelDelivered(s),reeved:ropesClear(s)};
+    if(s.spring===true){copySpringFoot(p,q);copyScrollFoot(p,q);}
     const axle=legacyAxleFoot(s);
-    const older=axle?.floor??legacyKilnFloor(s)??legacyGradeFloor(s);
+    const older=scrollState(s)?null:axle?.floor??legacyKilnFloor(s)??legacyGradeFloor(s);
     if(axle)Object.assign(q,axle);
     if(older!=null)q.floor=older;
     if (!tideLand.support(q,.02,q) || Math.abs((older??p.floor)-q.floor)>.02) return false;
@@ -248,12 +252,14 @@ export function validState(s) {
       !record(s.stats?.moves) || !record(s.kick) || !record(s.seen) || !record(s.done) ||
       !record(s.heard) || !list(s.recorded, 4) || !list(s.fx, 180)) return false;
   const { p, fight: b, tide: t, cut } = s;
+  if(!validScroll(s))return false;
   if(Object.prototype.propertyIsEnumerable.call(p,'reeved'))return false;
   if(p.openRoutes!=null&&p.openRoutes!==crossWays(s)){
     // Derived additions are monotonic iff their own precise old ledger
     // is present. No missing historic route or forged extra bit passes.
     const entitled=crossWays(s),missing=(entitled^p.openRoutes);
-    const upgrades=(spillReady(s)?spillGate:0)|(netOpen(s)?netGate:0)|(silverReady(s)?silverGate:0)|(measureReady(s)?measureGate:0)|(reedGateReady(s)?reedHeadGate:0)|(clockBackReady(s)?clockBackGate:0);
+    const upgrades=(spillReady(s)?spillGate:0)|(netOpen(s)?netGate:0)|(silverReady(s)?silverGate:0)|(measureReady(s)?measureGate:0)|(reedGateReady(s)?reedHeadGate:0)|(clockBackReady(s)?clockBackGate:0)|
+      (rootReady(s)?rootGate:0);
     if(!Number.isSafeInteger(p.openRoutes)||p.openRoutes<0||p.openRoutes>entitled||(p.openRoutes&~entitled)!==0||
        (missing&~upgrades)!==0) return false;
   }
@@ -277,7 +283,8 @@ export function validState(s) {
   const declared=(x,pick)=>x==null||Array.isArray(x)&&x.length<=4&&new Set(x).size===x.length&&x.every(pick);
   if(!declared(t.arc?.openedBanks,id=>Object.hasOwn(outerCaches,id)&&finished(s,id))||
      !declared(t.arc?.bankFinds,id=>t.arc?.openedBanks?.includes(id)))return false;
-  if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 && !raisedTown(s,p) && !raisedWharf(s,p) && legacyKilnFloor(s)==null &&
+  // Painted terrain is checked against its own surface by validMotion below.
+  if (!finite(p.floor, p.focus, p.flasks, p.steps, p.blink, p.guard) || p.floor < -3.61 || p.floor > 0 && !scrollState(s) && !raisedTown(s,p) && !raisedWharf(s,p) && legacyKilnFloor(s)==null &&
         (b||cut||Math.abs(p.floor-(kilnSupport(p)?.floor??gradeSupport(p)?.floor??
           surveyFoot(p,.02,p.floor,crossWays(s),{keelRamp:keelDelivered(s),reeved:ropesClear(s)})?.floor??-99))>.02) ||
       !['ns', 'ew'].includes(p.bridge) || !list(p.buffer, 16) || (p.swing &&
@@ -325,6 +332,12 @@ export function checkpoint(s) {
     ...s, panel:null,notes:[],saved:true,dirty:0,locked:0,
     fx: s.fx.filter((f) => f.kind !== 'ghost' && f.kind !== 'word'),
   }));
+  // Temporary visits keep their terrain on in-memory probes only. No
+  // serialized flag or imported checkpoint can enable the tree crossing.
+  if(s.spring===true){
+    copySpringFoot(s.p,state.p);
+    copyScrollFoot(s.p,state.p,state.tide.arc?.scroll);
+  }
   const meta = { schema: 'tide/1', state, stamp: Date.now() };
   return { ...meta, hash: digest(meta) };
 }

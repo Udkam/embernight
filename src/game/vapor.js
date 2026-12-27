@@ -1,5 +1,8 @@
 import {keepTell,reactionLook} from './strike-read.js';
 import {moonTrace} from './moonblade-trail.js';
+import {paintSpringPeal} from './ebb/spring-peal.js';
+import {drawSealPrint} from './ebb/spring-seal-print.js';
+import {landingInk} from './ebb/spring-landing-ink.js';
 import {floeCut} from './ebb/floe-cut.js';
 import { threads } from './tide/threads.js';
 import {sentryStrike,palmImpact} from './tide/sluice-threads.js';
@@ -18,6 +21,20 @@ const cyan = [0.139, 0.983, 0.865],
   hot = [1, 0.556, 0.142],
   cold = [0.071, 0.528, 0.71];
 const color = (k) => (k === 'fire' || k === 'red' ? fire : k === 'gold' ? hot : k === 'ivory' ? white : cyan);
+
+// The answer wave is emitted *before* the deflect record. Read the result
+// once, then pair its effects by their common simulation age and origin.
+// A held guard, another room or a later counterattack cannot trigger it.
+const glaze = {body:[.039,.312,.579],rim:[.214,.812,1]};
+const brass = {body:[.752,.301,.036],rim:[1,.764,.229]};
+function gardenDeflect(s) {
+  if (s.spring!==true || s.id!=='Aurora' || !s.fight || s.fight.waiting ||
+      !s.run || s.cut || s.ending || s.death) return null;
+  const hit=s.fx.findLast(f=>f.kind==='parry' && (f.response==='guard'||f.response==='perfect') &&
+    f.t>=0 && f.t<f.time);
+  if (!hit || !s.enemies.some(e=>e.model==='Orchardist' && e.hp>0 && e.id===s.p.who)) return null;
+  return hit;
+}
 function batch(scene, capacity, glow = false, alpha = false, order = 1) {
   const geo = new T.BufferGeometry();
   const vertices = new T.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(T.DynamicDrawUsage);
@@ -120,14 +137,23 @@ export function vapor(scene) {
   };
   const spark = batch(scene, 28672, false, false, 2);
   const mist = batch(scene, 16384, true, false, 3);
+  let returnMark,returnOwner;
   const tell = breathe({
     spark,
     mist,
-    glow: (q, z, r, c, a, h = r) => mist.quad(q.x, q.y, z, r, h, c, a, axes),
+    glow(q, z, r, c, a, h = r) {
+      // scrape resets the reflected seeds' age together. Their four mist
+      // discs can eclipse the entire contact. Keep every solid flight.
+      if (returnMark && q.ally && q.owner===returnOwner && q.t===returnMark.t)
+        a*=1-.84*clamp(1-q.t/.12)*clamp((2.2-dist(q,returnMark))/.56);
+      mist.quad(q.x, q.y, z, r, h, c, a, axes);
+    },
     grain,
     axes,
   });
-  function slash(f,level=1) {
+  function slash(f,level=1,finish=null,thin=false) {
+    // Radial waves have no handedness. Blade cuts can still sweep either way.
+    const side=f.side??1;
     const t = clamp(f.t / f.time),
       b = clamp(t * 2.153 + 0.626),
       a = clamp((t - 0.239) * 1.321);
@@ -138,11 +164,12 @@ export function vapor(scene) {
           : f.key === 'dive' || f.key === 'execute' || f.key === 'quake'
             ? -1.013
             : 0.237;
-    const edge = color(f.tone),
+    const edge = finish?.body || color(f.tone),
+      rim = finish?.rim || white,
       amp = (1 - t ** 1.728)*level;
     const ridge = (v, k) => {
       const u = mix(a, b, v),
-        angle = f.a + (u * 2 - 1) * span * f.side;
+        angle = f.a + (u * 2 - 1) * span * side;
       const ripple = sin(u * PI) * 0.156;
       const r = (f.r - 0.185 + ripple) * k;
       const z = max(0.147, (f.height || 1) + tilt * (u * 2 - 1) + (k - 1) * 0.334);
@@ -155,17 +182,17 @@ export function vapor(scene) {
       const intensity = amp * clamp(sin(v * PI) * 1.726) * (0.468 + 0.586 * v);
       const set = [
         [...ridge(v, 1 - width * 1.81), edge, 0],
-        [...ridge(v, 1 - width * 0.342), edge, intensity * 0.75],
-        [...ridge(v, 1 - width * 0.083), edge, intensity * 0.917],
-        [...ridge(v, 1), white, intensity * 1.248],
-        [...ridge(v, 1 + width * 0.064), white, intensity * 0.813],
+        [...ridge(v, 1 - width * 0.342), edge, intensity * (thin?.075:.75)],
+        [...ridge(v, 1 - width * 0.083), edge, intensity * (thin?.46:.917)],
+        [...ridge(v, 1), rim, intensity * 1.248],
+        [...ridge(v, 1 + width * 0.064), rim, intensity * (thin?.194:.813)],
         [...ridge(v, 1 + width * 0.269), edge, 0],
       ];
       if (tail) for (let i = 0; i < 5; i++) trace.ribbon(tail[i], tail[i + 1], set[i], set[i + 1]);
       tail = set;
     }
     const [x, y, z] = ridge(0.874, 0.981);
-    glow({ x, y }, z, 0.835, edge, amp * 0.528);
+    glow({ x, y }, z, 0.835, edge, amp * (thin?.154:.528));
   }
   function line(a, b, width, z, c, amp) {
     const r = Math.atan2(b.y - a.y, b.x - a.x) + PI / 2;
@@ -202,36 +229,50 @@ export function vapor(scene) {
     up.setFromMatrixColumn(camera.matrixWorld, 1);
     const { p, lamps, room } = env,
       center = frame.center;
+    const deflect=gardenDeflect(s);
+    const ink=deflect && (deflect.response==='perfect'?brass:glaze);
+    // The ground ring and answer wave still originate at the player's feet.
+    const origin=deflect && ahead(env.clash?.mark??deflect,deflect.a,-.878);
+    const impact=frame.reduced?.69:1;
     const shadow = (q, r, w = 1) => {
       contact.base(q.floor);
       contact.quad(q.x, q.y, 0.059, r, r * 0.794, [0.016, 0.013, 0.039], 0.927 * w);
       contact.quad(q.x + 0.074, q.y - 0.064, 0.067, r * 0.676, r * 0.531, [0.013, 0.005, 0.024], 0.869 * w);
     };
     if (!frame.hide) {
-      shadow(p, 1.133 * (p.scale || 1), 1 - (p.z || 0) * 0.189);
+      const foot=env.paperFoot||p;
+      shadow(foot, 1.133 * (p.scale || 1), 1 - (p.z || 0) * 0.189);
       aura.base(p.floor);
-      glow(p, 0.204, 1.269 * (p.scale || 1), cold, 0.208);
-      if (p.parryGlow > 0 || p.guard > 0) glow(p, 1.16, 1.136, hot, 0.213);
+      glow(foot, 0.204, 1.269 * (p.scale || 1), cold, 0.208);
+      if (p.parryGlow > 0 || p.guard > 0) {
+        const halo=ink && p.parryGlow>0;
+        glow(p, 1.16, 1.136, halo?ink.rim:hot, halo?.074*impact:.213);
+      }
     }
     aura.base(0);
     if (frame.companion && !s.tide?.relaying) shadow(frame.companion,1.017,0.813);
     for (const q of frame.actors || s.enemies) {
       if (!q.hp) continue;
-      shadow(q, q.r * 1.684, q.z > 0 ? 0.653 : 0.912);
+      if(!(q.paperAir>=1))shadow(q,q.r*1.684,(q.z>0?.653:.912)*(1-(q.paperAir||0)));
     }
-    for (const w of room.walls) if (w.type !== 'pit') shadow(w, w.r * 1.613);
-    for (const o of s.jars) if (!o.cracked && dist(o, p) < 24) shadow(o, 0.839, 0.891);
+    if(!frame.scroll||frame.scroll.combat)
+      for (const w of room.walls) if (w.type !== 'pit') shadow(w, w.r * 1.613);
+    if(!frame.scroll)
+      for (const o of s.jars) if (!o.cracked && dist(o, p) < 24) shadow(o, 0.839, 0.891);
     for (const q of lamps.slice(0, 86)) {
       if (q.wick) continue;
       const k = sin(t * 9.06 + q.z * 0.714 + q.x) * 0.04 + 0.964;
+      // Only the parry beam from rig.draw. The smaller ember at the same
+      // feet is a separate field. Leave its colour and range untouched.
+      const shoulder=ink && p.parryGlow>.061 && q.x===p.x && q.y===p.y && q.z===1.084 && q.w===2.161;
       const c = q.w < 0 ? cyan : [1, 0.341, 0.078];
       const radius = (q.w < 0 ? 0.86 : 1.328) * Math.abs(q.w) * k;
-      glow(q, q.z, radius, c, 0.142);
-      glow(q, q.z, radius * 0.442, c, 0.247);
+      glow(q, q.z, radius, shoulder?ink.body:c, shoulder?.034*impact:.142);
+      glow(q, q.z, radius * 0.442, shoulder?ink.rim:c, shoulder?.084*impact:.247);
       if (q.w > 0 && q.z > 0 && q.w > 1.21) {
         const x = q.x + 0.082 * sin(t * 3 + q.y),
           y = q.y - 0.101;
-        glow({ x, y }, q.z + 0.115, 0.16, hot, 0.551, 0.352);
+        glow({ x, y }, q.z + 0.115, 0.16, shoulder?ink.rim:hot, shoulder?.082*impact:.551, 0.352);
       }
     }
     // The gate's arc follows the actual clipping plane of this exit.
@@ -299,7 +340,16 @@ export function vapor(scene) {
       }
     }
     const warningWindow=keepTell(s);
-    threads(s, t, env, { trace, dye, glow, hot, cyan, white, fire, line, grain, ring,reduced:frame.reduced,tell:warningWindow });
+    // Match the time-varying parry tip from threads.shards, excluding
+    // the wider contact fragments and separate glints from other hits.
+    const tip=ink && .024*(1.22-clamp(deflect.t/deflect.time))*3.81;
+    const sparks=ink ? (q,z,r,c,a,h=r)=>{
+      const near=r===tip && dist(q,deflect)<.52;
+      glow(q,z,r,near?ink.rim:c,near?a*.23:a,h);
+    } : glow;
+    const martenCut=env.martenFx?.(s,t,frame,env,trace,dye,warningWindow);
+    if(env.sealPrint)drawSealPrint(env.sealPrint,dye,trace,frame.reduced);
+    threads(s, t, env, { trace, dye, glow:sparks, hot, cyan, white, fire, line, grain, ring,reduced:frame.reduced,tell:warningWindow });
     bellPulse(s, { trace, glow, hot, cyan, white, fire, ring, line, grain });
     paintRamWake(s,trace,line,frame.reduced,env.lamps,env.windups,dye);
     paintReedVibration(s,trace,line,frame.reduced,env.lamps);
@@ -310,6 +360,13 @@ export function vapor(scene) {
       spark.base(f.floor);
       const k = f.t / f.time,
         c = color(f.tone);
+      const paired=ink && (f.kind==='wave'||f.kind==='ring') &&
+        f.t===deflect.t && f.tone==='gold' && dist(f,origin)<.001;
+      if(martenCut?.(f))continue;
+      if(s.spring&&f.springPeal){
+        paintSpringPeal(f,trace,frame.reduced,warningWindow);
+        continue;
+      }
       if (f.kind === 'cut' || f.kind === 'wave'){
         const palm=sentryStrike(s,f);
         if(palm){
@@ -320,10 +377,28 @@ export function vapor(scene) {
         if(whaleSplash(s,f,trace,dye,frame.reduced))continue;
         const nearby=f.kind==='cut'&&marked.some(q=>dist(f,q)<(f.r||0)+.52);
         const level=nearby?(frame.reduced?.56:warningWindow?.63:.773):1;
+        if (paired && f.kind==='wave' && f.spread===PI && f.r===2.21 && f.time===.417) {
+          slash(f,.437*impact,ink,true);
+          continue;
+        }
+        if (ink && f.kind==='cut' && (f.enemy ? f.t===deflect.t : f.key==='wheel' && f.t>=deflect.t) &&
+            dist(f,deflect)<f.r) {
+          // The parried sweep and an expiring wheel overlap the new ring.
+          // Retain the weapon silhouette and direction behind the clash.
+          slash(f,level*(f.enemy?.36:.29)*impact,null,true);
+          continue;
+        }
         if(s.id==='Float'&&floeCut(s,f,trace,level))continue;
-        if(!moonTrace(trace,dye,env.blade,f,level,slash))slash(f,level);
+        if(!moonTrace(trace,dye,env.blade,f,level,slash)){
+          const turn=s.spring===true&&!ink&&f.sickle;
+          slash(f,turn?level*.744:level,null,turn);
+        }
       }
-      if (f.kind === 'ring') ring(f, 0.103, f.r * (0.157 + 0.843 * (1 - (1 - k) ** 2)), c, 1 - k, 0.306);
+      if (f.kind === 'ring') {
+        const guardRing=paired && f.time===.326 && (f.r===2.473 || f.r===4.91);
+        ring(f, 0.103, f.r * (0.157 + 0.843 * (1 - (1 - k) ** 2)),
+          guardRing?ink.rim:c, (1-k)*(guardRing?.51*impact:1), 0.306);
+      }
       if (f.kind === 'blink') {
         line(f, f.to, 0.349 * (1 - k), 0.817, c, 0.619 * (1 - k));
         line(f, f.to, 0.066 * (1 - k), 0.966, white, 0.886 * (1 - k));
@@ -332,15 +407,22 @@ export function vapor(scene) {
         const profile=reactionLook(f),scale=warningWindow?.53:1;
         if(profile){
           const keep=frame.reduced?.52:scale;
-          glow(f,f.height||1.02,profile.blur,c,profile.glow*(1-k)*keep);
+          const point=f===deflect;
+          glow(f,f.height||1.02,profile.blur,point?ink.rim:c,profile.glow*(1-k)*keep*(point?.81:1));
           if(!frame.reduced&&!warningWindow&&(f.response==='perfect'||f.response==='break'))
-            glow(f,f.height||1.02,.216*(1-k),white,.346*(1-k));
+            glow(f,f.height||1.02,.216*(1-k),point?ink.rim:white,(point?.25:.346)*(1-k));
         }else{
           glow(f, f.height || 1.02, f.kind === 'parry' ? 1.486 : 0.938, c, 0.528 * (1 - k));
           glow(f, f.height || 1.02, 0.564 * (1 - k), white, 0.728 * (1 - k));
         }
       }
       if (f.kind === 'spawn' || f.kind === 'smash' || f.kind === 'death') {
+        if(s.spring&&s.id==='Aurora'&&f.kind==='spawn'&&s.enemies.some(e=>e.model==='Orchardist'&&e.age<=f.time+.02)){
+          // The duel begins on a still pool. Leave a receding wake, no
+          // hostile red ring before the first real attack is armed.
+          ring(f,.079,f.r*(.53+.66*k),glaze.rim,.442*(1-k),.084);
+          continue;
+        }
         const r = f.r * (f.kind === 'spawn' ? 1 - k : 1 - (1 - k) ** 3);
         ring(f, 0.109, r, c, 1 - k, 0.392);
         for (let j = 0; j < 12; j++) {
@@ -354,6 +436,10 @@ export function vapor(scene) {
     aura.base(0);
     spark.base(0);
     for (const h of s.fields) {
+      if(s.spring&&h.kind==='ember'&&Number.isFinite(h.landing)){
+        landingInk(h,trace,dye,glow,frame.reduced);
+        continue;
+      }
       if (
         h.kind === 'ember' ||
         (h.kind === 'jet' && h.t >= h.delay) ||
@@ -398,7 +484,10 @@ export function vapor(scene) {
       }
       if (h.kind === 'trail') line(h, h.to, h.r, 0.156, fire, 0.823 * (1 - h.t / h.life));
     }
+    returnMark=deflect;
+    returnOwner=p.who;
     tell(s, t, env);
+    returnMark=null;
     const span = center.w;
     const drift = room.tone === 2 ? 0.421 : 0.681;
     const copies = frame.wardrobe ? 0 : frame.mode === 'play' ? 149 : 187;

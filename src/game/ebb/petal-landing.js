@@ -4,6 +4,7 @@ import {gradeProfile} from './graded-path.js';
 import {bindweed} from './petal-trellis.js';
 import {seedhousePoint} from './seedhouse.js';
 import {sharedLoam} from './petal-clay.js';
+import {gardenSurface} from './garden-slate.js';
 const {atan2,cos,sin,PI,max,min}=Math;
 
 // Only the final reach from Dewfall is embedded in the cold frames.
@@ -78,7 +79,8 @@ export function dawnSlope(plan,b){
       face([row[k],prev[k],prev[k+1],row[k+1]],c,0,.863+.151*cos(i*1.263+k));
     if(side>0&&f>.411)beam(prev[3],row[3],.136,.097,'815742');
    }
-   if(f>.4&&(x<241.1||x>247.81)&&i%2===0){
+   // Leave the southern fork free where the root meets the nursery.
+   if(f>.4&&(x<241.1||x>(side>0?249.88:247.81))&&i%2===0){
     cluster(row[5],f*(.912+.278*sin(2.47*i)),i+61,8,i%4===0?2:0);
     if(side>0&&i%4===0)cluster(row[3],f*.496,i+91,7,0);
    }
@@ -112,7 +114,7 @@ export function dawnSlope(plan,b){
 export function dawnEarth(m){
  if(!m.fragmentShader)return;
  pigments(m);soak();
- m.fragmentShader=m.fragmentShader.replace('if(wick.w>.001)',`
+ m.fragmentShader=gardenSurface(m.fragmentShader).replace('if(wick.w>.001)',`
   {
     float course=world.z+129.088+.171*(world.x-230.308)+.237*max(0.,world.x-244.428);
     float farBank=smoothstep(240.,252.6,world.x);
@@ -123,6 +125,7 @@ export function dawnEarth(m){
     clay=mix(clay,vec3(.192,.201,.293),farBank*.935);
     clay*=.671+.239*coarse+.288*lichen;
     clay=rubbed(clay,vec2(world.x,course),false,.678);
+    clay=gardenSlates(world.xz,clay,1.-bank,.145+.49*bank,1.,.941-.57*farBank);
     clay=mix(clay*.274,clay,smoothstep(-.918,.727,world.y)+.13*(1.-height));
     c=mix(c,clay*(.55+.45*h)+.04*warm,.957);
   }

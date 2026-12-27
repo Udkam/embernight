@@ -1,4 +1,5 @@
 import {canIllustrate,paperStage} from '../ebb/paperstage.js';
+import {liveLetter} from '../ebb/spring-letter-frame.js';
 import { storyProp } from './stilllife.js';
 import { prints } from './offerings.js';
 import { die, stroke } from './woodcut.js';
@@ -122,17 +123,27 @@ function encounterLeaf(d,s,L,opts,role) {
   const art=wide?0:min(h*.321,max(0,bottom-top-intro-space*count-gap*.64));
   const pack=intro+gap+space*count+art;
   const y=top+max(0,(bottom-top-pack)*.465);
-  dusk(d,L,t,.552);
+  const live=wide&&!end&&liveLetter(s,w/h);
+  if(live){
+    rect(0,0,w,h,linear(0,0,w,0,[[0,'#07151d46'],[.145,'#07151d00'],
+      [.325,'#07151d00'],[.415,'#06151c55'],[.57,'#081a24f6'],[1,'#071420fc']]));
+    rect(0,0,w,h,linear(0,0,0,h,[[0,'#07121b8e'],[.18,'#07121b00'],
+      [.74,'#07121b00'],[1,'#05131be0']]));
+  }else dusk(d,L,t,.552);
   const py=wide?my:y+intro+art*.528;
   const scale=wide?min(1.558,w*.458/(end?592:437),h*.689/326):min(w*.903/(end?592:437),art/338);
-  if(wide||art>50){
+  if(!live&&(wide||art>50)){
     if(end)group(()=>fullStop(d,s,L,t),left,py,0,1,scale);
-    else if(canIllustrate(m,s))paperStage(d,s,left,py,scale,t);
+    else if(canIllustrate(m,s))paperStage(d,s,left,py,scale,t,opts.hover);
     else storyProp(d,s,L,role,left,py,scale,t);
   }
-  if(wide){
+  if(wide&&!live){
     rect(w*.482,0,w*.518,h,linear(w*.482,0,w,0,[[0,ink+'00'],[.24,'#050c17d2'],[1,'#040b16ea']]));
     penline(d,left,py+(end?159:165)*scale,298*scale,'#a886558a',1.34);
+  }else if(live==='compare'&&y>147){
+    // The two recipients are a choice. Keep the responsive seal above
+    // the title without replacing the paw that actually holds the proof.
+    paperStage(d,s,cx,y*.47,min(.51,(y-51)/364),t,opts.hover);
   }
   returnMark(d,m,L,opts);
   const sub=y+labelHeight;

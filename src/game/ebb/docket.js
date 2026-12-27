@@ -2,13 +2,14 @@
 import {local,nearestSafe,dist,clear,ahead,copy,direction,PI,cos,sin} from '../land.js';
 import {finished} from './delta.js';
 import {drawStroke} from './strokes.js';
+import {isPressTrial,validPressTrial} from './spring-press-trial.js';
 
 export const docketKey='undertowRegistry';
 export const docketRoom='Registry';
 export const docketBench=Object.freeze(local(docketRoom,[-7,-3.32]));
 const slit=.728;
 export function useDocket(s){
- return s.fight?.key===docketKey&&s.fight.registryRules===true;
+ return s.fight?.registryRules===true&&(s.fight.key===docketKey||isPressTrial(s));
 }
 export function docketTouch(z,x,y,pad=0){
  const r=z.r+pad;
@@ -71,7 +72,7 @@ export function validDocket(s){
  const b=s.fight,row=docketChoice(s);
  if(row!=null&&(!['archive','return'].includes(row)||!s.tide.chronicle?.modern||!s.seen[docketRoom]||!finished(s,docketRoom)))return false;
  if(!b)return true;
- if(b.registryRules!=null&&(b.registryRules!==true||s.id!==docketRoom||b.key!==docketKey))return false;
+ if(!validPressTrial(s)||b.registryRules!=null&&(s.id!==docketRoom||!useDocket(s)))return false;
  return (b.strokes||[]).every(z=>z.docketGap==null||useDocket(s)&&z.kind==='seal'&&z.shape==='box'&&
    z.docketGap===slit&&[0,1].includes(z.docketTurn)&&[2.644,2.731].includes(z.r)&&
    (z.docketTurn!==1||z.veiled>0&&z.veiled+.563<z.wind)&&
