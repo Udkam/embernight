@@ -2,6 +2,7 @@ import {bankPreview,sightOfBank,bankReceiver,axleOffer} from './bank-cues.js';
 import {inkResidue} from './ink-borrow.js';
 import {ahead,direction,PI} from '../land.js';
 import {dewFlowerSight,dewAim,dewStem,dewTransfer} from './dew-bloom.js';
+import {dewRainScene} from './spring-dew-vfx.js';
 
 // Short paired striations of wet clay follow the two feasible legs. The
 // borrowed line starts at the cart and erases itself under the wheels.
@@ -66,8 +67,10 @@ export function bankSights(d,s,proj,scale){
     }
   }else if(kind==='bloom'){
     // This is the same span a blade can cut. The dotted stem is not damage.
-    if(trace)dewStem(d,proj,trace,progress);
-    for(const p of petals)dewFlowerSight(d,p,proj,progress,'seed',s.p.r*.226);
+    if(!dewRainScene(s)){
+      if(trace)dewStem(d,proj,trace,progress);
+      for(const p of petals)dewFlowerSight(d,p,proj,progress,'seed',s.p.r*.226);
+    }
     if(order)dewAim(d,proj,order);
   }else if(trace?.length){
     const positions=trace.map(p=>proj(p,.098));

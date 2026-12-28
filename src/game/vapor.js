@@ -1,7 +1,10 @@
 import {keepTell,reactionLook} from './strike-read.js';
 import {moonTrace} from './moonblade-trail.js';
 import {paintSpringPeal} from './ebb/spring-peal.js';
+import {bladePainted,edgeFlecks} from './ebb/spring-blade-ink.js';
 import {drawSealPrint} from './ebb/spring-seal-print.js';
+import {drawSpringWriting,writtenOnFloor} from './ebb/spring-duel-writing.js';
+import {paintDewRain,dewRainFx,dewRainCast} from './ebb/spring-dew-vfx.js';
 import {landingInk} from './ebb/spring-landing-ink.js';
 import {floeCut} from './ebb/floe-cut.js';
 import { threads } from './tide/threads.js';
@@ -348,7 +351,10 @@ export function vapor(scene) {
       glow(q,z,r,near?ink.rim:c,near?a*.23:a,h);
     } : glow;
     const martenCut=env.martenFx?.(s,t,frame,env,trace,dye,warningWindow);
+    const dew=paintDewRain(s,frame,env,dye,trace);
     if(env.sealPrint)drawSealPrint(env.sealPrint,dye,trace,frame.reduced);
+    const writing=s.spring&&(s.id==='Registry'||s.id==='Landscape')&&drawSpringWriting(s,frame,env,dye,trace);
+    const vault=s.spring&&s.id==='Aurora'&&s.enemies.find(e=>e.model==='Orchardist'&&e.phaseTime>0&&e.phase===2);
     threads(s, t, env, { trace, dye, glow:sparks, hot, cyan, white, fire, line, grain, ring,reduced:frame.reduced,tell:warningWindow });
     bellPulse(s, { trace, glow, hot, cyan, white, fire, ring, line, grain });
     paintRamWake(s,trace,line,frame.reduced,env.lamps,env.windups,dye);
@@ -363,6 +369,13 @@ export function vapor(scene) {
       const paired=ink && (f.kind==='wave'||f.kind==='ring') &&
         f.t===deflect.t && f.tone==='gold' && dist(f,origin)<.001;
       if(martenCut?.(f))continue;
+      if(!frame.reduced&&f.kind==='streak'&&bladePainted(s,f))continue;
+      if(writing&&writtenOnFloor(s,f))continue;
+      if(dew&&dewRainFx(f))continue;
+      // The wave and the flower on the landing replace just these two
+      // change-of-phase discs. Other gilded rings include active counters.
+      if(vault&&f.tone==='gold'&&((f.kind==='ring'&&f.r===3.578&&f.time===.896&&dist(f,vault.depart)<.01)||
+         (f.kind==='spawn'&&f.r===3.611&&f.time===1.164&&dist(f,vault.land)<.01)))continue;
       if(s.spring&&f.springPeal){
         paintSpringPeal(f,trace,frame.reduced,warningWindow);
         continue;
@@ -379,6 +392,12 @@ export function vapor(scene) {
         const level=nearby?(frame.reduced?.56:warningWindow?.63:.773):1;
         if (paired && f.kind==='wave' && f.spread===PI && f.r===2.21 && f.time===.417) {
           slash(f,.437*impact,ink,true);
+          continue;
+        }
+        if(martenCut&&f.sickle&&!f.enemy&&f.key==='wheel'&&f.kind==='cut'){
+          // The live hook carries the stroke. Keep the original outer
+          // sweep as a faint reach cue, below incoming tells and parries.
+          slash(f,level*(ink||warningWindow?.047:frame.reduced?.074:.117),null,true);
           continue;
         }
         if (ink && f.kind==='cut' && (f.enemy ? f.t===deflect.t : f.key==='wheel' && f.t>=deflect.t) &&
@@ -404,6 +423,11 @@ export function vapor(scene) {
         line(f, f.to, 0.066 * (1 - k), 0.966, white, 0.886 * (1 - k));
       }
       if (f.kind === 'contact' || f.kind === 'streak' || f.kind === 'parry') {
+        if(s.spring&&f.kind==='contact'&&f.target){
+          trace.base(0);dye.base(0);
+          if(edgeFlecks(f,s,frame,trace,dye,warningWindow))continue;
+          trace.base(f.floor);
+        }
         const profile=reactionLook(f),scale=warningWindow?.53:1;
         if(profile){
           const keep=frame.reduced?.52:scale;
@@ -486,7 +510,7 @@ export function vapor(scene) {
     }
     returnMark=deflect;
     returnOwner=p.who;
-    tell(s, t, env);
+    tell(writing?.dryScene||s,t,dew?{...env,windups:env.windups.filter(h=>!dewRainCast(h.a))}:writing||env);
     returnMark=null;
     const span = center.w;
     const drift = room.tone === 2 ? 0.421 : 0.681;

@@ -18,8 +18,7 @@ export function springSeedScene(s){
   !!s.fight&&!s.fight.waiting;
 }
 
-// Leave one continuous contact edge in the HUD, outside all face clips.
-// Its colour and weight carry the real clock even behind a raised arm.
+// If no surface was submitted, keep a precise fallback on the ink canvas.
 export function paintSpringBud({shape},z,path,pad){
  if(!active(z))return;
  const r=z.r+pad,edge=perimeter.map(([x,y])=>path(x*r,y*r));
@@ -30,10 +29,8 @@ export function paintSpringBud({shape},z,path,pad){
  shape(edge,null,colour,width);
 }
 
-// Inner wash and shrinking clock share a ground plane with the projected
-// HUD path. Ordinary scene depth occludes them at the actual posed meshes.
-// The feather between the authored disk and player-centre contact limit
-// never marks the inner radius as a second dangerous edge.
+// The wick, veins and contact edge are part of one depth-tested water surface.
+// The boundary uses the padded contact radius even as the bud opens inside it.
 const vertex=`
  attribute vec4 seedDisc,seedClock;
  varying vec4 disc,clock;
@@ -44,18 +41,32 @@ const vertex=`
 const fragment=`
  varying vec4 disc,clock;
  void main(){
-  float r=length(disc.xy);
+  vec2 p=disc.xy/disc.w;
+  float r=length(p);
+  if(r>1.)discard;
   float pixel=max(.001,fwidth(r));
-  if(r>disc.w)discard;
-  float silk=smoothstep(.46*disc.z,disc.z,r);
-  float feather=1.-smoothstep(disc.z,max(disc.z+.001,disc.w),r);
-  vec3 dye=mix(vec3(.74,.081,.128),vec3(1.,.274,.086),
-    .21*clock.x+.23*clock.y+.35*silk+.21*clock.w);
-  float alpha=(.32+.061*clock.x+.074*clock.y+.089*clock.z+.071*clock.w)*(.86+.14*silk);
-  float radius=max(.14,disc.z*(1.-clock.x));
-  float timer=(1.-clock.z)*(1.-smoothstep(.006,.016+pixel,abs(r-radius)));
-  vec3 gold=mix(vec3(1.,.73,.367),vec3(1.,.914,.663),clock.x);
-  gl_FragColor=vec4(mix(dye,gold,timer),feather*mix(alpha,.91,timer));
+  float theta=atan(p.y,p.x+.00001);
+  float age=clock.x,heat=clock.y,live=clock.z,pulse=clock.w;
+  // Floating filaments follow a curled wet edge, then draw in to the seed.
+  float eddy=theta+1.26*r-age*2.65;
+  float vein=sin(5.*eddy+.68*sin(3.*theta+age*3.)+.23*sin(9.*eddy));
+  float grain=.5+.5*sin(54.*eddy+5.*vein+8.*r);
+  float fibres=pow(.5+.5*vein,8.)*(.31+.69*grain);
+  float ripple=r+.036*vein+.012*sin(13.*eddy+7.*age);
+  float clockR=.87-.71*age;
+  float wave=1.-smoothstep(.0,.12+pixel,abs(ripple-clockR));
+  float wet=pow(max(0.,sin(30.*ripple+4.6*vein+age*14.)),5.);
+  float shell=1.-smoothstep(.014,.24,1.-r);
+  float core=smoothstep(.02,.11,r)*(1.-smoothstep(.12,.5+heat*.16,r));
+  float seam=1.-smoothstep(.009,.014+pixel*1.35,1.-r);
+  float curl=1.-smoothstep(.001,.027+pixel,abs(ripple-clockR));
+  vec3 rose=mix(vec3(.29,.016,.097),vec3(.95,.106,.086),.24+.21*age+.37*shell+.14*heat);
+  vec3 hot=mix(vec3(.97,.21,.073),vec3(1.,.59,.19),heat*.78+live*.22);
+  vec3 rim=mix(vec3(1.,.421,.25),vec3(1.,.947,.71),min(1.,.23*age+.38*heat+.39*live));
+  vec3 dye=mix(rose,hot,min(1.,wave*.63+fibres*.5+core*.4+wet*.16+pulse*.52));
+  dye=mix(dye,rim,max(seam,min(1.,(.14+.68*fibres+.24*heat)*curl+.52*shell*wet)));
+  float alpha=.38+.29*shell+.18*heat+.14*wave+.11*wet+.08*fibres+.16*live;
+  gl_FragColor=vec4(dye,min(.98,max(alpha,.98*seam)));
  }`;
 
 export function springSeedGround(root,light){
@@ -78,11 +89,12 @@ export function springSeedGround(root,light){
  function hide(){
   mesh.visible=false;geo.setDrawRange(0,0);
  }
- function draw(s,reduced){
+ function draw(s,reduced,covered){
   const pad=strokePadding(s.p);
   let n=0;
   for(const z of s.fight.strokes||[]){
    if(!active(z))continue;
+   covered?.add(z);
    const r=z.r+pad,u=progress(z),heat=warmth(z),live=z.t>=z.wind;
    const burst=live&&!reduced?1-clamp((z.t-z.wind)/.21):0;
    for(let j=0;j<4;j++){

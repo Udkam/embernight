@@ -4,6 +4,7 @@ import {primary} from './layout.js';
 import {pierBell} from './tide/pier-watch-layout.js';
 import { drawStrikeMark } from './strike-mark.js';
 import {drawClash} from './ebb/spring-clash.js';
+import {bladePainted} from './ebb/spring-blade-ink.js';
 import {springBearing} from './ebb/spring-dash.js';
 import { keepTell } from './strike-read.js';
 import {lockWitness} from './lock-memory.js';
@@ -272,6 +273,7 @@ export function combatArt(d, s, view, L, runtime) {
     circle(a.x, a.y, px * 1.018, '#4debfe12', '#a3edff85', 1.379, 1.07);
   }
   for (const f of effects) {
+    if(!runtime.reduced&&view.stats&&bladePainted(s,f))continue;
     const u = f.t / f.time,
       k = 1 - u,
       tone = hue[f.tone] || bone;

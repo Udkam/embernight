@@ -58,8 +58,6 @@ export function drawSealPrint(mark,dye,trace,reduced=false){
   const r=sealRadius;
   dye.base(0);trace.base(0);
   for(const {side,point} of mark.hits){
-    const wash=(x,y)=>point(x,y,.038,dried,hold*.44);
-    dye.ribbon(wash(-r,-r),wash(r,-r),wash(-r,r),wash(r,r));
     const colour=mark.red?cinnabar:dried;
     const line=(x,y)=>point(x,y,.044,colour,hold*.94);
     sealCuts(side,(x,y,w,h)=>{
@@ -68,9 +66,22 @@ export function drawSealPrint(mark,dye,trace,reduced=false){
     for(let j=0;j<4;j++){
       const a=j*PI*.5,dx=cos(a),dy=sin(a);
       const edge=(x,y,z,c,o)=>point(x*dx-y*dy,x*dy+y*dx,z,c,o);
+      // Wet fibres beyond the cut, with dry corners and a varying
+      // capillary fringe. The die itself stays on its true two axes.
       const band=(x,y,alpha)=>edge(x,y,.047,cinnabar,alpha*hold);
-      const width=r+.051+(reduced?0:.037*press);
-      dye.ribbon(band(r,-r,.95),band(width,-r,.12),band(r,r,.83),band(width,r,.05));
+      const width=r+.051+(reduced?0:.055*press);
+      let last;
+      for(let i=0;i<=8;i++){
+        const t=i/8,l=sin(PI*t),y=(t*2-1)*r;
+        const rag=sin(7*j+3.97*i+side*.97);
+        const row=[band(r,y,.71*l+.19),band(width+.069*rag*l,y,.021),
+          edge(r-.079,y,.041,colour,hold*l*.41),edge(.026,y*.093,.041,dried,.023)];
+        if(last){
+          dye.ribbon(last[0],last[1],row[0],row[1]);
+          dye.ribbon(last[2],last[3],row[2],row[3]);
+        }
+        last=row;
+      }
       if(reduced)continue;
       const glint=(x,y,alpha)=>edge(x,y,.052,rice,alpha*flash);
       trace.ribbon(glint(.366,-.37,.96),glint(.416,-.378,.03),
@@ -84,8 +95,11 @@ export function drawSealPrint(mark,dye,trace,reduced=false){
           ground(radius,t*1.3,.42),ground(radius+.023,t*1.3+w,0));
         if(n===1)continue;
         if(k>.51)continue;
-        const z=.064+(.16+.099*seed)*sin(PI*min(1,k*2.16));
+        const z=.075+(.186+.114*seed)*sin(PI*min(1,k*2.16));
         const drop=(x,h,o)=>edge(radius+x,t*1.33,z+h,ochre,sink*o);
+        const bead=(x,h,o)=>edge(radius+x,t*1.33,z+h,cinnabar,sink*o);
+        dye.ribbon(bead(-.042,-.052,.26),bead(-.044,.005,.96),
+                   bead(.025,.004,.87),bead(.016,.071,.1));
         trace.ribbon(drop(-.078,-.041,0),drop(-.024,.007,.94),
                      drop(.015,.014,.94),drop(.053,.054,0));
       }

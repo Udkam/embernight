@@ -7,10 +7,23 @@ const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 // It belongs to this view only. Replays and checkpoints carry no effect state.
 export function springWater(bank){
   const homeBloom={value:new Vector4(0,0,0,0)};
+  const branchFall={value:new Vector4()},branchStart={value:new Vector4()};
   const {bankOpen,bankSize,bankInk}=bank;
   let since=null,last=0,owner=null;
   function update(s,view,ear){
     const {p,now}=s,value=homeBloom.value;
+    branchFall.value.w=0;
+    if(s.spring&&s.id==='Aurora'&&s.fight&&!s.fight.waiting&&
+       !s.death&&!s.ending&&!s.cut&&!view.wardrobe&&!view.home&&!view.reduced){
+      const e=s.enemies.find(v=>v.model==='Orchardist'&&v.hp>0&&v.phase===2);
+      if(e?.depart&&e.land&&e.leap>0){
+        const t=e.phaseTime>0?-e.phaseTime:e.age-e.petalfall;
+        if(t<.86){
+          branchFall.value.set(e.land.x,e.land.y,t,ease((.86-t)/.7));
+          branchStart.value.set(e.depart.x,e.depart.y,e.leap,1);
+        }
+      }
+    }
     // The inspection preview substitutes a temporary actor and a local clock.
     if(view.wardrobe||view.home){value.z=0;return;}
     const won=rootReady(s);
@@ -37,7 +50,7 @@ export function springWater(bank){
     value.set((1-pond)*(p.x-1.56+.46*(ear.x-p.x))+pond*x+offset,
       (1-pond)*(p.y+2.45+.32*(ear.z-p.y))+pond*z,gain,slow?0:age);
   }
-  return {homeBloom,pondUniforms:{homeBloom,bankOpen,bankSize,bankInk},update};
+  return {homeBloom,pondUniforms:{homeBloom,bankOpen,bankSize,bankInk,branchFall,branchStart},update};
 }
 
 // Five overlapping petals inked directly into the existing water passes.
@@ -77,6 +90,42 @@ export const pondInk=petalInk+`
  uniform sampler2D bankInk;
  uniform vec2 bankSize;
  uniform float bankOpen;
+ uniform vec4 branchFall,branchStart;
+ // This disturbance is sampled at the actual point on the water. The two
+ // fronts meet in the pool, with a reflection of the leaping figure between.
+ vec3 undercurrent(vec3 c,vec2 pt,float wet){
+   float strength=branchFall.w*wet;
+   if(strength<.001)return c;
+   float t=branchFall.z;
+   float u=clamp(1.+t/branchStart.z,0.,1.);
+   vec2 axis=branchFall.xy-branchStart.xy;
+   float span=max(.01,length(axis));
+   vec2 dir=axis/span;
+   vec2 d=pt-branchStart.xy;
+   vec2 uv=vec2(dot(d,dir),dot(d,vec2(-dir.y,dir.x)));
+   float gust=.51*sin(2.139*uv.y+1.31*t)+.33*cos(5.5*pt.x+3.16*t);
+   float field=.5+.23*sin(8.71*pt.y+3.66*gust)+.27*cos(3.19*pt.x+gust+4.3*t);
+   float threads=field*(.5+.5*sin(14.1*uv.x+5.3*gust+5.71*t));
+   float wrinkle=.32*gust+.117*sin(pt.x*4.75+10.1*t)+.095*cos(pt.y*6.71-8.32*t);
+   float w=abs(uv.y)+wrinkle;
+   float foot=clamp((u-.093)/.811,0.,1.)*span;
+   float slip=smoothstep(-.71,.38,uv.x)*(1.-smoothstep(foot,foot+1.42,uv.x));
+   float wake=abs(w-(foot-uv.x)*.42-.51);
+   float head=1.-smoothstep(.06,.73,wake);
+   float wash=1.-smoothstep(.16,1.,abs(w-1.-sin(u*3.1416)));
+   vec2 fronts=vec2(length(d),length(pt-branchFall.xy))+wrinkle-
+     vec2((branchStart.z+t)*7.82,(t+.18)*9.52);
+   float edge=min(abs(fronts.x),abs(fronts.y));
+   float foam=(1.-smoothstep(.07,.91,edge))*(.49+.51*threads);
+   float ripples=(.52+.48*cos(edge*10.6+wrinkle))*field*(1.-smoothstep(.19,2.84,edge));
+   float daylight=slip*sin(3.14159*u)*(.91*head+.38*wash);
+   vec3 under=c*vec3(.46,.67,.98)+vec3(.013,.085,.071);
+   vec3 mirror=mix(c,under,max(1.-smoothstep(1.6,3.4,edge),slip*.67));
+   mirror+=vec3(.21,.58,.49)*(.53*foam+.26*ripples+.38*daylight)*(.45+.55*field);
+   mirror+=vec3(1.,.68,.29)*smoothstep(.29,.91,threads)*
+     (.38*foam+.19*daylight+.19*slip*exp(-w*w)*sin(3.14159*u));
+   return mix(c,mirror,strength);
+ }
  vec3 pondReflection(vec3 c,vec2 pt,float wet,vec2 foot,float t){
    if(wet<.001)return c;
    vec2 diff=pt-foot;

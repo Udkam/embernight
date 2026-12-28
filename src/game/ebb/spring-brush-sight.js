@@ -1,6 +1,7 @@
 import {touched} from './paint.js';
 import {strokePadding} from './strokes.js';
 import {paperExit,paperPlane,sparePaper} from './spring-paper-ink.js';
+import {writtenOnFloor} from './spring-writing-state.js';
 
 const {sin,cos,min,max,PI}=Math;
 const clamp=x=>min(1,max(0,x));
@@ -81,7 +82,7 @@ export function brushSight(d,s,e,project,reduced,veil){
  const a=e.attack;
  if(!s.spring||s.id!=='Landscape'||e.model!=='Shanshui'||!s.fight||s.fight.waiting||
   !e.hp||s.cut||s.death||e.stagger||e.phaseTime||e.transform||
-  a?.id!=='brushDive'||a.contact||a.stage==='recover')return;
+  a?.id!=='brushDive'||a.contact||a.stage==='recover'||writtenOnFloor(s,a))return;
  const fixed=a.locked&&a.red&&a.reach>.08&&a.origin;
  if(!fixed&&!(veil>0))return;
  const {c}=d;

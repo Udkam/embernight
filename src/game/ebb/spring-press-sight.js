@@ -1,5 +1,6 @@
 import {pressGrip} from './spring-press-trial.js';
 import {paperExit,paperPlane,sparePaper} from './spring-paper-ink.js';
+import {writtenOnFloor} from './spring-writing-state.js';
 
 const {cos,sin,min,max,hypot,PI}=Math;
 const ramp=t=>{t=min(1,max(0,t));return t*t*(3-2*t);};
@@ -95,7 +96,7 @@ function openPress({shape,c},g,project,reduced){
 
 export function drawPressGrip(d,s,project,reduced){
  const g=pressGrip(s);
- if(!g||s.death||s.cut||s.fight.waiting)return;
+ if(!g||s.death||s.cut||s.fight.waiting||writtenOnFloor(s,g))return;
  const e=s.enemies.find(q=>q.id===g.owner);
  if(!e?.hp||e.stagger||e.phaseTime||e.transform||e.attack||!s.p.hp)return;
  const {c}=d;

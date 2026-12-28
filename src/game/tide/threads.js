@@ -4,6 +4,7 @@ import { weather } from './weather.js';
 import { cable,lampPosts } from './foes.js';
 import {clawPrint,houndGround} from './hound-stage.js';
 import {reactionLook} from '../strike-read.js';
+import {bladeImpact} from '../ebb/spring-blade-ink.js';
 import {gateTrack} from './gate-strikes.js';
 import {palmsAtGate,recoilSluice} from './sluice-threads.js';
 import {cableRead,groveWinch} from './haul-cue.js';
@@ -115,7 +116,7 @@ export function threads(s, t, env, tools) {
   for (const f of s.fx) {
     if(f.pawStamp){if(heldPaw(s,f))clawPrint(f,tools);}
     else if (f.kind === 'swallow' || f.kind === 'cinder' || f.paw) flakes(f,t,tools);
-    if ((f.kind === 'contact' && f.body) || f.kind === 'parry') shards(f, tools);
+    if ((f.kind === 'contact' && f.body && (reduced||!bladeImpact(s,f))) || f.kind === 'parry') shards(f, tools);
   }
   const g = s.p.swing;
   if (g?.key === 'undertow' && g.path?.length) {

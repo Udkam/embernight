@@ -21,34 +21,54 @@ const vertex=`
  }`;
 const fragment=`
  varying vec4 leaf,timing;
+ float band(float v,float width,float aa){
+  return 1.-smoothstep(width,width+aa,abs(v));
+ }
  void main(){
    float v=clamp(leaf.x,0.,1.);
    float u=leaf.y;
    float front=timing.x,heat=timing.y,release=timing.z;
-   if(timing.w<0.){
-     float hem=smoothstep(.48,1.,abs(u));
-     float pulse=1.-smoothstep(0.,.18,abs(v-front));
-     gl_FragColor=vec4(mix(vec3(.62,.03,.105),vec3(1.,.32,.081),hem*.29+pulse*.22),
-       .27+.12*heat+.13*hem+.054*pulse);
+   // A lobe alternates left and right. Its signed curvature is not a
+   // move identifier. The lance alone carries the sentinel -1.
+   if(timing.w<-.5){
+     float lane=abs(u),pixel=max(.001,fwidth(u));
+     float edge=band(1.-lane,.012,1.8*pixel);
+     float pulse=band(v-front,.0,.18);
+     float streak=pow(.5+.5*sin(147.*u+3.*sin(7.*u+v*6.)-front*7.),4.);
+     float tip=fract(v*3.6+.15*lane-front);
+     float point=band(tip-.73+.43*lane,.028,.049)*(1.-smoothstep(.17,.58,lane));
+     vec3 trail=mix(vec3(.43,.008,.058),vec3(1.,.276,.038),.17+.28*lane+.25*pulse+.19*streak);
+     gl_FragColor=vec4(mix(trail,vec3(1.,.821,.513),max(edge,point)),
+      min(1.,.33+.14*heat+.13*streak+.15*lane+.54*edge+.46*point));
      return;
    }
-   // The stem, vein fork and luminous leading edge follow one real wind-up.
    float offset=timing.w*sin(3.141593*v);
    float shaft=u-offset;
    float pixel=max(.001,fwidth(shaft));
-   float vein=1.-smoothstep(.004,.009+pixel,abs(shaft));
+   float vein=band(shaft,.002,pixel+.008);
    float first=clamp((v-(shaft>0.?.44:.27))/.38,0.,1.);
    float branch=abs(shaft)-.084*sin(first*1.93);
-   float fork=(1.-smoothstep(.002,.007+pixel,abs(branch)))*sin(first*3.141593);
-   float light=max(vein*.75,fork*.49)*(1.-smoothstep(front,front+.027,v));
-   float lip=1.-smoothstep(.0,.085,abs(v-front));
-   float silk=.5+.5*sin(86.*u+5.4*v+sin(v*31.+u*18.)*.43);
-   float edge=smoothstep(.47,1.,leaf.z);
-   vec3 lake=mix(vec3(.64,.035,.157),vec3(.98,.172,.079),v*.48+heat*.31+edge*.17);
-   vec3 dye=mix(lake,vec3(1.,.49,.174),.31*lip+.11*silk+.12*release);
-   vec3 rib=mix(vec3(1.,.64,.33),vec3(1.,.934,.687),heat*.72+release*.25);
-   float opacity=.32+.068*heat+.085*release+.066*edge+.055*silk;
-   gl_FragColor=vec4(mix(dye,rib,light),mix(opacity,.92,light));
+   float fork=band(branch,.001,pixel+.005)*sin(first*3.141593);
+   float a=atan(shaft,v+.065);
+   float capillary=abs(sin(12.*a+sin(9.*v+3.*a)*.71+2.*v));
+   float thread=pow(.5+.5*sin(216.*shaft+7.*capillary+.64*sin(24.*v+51.*u)),6.);
+   float rachis=leaf.z;
+   float halfPx=clamp(fwidth(rachis),.0001,.15);
+   float outer=band(1.-rachis,.003,halfPx*2.2);
+   float inner=band(rachis,.004,halfPx*1.85);
+   float hem=1.-smoothstep(.0,.19,1.-rachis);
+   float curl=v+.064*capillary+.043*thread;
+   float lit=1.-smoothstep(front,front+.079,curl);
+   float frontLine=band(curl-front,.006,.12);
+   float pores=pow(.5+.5*cos(92.*rachis+6.*capillary+front*15.),5.);
+   float ribs=max(vein,fork*.68)*lit;
+   vec3 lake=mix(vec3(.36,.009,.088),vec3(.97,.112,.069),.17+.23*heat+.34*hem+.21*lit);
+   vec3 dye=mix(lake,vec3(1.,.449,.125),min(1.,.72*frontLine+.16*thread+.19*pores+.22*release));
+   vec3 gold=mix(vec3(1.,.43,.22),vec3(1.,.907,.59),.69*heat+.31*release);
+   float glow=max(ribs,max(.83*inner,outer));
+   vec3 color=mix(dye,gold,glow);
+   float alpha=.34+.08*heat+.11*release+.24*hem+.12*pores+.07*thread+.13*frontLine;
+   gl_FragColor=vec4(color,min(.98,max(alpha,glow)));
  }`;
 
 export function springDuelGround(root,light){

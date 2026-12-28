@@ -4,6 +4,10 @@ import {gradeSupport} from '../src/game/tide/ground.js';
 import {visitGarden} from '../src/game/ebb/garden-visit.js';
 import {springFields} from '../src/game/ebb/spring-fields.js';
 import {springMartenFx} from '../src/game/ebb/spring-marten-fx.js';
+import {martenMotion} from '../src/game/ebb/marten-motion.js';
+import {martenDash} from '../src/game/ebb/spring-marten-fx-dash.js';
+import {slipPetals} from '../src/game/ebb/spring-marten-fx-slip.js';
+import {dashPad,dashBed,kickWater} from '../src/game/ebb/spring-marten-fx-water.js';
 
 function trial(input={x:1,y:0},spring=true){
  const game=visitGarden(214,{},{spring}),{s}=game,{p}=s;
@@ -129,6 +133,87 @@ test('the dye pools and wind field own the landing reaction after the passing gu
   assert.ok(end&&end.t>=.075&&skip(end),id);
   assert.equal(points.length,0,id);
  }
+});
+
+// Record the same two triangle strips as vapor, including transparent
+// vertices. No view, random seed, scene attachment or previous draw.
+function patches(draw){
+ const trace=[],dye=[];
+ const pen=out=>({ribbon(...r){out.push(r);}});
+ draw(pen(trace),pen(dye));
+ const all=[...trace,...dye];
+ for(const patch of all)for(const [x,z,h,rgb,k] of patch){
+  assert.ok([x,z,h,...rgb,k].every(Number.isFinite));
+  assert.ok(k>=0&&k<=1);
+ }
+ return {trace,dye,all};
+}
+
+test('蹬起的水珠有闭合侧面，沿出射方向越过顶点，再落回同一片池水',()=>{
+ const {p}=trial(),site=dashBed(p,{x:265,y:-139,floor:0});
+ assert.ok(site.wet);
+ const shot=t=>patches((trace,dye)=>kickWater(p,site,.71,t,.159,1,true,trace,dye));
+ function centre(t){
+  const {trace,dye}=shot(t);
+  // The two shaded facets and one narrow glint have common poles.
+  const ring=dye.findIndex(([a,,,b],i)=>a===dye[i+1]?.[0]&&b===dye[i+1]?.[3]);
+  assert.ok(ring>=0);
+  const [head,left,right,tail]=dye[ring],top=dye[ring+1][2];
+  assert.equal(dye[ring+1][1],right);
+  assert.ok(trace.some(r=>r[0]===head&&r[1]===top&&r[2]===left&&r[3]===tail));
+  const diff=v=>[0,1,2].map(i=>v[i]-left[i]);
+  const [x,y,z]=diff(head),[a,b,c]=diff(right),[d,e,f]=diff(top);
+  assert.ok(Math.abs(x*(b*f-c*e)+y*(c*d-a*f)+z*(a*e-b*d))>1e-5);
+  return [0,1,2].map(i=>(left[i]+right[i]+top[i])/3);
+ }
+ const a=centre(.045),b=centre(.081),c=centre(.117);
+ assert.ok(a[2]>.12&&b[2]>a[2]&&b[2]>c[2]);
+ assert.ok(near(site,a)<near(site,b)&&near(site,b)<near(site,c));
+ for(const i of [0,1])assert.ok(Math.abs(c[i]-2*b[i]+a[i])<.003);
+ assert.ok(c[2]-2*b[2]+a[2]<-.08);
+ for(let tick=0;tick<20;tick++){
+  const {all}=shot(tick/120);
+  assert.ok(all.flat().every(v=>v[2]>site.floor&&v[2]<site.floor+.46));
+ }
+ assert.equal(shot(.159).all.length,0);
+});
+
+test('从石岸斜穿池边，擦身留在原处，落水认接地脚，回头后水花不跟脚走',()=>{
+ const {p,s,game,step}=trial({x:-.35,y:.935});
+ Object.assign(p,{x:272.023,y:-144.3,floor:0});
+ game.step({});
+ assert.equal(dashBed(p,p).wet,false);
+ game.press('dash');
+ step(5);
+ const a=p.dodge.a,at=s.now;
+ const graze={x:p.x,y:p.y,floor:p.floor,springSlip:true,kind:'ring',a};
+ assert.equal(dashBed(p,graze).wet,false);
+ // Only the effects input is supplied here. Acceptance and hit stop are
+ // covered by the real first encounter in spring-marten-fx.test.mjs.
+ const ink=(detail,petals)=>{
+  const t=s.now-at,choice={a,left:.57-t,span:.57};
+  const shot={...s,fx:[{...graze,t},...s.fx]};
+  return patches((trace,dye)=>{
+   martenDash(shot,trace,dye,1,detail,choice);
+   if(petals)slipPetals(p,choice,trace,dye,1,detail,false);
+  }).all;
+ };
+ let spot;
+ for(let tick=5;tick<=34;tick++){
+  if(tick>5)game.step(tick<=18?{x:-.35,y:.935}:tick>=23?{x:1}:{});
+  const high=ink(true,true),low=ink(false,true);
+  assert.ok(high.length<=110&&low.length<high.length);
+  assert.deepEqual(ink(true,true),high);
+  if(tick===22){
+   const q=martenMotion(p);
+   spot=dashBed(p,dashPad(q,q.padliftL<q.padliftR?-1:1));
+   assert.ok(blink(s)&&spot.wet);
+   assert.ok(ink(true,false).flat().some(v=>near(spot,v)<.13&&v[2]<.05));
+  }
+ }
+ assert.ok(near(spot,[p.x,p.y])>.5);
+ const foam=ink(true,false).flat();
+ assert.ok(foam.length&&foam.every(v=>near(spot,v)<1&&near(graze,v)>2));
 });
 
 test('reduced motion and ordinary visits add no dash ribbons',()=>{

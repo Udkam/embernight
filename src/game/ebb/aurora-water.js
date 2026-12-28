@@ -145,7 +145,10 @@ export function dawnFloor(m,rain=false,pool){
    vec3 side=mix(vec3(.038,.051,.074),vec3(.081,.093,.084),stain);
    side+=vec3(.067,.089,.071)*exp(-12.891*abs(world.y+1.112+.147*(stain-.441)));
    c=mix(c,mix(side,clay,level),joint);
-   ${pool?.spring?'c=pondReflection(c,world.xz,joint*level*max(1.-dawnWater.z,homeBloom.z)*(1.-smoothstep(-.22,-.03,floodLine(q))),dawnWake.xy+vec2(265.,-139.),dawnWater.x);':''}
+   ${pool?.spring?`
+    float waterDepth=joint*level*(1.-smoothstep(-.22,-.03,floodLine(q)));
+    c=pondReflection(c,world.xz,waterDepth*max(1.-dawnWater.z,homeBloom.z),dawnWake.xy+vec2(265.,-139.),dawnWater.x);
+    c=undercurrent(c,world.xz,waterDepth);`:''}
   }
   if(wick.w>.001)`);
  return m;

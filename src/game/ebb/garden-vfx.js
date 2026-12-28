@@ -8,8 +8,11 @@ import {graftCuttable,graftKind} from './grafted-bud.js';
 import {penAngle} from './strokes.js';
 import {gardenBatch} from './garden-vfx-batch.js';
 import {springPrunerInk} from './garden-vfx-pruner.js';
+import {orchardTide} from './spring-orchard-tide.js';
+import {emptySweepAge,sweepHold} from './spring-pruner-opening.js';
 import {springSeedScene,springSeedGround} from './spring-vfx-seeds.js';
 import {springDuelGround} from './spring-duel-ground.js';
+import {waterTraceAt} from './spring-dyetrace.js';
 
 // Shaded fold, bright rib, coloured edge. Cold green is reserved for
 // ambient movement and a successful cut. Live buds keep a vermilion edge.
@@ -137,7 +140,8 @@ function cast(leaf,e,tip,q,still,p,phi=.671,theta=0,spring=false){
  // The spring hook carries its own long brush stroke. Keep only a
  // compact knot on the metal, except where the hero masks the socket.
  const knot=spring&&tip&&(a.id==='prune'||a.id==='bough'||a.id==='gild');
- const length=seed?.76+.33*burst:(1.03+.25*load+.56*burst)*(knot?.64+.36*spread:1);
+ const tied=spring&&seed;
+ const length=seed?(tied?.35+.27*burst+.28*spread:.76+.33*burst):(1.03+.25*load+.56*burst)*(knot?.64+.36*spread:1);
  const ribbons=still?1:knot?1+q:2+q;
  for(let i=0;i<=ribbons;i++){
   const core=i===ribbons,k=core?0:ribbons===1?-side:i/(ribbons-1)*2-1;
@@ -153,15 +157,31 @@ function cast(leaf,e,tip,q,still,p,phi=.671,theta=0,spring=false){
   const guard=a.cue&&!a.red&&!a.verbBeat;
   const dye=guard?(core?pollen:silk):core?(a.red||knot?cinnabar:silk):i%2?cinnabar:ribbon;
   leaf(x+tx,y+ty,h+lift,Math.atan2(-ty,-tx),hypot(tx,ty),-lift,
-   width,bend,dye,alpha,core?.17:seed?.24:h>.98?-.16:.084);
+   tied?width*.31:width,tied?bend*.57:bend,dye,alpha,core?.17:seed?.24:h>.98?-.16:.084);
  }
 }
 
-function returnLeaves(leaf,e,still){
+function returnLeaves(leaf,s,e,still,tip){
  const a=e.attack,u=clamp(1-a.left/a.recovery);
  // The short break after prune still owes a backswing. Do not signal
  // an opening then, or when a thrown graft is still running.
  if(a.id==='prune'||u>=1)return;
+ const age=emptySweepAge(s,e);
+ if(age>=0&&tip){
+  // The two warm leaves normally fall by the boots. On an empty backhand
+  // fold them off the real hook in cool ink as the wrist sinks at +.15 s.
+  // Lose both before the hook comes back up, even on a skipped frame.
+  if(age>sweepHold+.13)return;
+  const open=still?1:ease(age/.15),alpha=1-ease((age-sweepHold)/.13);
+  const away=Math.atan2(tip.y-e.y,tip.x-e.x);
+  for(const side of sides){
+   const long=side<0;
+   leaf(tip.x,tip.y,tip.h,away+side*(.42+.68*open),
+    (long?1.06:.73)*(.52+.48*open),long?-.47:-.25,long?.144:.11,
+    side*.17,long?water:jade,alpha*(.66+.34*open),long?.14:.23);
+  }
+  return;
+ }
  const slide=still?.46:ease(u),h=(e.floor||0)+.095;
  for(const side of sides){
   const angle=a.a+side*1.36,d=e.r+.13+.27*slide;
@@ -280,7 +300,8 @@ function counter(leaf,f,q,still,spring){
 // records, so pause, retry, rewinding and returning need no saved emitter.
 export function mountGardenVfx({root,batch,light,parts}){
  const pin=prunerPin(root,parts);
- let pool,beds,mark,wash,pruner;
+ let pool,beds,mark,wash,pruner,tide;
+ const covered=new Set();
  return function draw(s,t,f){
   const front=!!f.frontGarden,still=!!f.reduced,p=s.p,b=s.fight;
   const local=reeds[s.id]&&p&&!f.wardrobe&&!s.cut&&!s.ending&&!s.death&&
@@ -290,10 +311,14 @@ export function mountGardenVfx({root,batch,light,parts}){
   const weapon=local&&!front&&e&&!e.transform&&(e.attack||s.spring&&e.phaseTime)?pin(e):null;
   if(local&&!front&&springSeedScene(s)){
    beds??=springSeedGround(root,light);
-   beds.draw(s,still);
+   covered.clear();
+   beds.draw(s,still,covered);
    wash??=springDuelGround(root,light);
    f.poolInk=wash.draw(s);
+   if(f.poolInk)for(const z of f.poolInk)covered.add(z);
+   f.orchardMarks=covered;
   }else{
+   covered.clear();f.orchardMarks=null;f.poolInk=null;
    beds?.hide();wash?.hide();
   }
   // The airborne change has no attack and suppresses ordinary cues. It
@@ -301,7 +326,9 @@ export function mountGardenVfx({root,batch,light,parts}){
   if(local&&!front&&e&&!e.transform&&springSeedScene(s)){
    pruner??=springPrunerInk(root,light);
    pruner.render(s,e,weapon,f,q,still);
-  }else pruner?.hide();
+   tide??=orchardTide(root,light);
+   tide.render(s,e,weapon,f,q,still);
+  }else {pruner?.hide();tide?.hide();}
   const show=local&&(!b||e&&!e.phaseTime&&!e.transform&&!front);
   // The three persistent stance strokes never displace an attack tell,
   // even when the reduced motion or low-quality pool is already full.
@@ -318,7 +345,7 @@ export function mountGardenVfx({root,batch,light,parts}){
   if(!b){
    fireflies(leaf,s,still?0:t,q,still,front);
    if(!still&&!front)for(const fx of s.fx||[]){
-    if(fx.kind==='dust'&&fx.tone==='ash'&&!fx.paw&&fx.t<fx.time)footfall(leaf,s.id,fx,q);
+    if(fx.kind==='dust'&&fx.tone==='ash'&&!fx.paw&&fx.t<fx.time&&!waterTraceAt(s,fx))footfall(leaf,s.id,fx,q);
    }
   }else{
    const a=e.attack,spring=s.spring===true;
@@ -338,9 +365,16 @@ export function mountGardenVfx({root,batch,light,parts}){
     if(z.owner!==e.id||z.hit||z.cut||z.t>=z.life)continue;
     if(orchardBloom(z)&&!(spring&&z.veiled>z.t))bloom(leaf,z,q,still,spring?f.phi:null);
     else if(z.kind==='dew')fallingDew(leaf,z,q,still);
-    else if(z.kind==='bud'&&!(spring&&z.veiled>z.t))seedBed(leaf,z,q,still);
+    else if(z.kind==='bud'&&!(spring&&z.veiled>z.t)){
+     if(!spring)seedBed(leaf,z,q,still);
+     else{
+      // Keep the dark seed visible through the folded, translucent sepals.
+      const u=still?.65:ease(z.t/z.wind),turn=(z.id||0)*2.4;
+      leaf(z.x,z.y,.078,turn,.12+.11*u,.19+.59*u,.069,.023,cinnabar,.94,.038);
+     }
+    }
    }
-   if(a?.stage==='recover'&&!graft)returnLeaves(leaf,e,still);
+   if(a?.stage==='recover'&&!graft)returnLeaves(leaf,s,e,still,weapon?.tip);
    if(!still)for(const v of s.shots||[]){
     if(v.owner!==e.id||v.ally||v.dead||v.t>=v.life)continue;
     // Split husks trail the actual seeds. Never predict a launch or draw

@@ -103,6 +103,8 @@ export function dissolve(s,e){
   const opens=openGallery(s,e);
   e.pivot=null;e.depart=copy(e);e.land=nearestSafe(s.id,ahead(areas[s.id],direction(s.p,areas[s.id]),4.456),e.r+.124);
   e.leap=e.phaseTime=1.25;e.windCD=.28;e.next=null;
+  // A local animation clock, shared with the water reflection after landing.
+  if(s.spring&&e.model==='Orchardist')e.petalfall=e.age+e.leap;
   // The paper turns but the player's completed panel stays put for the
   // remainder of its original lifetime, never as a new undodgeable attack.
   b.strokes=b.brushFerry?(b.strokes||[]).filter(z=>z.bridgeAt!=null&&z.life-z.t>.24):[];

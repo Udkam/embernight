@@ -87,6 +87,8 @@ import {drawGoodsKnot} from './market-haul.js';
 import {orchardRoom,paintOrchard,paintOrchardDew} from './aurora-bloom.js';
 import {springPetals,springRush,paintSpringRush} from './spring-duel-ink.js';
 import {springSeedScene,paintSpringBud} from './spring-vfx-seeds.js';
+import {writtenOnFloor} from './spring-duel-writing.js';
+import {dewRainScene,dewRainStroke} from './spring-dew-vfx.js';
 import {drawPressGrip} from './spring-press-sight.js';
 import {brushRipple} from './spring-ink-step.js';
 import {scrollInkRim} from './spring-scroll-wake-rim.js';
@@ -292,7 +294,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   }
   const v=b.verse,leader=v&&s.enemies.find(e=>e.id===v.owner&&e.hp>0);
   // The garden's three stance marks are real, occluded strokes on the pool.
-  if(v&&!v.bellLantern&&leader&&!leader.phaseTime&&!leader.transform&&
+  if(v&&!v.bellLantern&&!writtenOnFloor(s,v)&&leader&&!leader.phaseTime&&!leader.transform&&
      !(springSeedScene(s)&&leader.model==='Orchardist')){
     const colour=v.opened?(v.lift?'#fbdb8e':'#81ecde'):'#f9a587',j=v.opened?.57:.078;
     const radius=(leader.r+.407)*(v.opened?1.187:1);
@@ -335,10 +337,13 @@ export function strokeLayer(d,s,view,L,opts,route=null){
   const box=(z,a,x,y)=>project(point(z,a,x,y));
   for(const z of list) {
     if(z.cut||z.veiled>z.t)continue;
+    if(writtenOnFloor(s,z))continue;
+    if(dewRainScene(s)&&dewRainStroke(z))continue;
     if(s.spring&&s.id==='Landscape'&&(z.kind==='ink'||z.kind==='seal')&&
       scrollInkRim(d,s,z,project,scale,L,opts.reduced))continue;
-    // Seed wash is depth-tested on the water. Only the contact perimeter
-    // stays here, before generic fades and silhouette clipping.
+    // A stroke acknowledged by the pool owns its outline too. Drawing it
+    // again here would put a red line across faces, weapons and sleeves.
+    if(view.viewport.orchardMarks?.has(z))continue;
     if(s.spring===true&&s.id===orchardRoom&&z.kind==='bud'){
       if(springSeedScene(s)){
         const a=penAngle(z);
@@ -531,7 +536,7 @@ export function strokeLayer(d,s,view,L,opts,route=null){
     }
   }
   const lance=springRush(s);
-  if(lance){
+  if(lance&&!view.viewport.orchardMarks?.has(lance)){
     c.save();faces(c,s,project,scale,w,h,true);
     // The rush rides just above the petals, on the same plane as its pool mesh.
     const rail=q=>{
