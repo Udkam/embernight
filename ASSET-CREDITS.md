@@ -4,6 +4,8 @@
 
 阿缺由本项目的 [Blender 脚本](scripts/studio/spring_marten.py) 建模、绑定和导出。游戏加载 [独立模型](src/game/ebb/spring-marten.glb)。人物的白瓷面具、缺耳、双叶围巾、钩刀与白尾花均为项目原创造型。
 
+本轮沿用项目提供的猫剑客造型参考与[界面头像](src/game/tide/woodcut.js)，重新建模了内凹眼窗、缺耳、青花额纹、翻领和白尾。现用版本为 `CatJian`。压柄拇指、卷指、短柄、暗铜护手和内月刃在 Blender 中制作，[压缩脚本](scripts/studio/spring-marten-pack.mjs) 保留换握所需的形态和骨点。造型参考只用来比对外形，不进成品。可编辑母版、参考图和压缩前模型的版本关系见[资产登记](scripts/studio/asset-register.mjs)中的 `actor.aque`，重建与复核见[制作说明](scripts/studio/README.md)。
+
 步态参考 [HOLD · Humanoid Omniskill Loco-manipulation Dataset](https://github.com/rai-opensource/hold)，RAI Institute 与 Boston Dynamics（2026），表演者 Jonathan Foster，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。[提取脚本](scripts/studio/hold_stride.py) 从原比例的 `S6_normal_walk`、`S6_sprint`、`shuffle_turn_in_place` 提取脚底支撑相位，计算左右对称的手摆、肩胯差和升降中位曲线以及转向时差。[游戏数据](src/game/ebb/hold-stride.js) 只含加工后的统计量。动作时长、朝向、幅度和关节约束均按阿缺的体型和玩法重新处理。
 
 ### 《偷春》动作表演参考

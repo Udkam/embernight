@@ -5,6 +5,10 @@
   "description": "枝上无花 · 东方自然奇幻动作冒险，朝颜园开发版",
   "type": "module",
   "scripts": {
+    "assets": "node scripts/studio/asset-library.mjs --build",
+    "assets:check": "node scripts/studio/asset-library.mjs --check",
+    "assets:diff": "node scripts/studio/asset-library.mjs --diff",
+    "assets:verify": "node scripts/studio/asset-library.mjs --verify",
     "neon": "node scripts/studio/neon-advisor.mjs",
     "carbon": "node scripts/studio/neon-advisor.mjs --advisor carbon",
     "check": "node scripts/check.mjs",
