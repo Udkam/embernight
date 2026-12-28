@@ -53,6 +53,65 @@ const separation=pair=>pair[0].distanceTo(pair[1]);
 const jump=(a,b)=>Math.max(...a.map((p,i)=>p.distanceTo(b[i])));
 const peak=a=>a.indexOf(Math.max(...a));
 
+test('呈案压实后回身，印角留在原处，后靴先转、前靴再接重心',t=>{
+ for(const reduced of [false,true]){
+  const state=judge(),{s,e}=state,item=actor(),{get}=item;
+  telegraph(s,e,'stampRush');
+  const lead=e.flank>0?1:0;
+  const arm=get(lead?'ArmR':'ArmL'),legs=[get('LegL'),get('LegR')];
+  let corners,last,slip=0,turned=0,held=0,firstLift;
+  const heights=[0,0];
+  for(let i=0;e.attack&&i<360;i++){
+   const a=e.attack,pose=draw(item,state,reduced);
+   if(a.stage==='recover'){
+    const soles=legs.map(o=>o.getWorldPosition(new T.Vector3())),y=legs.map(bottom);
+    const support=y[0]<y[1]?0:1;
+    if(last)slip+=soles[support].distanceTo(last[support]);
+    last=soles;
+    assert.ok(Math.abs(y[support]-.003)<1e-5);
+    for(const side of [0,1]){
+     if(y[side]>.04)firstLift??=side;
+     heights[side]=Math.max(heights[side],y[side]);
+    }
+    turned=Math.max(turned,Math.abs(e.a-a.a));
+    if(a.recovery-a.left<.081){
+     const points=[];
+     for(const x of [-.32,.32])for(const z of [-.32,.32]){
+      const p=sealSole(lead?1:-1,new T.Vector3());
+      p.x+=x;p.z+=z;
+      points.push(p.applyMatrix4(arm.matrixWorld));
+     }
+     corners??=points;
+     assert.ok(jump(corners,points)<1e-6);
+     assert.ok(jump(pose,draw(item,state,reduced,103))<1e-6);
+     held++;
+    }
+   }
+   e.age+=STEP;warningStep(s,e,STEP);
+  }
+  assert.ok(held>=9&&turned>3);
+  assert.equal(firstLift,1-lead);
+  assert.ok(Math.min(...heights)>.09&&slip<.012);
+  t.diagnostic('呈案转身支撑靴累计位移 '+(slip*1000).toFixed(2)+' mm');
+ }
+});
+
+test('印官停步移重看人，起手接得上，暂停与减动下无额外晃动',()=>{
+ const state=judge(),{s,e}=state;
+ for(const reduced of [false,true]){
+  const item=actor(),head=item.get('Head');
+  e.age=.33;
+  const pose=draw(item,state,reduced),glance=head.getWorldQuaternion(new T.Quaternion());
+  assert.ok(jump(pose,draw(item,state,reduced,94))<1e-7);
+  e.age=1.66;
+  const still=draw(item,state,reduced),angle=glance.angleTo(head.getWorldQuaternion(new T.Quaternion()));
+  assert.ok(reduced?angle<1e-6:angle>.05&&angle<.25);
+  telegraph(s,e,'stampRush');
+  assert.ok(jump(still,draw(item,state,reduced))<1e-6);
+  e.attack=null;
+ }
+});
+
 test('敕令换架先踏两步再递起两印，同一拍压实，30/60/120Hz 取样一致',t=>{
  for(const assist of [false,true]){
   const state=judge(assist),{s,e}=state,actors=[actor(),actor(),actor()];

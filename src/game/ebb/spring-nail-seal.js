@@ -69,7 +69,7 @@ export function poseNailSeal(e,root,g,t,pose,walk,move,down,reduced){
  const gait=jump||down||a||e.phaseTime||hold?0:move;
  const k=sealActing(body,e,action,hold,gait,broken,hop,soft);
  const sway=soft*sin(PI*k.pace)*k.moving;
- const idle=reduced||a||jump||down||e.phaseTime||!e.hp?0:sin((e.age??t)*2.33+e.id)*(1-(hold?.weight||0));
+ const idle=k.watch*sin((e.age??t)*2.33+e.id);
  const twist=both?0:side*soft;
  const pitch=.014*idle+soft*(.076*press+.038*wave+.117*run+.147*broken-.077*raise-.058*recoil);
  const roll=twist*(.061*raise-.069*press-.048*wave)+.042*sway+.091*soft*hop*(jump?.side||0);
@@ -102,6 +102,10 @@ export function poseNailSeal(e,root,g,t,pose,walk,move,down,reduced){
  k.sleeve=soft*(brace+(hold?.spread||0));
  level.copy(body.quaternion).invert();
  const finish=a?.stage==='recover'?1-a.left/a.recovery:0;
+ // The body may turn as soon as the rush stops. The square stays on
+ // its own print, corners included, until the shoulder peels it up.
+ const yawBack=rush&&finish?e.a-(a.a??e.a):0;
+ const pin=max(-.61,min(.61,Math.atan2(sin(yawBack),cos(yawBack))))*(1-ease(.081,.237,k.time));
  for(const [sign,tag] of sides){
   const lead=sign===side,active=both||lead,arm=g('Arm'+tag);
   const stamp=active?press:0;
@@ -121,16 +125,23 @@ export function poseNailSeal(e,root,g,t,pose,walk,move,down,reduced){
   const show=red?.78*soft*load:both?.241*load*soft:0;
   const across=read&&lead?.24*load*soft:0;
   const settle=k.settle*(lead?1:.57);
-  const catchUp=soft*((lead?.107:-.153)*k.rebound+.135*broken);
+  const catchUp=soft*((lead?.107:-.153)*k.rebound+.135*broken+
+   (lead?.034:-.178)*k.drive+.031*sign*k.read);
   arm.rotation.set((-.074-.89*load*soft+.101*reach-.11*spread+.056*sign*sway+catchUp)*(1-stamp),
-   sign*(.124*spread-.34*reach+.052*stamp+show-across-.17*settle),
+   sign*(.124*spread-.34*reach+.052*stamp+show-across-.17*settle)+(lead?pin:0),
    sign*(.086+.264*load*soft+spread+.16*settle)*(1-stamp),'YXZ');
   arm.position.set(sign*(.598+.063*load+.093*spread),.263+.142*load*soft+catchWeight-.13*broken,
    .09+.181*reach-.158*spread+.157*settle).applyQuaternion(body.quaternion).add(body.position);
   // Keep the stamping face flat beyond the hem. The short forward step
   // carries the shoulder over the print before the hand lifts off.
   const sole=sealSole(sign,point).applyQuaternion(arm.quaternion);
-  target.set(sign*1.102,.003,1.071+(read?.124-advance:0)).sub(sole);
+  target.set(sign*1.102,.003,1.071+(read?.124-advance:0));
+  if(lead&&pin){
+   const {x,z}=target;
+   target.x=x*cos(pin)+z*sin(pin);
+   target.z=z*cos(pin)-x*sin(pin);
+  }
+  target.sub(sole);
   arm.position.lerp(target,stamp);
   if(settle||broken){
    target.set(sign*(lead?.958:1.042),settle?.194:.322,lead?1.029:.71).sub(sole);

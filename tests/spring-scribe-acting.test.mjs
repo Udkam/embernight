@@ -81,6 +81,57 @@ function clearLeaf(item){
  assert.equal(intersects(worldFaces(item.g('Head')),page),false,'paper enters hat');
 }
 
+test('悬针掠纸时笔锋留在墨线，前靴先落再换脚回望，站稳才收步',t=>{
+ for(const reduced of [false,true]){
+  const item=actor(),{s,e}=duel('brushDive');
+  const legs=[item.g('LegL'),item.g('LegR')];
+  let held=0,slip=0,last,firstLift,high=0,turn=0,land=false,raise=false;
+  for(let i=0;e.attack&&i<480;i++){
+   const a=e.attack,tip=draw(item,e,reduced);
+   const y=legs.map(low);
+   if(a.stage==='live'){
+    assert.ok(Math.abs(tip.y-.173)<1e-6);
+    high=Math.max(high,y[1]);
+    if(a.live/a.duration>.94&&y[1]<.022)land=true;
+   }
+   if(a.stage==='recover'){
+    assert.ok(land);
+    const shoes=legs.map(o=>place(o)),support=y[0]<y[1]?0:1;
+    if(last)slip+=shoes[support].distanceTo(last[support]);
+    if(y[1-support]>.06)firstLift??=1-support;
+    last=shoes;
+    if(tip.y>.6)raise=true;
+    turn=Math.max(turn,Math.abs(e.a-a.a));
+    if(i%7===0){
+     assert.ok(tip.distanceTo(draw(item,e,reduced,88))<1e-7);
+     held++;
+    }
+   }
+   e.age+=STEP;warningStep(s,e,STEP);
+  }
+  assert.equal(firstLift,0);
+  assert.ok(high>.19&&raise&&held>10&&turn>3&&slip<.012);
+  t.diagnostic('悬针转身支撑靴累计位移 '+(slip*1000).toFixed(2)+' mm');
+ }
+});
+
+test('画师驻足以眼领笔，战斗时钟停住时笔、卷和笠沿一起停',()=>{
+ for(const reduced of [false,true]){
+  const item=actor(),{e,s}=duel();
+  const sample=t=>[draw(item,e,reduced,t),place(item.g('ArmR')),place(item.g('Head'))];
+  e.age=.33;
+  const a=sample(1),b=sample(5);
+  a.forEach((v,i)=>assert.ok(v.distanceTo(b[i])<1e-7));
+  e.age=1.66;
+  const c=sample(5);
+  const arc=c[0].distanceTo(a[0]);
+  assert.ok(reduced?arc<1e-6:arc>.2&&arc<.74);
+  telegraph(s,e,'brushDive');
+  const d=sample(5);
+  c.forEach((v,i)=>assert.ok(v.distanceTo(d[i])<1e-6));
+ }
+});
+
 test('画师五种出手的实腕与袖口连续，墨笔和卷保持独立，蒙皮不串到同场另一人',()=>{
  const item=actor(),copy=actor();
  const sourceHand=copy.g('ArmL').geometry;

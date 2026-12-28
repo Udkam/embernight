@@ -1,3 +1,5 @@
+import {retreatStep} from './spring-boss-step.js';
+
 // Timing study from the ACCAD / The Ohio State University Open Motion
 // Project, CC BY 3.0, Male2 E4_CrossRight, E17_BlockMiddleHigh,
 // D15_SwitchStance and D7_WalkToBow. All four use 0.0333333 s per frame.
@@ -49,8 +51,11 @@ export function sealActing(body,e,q,hold,move,broken,hop,soft){
  const pace=(e.walk||0)/.86;
  const standing=e.hp&&!e.pivot&&!e.phaseTime&&!hold&&!broken;
  const moving=standing?ease(0,1,stop)*(1-ease(0,.116,u)):0;
- const pivot=standing?rate*(1-moving)*(1-press):0;
+ const pivot=standing&&!(q.rush&&e.attack.stage==='recover')?rate*(1-moving)*(1-press):0;
  const rock=sin(PI*pace)*moving;
+ const watch=!standing||soft<1?0:!e.attack?1:e.attack.stage==='wind'?1-ease(0,.22,u):
+  e.attack.stage==='recover'?1-ease(0,.21,e.attack.left):0;
+ const read=watch*(1-moving)*sin(1.84*(e.age||0)+e.id);
  const push=e.pivot?pulse(e.pivot.t,0,e.pivot.hold*.63,e.pivot.hold+.04):0;
  const recoil=soft*min(1,(e.recoil||0)/.219)*(1-press);
  // In E4 the peak hip, shoulder and hand speeds occur at F17, F18,
@@ -62,6 +67,10 @@ export function sealActing(body,e,q,hold,move,broken,hop,soft){
  const rebound=pulse(time,.129,.244,.413);
  const split=q.both?pulse(u,.14,.402,.64):0;
  const set=q.rush?pulse(u,.24,.727,1):0;
+ // Present the case shoulder first. Push off the rear leg, then transfer
+ // the mass to the stamping side. A clipped rush has no room for a bound.
+ const drive=q.rush?ease(.06,.23,e.attack.duration||0)*pulse(live,0,.44,.95):0;
+ const plantSide=q.rush?pulse(time,-.139,.049,.268):0;
  const yank=q.red?pulse(u,.07,.43,.72):0;
  const short=q.read?pulse(u,.12,.43,.78):0;
  const shoulder=q.both?split:q.red?yank:q.rush?set:short;
@@ -76,22 +85,23 @@ export function sealActing(body,e,q,hold,move,broken,hop,soft){
  const slump=broken*(1-.24*recoil);
  const bow=.47*nod+.183*slump;
  return {
-  time,live,u,turn,moving,pace,death,settle,check,rebound,plant,load,miss,sweep,pivot,
+  time,live,u,turn,moving,pace,death,settle,check,rebound,plant,load,miss,sweep,pivot,watch,read,drive,
   along:cos(e.a)*dx+sin(e.a)*dz,across:sin(e.a)*dx-cos(e.a)*dz,
-  x:soft*(lean-.066*rock+.074*side*miss-.068*side*slump),
+  x:soft*(lean-.066*rock+.074*side*miss-.068*side*slump
+    +.034*read+side*(-.067*drive+.052*plantSide)),
   y:soft*(-drop-.031*yank-.059*check+.012*rebound-.084*push-.034*abs(rock)
-    -.04*miss-.042*slump)-.039*settle,
+    -.04*miss-.042*slump-.072*drive-.053*plantSide)-.039*settle,
   z:soft*(.057*short-.093*yank-.052*set+.076*plant+.063*run+.058*check-.039*shake
-    -.051*push+.046*slump)+.064*settle,
+    -.051*push+.046*slump+.084*drive)+.064*settle,
   pitch:soft*(.067*push+.065*drop+.067*plant+.103*check-.063*shake+.096*run+
     .073*miss-.069*yank+.026*abs(rock)+bow),
   roll:soft*(side*(.068*shoulder-.061*plant-.046*check+.072*slump-.074*miss)
     -.047*rock-.041*turn),
-  yaw:soft*side*(.124*shoulder-.102*plant-.076*check+.082*shake+.105*slump)
-    +.134*turn,
+  yaw:soft*side*(.124*shoulder-.102*plant-.076*check+.082*shake+.105*slump
+    +.123*drive-.095*plantSide)+.134*turn+.042*read,
   look:soft*(.101*short-.119*yank+.104*set+.134*check-.082*shake+.156*miss+
     .17*slump+.285*nod),
-  glance:-.253*turn+side*soft*(-.085*shoulder+.082*shake-.13*slump),
+  glance:-.253*turn+side*soft*(-.085*shoulder+.082*shake-.13*slump-.102*drive)-.128*read,
   fin:.073*turn+soft*side*(.064*shoulder-.071*check+.044*shake+.072*hop),
   tally:soft*(.25*load-.76*wave-.48*check+.52*shake+.47*miss+.46*hop-.42*nod)+.26*recoil,
   flick:soft*(.19*load-.26*wave-.66*check+.59*rebound+.44*miss-.31*nod)+.11*recoil
@@ -114,8 +124,8 @@ export function sealStep(e,q,k,sign,soft,finish,out){
   const shift=paired&&!lead?.2/q.wind:0;
   const width=paired?min(.083,.089/q.wind):.086;
   const prep=ease(.178+shift-width,.178+shift+width,k.u);
-  const start=paired&&lead?.48:.18;
-  const back=ease(start,start+.28,finish);
+  const start=q.rush?lead?.79:.615:paired&&lead?.48:.18;
+  const back=ease(start,start+(q.rush?.17:.28),finish);
   const amount=prep*(1-back);
   if(staged){
    x+=sign*(paired?.123:q.rush?.078:.113)*amount;
@@ -127,7 +137,7 @@ export function sealStep(e,q,k,sign,soft,finish,out){
    const run=pulse(k.live,0,lead?.68:.29,1);
    const step=lead?ease(.48,.92,k.live):ease(.04,.48,k.live);
    z+=(lead?.516:-.273)*amount*step;
-   y+=soft*.164*4*step*(1-step);
+   y+=soft*(.164*4*step*(1-step)+(lead?0:.29*back*(1-back)));
    turn+=sign*.094*run;
   }
  }
@@ -143,4 +153,9 @@ export function sealStep(e,q,k,sign,soft,finish,out){
  const radius=x+sign*.42;
  y+=.078*abs(k.pivot)*pulse(sweep,1,1.5,2)*soft;
  out.set(x+radius*(cos(delta)-1)+z*sin(delta),y,z*cos(delta)-radius*sin(delta),turn*soft+delta);
+ if(q.rush){
+  out.x+=sign*.42;
+  retreatStep(e,lead,out,.121*soft);
+  out.x-=sign*.42;
+ }
 }
