@@ -26,6 +26,7 @@ import {huntBoss} from './ebb/reed-hunt.js';
 import {exchangeBoss} from './ebb/star-exchange.js';
 import {primeDriftJaw} from './ebb/drift.js';
 import {stepPressGrip} from './ebb/spring-press-trial.js';
+import {sweepTurn} from './ebb/spring-pruner-opening.js';
 import {rookRoom,rookBoss,rookMarch,rookKey} from './ebb/rook-yard.js';
 import {driftId,turtleKey} from './ebb/drift-layout.js';
 import {sampleSharkWake} from './ebb/shark-wake.js';
@@ -626,6 +627,7 @@ export function warningStep(s, e, dt) {
         a.cue = false;
         const result = strikePlayer(s, {
           dir: direction(spec.type === 'burst' ? a.origin : e, p),
+          nearStrike: spec.type==='arc'||spec.type==='line',
           power: spec.power + (e.elite ? 2 : 0) + (a.charged ? 5 : 0),
           source: e,
           red: !!spec.red,
@@ -652,7 +654,8 @@ export function warningStep(s, e, dt) {
     return;
   }
   if (a.stage === 'recover') {
-    e.a = turn(e.a, direction(e, p), dt * (e.delta ? max(8.771,e.turn) : e.turn) * 0.713);
+    const rate = dt * (e.delta ? max(8.771,e.turn) : e.turn) * 0.713;
+    e.a = turn(e.a, direction(e, p), a.id==='bough'?rate*sweepTurn(s,e):rate);
     if (a.left <= 0) {
       e.attack = null;
       e.windCD = 0.163;
@@ -1084,10 +1087,10 @@ function separate(s) {
       }
     }
     if (p.dodge || p.swing?.key === 'flurry') continue;
-    const d = e.r + p.r + 0.126 - dist(e, p);
+    const d = e.r + p.r + W.bodySpacing - dist(e, p);
     if (d > 0) {
       const a = direction(e, p);
-      const force = e.attack || e.boss ? 0.84 : p.swing ? 0.231 : 0.532;
+      const force = e.attack || e.boss ? W.bossPushShare : p.swing ? 0.231 : 0.532;
       slide(p, a, d * force, id);
       if (!e.attack) slide(e, a + PI, d * (1 - force), id);
     }

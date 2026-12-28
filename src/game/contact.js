@@ -5,6 +5,7 @@ import {breakCraft} from './ebb/ally-craft.js';
 import {breakKeel} from './ebb/keel-haul.js';
 import {bellClamp} from './ebb/seventh-score.js';
 import {recordReply} from './ebb/seventh-listening.js';
+import {offerSlip} from './ebb/spring-slip.js';
 import {huntBoss} from './ebb/reed-hunt.js';
 import {isReversedRail,rememberRails} from './ebb/reversed-rails.js';
 import {materialFor,readImpact} from './strike-read.js';
@@ -758,7 +759,8 @@ export function strikePlayer(s, v) {
       voice(s, 'evade', 0.674, 1.132, p);
       reaction(s, 0.029, 0.119, p.a, 0.177);
       word(s, p, '擦身', 'mint', 2.332);
-      ring(s, p, 1.71, 'mint');
+      if(offerSlip(s,v))ring(s,p,1.71,'mint',.33,{springSlip:true,a:p.dodge.a});
+      else ring(s, p, 1.71, 'mint');
       phrase(s, '擦身');
     }
     return 'evade';

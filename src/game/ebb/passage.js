@@ -230,8 +230,25 @@ export function deepTask(s){
     }
     if(s.id==='Landscape'){
       const a=s.enemies.find(e=>e.hp&&e.model==='Shanshui')?.attack;
-      if(a?.id==='brushDive'&&a.stage==='wind')
-        return a.locked?'笔锋已定   ·   向两侧闪开':'画师藏进墨里   ·   看笔尖';
+      if(a?.id==='brushDive'&&!a.contact){
+        if(!a.locked)return '画师藏进墨里   ·   看笔尖';
+        // Crossing the bridge can open the verse while the red stroke is
+        // still moving. Neither the crossing nor hit-stop clears the ink.
+        if(a.reach>.08){
+          if(a.stage==='wind')return '笔锋已定   ·   向两侧闪开';
+          const bridge=ferryBeat(s);
+          if(a.stage==='live'){
+            if(bridge?.stage==='laying')return '纸板未定   ·   让开笔锋';
+            if(bridge?.stage==='walk')return '避开笔锋   ·   从纸板过墨';
+            return '让过笔锋   ·   别追进墨里';
+          }
+          if(a.stage==='recover'&&!bridge&&a.left>.27&&!s.p.stun){
+            const wet=kind=>stage.some(z=>z.kind===kind&&!z.hit&&!z.cut&&!z.paperSafe&&z.t<z.life);
+            if(wet('seal'))return '悬针落空   ·   先避朱印';
+            return wet('ink')?'悬针落空   ·   沿纸白近身':'悬针落空   ·   趁提笔追击';
+          }
+        }
+      }
     }
   }
   const postal=s.id==='Posthouse'&&s.enemies.find(q=>q.hp&&q.attack?.postFlight&&!q.attack.postAbort)?.attack;

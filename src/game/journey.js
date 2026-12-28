@@ -318,9 +318,9 @@ function restore(save) {
   return s;
 }
 const menuMap = (s) => panel('map', '钟城', [], '', '', 'resume');
-const guidePages = (device) => skillText(device).map(([a, b]) => option('', a, b, '', 'wave', true));
-function manual(back, device = 0) {
-  const m = panel('manual', '按键映射', guidePages(device), '', '', back);
+const guidePages = (device, spring) => skillText(device, spring).map(([a, b]) => option('', a, b, '', 'wave', true));
+function manual(back, device = 0, spring = false) {
+  const m = panel('manual', '按键映射', guidePages(device, spring), '', '', back);
   m.sheet = m.device = device;
   return m;
 }
@@ -1013,7 +1013,7 @@ export class Journey {
         this.show(credit(back));
         break;
       case 'manual':
-        this.show(manual(back, this.handlers.device?.()));
+        this.show(manual(back, this.handlers.device?.(), this.s.spring));
         break;
       case 'bag':
         this.show(cabinet(s));
@@ -1141,7 +1141,7 @@ export class Journey {
     const device = tab !== 3 ? tab : stepping ? (this.handlers.device?.() ?? m.device) : m.device;
     if (device !== m.device) {
       m.device = device;
-      m.items = guidePages(device);
+      m.items = guidePages(device, this.s.spring);
     }
     m.title = tab === 3 ? '刀谱' : '按键映射';
     m.scroll = 0;
@@ -1198,7 +1198,7 @@ export class Journey {
     }
     if (o) {
       if (key === 'manual' && (o.type === 'title' || o.type === 'pause')) {
-        this.show(manual(o.type, this.handlers.device?.()));
+        this.show(manual(o.type, this.handlers.device?.(), this.s.spring));
         this.sound('click', 0.395);
         return;
       }
@@ -1233,7 +1233,7 @@ export class Journey {
       return;
     }
     if (key === 'manual') {
-      this.show(manual('resume', this.handlers.device?.()));
+      this.show(manual('resume', this.handlers.device?.(), this.s.spring));
       return;
     }
     if (key === 'bag') {

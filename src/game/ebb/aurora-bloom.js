@@ -1,7 +1,9 @@
-import {cos,sin,TAU,PI,clamp,ahead} from '../land.js';
-import {penAngle} from './strokes.js';
+import {cos,sin,TAU,PI,clamp,ahead,dist,direction,wrap,lineFree} from '../land.js';
+import {moves} from '../catalog.js';
+import {penAngle,strokePadding} from './strokes.js';
 import {counterTarget} from '../tide/undertow.js';
 import {graftCuttable,graftKind} from './grafted-bud.js';
+import {emptySweepAge} from './spring-pruner-opening.js';
 
 export const orchardRoom='Aurora';
 const {min,max,pow,abs}=Math;
@@ -13,6 +15,43 @@ export const orchardSap=(z,t)=>{
   // Keep the same metre of headroom at the tip with either aperture.
   return root+(z.r-1-root)*clamp(t);
 };
+
+// A rotating petal can enter the gap before the reply lands. Fold the
+// upcoming arc onto the closest lobe, including a tip between samples.
+function petalAtFeet(z,p){
+ if(!orchardFlower(z))return true;
+ const r=dist(z,p),pad=strokePadding(p);
+ if(r+pad<z.hole||r>z.r+pad)return false;
+ const span=min(.36,z.life-z.t)-max(0,z.wind-z.t);
+ const half=max(0,span)*z.spin*.5;
+ const middle=direction(z,p)-penAngle(z)-half;
+ const angle=max(0,abs(wrap(middle*z.lobes))/z.lobes-abs(half));
+ return r<=petals(z,angle)+pad;
+}
+
+function hookCue(s,e){
+ const a=e.attack,p=s.p;
+ if(e.transform||e.phaseTime||!p.hp)return '';
+ if(a?.id==='prune'||e.next==='bough')return '修枝  ·  闪过第一钩还有回扫';
+ if(a?.id==='bough'&&a.stage!=='recover'){
+  if(a.contact||a.stage==='live'||a.locked&&!a.cue)return '回扫未收  ·  先别追';
+  return '回扫  ·  钩尖亮金时格挡或闪身';
+ }
+ // A melee parry can break the stance on the very same tick. Return is
+ // automatic, but the player can queue art through that first cut.
+ if(counterTarget(s)===e&&(!p.swing||p.swing.key==='return')&&!p.stun&&!p.dodge){
+  // Reflect a committed reply during hit stop and the automatic return.
+  // Match command priority even when a light tap arrived last.
+  if(p.follow?.kind==='return'||p.swing?.key==='return'){
+   if(p.buffer?.some(q=>q.key==='art'))return '弹反得手  ·  还刃后接回澜';
+   if(p.buffer?.some(q=>q.key==='heavy'))return '弹反得手  ·  还刃后接处决';
+  }
+  return '弹反得手  ·  按武技接回澜';
+ }
+ if(emptySweepAge(s,e)<0||a.left<=.23||p.stun||p.swing||p.charge||p.dodge||p.guard)return '';
+ if(dist(p,e)>e.r+moves.cut.reach||!lineFree(s.id,p,e,.12))return '回扫落空  ·  趁收钩近身';
+ return '回扫落空  ·  趁收钩轻击';
+}
 
 export function orchardCue(s){
  const active=s.fight?.strokes||[];
@@ -28,6 +67,10 @@ export function orchardCue(s){
   if(drop)return '侧闪直冲，避开水珠白圈';
   return '侧闪红线上的直冲';
  }
+ if(s.spring&&!drop&&!threat('bud')&&(!bloom||!petalAtFeet(bloom,s.p))){
+  const cue=hookCue(s,gardener);
+  if(cue)return cue;
+ }
  if(bloom&&(!drop||drop.wind-drop.t>.53)){
   if(bloom.hole>1)return drop?'花心能避花瓣，水珠仍会落下':'避开花瓣，花心可落脚';
   return drop?'穿两瓣间的空隙，水珠落下前再换脚':'穿两瓣间的空隙';
@@ -37,12 +80,9 @@ export function orchardCue(s){
   return '芽眼已斩，这一杖不再抽根';
  if(s.spring){
   if(gardener.stagger||gardener.transform||gardener.phaseTime)return '';
-  if(a?.id==='prune')return '修枝  ·  第一钩后还有回扫';
-  if(a?.id==='bough'&&a.stage!=='recover')return '回扫  ·  钩尖亮起时弹反';
   if(threat('bud'))return '撒种  ·  避开种圈，留意飞种';
-  if(s.p.counter>0&&counterTarget(s)===gardener)
-    return '弹反得手  ·  可接回澜绕背';
   if(s.fight.clock<1.71)return '看折枝人的手，金光亮起时弹反';
+  return '';
  }
  if(a?.id==='prune')return '第一杖后还有回扫';
  if(a?.id==='bough'&&a.stage!=='recover')return '等回扫过去再靠近';

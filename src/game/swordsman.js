@@ -7,6 +7,8 @@ import {inkStride} from './ebb/ink-run.js';
 import {cutSluice} from './ebb/ink-outlet.js';
 import {cutInkSwing} from './ebb/squad.js';
 import {brushMove,canLoadInk} from './ebb/ink-borrow.js';
+import {closeSlip,slipChance} from './ebb/spring-slip.js';
+import {passKeeper} from './ebb/spring-pruner-opening.js';
 import {cutBankSwing,borrowBank} from './ebb/bank-cues.js';
 import {driftCut} from './ebb/drift.js';
 import {cutReceipt,settleReceipt,defensiveReceipt} from './ebb/foil.js';
@@ -134,7 +136,8 @@ function rays(s, p) {
   effect(s, 'feathers', p, 0.833, { a: p.a, r: 5.7, tone: 'gold' });
   scrape(s, p, 5.111, true);
 }
-function start(s, key, i, specific = null, a = null) {
+function start(s, key, i, specific = null, a = null, slip = null) {
+  closeSlip(s);
   const p = s.p,
     d = moves[key];
   const face = a ?? pointer(p, i);
@@ -190,6 +193,11 @@ function start(s, key, i, specific = null, a = null) {
   remember(p, target);
   p.join = p.seq ? 0.724 : 0;
   if (key === 'chase') p.pursuit = 0;
+  if(slip){
+    p.swing.slip=true;
+    p.swing.slipAngle=slip.a;
+    p.pursuit=p.evade=0;
+  }
   if (key === 'dive') p.airFollow = 0;
   if (key === 'execute') p.counter = 0;
   const diving=!!W.areas[s.id]?.delta;
@@ -200,7 +208,7 @@ function start(s, key, i, specific = null, a = null) {
   }
   if(key==='chase')p.blink=max(p.blink,diving?.102:.157);
   if(key==='return')p.blink=max(p.blink,diving?.179:.346);
-  if (!['cut', 'draw', 'finish'].includes(key)) phrase(s, d.name);
+  if (!['cut', 'draw', 'finish'].includes(key)) phrase(s, slip?'回身挑':d.name);
   if (key === 'flurry' || key === 'pounce' || key === 'tide') {
     voice(
       s,
@@ -554,8 +562,10 @@ function swordTick(s, dt, i) {
   if (budget > g.spent) {
     // Approach the chosen body as it moves. A stopped step cannot be
     // banked and released as a teleport when a target disappears.
-    const amount = min(budget - g.spent + closingStep(s, g, d, mark, dt),
+    let amount = min(budget - g.spent + closingStep(s, g, d, mark, dt),
       stepRoom(p, mark, g.a, g.key === 'pounce' ? 0.712 : 0.896));
+    if (amount > 0 && s.spring && s.id === 'Aurora' && s.fight && g.key === 'chase')
+      amount = passKeeper(s,g,d.slide,foot,amount);
     if (amount > 0) slide(p, g.a, amount, room(s), true);
     g.spent = budget;
   }
@@ -586,6 +596,7 @@ function dash(s, i) {
   p.ky = 0;
   p.z = 0;
   p.charge = 0;
+  closeSlip(s);
   p.dodge = { t: 0, a, start: copy(p), walked: 0, count: 0, graze: false };
   p.blink = 0.212;
   p.steps--;
@@ -639,10 +650,24 @@ function dodgeTick(s, dt, i) {
 
 export function queueAction(s, key, aim, intent = null, over = 0) {
   const p = s.p;
-  p.buffer = p.buffer.filter((x) => x.key !== key);
+  // Choose one pending evasion. An accepted dodge can still lead into a
+  // guard. A queued heavy branch keeps priority over a repeated light tap.
+  const defense=key==='dash'||key==='guard',attack=key==='light'||key==='heavy';
+  p.buffer = p.buffer.filter(x=>x.key!==key&&
+    !(s.spring&&defense&&(x.key==='guard'||x.key==='dash')));
   const riposte =
     (key === 'heavy' || key === 'art') && (p.swing?.key === 'return' || p.follow?.kind === 'return');
-  p.buffer.push({ key, t: riposte ? 0.466 : key === 'heavy' ? 0.25 : 0.187, aim, intent, over });
+  let t=riposte?.466:key==='heavy'?.25:.187;
+  if(s.spring&&attack&&(p.swing?.key==='cut'||p.swing?.key==='draw')){
+    // Keep the tapped follow-up until the first legal link, including
+    // the step that tests the link before advancing the attack clock.
+    const g=p.swing;
+    t=max(t,(g.link-g.t)/(g.scale||1)+.018);
+  }
+  // Reward a chosen response, never a heavy that was already in the
+  // queue when an enemy caught up with the moving player.
+  const reply=key==='heavy'&&slipChance(s);
+  p.buffer.push({key,t,aim,intent,over,...(reply?{reply:reply.id}:{})});
 }
 function cast(s, i) {
   const p = s.p;
@@ -713,7 +738,8 @@ function command(s, i, action) {
   const p = s.p,
     g = p.swing,
     key = action.key;
-  if (action.aim != null && !directed(i))
+  const releasedStep=s.spring&&key==='dash'&&action.intent==='move'&&!isMoving(i);
+  if (action.aim != null && (releasedStep||!directed(i)))
     i = { ...i, aim: action.aim, intent: action.intent, over: action.over };
   if (key === 'heal' && !p.dodge) {
     drink(s);
@@ -730,6 +756,7 @@ function command(s, i, action) {
   if (p.guard > 0 && key !== 'dash') return false;
   if (key === 'guard') {
     if (p.guardCD) return false;
+    closeSlip(s);
     p.swing = null;
     p.dodge = null;
     p.charge = 0;
@@ -786,8 +813,14 @@ function command(s, i, action) {
     const finish=p.counter||broken;
     const tap=finish?'execute':chain===2?'wheel':chain===1?'lift':p.airFollow?'dive':'cleave';
     const inkHold=i.heavy&&canLoadInk(s,pointer(p,i),moves.quake);
-    if(!inkHold&&(tap!=='cleave'||!i.heavy))start(s,tap,i,finish?broken:null);
+    const reply=!inkHold&&tap==='cleave'&&action.reply!=null?slipChance(s):null;
+    const slip=reply&&reply.id===action.reply?reply:null;
+    if(!inkHold&&(tap!=='cleave'||!i.heavy)){
+      if(slip)turningLift(s,i,slip);
+      else start(s,tap,i,finish?broken:null);
+    }
     else {
+      if(!slip)closeSlip(s);
       p.paperTap=inkHold?tap:null;p.paperTarget=inkHold?broken?.id||0:0;
       p.swing = null;
       p.charge = 0.001;
@@ -809,8 +842,17 @@ function command(s, i, action) {
   }
   return false;
 }
+function turningLift(s,i,slip){
+  // Only a neutral stick may turn back to the attacker. A deliberate
+  // heading, manual targeting and the reach of a normal lift still apply.
+  const mark=s.aimHelp&&!directed(i)&&!s.locked?s.enemies.find(e=>
+    e.id===slip.id&&e.hp>0&&!e.phaseTime&&e.targetable!==false&&
+    !(e.gather>.18)&&dist(s.p,e)<=e.r+moves.lift.reach+moves.lift.slide):null;
+  start(s,'lift',i,mark,null,slip);
+}
 export function swordsman(s, i, dt) {
   const p = s.p;
+  const incoming=p.speed;
   tickTimers(p, dt);
   if (has(s, 'rivet')) {
     const rest = p.rest || 0;
@@ -856,7 +898,9 @@ export function swordsman(s, i, dt) {
   for (const c of p.buffer) {
     if (!command(s, i, c)) continue;
     acted = true;
-    p.buffer = p.buffer.filter((b) => b !== c && !(b.key === 'light' && c.key !== 'heal'));
+    const parriedInput=s.spring&&(c.key==='guard'||c.key==='dash');
+    p.buffer = p.buffer.filter(b=>b!==c&&!(b.key==='light'&&c.key!=='heal')&&
+      !(parriedInput&&b.key==='heavy'));
     break;
   }
   // A held light button never has priority over an intentional branch or a queued defense.
@@ -886,12 +930,10 @@ export function swordsman(s, i, dt) {
     if (!i.heavy || p.charge > 0.791) {
       const charged=p.charge>=chargeReady;
       const target=!charged&&p.paperTarget?s.enemies.find(e=>e.id===p.paperTarget&&e.hp>0):null;
-      start(
-        s,
-        charged ? 'quake' : p.paperTap||'cleave',
-        p.chargeAim == null || directed(i) ? i : { ...i, aim: p.chargeAim, intent: p.chargeMode },
-        target,
-      );
+      const aim=p.chargeAim == null || directed(i) ? i : { ...i, aim: p.chargeAim, intent: p.chargeMode };
+      const reply=!charged&&!p.paperTap&&slipChance(s);
+      if(reply)turningLift(s,aim,reply);
+      else start(s,charged?'quake':p.paperTap||'cleave',aim,target);
       p.chargeAim=null;p.paperTap=null;p.paperTarget=0;
       return;
     }
@@ -904,7 +946,15 @@ export function swordsman(s, i, dt) {
   const dir = steering(p, i);
   const sprint = !s.fight && p.pace > 0.69;
   const scale = p.charge ? 0.377 : p.guardTail ? 0.328 : p.guard ? 0.454 : 1;
-  const speed = (sprint ? 9.06 : W.groundWalkSpeed) * (p.frost>0 && s.fight?.strokes?.length ? .74 : 1) * scale * min(1, Math.hypot(i.x, i.y)) * inkStride(s,dir);
+  let speed = (sprint ? 9.06 : W.groundWalkSpeed) * (p.frost>0 && s.fight?.strokes?.length ? .74 : 1) * scale * min(1, Math.hypot(i.x, i.y)) * inkStride(s,dir);
+  if(s.spring&&i.digital){
+    // A key goes from zero to full deflection in one tick. Take a short
+    // loaded step and accelerate using actual ground travel. No coast
+    // on release or forward slide through a reversal. Sticks keep their
+    // own analogue envelope, and attacks never pass through this block.
+    const carry=incoming*(.72+.28*cos(dir-(p.drift??dir)));
+    speed=min(speed,max(.58*speed,carry+W.groundWalkSpeed*dt*7.6));
+  }
   const d = slide(p, dir, speed * dt, room(s), true);
   p.speed = d / dt;
   if (!p.charge) p.a = orient(p, i.aim ?? dir, dt);

@@ -64,7 +64,7 @@ export function nearby(s, far = false) {
   if (s.done[id] && ['Crypt', 'Bower', 'Hollow'].includes(id)) action = '回想';
   return { id, ...item, action, pos };
 }
-export const skillText = (device) => [
+export const skillText = (device, spring = false) => [
   [
     '连击　' + chainText(['light', 'light', 'light'], device),
     '按住轻击连刀。' +
@@ -77,6 +77,10 @@ export const skillText = (device) => [
     '长按格挡耗刀意。蓄满重击破黄条，赤焰用冲刺躲。',
   ],
   ['擦身与借势', '擦过攻击，武技变招。近身弹反优先接回澜。'],
+  ...(spring ? [
+    ['回身挑　' + chainText(['dash', 'heavy', 'light'], device),
+      '贴身闪过刀口，双瓣亮起时点重击，反握上挑。挑中再按轻击接落燕，直接轻击则追斩。'],
+  ] : []),
   [
     '武技与兽印',
     '命中或弹反积攒刀意。无眠集可换武技。得到獒印后，战斗中' +
