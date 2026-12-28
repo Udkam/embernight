@@ -3,6 +3,8 @@ import {passageAcoustics} from './tide/acoustic-space.js';
 import {stoveNote,waterlineNote} from './ebb/waterline-sound.js';
 import {springBossFoley} from './ebb/spring-boss-foley.js';
 import {actorFoley} from './ebb/spring-foley-actors.js';
+import {bladeFoley} from './ebb/spring-foley-blade.js';
+import {routeAir,routeFoley} from './ebb/spring-foley-route.js';
 import { rawBytes } from './embedded.js';
 import {routeCue,admitStrike,maskFor,scoreBreath} from './readable-sound.js';
 import { marks } from './ebb/earmarks.js';
@@ -321,7 +323,8 @@ export class Concert {
       src.connect(filter).connect(g);
     }else src.connect(g);
     g.connect(p).connect(route.metal?this.metal:this.contextual);
-    const take=Math.min(len,(event.tail??route.tail)*rate);
+    const skip=event.sampleOffset??0;
+    const take=Math.min(len-skip,(event.tail??route.tail)*rate);
     if(route.metal||event.tail){
       const finish=t+take/rate;
       g.gain.setValueAtTime(event.rise?0:v,t);
@@ -330,7 +333,7 @@ export class Concert {
       g.gain.linearRampToValueAtTime(.00001,finish);
       if(route.metal)this.counters.strikeKept++;
     }
-    src.start(t,off,take);
+    src.start(t,off+skip,take);
     src.onended = () => {
       src.disconnect();
       filter?.disconnect();
@@ -368,7 +371,7 @@ export class Concert {
     const menu=['pause','folio','manual','options','confirm','wake','write'].includes(s.panel?.type);
     const desk=studio(s.panel);
     const quiet = desk ? (desk.silent?0:1) : menu ? .438 : s.death ? .604 : s.panel?.type==='spoils' ? .698 : 1;
-    const acoustics=passageAcoustics(s,name,desk);
+    const acoustics=routeAir(s,passageAcoustics(s,name,desk));
     const {water,score,wind}=acoustics;
     const pan=acoustics.pan||0;
     const key=[opts.music,opts.sound,name,quiet,this.muted,water,score,wind,pan,acoustics.place].join('-');
@@ -395,7 +398,13 @@ export class Concert {
     const stove=stoveNote(s,this.stove);
     this.stove=stove.pending;
     if(stove.notes&&!desk&&opts.sound>0)events.push(...stove.notes);
-    for (const event of events) this.play(waterlineNote(s,event));
+    // The mixer still consumes each edge while silent. Don't queue a
+    // delayed cut or a closing chime to start when sound returns.
+    if(s.spring&&(opts.sound===0||this.ctx.state==='suspended'))return;
+    for (const event of events) {
+      const note=waterlineNote(s,event);
+      this.play(s.spring?bladeFoley(s,routeFoley(s,note),this.heard):note);
+    }
   }
   blur(away) {
     if (!this.ctx) return;

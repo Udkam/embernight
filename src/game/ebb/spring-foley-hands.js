@@ -4,6 +4,7 @@ import {gesture} from './spring-marten-interact-poses.js';
 import {springPage} from './spring-beat.js';
 import {rootReady} from './nursery-way.js';
 import {springSight} from './spring-season.js';
+import {driftWater} from './spring-petal-drift.js';
 import {scrollFrame,scrollListening,signing,unfolded} from './spring-scroll-space.js';
 
 // Filter the river's high band into a short paper scrape. Trim before
@@ -142,9 +143,35 @@ function hand(s,h,m,q,events,reduced){
 
 export function handContact(s,state,h,m,events,reduced){
   const q=!s.fight&&handCue(s,state);
+  // On the two route talks the hand closes a leaf, not a metal latch.
+  // Remember the actual page only until the first paint after closing.
+  if(h.road===s.id&&!s.panel&&!s.fight){
+    const i=events.findIndex(n=>n.clip==='click'&&n.vol===.395&&!n.delay);
+    if(i>=0)events[i]={...events[i],sample:'pad',vol:.201,tail:.122,rise:.005,
+      release:.071,filter:'lowpass',hz:1750};
+  }
+  h.road=q?.story&&q.kind==='Petals'||s.id==='Mayfly'&&s.panel?.type==='talk'&&
+    s.panel.items?.some(n=>n.key==='nextRoad')?s.id:null;
   if(q&&hands[q.kind])return hand(s,h,m,q,events,reduced);
   h.kind=null;h.panel=null;
   if(state&&signing(s)){seal(events);return;}
+  if(s.wick&&events.some(n=>n.clip==='hatch'))h.occupied=s.now+.46;
+  if(!state&&!s.fight&&!s.panel&&(s.id==='Dewfall'||s.id==='Mayfly')){
+    // E starts the reach, not the catch. The lamp is already being
+    // stowed and cannot also chime on the stop that started the reach.
+    if(events.some(n=>n.clip==='keel'&&n.vol===.24&&n.pitch===1.22)){
+      h.run=h.brake=-100;
+      return;
+    }
+    // A turn or a dash before palm contact produces no bead. Consume
+    // the edge on the game clock even if this paint is muted.
+    const w=driftWater(s);
+    if(w&&w.t<.56&&h.now<s.now-w.t+.42){
+      return {clip:'flowerTouch',sample:'swell',sampleOffset:.631,vol:.628,pitch:1.62,
+        pan:Math.max(-.2,Math.min(.2,(w.x-s.p.x)/6)),delay:0,filter:'highpass',
+        hz:987,rise:.015,tail:.212,release:.149};
+    }
+  }
   if(s.fight||s.panel||reduced||!m.tracked||s.now<h.occupied||state&&scrollListening(s))return;
   // Leave short taps, idle spawning, blocked inputs and continuous sway
   // silent. Only a real run into a sustained stop can set the lamp ringing.

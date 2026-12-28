@@ -29,7 +29,9 @@ function surface(s,sheet,m,side){
   const x=m.x+u*sin(m.yaw)+v*cos(m.yaw),z=m.y-u*cos(m.yaw)+v*sin(m.yaw);
   if(sheet)return scrollSample(sheet,x,z).water>.29?'wash':'paper';
   const field=springFieldAt(x,z);
-  if(field?.wet&&field.floor<-.36)return 'wash';
+  // Same wet lip as the visible dye trace. The dry boards over the
+  // shallows must still sound like wood, even with water below them.
+  if(field?.wet>.082&&abs(m.floor-field.floor)<.09)return 'wash';
   if(field?.wind||field?.floor>2.6)return 'grass';
   if(s.id==='Aurora'){
     const dx=x-areas.Aurora.x,dz=z-areas.Aurora.y;
@@ -75,6 +77,13 @@ export function pawNote(s,sheet,h,m,beat){
     case 'wash':
       Object.assign(note,{sample:'breach',pitch:pitch*1.34,vol:vol*2.42,
         filter:'highpass',hz:572,tail:.174,rise:.009,release:.107});
+      if(!sheet&&!s.fight){
+        const drift=.061*(1+sin(s.p.walk*1.64));
+        Object.assign(note,{sample:right?'swell':'breach',sampleOffset:(right?.593:.079)+drift,
+          pitch:pitch*(right?1.24:1.02),vol:vol*(right?1.43:1.89),
+          filter:'lowpass',hz:right?2250:1840,
+          rise:right?.024:.012,tail:.145+.026*run});
+      }
       break;
     case 'paper':
       // Keep the low wood click exclusive to the fold and the smaller
@@ -82,10 +91,14 @@ export function pawNote(s,sheet,h,m,beat){
       Object.assign(note,{pitch:pitch*1.109,filter:'highpass',hz:640,tail:.114});
       break;
     case 'grass':
-      Object.assign(note,{hz:810,tail:.11,vol:vol*.89});
+      Object.assign(note,{filter:'highpass',hz:right?341:244,tail:.118,vol:vol*.83,rise:.005});
       break;
     case 'board':
-      Object.assign(note,{sample:'peg',pitch:pitch*.85,vol:vol*.82,hz:3480,tail:.149});
+      Object.assign(note,{sample:'peg',pitch:pitch*.85,vol:vol*.82,hz:2380,tail:.149,
+        sampleOffset:right?.198:0,rise:.004});
+      break;
+    case 'clay':
+      if(!s.fight)Object.assign(note,{rise:.003,hz:1890,vol:vol*.91});
       break;
   }
   return note;
