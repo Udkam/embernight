@@ -1,5 +1,6 @@
 import {scrollAt,scrollBed} from './spring-scroll-terrain.js';
 import {scrollBrush} from './spring-scroll-wake-brush.js';
+import {scrollSupports} from './spring-scroll-wake-step.js';
 import {sealTime} from './spring-scroll-space.js';
 import {springDistance} from './spring-lens.js';
 import {scrollInk} from './spring-scroll-wake-ink.js';
@@ -104,9 +105,9 @@ function guide({pen,pull,level},q,age,quiet,p,f){
 
 // The path retained on the paper samples distance. Only a planted paw
 // parts the water, independently of the audio mixer or the display rate.
-function step({pen,pull},q,x,z,a,t,detail){
+function step({pen,pull},q,x,z,a,t,detail,tracked){
  const bed=ground(q,x,z);
- if(bed.clearance<0)return;
+ if(bed.clearance<0||tracked&&bed.water>.22)return;
  const wet=ease(.22,.47,bed.water),u=1-(1-t)**2;
  const opacity=(1-ease(.34,1,t))*(.41+.56*wet);
  const width=.19+.28*wet+u*(.23+.16*wet);
@@ -119,7 +120,7 @@ function step({pen,pull},q,x,z,a,t,detail){
    -side*.141,pool,.87*opacity*wet);
  }
 }
-function footsteps(brush,s,q,detail,blocked){
+function footsteps(brush,s,q,detail,blocked,tracked){
  const effects=s.fx;
  if(!effects)return;
  for(let i=effects.length-1,n=0;i>=0&&n<2;i--){
@@ -127,7 +128,7 @@ function footsteps(brush,s,q,detail,blocked){
   if(fx.kind!=='dust'||fx.tone!=='ash'||fx.paw||!(fx.t>=0&&fx.t<fx.time))continue;
   const dx=fx.x-s.p.x,dz=fx.y-s.p.y;
   if(hypot(dx,dz)>3||s.now-fx.t<q.entry||s.now-fx.t<=blocked)continue;
-  step(brush,q,q.x+dx,q.z+dz,fx.a,fx.t/fx.time,detail&&n===0);
+  step(brush,q,q.x+dx,q.z+dz,fx.a,fx.t/fx.time,detail&&n===0,tracked);
   n++;
  }
 }
@@ -224,7 +225,7 @@ function wake({pen,pull},motion,q,now,dt,glide,quiet,detail){
 }
 
 export function mountScrollWake({group,light}){
- const brush=scrollBrush(group,light),motion={seen:false};
+ const brush=scrollBrush(group,light),motion={seen:false},supports=scrollSupports();
  const swifts=mountPassSwifts({group,light});
  const offer=mountPassOffer({group,light});
  let entry,seed,last=-Infinity,x,z,marks,event,blocked=-Infinity,ink;
@@ -238,7 +239,7 @@ export function mountScrollWake({group,light}){
   }else ink?.hide();
   if(!s.spring||!q||q.combat||s.fight||s.death||s.cut||f.atlas||f.wardrobe){
    if(q&&(s.fight||q.combat||s.death||s.cut))blocked=now;
-   last=-Infinity;brush.hide();return;
+   last=-Infinity;supports.clear(q?now:-Infinity);brush.hide();return;
   }
   const quiet=!!f.reduced,detail=!quiet&&f.quality!==0,dt=now-last;
   const fresh=q.entry!==entry||q.seed!==seed||dt<0;
@@ -253,7 +254,7 @@ export function mountScrollWake({group,light}){
   // A letter collected later can sail at once. Its sender can already
   // walk and ask for the way home while the wake is still on the page.
   if(u>=0&&u<1&&!q.cue||offer.draw(brush,s,f,now)){
-   event=null;blocked=now;
+   event=null;blocked=now;supports.clear(now);
   }else{
    const dodge=s.p.dodge;
    // Once a fold answers, its old bearing would point at the next bank.
@@ -265,7 +266,10 @@ export function mountScrollWake({group,light}){
    // Keep the ordinary two-print response and the far-side paw intact.
    const folding=!asking&&(!q.pass?.offer||q.pass.crossed)&&passWake(brush,q,now,quiet);
    if(event&&now-event.t<1.21)answer(brush,event,now,quiet);
-   if(!quiet&&!dodge&&!folding)footsteps(brush,s,q,detail,blocked);
+   if(!quiet&&!dodge&&!folding){
+    const tracked=supports.draw(brush,s,q,detail,blocked);
+    footsteps(brush,s,q,detail,blocked,tracked);
+   }else supports.clear(now);
   }
   wake(brush,motion,q,now,dt,(u-.82)*sealTime,quiet,detail);
   brush.flush();

@@ -2,6 +2,7 @@
 // water and actors can sample this state in any order, even during hit stop.
 import {rootReady} from './nursery-way.js';
 import {springFoley} from './spring-foley.js';
+import {fieldShot} from './spring-lens-fields.js';
 
 const seasons=new WeakMap();
 const {min,max,sin,cos,hypot}=Math;
@@ -132,8 +133,12 @@ export function springFrame(s,f,ratio){
   if(!inSpring(s)){
     // The public east bridge is a continuous walk. Blend back to the
     // surrounding town camera over the outside edges, never on room ID.
-    if(!s.run||s.fight||s.cut||s.death||s.ending||ratio<.928||s.p.x<=290)return;
-    const k=ease(min(328-s.p.x,-78-s.p.y,s.p.y+155)/12);
+    if(!s.run||s.cut||s.death||s.ending||ratio<.928)return;
+    // The defeated gardener holds the last wave while the letter is
+    // prepared. Return to the valley over that existing beat, before the
+    // dialogue pauses simulation time. Do not start the spring wave here.
+    if(!f.orchardRelease&&(s.fight||s.p.x<=290))return;
+    const k=f.orchardRelease?ease(1-s.fight.left/1.1):ease(min(328-s.p.x,-78-s.p.y,s.p.y+155)/12);
     if(!k)return;
     const {h,phi,y}=f;
     const plain=crossVale(s.p,f,ratio,view.back);
@@ -155,6 +160,9 @@ export function springFrame(s,f,ratio){
   f.vista=mix(low,1,pan);
   f.survey=pan;
   f.air=mix(f.air||0,1,pan);
+  // Walking away eases the V pan before the vision itself ends. Keep
+  // that remaining view free of a second push towards a field event.
+  if(pan<1&&vision<1)fieldShot(s,f,ratio,(1-max(intro,vision))/(1-pan));
   if(!pan)return;
   const t=f.reduced?0:view.age;
   const north=ease((-p.y-115)/12);

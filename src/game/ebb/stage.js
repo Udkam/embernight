@@ -195,10 +195,12 @@ import {fieldJoinSurface} from './spring-field-joins.js';
 import {springSites,isSpringAtlasSite} from './spring-story.js';
 import {rootReady,seedReturn,sunCopy} from './nursery-way.js';
 import {mountSpringInkyard} from './spring-inkyard.js';
+import {mountSpringWick} from './spring-wick-view.js';
 import {mountSpringScroll,mountScrollLand} from './spring-scroll-land.js';
 import {mountScrollSky} from './spring-scroll-sky.js';
 import {mountScrollBoat} from './spring-scroll-boat.js';
 import {mountScrollWake} from './spring-scroll-wake.js';
+import {mountScrollFish} from './spring-scroll-fish-view.js';
 import {mountScrollTern} from './spring-scroll-tern.js';
 import {mountSpringNameEaves} from './spring-letterhouse.js';
 import {inkMargin,beyondScroll,settleLetterLane} from './spring-ink-bridge.js';
@@ -864,7 +866,7 @@ export function mountDelta(scene,kit,light,stage,tern=null){
       const group=new T.Group();
       group.name='WhiteRiver';scene.add(group);
       const ctx={group,batch,light},sky=mountScrollSky(ctx),land=mountScrollLand(ctx);
-      painting={group,land,draw:[sky,land,mountScrollBoat(ctx),mountScrollWake(ctx)]};
+      painting={group,land,draw:[sky,land,mountScrollBoat(ctx),mountScrollWake(ctx),mountScrollFish(ctx)]};
     }
     return painting;
   }
@@ -1077,6 +1079,7 @@ export function mountDelta(scene,kit,light,stage,tern=null){
     const finish=spring&&id==='Landscape'?inkMargin(light.material()):surface;
     const obj=mountCourt(o,puppet?puppetHouse:scheme(o),stage.parts,finish,spliceMat,light);
     if(id==='Registry')mountSpringInkyard({o,court:obj,batch,light});
+    if(id==='Wick')mountSpringWick({court:obj,batch,light});
     if(id==='Landscape')mountSpringScroll({o,court:obj,batch,light});
     built.set(id,obj);root.add(obj.group);
     return obj;

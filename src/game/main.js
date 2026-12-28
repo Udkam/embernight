@@ -1,6 +1,11 @@
 import {serviceNarration} from './ebb/machine-cut.js';
 import {latestRehearsal} from './ebb/brush.js';
 import {springPage} from './ebb/spring-beat.js';
+import {describeWick} from './ebb/spring-wick-text.js';
+import {describeFieldMoment} from './ebb/spring-field-moment.js';
+import {slipChance} from './ebb/spring-slip.js';
+import {inSpring} from './ebb/spring-season.js';
+import {scrollState} from './ebb/spring-scroll-foot.js';
 import {martenPage} from './ebb/spring-marten-interact-cue.js';
 import {liveLetter} from './ebb/spring-letter-frame.js';
 import {springSurvey} from './ebb/spring-atlas.js';
@@ -66,6 +71,8 @@ const sample = params.get('garden') === '1';
 const spring = sample && params.get('spring') === '1' &&
   (!window.embernightAsset || window.embernightAsset.spring === true);
 const ephemeral = sample || manual || (qa && params.get('transient') === '1');
+// Per visit. Combat and walking bindings always take precedence.
+let shoulder=spring&&params.get('rear')==='1'?{}:null;
 const music = new Concert(qa),
   ink = pen(ui), frameProbe=qa?new FrameProbe():null;
 const key = qa ? edition + '.qa' : edition;
@@ -230,10 +237,12 @@ const lockScreen=e=>stage?.targetInView(e)??true;
 function controls() {
   let x = stick?.u || pad.frame.x,
     y = stick?.v || pad.frame.y;
+  let digital=false;
   const pressed = new Set([...held.values(), ...pad.frame.held]);
   // The most recently pressed key on an axis wins during a reversal.
   for (const code of held.keys())
     if (directions[code]) {
+      digital=true;
       if (directions[code][0]) x = directions[code][0];
       if (directions[code][1]) y = directions[code][1];
     }
@@ -252,6 +261,7 @@ function controls() {
   return {
     x: x / d,
     y: y / d,
+    digital,
     aim: yaw,
     intent: last?.mode,
     over,
@@ -265,11 +275,17 @@ function controls() {
 function device() {
   return pad.active ? 1 : touch || journey.settings.touch ? 2 : 0;
 }
+function canChangeShot(s){
+  if(!s.spring||!s.run||s.panel||s.cut||s.death||s.wick||s.ending||s.tide?.relaying||scrollState(s))return false;
+  return s.fight?!!shoulder||(!s.fight.waiting&&s.enemies.some(e=>e.hp>0&&e.boss)):inSpring(s);
+}
 function frameOptions() {
   const o = journey.settings;
   return {
     pad: pad.active,
     sightKey:spring&&!keymap.KeyV&&!directions.KeyV,
+    rearKey:spring&&!keymap.KeyC&&!directions.KeyC&&canChangeShot(journey.s),
+    rear:shoulder,
     freeAim,
     held: new Set([...held.values(), ...pad.frame.held]),
     reduced: reduced.matches,
@@ -335,6 +351,13 @@ function dispatch(name, aim = null) {
   } else if(name==='lock'){
     const input=controls();
     journey.press(name,aim,inputMode(input),input.pointed?.id||0,lockScreen,input.pointed);
+  } else if (s.spring && name === 'dash') {
+    // A quick backstep is often tapped and released within a single
+    // video frame. Remember the movement key separately from lock-on.
+    const input=controls();
+    if(Math.hypot(input.x,input.y)>.071)
+      journey.press(name,Math.atan2(input.y,input.x),'move');
+    else journey.press(name,aim,inputMode(input),input.over);
   } else if (aim != null) {
     const input = controls();
     journey.press(name, aim, inputMode(input), input.over);
@@ -350,6 +373,17 @@ function keyboard(e) {
     k = journey.s.cut && code === 'Space' ? 'accept' : keymap[code]||
       (spring&&code==='KeyV'&&!directions[code]&&!journey.s.panel?'springSight':null),
     dir = directions[code];
+  if(!k&&!dir&&spring&&e.type==='keydown'&&canChangeShot(journey.s)&&
+      (code==='KeyC'||shoulder&&!journey.s.fight&&['BracketLeft','BracketRight'].includes(code))){
+    e.preventDefault();
+    if(code==='KeyC'){
+      if(e.repeat)return;
+      shoulder=shoulder?null:{yaw:-journey.s.p.a-Math.PI/2};
+      const rotate=['BracketLeft','BracketRight'].every(c=>!keymap[c]&&!directions[c]);
+      fullscreen.notice(shoulder?(!journey.s.fight&&rotate?'近肩  ·  [ ] 转向':'近肩'):'远观',true);
+    }else shoulder.yaw=(shoulder.yaw??stage.viewport.yaw)+(code==='BracketLeft'?1:-1)*Math.PI/9;
+    manualFrame();return;
+  }
   if (!k && !dir) return;
   e.preventDefault();
   if (e.type === 'keyup') {
@@ -826,6 +860,12 @@ function report(error) {
 }
 function state() {
   const current = JSON.parse(describe(journey.s));
+  if(journey.s.wick)describeWick(current,journey.s,{pad:pad.active,touch:device()===2});
+  else if(journey.s.spring){
+    describeFieldMoment(current,journey.s,{pad:pad.active,touch:device()===2});
+    const reply=slipChance(journey.s);
+    if(reply)current.turningLift={left:reply.left,source:reply.id};
+  }
   const notice=displayedNotice(journey.s);
   if(notice)current.banner=notice.msg;
   else delete current.banner;

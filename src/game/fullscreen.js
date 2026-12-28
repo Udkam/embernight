@@ -12,10 +12,11 @@ export function fullscreenControl(doc, button, message, resize) {
   const active = () => !!(doc.fullscreenElement || doc.webkitFullscreenElement);
   let busy = false;
   let timeout;
-  function notice(text) {
+  function notice(text,camera=false) {
     clearTimeout(timeout);
+    message.classList?.toggle('camera-note',camera);
     message.textContent = text;
-    if (text) timeout = setTimeout(() => (message.textContent = ''), 3200);
+    if (text) timeout = setTimeout(() => (message.textContent = ''), camera?1450:3200);
   }
   function reflect() {
     const on = active();
@@ -67,6 +68,7 @@ export function fullscreenControl(doc, button, message, resize) {
   let anchor;
   return {
     active,
+    notice,
     supported,
     enter: () => active() ? Promise.resolve() : toggle(),
     key,

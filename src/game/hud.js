@@ -1,6 +1,9 @@
 import { strokeLayer } from './ebb/brush.js';
 import {inSpring,springSight} from './ebb/spring-season.js';
 import {fieldRadar,fieldName} from './ebb/spring-field-ink.js';
+import {wickHUD} from './ebb/spring-wick-view-hud.js';
+import {fishHint} from './ebb/spring-scroll-fish-hint.js';
+import {fieldMoment} from './ebb/spring-field-moment.js';
 import {scrollState,signing,scrollListening} from './ebb/spring-scroll-space.js';
 import {springScene} from './ebb/spring-story.js';
 import {offeredSeal} from './ebb/ink-outlet.js';
@@ -638,6 +641,7 @@ function landingView(d,L,opts,sight){
   lookout(d,L,opts,sight,!opts.touch);
 }
 export function hud(d, s, view, L, opts) {
+  if(wickHUD(d,s,L,opts))return;
   const { p } = s,
     { touch } = opts,
     { w, h, u, mx, my, portrait, small, cozy } = L;
@@ -699,7 +703,8 @@ export function hud(d, s, view, L, opts) {
       if (s.tide?.arc) tell(d,s,view,L,opts,head);
       if (s.fight?.lesson) lessonRibbon(d, s, L, opts);
       chapterInk(d,s,L,opts);
-      const cue = pilotLine(s,nearby(s),portrait);
+      const interaction=nearby(s);
+      const cue = fishHint(s,opts,interaction)??fieldMoment(s,opts,interaction)?.text??pilotLine(s,interaction,portrait);
       if (!e && !s.tide?.relaying && cue!=='') {
         const line = cue??(s.fight?.practice
           ? objective(s).replace(

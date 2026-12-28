@@ -8,8 +8,10 @@ import {houndFrame,upperWalkFrame} from './tide/hound-frame.js';
 import {teaFrame} from './ebb/tea-frame.js';
 import {gardenLight,gardenView,frontView,keepDuelInFrame} from './ebb/garden-frame.js';
 import {springWater,petalInk} from './ebb/spring-water.js';
-import {springGround,springLens,springProject} from './ebb/spring-lens.js';
+import {springGround,springLens,springProject,followShot,shakeShot,wickShot,orchardShot} from './ebb/spring-lens.js';
+import {wickFrame,wickLane} from './ebb/spring-wick.js';
 import {springFrame} from './ebb/spring-season.js';
+import {rearShot} from './ebb/spring-rear.js';
 import {letterFrame} from './ebb/spring-letter-frame.js';
 import {morningLight,waterLight} from './ebb/spring-sun.js';
 import {springHorizon} from './ebb/spring-horizon.js';
@@ -19,6 +21,8 @@ import {springReeds} from './ebb/spring-reeds.js';
 import {springSpill} from './ebb/spring-spill.js';
 import {springVeins} from './ebb/spring-veins.js';
 import {springWind} from './ebb/spring-wind.js';
+import {mountKite} from './ebb/spring-kite-view.js';
+import {mountDrift as mountPetalDrift} from './ebb/spring-petal-drift-view.js';
 import {springDyeTrace} from './ebb/spring-dyetrace.js';
 import {springSurveyBanks} from './ebb/spring-survey-banks.js';
 import {scrollFrame,sealTime} from './ebb/spring-scroll-space.js';
@@ -110,6 +114,7 @@ export async function theatre(canvas,spring=false) {
     springHorizon(scene),springElder(scene),springSurge(scene),springReeds(scene),
     springSpill(scene),springVeins(scene),springWind(scene),springDyeTrace(scene),springSurveyBanks(scene)
   ]:[];
+  const fieldStories=spring?[mountKite(scene),mountPetalDrift(scene)]:[];
   const light = lighting(renderer,spring);
   if(wake)light.springWater=wake.pondUniforms;
   const [model, extras, lower, keeperKit,tern] = await Promise.all(stageModels(spring).map(loadModel)),
@@ -603,6 +608,8 @@ export async function theatre(canvas,spring=false) {
     const t = s.now,
       portrait = ratio < 0.928,
       mode = !s.run ? 'title' : s.cut ? 'film' : s.ending ? 'ending' : 'play';
+    // A rehearsal suspends the visit, including its camera history.
+    if(mode==='play'&&wickFrame(s))return wickShot(wickLane,ratio,view.reduced);
     const step = clamp(t - follow.t, 0, 0.129);
     const sheet=scrollFrame(s,!!view.reduced);
     if(sheet&&priorSheet&&sheet.state===priorSheet.state){
@@ -613,22 +620,30 @@ export async function theatre(canvas,spring=false) {
     let info;
     if (mode !== 'play') info = compose(s, time, view, portrait);
     else {
-      const p = s.p,
-        b = s.fight,
-        live = s.enemies.filter((e) => e.hp > 0 && e.targetable!==false && !(e.model===foldBoss&&e.phaseTime>0));
+      const p = s.p;
+      const release=orchardShot(s,ratio)&&s.fight.waiting;
+      const b = release?null:s.fight;
       const wide = b?.duel;
       let phi = portrait ? 0.941 : 0.766,theta=0;
       const touch = view.touch;
       let w = portrait ? max(14.942, ratio * 19.177) : max(22.77, ratio * 12.837);
       let x = p.x,
         z = p.y;
-      const target =
-        live.find((e) => e.id === p.who) || live.slice().sort((a, b) => dist(a, p) - dist(b, p))[0];
+      let target,nearest=Infinity,span=0,live=0,first,second;
+      const pitch=sin(phi);
+      for(const e of s.enemies){
+        if(!(e.hp>0)||e.targetable===false||e.model===foldBoss&&e.phaseTime>0)continue;
+        if(live===0)first=e;
+        if(live===1)second=e;
+        live++;
+        span=max(span,abs(e.x-p.x),abs(e.y-p.y)*pitch*ratio);
+        if(nearest<0)continue;
+        const d=e.id===p.who?-1:dist(e,p);
+        if(d<nearest){target=e;nearest=d;}
+      }
       if (target) {
         x += clamp((target.x - x) * (wide ? 0.284 : 0.206), -2.63, 2.63);
         z += clamp((target.y - z) * (wide ? 0.244 : 0.151), -1.943, 1.943);
-        let span = 0;
-        for (const e of live) span = max(span, abs(e.x - p.x), abs(e.y - p.y) * sin(phi) * ratio);
         w += clamp((span - 6.453) * 0.482, 0, wide ? 5.423 : 3.317);
       }
       if (wide) w *= 1.094;
@@ -685,9 +700,9 @@ export async function theatre(canvas,spring=false) {
         w=max(mix(low,high,open),band+(portrait?6.73:9.238));
         x=mix((p.x+left.x)*.5,court.x,.183+.281*spread);
         z=mix((p.y+left.y)*.5,court.y,.231+.316*spread)-.741*open;
-        if((b.pair||b.lockWatch)&&live.length===2){
+        if((b.pair||b.lockWatch)&&live===2){
           const scene=b.lockWatch?.scene||b.pair?.scene;
-          const subjects=[p,...live,...(scene?[scene.mid||scene.p]:[])];
+          const subjects=[p,first,second,...(scene?[scene.mid||scene.p]:[])];
           const loX=min(...subjects.map(q=>q.x)),hiX=max(...subjects.map(q=>q.x));
           const loY=min(...subjects.map(q=>q.y)),hiY=max(...subjects.map(q=>q.y));
           phi=portrait?1.012:.774;
@@ -824,38 +839,23 @@ export async function theatre(canvas,spring=false) {
         phi=mix(phi,portrait?.947:.707,workshop.mix*.63);
         w=mix(w,Math.max(w,workshop.w),workshop.mix);
       }
-      if(s.tide?.arc)({x,z,w,phi,theta}=gardenView(s,ratio,{x,z,w,phi,theta},target,view.reduced));
+      let duel;
+      if(s.tide?.arc)({x,z,w,phi,theta,duel}=gardenView(s,ratio,{x,z,w,phi,theta},target,view.reduced,release));
       const onBank=sheet&&!b&&Math.hypot(sheet.x,sheet.z+48)<39;
       const stance=onBank&&sheet.won?scribePosition(sheet,t,!!view.reduced):null;
       const inkLook=sheet&&!b?scrollLook(sheet,p,t,ratio,view.reduced,stance):null;
       if(inkLook)({x,z,w,phi,theta}=inkLook);
-      if (p.swing?.key === 'execute') w *= 0.951;
+      if (!duel && p.swing?.key === 'execute') w *= 0.951;
       w *= view.zoom || 1;
       const closeDuel=s.spring&&!portrait&&s.tide?.arc&&b&&(target?.model==='Orchardist'||
         s.id==='Registry'&&target?.model==='NailSeal'||s.id==='Landscape'&&target?.model==='Shanshui');
       if(!closeDuel)z += touch && portrait ? 1.853 : touch ? 0.094 : -0.381;
-      const snap =
-        mode !== follow.last ||
-        view.reduced ||
-        Math.hypot(x - follow.x, z - follow.z) > 17.8 ||
-        Math.abs(follow.w - w) > (s.tide?.voyage ? 31 : 9.67);
-      const k = snap ? 1 : 1 - Math.exp(-step * (p.dodge ? 15.411 : 11.827));
-      phi=follow.phi=mix(follow.phi,phi,snap ? 1 : 1-Math.exp(-step*6.817));
-      theta=follow.theta=mix(follow.theta,theta,snap ? 1 : 1-Math.exp(-step*5.23));
-      x = follow.x = x + clamp((follow.x - x) * (1 - k), -w * 0.213, w * 0.213);
-      z = follow.z = z + clamp((follow.z - z) * (1 - k), (-w / ratio) * 0.268, (w / ratio) * 0.268);
-      w = follow.w = mix(follow.w, w, snap ? 1 : 1 - Math.exp(-step * 4.21));
-      z = follow.z = drumView(s,ratio,x,z,phi,theta,w);
-      if (!view.reduced) {
-        const force = s.kick.power * (view.shake / 100),
-          j = s.kick.t,
-          cycle = cos(j * 73.8);
-        x += force * (cos(s.kick.a) * cycle + 0.271 * sin(j * 98.561));
-        z += force * (sin(s.kick.a) * cycle + 0.377 * cos(j * 112.872));
-        w -= force * 1.61;
-      }
       const room = Wroom(s);
       info = { x, z, y: 0.675 + (p.floor || 0), theta, phi, w, room };
+      if(release)info.orchardRelease=true;
+      followShot(follow,info,s,ratio,view,step,mode!==follow.last||s.spring&&t<follow.t,last,duel);
+      info.z=follow.z=drumView(s,ratio,info.x,info.z,info.phi,info.theta,info.w);
+      if(!view.reduced)shakeShot(info,s.kick,view.shake,follow.orchard,ratio);
       if(inkLook){info.y=inkLook.y;info.vista=inkLook.vista;info.opening=inkLook.opening;}
       if(onBank){
         const u=(s.now-sheet.sign)/sealTime;
@@ -942,6 +942,7 @@ export async function theatre(canvas,spring=false) {
     if(f.atlas&&f.scroll?.pass)f.scroll.pass=null;
     if(spring){
       if(!f.atlas&&!f.scroll)springFrame(s,f,ratio);
+      rearShot(follow,s,f,ratio,view.rear);
       letterFrame(s,f,ratio);
       morningLight(light.season,f);
     }
@@ -1009,11 +1010,14 @@ export async function theatre(canvas,spring=false) {
     camera.far=f.atlas?285:72;
     camera.position.set(x + reach * sin(theta) * cos(phi), y + reach * sin(phi), z + reach * cos(theta) * cos(phi));
     camera.lookAt(look.set(x, y, z));
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-    if(f.vista)springLens(camera,{...f,y});
+    if(f.vista)springLens(camera,y===f.y?f:{...f,y});
+    else {
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    }
     const external=f.scroll?{...f,wardrobe:true,home:true,vista:0}:f;
     for(const draw of landscape)draw(s,t,external);
+    for(const story of fieldStories)story.draw(s,t,external);
     viewport.shoulder=!!f.shoulder;
     Object.assign(viewport, project(0, 0, 0.946), {
       scaleX: width / w,
@@ -1022,6 +1026,7 @@ export async function theatre(canvas,spring=false) {
       clash: env.clash,
       letterHold: f.letterHold||0,
       poolInk: f.poolInk,
+      orchardMarks: f.orchardMarks,
       tilt: phi,
     });
     const ink=env.clash?{...artwork,fx:env.clash.fx}:artwork;
@@ -1079,6 +1084,7 @@ export async function theatre(canvas,spring=false) {
     for (const rig of skeletons) rig.dispose();
     for (const g of geometry) g.dispose();
     for(const draw of landscape)draw.dispose();
+    for(const story of fieldStories)story.dispose();
     bank.dispose();
     shelf.dispose();
     water.material.dispose();
@@ -1094,7 +1100,7 @@ export async function theatre(canvas,spring=false) {
     return !(w<.076)&&x>=8&&x<=width-8&&y>=12&&y<=height-12;
   }
   function ground(x, y, elevation = 0) {
-    if(last?.vista)return springGround(camera,2*x/width-1,1-2*y/height,elevation);
+    if(last?.vista||spring&&!deckFrame)return springGround(camera,2*x/width-1,1-2*y/height,elevation);
     const ray = new T.Vector3((2 * x) / width - 1, 1 - (2 * y) / height, 0).unproject(camera);
     const d = camera.getWorldDirection(new T.Vector3());
     const at=h=>{const u=(h-ray.y)/d.y;return {x:ray.x+u*d.x,y:ray.z+u*d.z};};

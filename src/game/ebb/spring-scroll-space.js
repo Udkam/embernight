@@ -5,6 +5,7 @@ import {scrollState,useScrollFoot} from './spring-scroll-foot.js';
 import {scrollNodes,scrollGuide} from './spring-scroll-chapter.js';
 import {walkPass,passFrame,distantHeron,passCue,savedRidge,lightPass,lampSite} from './spring-scroll-pass.js';
 import {directBearing,passBearing} from './spring-scroll-bypass.js';
+import {walkFish,fishFrame} from './spring-scroll-fish.js';
 
 export {scrollState};
 const {abs,hypot,sin,cos,atan2,min,max,PI}=Math;
@@ -56,6 +57,7 @@ export function leaveScroll(s){
   const a=scrollState(s);
   if(!a||s.fight||s.cut||s.death||signing(s))return false;
   a.inside=false;
+  live.delete(a);
   useScrollFoot(s.p,null);
   settle(s,doorway.x,doorway.y,2.29);
   voice(s,'hatch',.36,.82);
@@ -101,6 +103,7 @@ export function walkScroll(s){
   rebase(s,a,scrollPage(a,p.x,p.y));
   if(signing(s)){advanceSeal(s,a,r);return;}
   const {x,z}=unfolded(a,p),tail=r.trail.at(-1);
+  walkFish(s,a,r,x,z);
   const stamped=walkPass(s,a,r,x,z);
   if(stamped&&r.focus?.kind==='pass')r.focus=null;
   // One answer can last through several turns. Update only its own text,
@@ -154,6 +157,12 @@ export function signing(s){
 export function scrollListening(s){
   const a=scrollState(s),r=a&&live.get(a);
   return !!r&&!s.fight&&!s.cut&&!r.from&&s.now-r.ask<2.67;
+}
+export function scrollFish(s){
+  const a=scrollState(s);
+  if(!a)return null;
+  const {x,z}=unfolded(a,s.p);
+  return fishFrame(s,session(a),x,z);
 }
 export function shadowReady(s){
   const a=scrollState(s);
@@ -315,6 +324,7 @@ export function scrollFrame(s,reduced=false){
   const pass=passFrame(s,a,r,x,z,reduced);
   return {state:a,i:a.i,j:a.j,seed:a.seed,home:a.home,marks:a.marks,signed:a.signed,reduced,
     pass,preview:pass?null:distantHeron(s,a,r,x,z,reduced),
+    fish:fishFrame(s,r,x,z),
     x,z,ox:X-a.i*scrollSize,oz:Z-a.j*scrollSize,entry:a.entry,
     trail:r.trail,ask:r.ask,prevAsk:r.prevAsk??back,sign:r.sign,signing:signing(s),late:!!r.late,won,combat,
     boughAt:r.boughAt??back,

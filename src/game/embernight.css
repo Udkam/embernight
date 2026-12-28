@@ -120,6 +120,16 @@ canvas,
   background: #030c19f2;
   pointer-events: none;
 }
+#display-message.camera-note {
+  top: 17%;
+  left: auto;
+  right: 3.3%;
+  transform: none;
+  font-size: clamp(12px, 1.2vw, 18px);
+  border-right: 2px solid #edb08a;
+  background: linear-gradient(to left, #071322db, #071322bd 72%, transparent);
+  padding: .35em .72em .35em 1.6em;
+}
 @media (max-width: 560px), (max-height: 460px) {
   #fullscreen {
     gap: 0;

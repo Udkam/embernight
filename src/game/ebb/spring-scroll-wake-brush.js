@@ -60,9 +60,9 @@ export function scrollBrush(group,light){
  const mesh=new Mesh(g,mat),paper=paperLevel();
  mesh.name='ScrollWake';mesh.layers.set(paintOnlyLayer);mesh.renderOrder=2;
  mesh.frustumCulled=false;mesh.visible=false;group.add(mesh);
- let n=0,ox,oz,x,z,c,s,h;
+ let n=0,ox,oz,x,z,c,s,h,spray=-1,filled=0;
  function begin(q){
-  n=0;paper.reset(q.seed);
+  n=0;spray=-1;paper.reset(q.seed);
   // Cancel the floating origin in the world matrix, before conversion to
   // float attributes. Even very distant leaves keep sub-centimetre detail.
   ox=q.i*scrollSize;oz=q.j*scrollSize;mesh.position.set(ox,0,oz);
@@ -93,6 +93,33 @@ export function scrollBrush(group,light){
    }
   }
  }
+ // Three closed teardrops fit the same fixed 11 x 4 stroke. Each end
+ // row collapses to a point, so triangles joining drops have zero area.
+ // Droplets turn with their flight, even when the camera changes pitch.
+ function drop(px,py,pz,a,pitch,r,dye,alpha){
+  if(alpha<.012||r<.002)return;
+  const c=cos(a),s=sin(a),f=cos(pitch),t=sin(pitch);
+  const x=px-ox,z=pz-oz;
+  if(spray<0||filled===3){
+   if(n>=count)return;
+   spray=n++*stride;filled=0;
+   for(let i=spray;i<spray+stride;i++){
+    xyz.setXYZ(i,x,py,z);ink.setXYZW(i,0,0,0,0);
+   }
+  }
+  let i=spray+12*filled++;
+  function point(u,v,w,rgb,gain){
+   const along=r*(u*f-w*t);
+   xyz.setXYZ(i,x+c*along-s*r*v,py+r*(u*t+w*f),z+s*along+c*r*v);
+   ink.setXYZW(i++,(rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255,alpha*gain);
+  }
+  for(let k=0;k<4;k++)point(-2.37,0,0,dye[0],.36);
+  point(0,0,1,dye[2],1);
+  point(0,-1,-.54,dye[0],.86);
+  point(0,.92,-.54,dye[1],.84);
+  point(0,0,1,dye[2],1);
+  for(let k=0;k<4;k++)point(1.34,0,0,dye[3],.97);
+ }
  function hide(){mesh.visible=false;g.setDrawRange(0,0);}
  function flush(){
   if(!n){hide();return;}
@@ -100,5 +127,5 @@ export function scrollBrush(group,light){
   xyz.clearUpdateRanges();xyz.addUpdateRange(0,n*stride*3);xyz.needsUpdate=true;
   ink.clearUpdateRanges();ink.addUpdateRange(0,n*stride*4);ink.needsUpdate=true;
  }
- return {begin,level:paper.level,pen,pull,flush,hide};
+ return {begin,level:paper.level,pen,pull,drop,room:()=>count-n,flush,hide};
 }

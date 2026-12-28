@@ -67,6 +67,9 @@ function reflection(){
  return g;
 }
 
+// The visitor in the alley is the same cut-out that stayed behind the boat.
+export {reflection as borrowedSilhouette};
+
 const vertex=`
  attribute vec4 pigment;
  attribute float turn;

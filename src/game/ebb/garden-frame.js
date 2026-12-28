@@ -77,13 +77,14 @@ function springDuel(s,ratio,frame,e,theta,phi,reduced){
   const c=Math.cos(theta),v=Math.sin(theta),side=Math.abs(dx*c-dz*v);
   const depth=(dz*c+dx*v)*Math.sin(phi);
   let mx=p.x+dx*.5,mz=p.y+dz*.5;
-  let bloom=0,pool=null;
-  if(!reduced)for(const z of s.fight.strokes||[]){
+  let active=0,pool=null;
+  for(const z of s.fight.strokes||[]){
     if(z.kind!=='flower'||z.hit||z.cut||z.t>=z.life||z.veiled>z.t)continue;
     const weight=smooth(z.t/.57)*smooth((z.life-z.t)/.49);
     const coverage=weight*smooth((z.r+1.5-Math.hypot(z.x-mx,z.y-mz))/4.6);
-    if(coverage>bloom){bloom=coverage;pool=z;}
+    if(coverage>active){active=coverage;pool=z;}
   }
+  const bloom=reduced?0:active;
   const a=e.attack,shot=!reduced&&a?.id==='gild'&&a.locked&&a.stage!=='recover';
   const up=Math.cos(phi),lift=Math.max(0,e.z||0);
   // Leave room for the crown above the distant foot and for the full
@@ -95,6 +96,15 @@ function springDuel(s,ratio,frame,e,theta,phi,reduced){
   const rush=shot&&a.origin&&Number.isFinite(a.reach)&&Number.isFinite(a.a);
   const slip=!reduced&&p.dodge?.start;
   const whirling=!reduced&&(p.swing?.key==='flurry'||p.swing?.key==='undertow');
+  if(rush){
+    const t=a.stage==='wind'?1:1-smooth((a.live||0)/.32);
+    mx+=t*.49*(a.origin.x+.46*a.reach*Math.cos(a.a)-mx);
+    mz+=t*.49*(a.origin.y+.46*a.reach*Math.sin(a.a)-mz);
+  }
+  // Preserve the world anchor before projecting the one-frame request.
+  // The continuous camera can then keep its established side of the pool,
+  // including the locked charge, without rotating a screen-space offset.
+  const duel={e,mx,mz,pool,weight:active};
   if(slip){
     mx+=.19*(slip.x-p.x);mz+=.19*(slip.y-p.y);
   }
@@ -102,17 +112,14 @@ function springDuel(s,ratio,frame,e,theta,phi,reduced){
     const pan=bloom*Math.min(.72,3.4/Math.max(.01,Math.hypot(pool.x-mx,pool.y-mz)));
     mx+=pan*(pool.x-mx);mz+=pan*(pool.y-mz);
   }
-  if(rush){
-    const t=a.stage==='wind'?1:1-smooth((a.live||0)/.32);
-    mx+=t*.49*(a.origin.x+.46*a.reach*Math.cos(a.a)-mx);
-    mz+=t*.49*(a.origin.y+.46*a.reach*Math.sin(a.a)-mz);
-  }
-  const h=Math.max(reduced?8.35:6.79+5.34*bloom,shot?12.24:0,6.79+.92*lift,
+  // Keep a standing reserve for a counter that swaps sides in a tick.
+  // In reduced motion it must not force a sudden vertical HUD correction.
+  const h=Math.max(reduced?9.6:6.79+4.97*bloom,shot?12.24:0,6.79+.92*lift,
     slip?8.57:0,whirling?9.14:0,
     ((3.93+lift)*up+Math.max(0,-depth))/.653,5.86+Math.abs(depth),(side+6.96)/ratio);
   const focus=Math.max(1.12,1.716-.206*Math.max(0,depth))+.53*lift*up-1.22*bloom+(shot?.19:0);
   const lead=(focus-.675*up)/Math.sin(phi);
-  return {...frame,x:mx-lead*v,z:mz-lead*c,w:h*ratio,theta,phi};
+  return {...frame,x:mx-lead*v,z:mz-lead*c,w:h*ratio,theta,phi,duel};
 }
 
 // The follow filter lags a fast sideswap. Slide the final view vertically
@@ -242,7 +249,7 @@ function inkCourtView(s,ratio,frame,boss,reduced){
     z:mz-(scroll?1.32:1.54)+Math.max(-2.13,Math.min(2.13,(frame.z-mz)*bias))};
 }
 
-export function gardenView(s,ratio,frame,target,reduced=false){
+export function gardenView(s,ratio,frame,target,reduced=false,orchardRelease=false){
   const {p}=s, daylight=gardenLight(p.x,p.y,s.spring);
   if(!s.tide?.arc)return frame;
   const portrait=ratio<.928, wide=ratio>2.15;
@@ -252,7 +259,7 @@ export function gardenView(s,ratio,frame,target,reduced=false){
     return inkCourtView(s,ratio,frame,boss,reduced);
   }
   if(!daylight)return frame;
-  if(s.fight){
+  if(s.fight&&!orchardRelease){
     if(!target||target.model!=='Orchardist')return frame;
     // The wind-up reads in profile. Keep both feet and the full cane in
     // frame, with extra headroom for the petals and the touch overlay.

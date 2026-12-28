@@ -8,15 +8,16 @@ import {mountScrollWake} from '../src/game/ebb/spring-scroll-wake.js';
 import {scrollAt,scrollSize} from '../src/game/ebb/spring-scroll-terrain.js';
 import {springLens} from '../src/game/ebb/spring-lens.js';
 import {springBearing} from '../src/game/ebb/spring-dash.js';
+import {martenMotion} from '../src/game/ebb/marten-motion.js';
 import {scrollLook} from '../src/game/ebb/spring-scroll-view.js';
 import {scrollSignal,touchScroll} from '../src/game/ebb/spring-scroll-path.js';
-import {callScroll,enterScroll,leaveScroll,scrollFrame,sendLateLetter,setScrollFocus,skipSeal,
+import {callScroll,enterScroll,foldScroll,leaveScroll,scrollFrame,sendLateLetter,setScrollFocus,skipSeal,
  startSeal,walkScroll} from '../src/game/ebb/spring-scroll-space.js';
 
 const near=(a,b,e=1e-5)=>assert.ok(Math.abs(a-b)<e,a+' vs '+b);
 const alone={boat:null};
 function scene(t){
- const {s}=visitGarden(214,{sound:0},{spring:true});
+ const j=visitGarden(214,{sound:0},{spring:true}),{s}=j;
  s.id=s.tide.arc.chapter='Landscape';
  s.now=10;s.panel=null;s.cut=null;
  assert.ok(enterScroll(s));
@@ -47,7 +48,7 @@ function scene(t){
   }
   return rows;
  }
- return {s,state,group,mesh,draw,frame,place};
+ return {s,j,state,group,mesh,draw,frame,place};
 }
 
 test('静音问路先见朝向，.24 秒回纹，低档与减动都有方向，原地无漂移',t=>{
@@ -167,6 +168,71 @@ test('落脚采用实际步点，走过页缝不跟脚滑动，水纹比干折�
  assert.equal(frame(alone,{reduced:true}).length,0);
  s.fx.at(-1).t=.255;
  assert.equal(frame(alone).length,0);
+});
+
+test('白渡涉水取真实支撑爪，水珠有上抛与回落，停步、切图和减动都不续喷',t=>{
+ const {s,j,state,frame,mesh}=scene(t);
+ const input={x:Math.SQRT1_2,y:-Math.SQRT1_2};
+ const rise=rows=>Math.max(0,...rows.map(p=>p.y-scrollAt(state,p.x,p.z).floor));
+ frame(alone);
+ for(let i=1;i<52;i++){j.step(input);frame(alone);}
+ j.step(input);
+ const pad=martenMotion(s.p),key=pad.loadL?'L':'R';
+ assert.ok(pad.moving&&pad['load'+key]);
+ const u=pad['x'+key]+.102*Math.sin(pad['toe'+key]);
+ const v=pad['z'+key]+.102*Math.cos(pad['toe'+key]);
+ const q=scrollFrame(s);
+ const x=q.x+u*Math.sin(pad.yaw)+v*Math.cos(pad.yaw);
+ const z=q.z-u*Math.cos(pad.yaw)+v*Math.sin(pad.yaw);
+ assert.ok(scrollAt(state,x,z).water>.47);
+ const fresh=frame(alone);
+ assert.ok(fresh.some(p=>Math.hypot(p.x-x,p.z-z)<.18));
+ const rows=[];
+ for(let i=1;i<=84;i++){
+  j.step({});rows.push(frame(alone));
+  if(i===16){
+   const low=frame(alone,{quality:0});
+   assert.ok(low.length&&rise(low)<.19);
+   assert.deepEqual(frame(alone),rows.at(-1));
+  }
+ }
+ assert.ok(rise(rows[15])>.24);
+ assert.ok(rise(rows[36])<.14);
+ assert.equal(rows.at(-1).length,0);
+ assert.equal(mesh.visible,false);
+ for(let i=0;i<33;i++)j.step(input);
+ assert.ok(frame(alone).length);
+ assert.equal(frame(alone,{reduced:true}).length,0);
+ assert.equal(frame(alone,{atlas:true}).length,0);
+ assert.equal(frame(alone).length,0);
+});
+
+test('两次取镜之间折回白渡，原地的水花随旧步态清零',t=>{
+ const {s,j,frame}=scene(t);
+ const run={x:Math.SQRT1_2,y:-Math.SQRT1_2};
+ frame(alone);
+ for(let i=0;i<65;i++)j.step(run);
+ assert.ok(frame(alone).length>0);
+ assert.ok(foldScroll(s));
+ j.step({});j.step({});
+ assert.equal(frame(alone).length,0);
+ for(let i=0;i<65;i++)j.step(run);
+ assert.ok(frame(alone).length>0);
+});
+
+test('同一条白渡斜跑在连续渲染、慢帧和中途直接取镜时具有相同的水花',t=>{
+ function sample(interval){
+  const {j,frame}=scene(t);
+  frame(alone);
+  for(let i=1;i<=102;i++){
+   j.step({x:Math.SQRT1_2,y:-Math.SQRT1_2});
+   if(i%interval===0)frame(alone);
+  }
+  return frame(alone);
+ }
+ const reference=sample(1);
+ assert.ok(reference.length>0);
+ for(const interval of [4,27,80,101,160])assert.deepEqual(sample(interval),reference);
 });
 
 test('留白汊只在实际出水时应答一次，已有节点与跨页同一回声不重放',t=>{

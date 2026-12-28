@@ -1,6 +1,12 @@
 import {Crossing} from './crossing.js';
 import {islands} from './delta.js';
-import {option} from '../libretto.js';
+import {option,panel} from '../libretto.js';
+import {initial} from '../journey.js';
+import {newTide} from '../tide/story.js';
+import {startWick,walkWick,wickInput,recallWick} from './spring-wick.js';
+import {pressSpringTrail} from './spring-atlas-trail.js';
+import {stepKite} from './spring-kite.js';
+import {stepDrift,touchDrift} from './spring-petal-drift.js';
 import {hint} from '../contact.js';
 import {recordMartenMotion} from './marten-motion.js';
 import {watchSeason,callSpring} from './spring-season.js';
@@ -28,7 +34,44 @@ export class Campaign extends Crossing {
 }
 
 class GardenVisit extends Crossing {
+  canVisitWick(){
+    const s=this.s,t=s.tide;
+    return this.spring&&this.temporary&&s.spring&&s.run&&s.panel?.type==='pause'&&
+      !this.wickHome&&!this.retry&&!s.fight&&!s.cut&&!s.death&&!s.ending&&!s.countdown&&
+      s.p.hp>0&&!signing(s)&&!t.arc?.start&&!t.arc?.fallen&&!t.relaying&&!t.pressure&&
+      !t.turn&&!t.reward&&!t.stopped&&!t.city?.trial;
+  }
+  visitWick(){
+    if(!this.wickHome){
+      if(!this.canVisitWick())return;
+      this.wickHome={s:this.s,elapsed:this.elapsed,roomReply:this.roomReply};
+    }
+    // The suspended visit owns its live state, clock, pending reply and
+    // WeakMap bindings. Never reconstruct it from a rehearsal checkpoint.
+    this.elapsed=0;this.roomReply=null;
+    const home=this.wickHome.s,s=this.s=newTide(initial(home.seed));
+    Object.assign(s,{spring:true,run:true,assist:home.assist,aimHelp:home.aimHelp});
+    super.opening();
+    s.cut=null;
+    startWick(s);
+    useSpringFoot(s.p);
+    recordMartenMotion(s.p,s.now,s);
+    this.show(null);
+  }
+  leaveWick(){
+    if(!this.wickHome)return;
+    const {s,elapsed,roomReply}=this.wickHome;
+    this.wickHome=null;
+    this.s=s;this.elapsed=elapsed;this.roomReply=roomReply;
+    this.show(null);
+  }
+  save(...args){
+    // Includes background saves, manual pause and the ordinary autosave tick.
+    if(this.wickHome){this.elapsed=0;return false;}
+    return super.save(...args);
+  }
   resume(...args){
+    if(this.wickHome)return;
     const before=this.s;
     const result=super.resume(...args);
     // A checkpoint is resumable within this visit only. Don't show it
@@ -68,6 +111,7 @@ class GardenVisit extends Crossing {
     }
   }
   travel(id){
+    if(this.wickHome)return false;
     const s=this.s,a=scrollState(s);
     if(!a)return super.travel(id);
     if(s.fight||s.cut||s.death||signing(s)||!s.tide.arc.inkFerry||
@@ -77,6 +121,7 @@ class GardenVisit extends Crossing {
     a.inside=true;useScrollFoot(s.p,a);return false;
   }
   explore(...args){
+    if(this.wickHome)return walkWick(this.s,...args);
     if(scrollState(this.s)){
       if(walkScroll(this.s))this.save(true);
       return;
@@ -85,6 +130,12 @@ class GardenVisit extends Crossing {
   }
   interact(){
     const s=this.s;
+    if(this.wickHome){
+      if(!s.panel&&s.wick.done)return this.leaveWick();
+      if(!s.panel&&s.wick.phase==='miss'&&!recallWick(s))return this.visitWick();
+      return;
+    }
+    if(this.spring&&touchDrift(s))return;
     if(!paintedRoom(s)||s.fight||s.cut||s.panel)return super.interact();
     const q=scrollSignal(s);
     // Use the same bearing on a pad or a remapped keyboard, but never
@@ -154,17 +205,26 @@ class GardenVisit extends Crossing {
   }
   step(input={}){
     if(this.spring&&this.s.spring)useSpringFoot(this.s.p);
+    if(this.wickHome&&!this.s.panel)input=wickInput(this.s,input);
     const seal=signing(this.s);
     super.step(seal?{}:input);
     if(seal&&!signing(this.s))this.save(true);
     // Capture the accepted position, after collision and any combat shove.
     if(this.spring&&this.s.spring){
+      stepDrift(this.s);
+      stepKite(this.s);
       watchSeason(this.s,this.springQuiet());
       recordMartenMotion(this.s.p,this.s.now,this.s);
     }
   }
   press(key,...args){
     const s=this.s,m=s.panel;
+    if(this.wickHome){
+      if(key==='pause'||key==='interact'||key==='accept'||
+          (m?key==='back'||key.startsWith('#'):key==='dash'))return super.press(key,...args);
+      return;
+    }
+    if(this.spring&&pressSpringTrail(this,key))return;
     if(scrollState(s)){
       if(!m&&signing(s)){
         if(['skip','interact','accept'].includes(key)){skipSeal(s);this.save(true);}
@@ -191,6 +251,9 @@ class GardenVisit extends Crossing {
     this.show(null);this.handlers.flush?.();this.save(true);return true;
   }
   pause(){
+    if(this.wickHome)return this.show(panel('pause','借影 · 灯芯巷',[
+      option('resume','继续'),option('wickRetry','重试本巷'),option('wickReturn','回到偷春'),
+    ],'原路上那一步，阿缺还替你留着。','借影'));
     super.pause();
     const m=this.s.panel;
     if(m?.type!=='pause')return;
@@ -208,9 +271,19 @@ class GardenVisit extends Crossing {
     }
     const exit=m.items.find(item=>item.key==='title');
     if(exit)exit.title='结束试行';
+    if(exit&&this.canVisitWick())m.items.splice(m.items.indexOf(exit),0,
+      option('wick','借影 · 灯芯巷','让慢半拍的影子托住幕，趁机穿过。'));
   }
   select(index){
     const m=this.s.panel,key=m?.items[index??m.index]?.key;
+    if(this.wickHome){
+      if(m?.type!=='pause')return;
+      if(key==='wickReturn')return this.leaveWick();
+      if(key==='wickRetry')return this.visitWick();
+      if(key==='resume')return this.show(null);
+      return;
+    }
+    if(key==='wick')return this.visitWick();
     if(key==='title')return this.handlers.leave?.();
     if(key==='foldScroll'&&scrollState(this.s))return this.fold();
     if(key==='settle'&&m?.type==='retry'&&scrollState(this.s)){

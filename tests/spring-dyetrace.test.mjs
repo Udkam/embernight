@@ -7,7 +7,7 @@ import {martenMotion} from '../src/game/ebb/marten-motion.js';
 import {visitGarden} from '../src/game/ebb/garden-visit.js';
 import {springFieldAt,springFields} from '../src/game/ebb/spring-fields.js';
 import {buildFieldGround} from '../src/game/ebb/spring-field-set.js';
-import {springDyeTrace} from '../src/game/ebb/spring-dyetrace.js';
+import {springDyeTrace,waterTraceAt} from '../src/game/ebb/spring-dyetrace.js';
 import {walkTheater} from './ebb-theater-replay.mjs';
 
 const field=springFields.find(q=>q.id==='DyeFlat');
@@ -99,6 +99,63 @@ test('a sharp cut while the outside foot is loading does not stack concentric ri
     const a=touched[i-1],b=touched[i];
     assert.ok(a.side!==b.side||b.born-a.born>.08);
   }
+});
+
+test('turning over the same supporting paw throws the outer spray farther, onto a real wet landing',t=>{
+  function turn(direction){
+    const {run,g,scene,show,mesh}=stage(t,253,-74.3);
+    run(24,{x:1});run(13,{x:-.6,y:.8*direction});
+    const {position:p,surge:k,printAt:q,dye}=g.attributes;
+    const live=[...new Set(g.index.array.slice(0,g.drawRange.count))];
+    const centre=live.findLast(i=>!q.getX(i)&&!q.getY(i));
+    const index=live.findLast(i=>k.getW(i)===1);
+    assert.ok(k.getY(centre)*direction<-.56);
+    assert.equal(q.getZ(centre),q.getZ(index));
+    near(p.getX(centre),p.getX(index));near(p.getZ(centre),p.getZ(index));
+    const dx=q.getX(index),dz=q.getY(index);
+    const bed=springFieldAt(p.getX(index)+dx,p.getZ(index)+dz);
+    assert.ok(bed?.wet>.1&&dye.getY(index)>.1);
+    near(p.getY(index)+k.getY(index),bed.floor+.012);
+    const halfHeight=18.6*k.getZ(index)**2*.25;
+    assert.ok(halfHeight>.07&&halfHeight<.53);
+    for(let j=0;j<5;j++)assert.equal(k.getW(index+j),j+1);
+    assert.equal(scene.children.length,1);
+    const version=p.version;
+    for(const [quality,count] of [1,2,4].entries()){
+      show({quality});assert.equal(mesh.material.uniforms.beads.value,count);
+      assert.equal(p.version,version);
+    }
+    return Math.hypot(dx,dz);
+  }
+  assert.ok(turn(-1)>turn(1)*1.8);
+});
+
+test('Aurora shares a single spring contact batch below the boards, never on them or during combat',t=>{
+  const game=visitGarden(214,{},{spring:true}),{s}=game;
+  s.id=s.tide.arc.chapter='Aurora';
+  Object.assign(s.p,{x:261,y:-142.43,floor:0,a:0,drift:0});
+  const scene=new T.Scene(),draw=springDyeTrace(scene);
+  t.after(()=>draw.dispose());
+  const mesh=scene.getObjectByName('SpringDyeTrace'),g=mesh.geometry;
+  const show=opts=>draw(s,s.now,{mode:'play',quality:2,...opts});
+  for(let i=0;i<46;i++){game.step(i<5?{}:{x:1});show();}
+  assert.ok(!s.fight&&waterTraceAt(s,s.p)&&mesh.visible);
+  assert.equal(waterTraceAt(s,{...s.p,floor:.18}),false);
+  assert.equal(waterTraceAt({...s,spring:false},s.p),false);
+  assert.equal(waterTraceAt({...s,fight:{}},s.p),false);
+  assert.equal(waterTraceAt(s,{...s.p,y:-129}),false);
+  const {position:p,surge:k,dye}=g.attributes;
+  let jets=0;
+  for(const i of new Set(g.index.array.slice(0,g.drawRange.count))){
+    near(p.getY(i),.029);assert.equal(dye.getX(i),0);
+    if(k.getW(i)===1)jets++;
+  }
+  assert.ok(jets>=2);assert.equal(scene.children.length,1);
+  show({atlas:true});assert.ok(!mesh.visible);
+  show();assert.ok(!mesh.visible);
+  for(let i=0;i<45;i++){game.step({x:1});show();}
+  assert.ok(mesh.visible);
+  s.fight={};show();assert.ok(!mesh.visible);
 });
 
 test('a dash pulls a continuous ribbon of local mineral colour, even at zero reported walking speed',t=>{
