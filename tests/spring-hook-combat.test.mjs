@@ -10,6 +10,7 @@ import {tideStage} from '../src/game/tide/stage.js';
 import {mountDelta} from '../src/game/ebb/stage.js';
 import {visitGarden} from '../src/game/ebb/garden-visit.js';
 import {martenMotion} from '../src/game/ebb/marten-motion.js';
+import {springGuardSocket} from '../src/game/ebb/aurora-pruner.js';
 import {martenPerformance} from '../src/game/ebb/spring-performance.js';
 import {creeks} from '../src/game/ebb/delta.js';
 import {checkpoint} from '../src/game/tide/record.js';
@@ -93,7 +94,7 @@ test('站定和移动时短蓄、满蓄与自动出刀都能接续起手，握�
     if(!input.x&&held===62){
       // From behind the ferry, both a lift and a sideways opening are
       // needed to separate the hook from the white tip of the coiled tail.
-      assert.ok(last.grip.x-last.tip.x>.87&&last.tip.y-last.grip.y>1.25,'满蓄刀尖缩回白尾旁');
+      assert.ok(last.tip.x-last.grip.x>.87&&last.tip.y-last.grip.y>1.25,'右手满蓄刀尖缩回白尾旁');
     }
     assert.ok(hand<.14&&tip<.45,`${held} 握柄跳 ${hand} 米，刀尖跳 ${tip} 米`);
     assert.equal(g.key,held==='auto'||held===62?'quake':'cleave');
@@ -231,6 +232,67 @@ test('变向轻击连段每一拍都保持握持，转身不会提前结算',()=
   assert.deepEqual(contacts,['cut','draw','finish']);
 });
 
+test('右爪松指转柄，正劈、反撩、正手收刀分别在落刃前握实，刀柄不随刃长伸缩',()=>{
+  const z=m=>new T.Vector3(0,0,1).transformDirection(m.matrixWorld);
+  for(const reduced of [false,true]){
+    const j=trial(),{s}=j,beats=[],tails=[];
+    let opening=0,passing=0,vertex,relative;
+    for(let i=1;i<=116;i++){
+      if(i===1||i===27||i===57)j.press('light');
+      const old=s.p.swing,beat=old?.beat;
+      j.step({});
+      const {part,grip}=draw(s,reduced);
+      const fist=part('ClawR'),hilt=part('Moonblade'),edge=part('PruningHook');
+      const facing=z(fist).dot(z(hilt)),open=fist.morphTargetInfluences[fist.morphTargetDictionary.Pass];
+      assert.ok(minimum(fist,grip)>.018,'掌面陷入柄芯');
+      if(i%4===0||i===1){
+        const cuff=part('SleeveR');
+        const touch=springGuardSocket(hilt,cuff);
+        assert.ok(touch?.gap>.001,`刀柄或护手穿袖 · ${i} · ${touch?.gap}`);
+      }
+      if(Math.abs(facing)<.999){
+        assert.equal(open,1,'掌指未张便翻刀');
+        passing++;
+      }else if(open>0&&open<1)opening++;
+      if(i===1){
+        relative=hilt.matrixWorld.clone().invert().multiply(edge.matrixWorld);
+        const p=new T.Vector3();
+        let back=0;
+        for(let k=0;k<edge.geometry.attributes.position.count;k++){
+          p.fromBufferAttribute(edge.geometry.attributes.position,k).applyMatrix4(relative);
+          if(p.z<back){back=p.z;vertex=k;}
+        }
+        // The plug ends 154 mm behind the centre of the short grip.
+        assert.ok(Math.abs(back+.154)<.0002);
+      }
+      tails.push(edge.getVertexPosition(vertex,new T.Vector3()).applyMatrix4(edge.matrixWorld).distanceTo(grip));
+      const g=s.p.swing;
+      if(!g?.beat||g===old&&beat===g.beat)continue;
+      assert.equal(open,0);
+      assert.ok(Math.abs(facing)>.99999);
+      beats.push([g.key,Math.sign(facing)]);
+    }
+    assert.deepEqual(beats,[['cut',1],['draw',-1],['finish',1]]);
+    assert.ok(opening>=4&&passing>=4);
+    assert.ok(Math.max(...tails)-Math.min(...tails)<.0001,'尾钮随刀刃抽动');
+  }
+});
+
+test('跑动转向时袖口避开短刃护手，收刀不把刀柄缩进腕里',()=>{
+  for(const reduced of [false,true]){
+    const j=trial();
+    for(const [x,y,steps] of [[1,0,99],[0,-1,32],[-1,0,17],[0,0,17]]){
+      for(let i=0;i<steps;i++){
+        j.step({x,y,digital:true});
+        if(i>15&&i%5)continue;
+        const {part}=draw(j.s,reduced);
+        const touch=springGuardSocket(part('Moonblade'),part('SleeveR'));
+        assert.ok(touch?.gap>.001,`袖口擦刃 · ${x}/${y}/${i} · ${touch?.gap}`);
+      }
+    }
+  }
+});
+
 test('格挡朝向身前，松手后握柄、空掌与衣摆逐步落定，重复绘制不改变动作',()=>{
   for(const reduced of [false,true]){
     const j=trial(),{s}=j;
@@ -309,8 +371,9 @@ test('回澜随实际绕背方向收腿和侧倾，落刃前两脚和持刀肩�
         const {part}=draw(s),root=part('Pilgrim'),{bank}=martenMotion(p);
         const local=k=>root.worldToLocal(part(k).getWorldPosition(new T.Vector3()));
         const split=local('HeelR').z-local('HeelL').z;
-        assert.ok(Math.abs(bank)>.93&&part('Mantle').rotation.z*bank<-.14);
-        assert.ok(split*bank>.14&&shellClearance(part)>1);
+        // Read the bank in anatomical axes. The right leg is at -X.
+        assert.ok(Math.abs(bank)>.93&&part('Mantle').rotation.z*bank>.14);
+        assert.ok(split*bank<-.14&&shellClearance(part)>1);
         draw(s,true);
         assert.ok(Math.abs(part('Mantle').rotation.z)<.08);
         sides.add(Math.sign(bank));arcs++;
@@ -443,6 +506,33 @@ test('回旋在每次出刀前短暂屈膝，命中时恢复原高度，回采�
     assert.ok(pose(brace,false)>.04&&pose(brace,false)<.06);
     assert.equal(pose(brace,false),pose(brace,true));
     assert.equal(pose(beat,false),0);
+  }
+});
+
+test('回旋靠支撑脚转腰，三刀和追加的回刀均在实际判定步切向正前',()=>{
+  for(const extra of [false,true])for(const reduced of [false,true]){
+    const j=trial(),{s}=j,p=s.p;
+    if(extra)s.bag.push('whirl');
+    let hits=0,travel=0,old;
+    for(let step=1;step<160;step++){
+      if(step===4||step===30)j.press('light');
+      if(step===61)j.press('heavy');
+      j.step({});
+      const g=p.swing;
+      if(g?.key!=='wheel')continue;
+      const {tip,part}=draw(s,reduced),yaw=part('Pilgrim').rotation.y;
+      if(old!==undefined)travel+=Math.abs(Math.atan2(Math.sin(yaw-old),Math.cos(yaw-old)));
+      old=yaw;
+      assert.ok(minimum(part('PruningHook'))>=p.floor,'回旋时刀刃穿地');
+      assert.ok(shellClearance(part)>1,'回旋时刀刃穿过面壳');
+      if(g.beat===hits)continue;
+      assert.equal(g.beat,++hits);
+      const offset=Math.atan2(tip.z-p.y,tip.x-p.x)-p.a;
+      assert.ok(Math.cos(offset)>Math.cos(.27),'第'+hits+'刀的判定与刀尖朝向不符');
+    }
+    assert.equal(hits,extra?4:3);
+    const target=(extra?2:1)*Math.PI*2;
+    assert.ok(travel>=target-.15&&travel<target+2,'旋身过度或遗漏回身');
   }
 });
 

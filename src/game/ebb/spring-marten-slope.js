@@ -18,6 +18,7 @@ function height(seed,x,z){
   return v.y;
 }
 function ground(b,x,z){
+  x*=b.sign;
   const u=b.x+b.c*x+b.s*z,v=b.z-b.s*x+b.c*z;
   const i=floor(u),j=floor(v),a=u-i,d=v-j;
   const y=height(b.seed,i,j)*(1-max(a,d))+height(b.seed,i+1,j+1)*min(a,d)
@@ -34,7 +35,7 @@ export function martenSlope(root,p,pose,offset){
   const x=root.position.x-q.ox,z=root.position.z-q.oz;
   if(abs(x)<20&&abs(z+48)<16)return null;
   const scale=root.scale.y,yaw=root.rotation.y;
-  const b={seed:q.state.seed,x,z,scale,floor:p.floor,c:scale*cos(yaw),s:scale*sin(yaw)};
+  const b={seed:q.state.seed,x,z,scale,sign:Math.sign(root.scale.x),floor:p.floor,c:scale*cos(yaw),s:scale*sin(yaw)};
   const dx=ground(b,.36,0)-ground(b,-.36,0);
   const dz=ground(b,0,.36)-ground(b,0,-.36);
   const grade=hypot(dx,dz)/.72;
@@ -71,7 +72,9 @@ const pads=[
 ];
 const rear=[
   [.02981,-.27977,-.03773],[.0579,-.2749,-.037],[.0022,-.2719,-.0309],[.0275,-.2544,-.0743],
-  [.024,-.211,-.111],[.019,-.032,.097],[.055,-.019,.081],[.044,.005,.078]
+  [.024,-.211,-.111],[.019,-.032,.097],[.055,-.019,.081],[.044,.005,.078],
+  // Inner lip beside the knee when the uphill leg tucks under the coat.
+  [.01097,.01168,.08584],[.01440,-.00485,.09201]
 ];
 function support(b,points,x,z,side,rotation){
   let y=-Infinity;

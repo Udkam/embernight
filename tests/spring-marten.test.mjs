@@ -133,6 +133,38 @@ function show(s,extra={}){
   return env;
 }
 
+test('steel glints travel along both blade faces without moving onto the grip, hand or collar',()=>{
+  const {s}=trial();
+  show(s);
+  const m=parts(actors()[0]),hook=m.PruningHook;
+  const {position,steelPath}=hook.geometry.attributes;
+  assert.deepEqual(hook.material.defaultAttributeValues.steelPath,[0,0]);
+  for(const part of [m.ClawR,m.SleeveR,m.RiceGlaze])assert.ok(!part.geometry.hasAttribute('steelPath'));
+  assert.equal(position.count,steelPath.count);
+  const ends=[0,0],sides=[0,0],local=new T.Vector3();
+  let collar=0;
+  for(let i=0;i<position.count;i++){
+    local.fromBufferAttribute(position,i).applyMatrix4(hook.matrix);
+    const along=steelPath.getX(i),across=steelPath.getY(i);
+    if(!along){
+      assert.equal(across,0);
+      assert.ok(local.z<.42,'blade surface left unmarked');
+      if(local.z>.30)collar++;
+      continue;
+    }
+    assert.ok(local.z>.403&&Math.abs(along-1-(local.z-.404)/1.397)<.0001);
+    assert.ok(Math.abs(across*.069-local.x)<.0001);
+    if(along<1.001)ends[0]++;
+    if(along>1.999)ends[1]++;
+    if(across<-.5)sides[0]++;
+    if(across>.5)sides[1]++;
+  }
+  assert.ok(collar>0&&ends.every(n=>n>1)&&sides.every(n=>n>1));
+  const other={};
+  fitMarten(other,cloneMarten(kit.scene),hook.material);
+  assert.equal(parts(other.Pilgrim).PruningHook.geometry.attributes.steelPath,steelPath);
+});
+
 test('the gripping paw stays on the hook and the supporting paw follows the floor through a stride',()=>{
   const visit=trial(),{s}=visit;
   const support=new Set();

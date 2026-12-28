@@ -39,18 +39,19 @@ function actor(){
   const g=gesture(e);
   poseLow(e,{root,parts},t,active?{...g,prunerPartner:p}:g,e.walk*1.427,min(1,e.speedNow/2.35),down,reduced);
   root.updateMatrixWorld(true);
-  return {low,foot:[pin('AnkleL'),pin('AnkleR')],hip:pin('Pelvis'),head:pin('Head'),
+  return {low,foot:[pin('AnkleL'),pin('AnkleR')],hip:pin('Pelvis'),head:pin('Head'),hand:pin('WristR'),
+   reach:max(...['L','R'].map(side=>get('Upper'+side).scale.y+get('Bell'+side).scale.y)),
    flower:pin('ArmL',-.953,-.14,.627),tip:pin('ArmR',.697,1.461,.57),shoe:pin('ArmR',.72,-1.159,.596)};
  };
 }
 
 // Reconstruct the approach and the whole fight at 120 Hz. Keep the
 // contact pauses. No input, save or public fixture is written.
-function graft(){
- const {tape,marks}=passage({
+const {tape,marks}=passage({
   fromCheckpoint:checkpoint(visitGarden(214).s),collect:false,finish:false,
   sideTrip({roam,battle}){battle('Petals');roam('Aurora');battle('Aurora');}
- });
+});
+function graft(){
  const start=marks['Aurora-start'],j=playArcade(visitGarden(214,{},{spring:true}),tape.slice(0,start));
  const frames=[];
  function read(){
@@ -70,6 +71,56 @@ const segments=[[67,132],[1134,1191],[1836,1857],[2204,2278],[2794,2868]];
 const distance=(v,w)=>v.distanceTo(w);
 const ankle=(frame,prev)=>distance(frame.foot[frame.planted],prev.foot[frame.planted]);
 const pose=actor(),before=actor();
+
+test('修枝护花、接钩不松架，穿过还春后松肩垂钩的实步可以反击',t=>{
+ const j=playArcade(visitGarden(214,{},{spring:true}),tape.slice(0,marks['Aurora-start']));
+ const e=j.s.enemies.find(q=>q.model==='Orchardist'),p=j.s.p;
+ const full=actor(),still=actor(),keys=new Map();
+ let last,held=0;
+ for(let i=1;i<=851;i++){
+  if(i===182)j.press('guard');
+  if(i===205)j.press('art');
+  if(i===569||i===717)j.press('dash');
+  if(i===783)j.press('light');
+  j.step(i<=80||i===717?{y:-1}:i>=336&&i<=476?{x:1,y:1}:i===569?{y:1}:{});
+  if(i<496)continue;
+  const snapshot={e,p,t:j.s.now};
+  const poses=[full(snapshot),still(snapshot,true,true)];
+  for(const q of poses){
+   assert.ok(q.reach<1.061&&q.low('ArmR')>0,i+' 袖或杖');
+   assert.ok(Math.abs(q.low('Body')-(e.floor||0))<.002,i+' 双足同时离地');
+  }
+  if(last&&last.time===e.age){
+   for(const key of ['head','hip','tip','flower'])assert.ok(distance(last.q[key],poses[0][key])<1e-7);
+   held++;
+  }
+  if([540,630,642,653,682,753,771,794,851].includes(i))keys.set(i,{poses,hp:e.hp,stage:e.attack?.stage});
+  last={time:e.age,q:poses[0]};
+ }
+ assert.ok(held>0);
+ assert.equal(keys.get(794).stage,'recover');
+ assert.equal(keys.get(753).hp-keys.get(794).hp,25);
+ for(const mode of [0,1]){
+  const q=i=>keys.get(i).poses[mode];
+  assert.ok(q(540).flower.y-q(682).flower.y>1);
+  for(const n of [630,642])assert.ok(Math.abs(q(n).hand.y-q(653).hand.y)<.01);
+  assert.ok(q(771).tip.y<q(753).tip.y-.3&&q(771).flower.y<q(753).flower.y-.5);
+  assert.ok(q(794).tip.y<1.15&&q(851).tip.y>3.5&&q(851).hip.y>q(771).hip.y+.15);
+ }
+ t.diagnostic('还春后 0.15 秒钩尖 '+keys.get(771).poses[0].tip.y.toFixed(3)+' m');
+});
+
+test('守花观察用敌人本身的时钟，换重心不挪脚，静帧和减动不漂',()=>{
+ const draw=actor(),idle={...frames[0].e,gather:0,age:.73,walk:0,speedNow:0};
+ const look=(age,t,still=false)=>draw({e:{...idle,age},p:frames[0].p,t},true,still);
+ for(const reduced of [false,true]){
+  const a=look(.73,1,reduced),b=look(.73,5,reduced),c=look(1.87,5,reduced);
+  for(const key of ['head','hip','flower','tip'])assert.ok(distance(a[key],b[key])<1e-7);
+  for(const i of [0,1])assert.ok(distance(a.foot[i],c.foot[i])<1e-7);
+  const sway=distance(a.hip,c.hip);
+  assert.ok(reduced?sway<1e-7:sway>.012&&sway<.12);
+ }
+});
 
 test('映花庭实走、反向穿身与换相，脚下支撑、全杖落点和硬直连续',t=>{
  let prior,drift=0,oldDrift=0,travel=0,highest=0,low=1,interrupt,breath=0,stops=0;

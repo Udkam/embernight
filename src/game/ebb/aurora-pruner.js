@@ -1,6 +1,6 @@
-import {Vector3} from '../../vendor/three.min.js';
+import {Vector3,Quaternion} from '../../vendor/three.min.js';
 import {dressPruner} from './pruner-model.js';
-import {prunerAct,prunerImpact,yieldFlower} from './spring-pruner-acting.js';
+import {prunerAct,prunerImpact,pruningPair,yieldFlower} from './spring-pruner-acting.js';
 
 // The left wrist holds the flower. The hook and the planting ferrule are
 // both on the right, even after an enemy turns past the player. These are
@@ -18,8 +18,58 @@ export function prunerSocket(e,m,place){
   tip:place(joint,...(hand?flower:a?.verbBeat?ferrule:hook)),accents:[]};
 }
 
-// Both weapons are rigid. The indexed faces are already in local patches,
-// so split contiguous runs and refit their bounds only on a melee parry.
+// A spring guard presents the right edge across the incoming cut. Rotate
+// the pole around the actual grip before solving the elbow. Work in the
+// authored chest frame (a direct child of Body before skeleton fitting).
+const guardEdge=new Vector3(),guardGrip=new Vector3(),branch=new Vector3(),folded=new Vector3();
+const deflect=new Quaternion(),unturn=new Quaternion();
+function guardWeight(e,p,pair,parry){
+ const a=e.attack;
+ if(!(pair&&a?.stage==='wind'&&p.guard>a.left||parry&&p.who===e.id))return 0;
+ const x=p.x-e.x,z=p.y-e.y;
+ const near=ease((3.42-Math.hypot(x,z))/.54)*ease((Math.cos(e.a-Math.atan2(z,x))-.72)/.24);
+ // Guard CD begins at .48. A late raise has only the remaining time
+ // to close. Never swing the fork around to a dodger behind the back.
+ const elapsed=Math.max(.004,.488-(p.guardCD||0));
+ const catchUp=parry?ease((e.windCD-.257)/.174):
+  Math.max(0,1-a.left/Math.min(.104,elapsed+a.left));
+ return near*catchUp;
+}
+function meetBlade(body,spine,arm,blade,weight){
+ blade.updateWorldMatrix(true,false);
+ guardEdge.set(0,.324,1.656).applyMatrix4(blade.matrixWorld);
+ body.worldToLocal(guardEdge);
+ // On a late cancel the blade may still be turning out from behind
+ // the cheek. Stop the staff in the guard plane, never chase the wrist
+ // back through the shell or down through the ground.
+ guardEdge.x=Math.max(-.857,Math.min(-.58,guardEdge.x));
+ guardEdge.y=Math.max(-.366,Math.min(-.211,guardEdge.y));
+ guardEdge.z=Math.max(.63,Math.min(1.026,guardEdge.z));
+ unturn.copy(spine.quaternion).invert();
+ guardGrip.fromArray(heel).applyQuaternion(arm.quaternion).add(arm.position)
+  .applyQuaternion(spine.quaternion).add(spine.position);
+ folded.set(.702,.203,.556);
+ guardGrip.lerp(folded,weight);
+ // Raise the outside elbow on entry and release, then settle across
+ // the planted leg. Never rotate a straight chord through the head.
+ const lift=weight*(1-weight);
+ guardGrip.y+=.19*lift;
+ guardEdge.y+=.64*lift;
+ guardEdge.z-=.41*lift;
+ guardEdge.sub(spine.position).applyQuaternion(unturn);
+ guardGrip.sub(spine.position).applyQuaternion(unturn);
+ guardEdge.sub(guardGrip);
+ const length=guardEdge.length();
+ // Above the fork the shaft bends towards the inside and back out.
+ const fork=ease((length-1.188)/.281),end=ease((length-1.51)/.27);
+ branch.set(.022-.106*fork+.055*end,length,-.02+.016*fork).normalize().applyQuaternion(arm.quaternion);
+ deflect.setFromUnitVectors(branch,guardEdge.normalize()).multiply(arm.quaternion);
+ arm.quaternion.slerp(deflect,weight);
+ arm.position.fromArray(heel).applyQuaternion(arm.quaternion).negate().add(guardGrip);
+}
+
+// Cache face membership only. The wrapped haft can turn in the paw
+// independently of the blade, so refit its current surface on a parry.
 const guardMeshes=new WeakMap(),guardRangeSq=.2**2;
 function guardSurface(mesh){
  const g=mesh.geometry;
@@ -41,7 +91,12 @@ function guardSurface(mesh){
  }
  const {tree,points,faces}=surface;
  mesh.updateWorldMatrix(true,false);
- for(let i=0;i<points.length;i++)points[i].fromBufferAttribute(g.attributes.position,i).applyMatrix4(mesh.matrixWorld);
+ const morph=g.morphAttributes?.position?.length;
+ for(let i=0;i<points.length;i++){
+  if(morph)mesh.getVertexPosition(i,points[i]);
+  else points[i].fromBufferAttribute(g.attributes.position,i);
+  points[i].applyMatrix4(mesh.matrixWorld);
+ }
  function refit({lo,hi,left,right,start,end}){
   if(left){
    refit(left);refit(right);
@@ -154,16 +209,18 @@ export function posePruner(e,root,g,pose,t,walk,move,down,reduced){
  }
  const a=e.attack,seed=a?.verbBeat;
  let {load,cast,release}=pose;
+ const pair=outfit?.spring&&!down&&!seed?pruningPair(e,pose):null;
  const released=outfit?.spring&&!a&&!e.pivot;
  const phase=released&&!down&&e.phaseTime>0&&e.leap>0&&e.z>0?1-e.phaseTime/e.leap:0;
  const greeting=released&&!down&&!reduced&&!phase&&e.gather>0;
  const low=greeting?1-ease((.518-e.gather-.027)/.445):0;
  const invite=greeting?Math.sin(Math.PI*ease(1-e.gather/.518)):0;
- const free=reduced||down||a||e.pivot||phase?0:1;
+ const free=reduced||down||a||pair||e.pivot||phase?0:1;
  const idle=free*Math.sin(2.64*(partner?e.age:t)+e.id)*.061*(1-low);
  const step=free*Math.sin(walk)*move*.116;
  // Unwind the common bob and keep the supporting heel on the ground.
  root.position.y-=.021*Math.sin(t*2.173+e.id)+.081*Math.abs(Math.sin(walk)*move)+.095*load-.115*down;
+ if(pair)cast=pair.cast;
  // A melee parry clears attack on the contact tick. Its 431 ms cooldown
  // keeps running even when a follow-up breaks poise during the retreat.
  const cut=e.prev==='prune'||e.prev==='bough';
@@ -229,7 +286,7 @@ export function posePruner(e,root,g,pose,t,walk,move,down,reduced){
   lift-=.351*load-.267*cast;pour+=1.345*load-.109*cast;spin-=.173*cast;
   spread+=.598*load-.721*cast;eye-=.132*cast;
  }
- if(parry||!down&&(a?.id==='prune'||a?.id==='bough')){
+ if(parry||pair||!down&&(a?.id==='prune'||a?.id==='bough')){
   const sweep=(a?.id??e.prev)==='prune'?1:-1;
   // Opposite wind-ups share the same striking plane. The hook crosses
   // centre on contact and continues through the active arc into recoil.
@@ -239,15 +296,26 @@ export function posePruner(e,root,g,pose,t,walk,move,down,reduced){
   turn+=.447*s;bow+=.064*load+.169*cast;lean-=.183*s;
   lift-=.282*load+.336*cast;spin-=.536*cast;pour+=.537*cast-.244*s;
   spread+=.385*load+.189*cast;sail=s*.58;
+  if(pair){
+   // Shield the blossom at the collar for the short cut. Unfold that
+   // elbow low for the return. Both wrists arrive on the original arc.
+   const {cup,open,spent}=pair;
+   lift+=-.156*cup+.233*open+.48*spent;
+   pour+=.228*cup-.081*open-.52*spent;
+   spin-=.119*cup-.082*open-.32*spent;
+   spread+=.21*cup-.23*spent;
+   pitch+=.143*spent;
+   eye+=.122*spent;
+  }
  }
  // Keep a clear strip of sky between the crown and the inner prong.
  // The hook returns to its authored attack plane before the hold.
  const rest=1-ease(active/.4);
  roll-=.252*rest;
  spin-=.105*rest;
- const hit=partner&&!reduced&&!a&&!down?prunerImpact(e):recoil;
+ const hit=partner&&!reduced&&!a&&!down&&!pair&&!parry?prunerImpact(e):recoil;
  eye-=.239*hit;
- if(!a){
+ if(!a&&!pair){
   const flinch=hit*(1-parry);
   bow-=.093*flinch;
   lean-=.067*flinch;
@@ -323,10 +391,11 @@ export function posePruner(e,root,g,pose,t,walk,move,down,reduced){
  // As the hip comes back up, cancel the last few centimetres of root
  // descent. Otherwise the shoulders dip a second time at touchdown.
  const settleHip=air?ease((air-.964)/.036):0;
- const sink=.09*coil-.026*unwindHip+.036*through+.129*push+
+ const brace=pair?.pass||0;
+ const sink=.09*coil-.026*unwindHip+.036*through+.129*push+.082*brace+
   .249*seat*(1-settleHip)+heelDrop*settleHip;
- const crouch=((parry||a?.id==='gild'||a?.id==='bough'||a?.id==='prune')?.077*load+.149*cast:0)+sink;
- const act=partner&&!reduced?prunerAct(e,partner,pose,down):null;
+ const crouch=((parry||pair||a?.id==='gild'||a?.id==='bough'||a?.id==='prune')?.077*load+.149*cast:0)+sink;
+ const act=partner&&!reduced?prunerAct(e,partner,pose,down,pair,parry):null;
  if(outfit){
   if(act)act.parry=!!parry;
   chest.position.y=.034*Math.abs(bow)-.074*press-crouch;
@@ -339,7 +408,7 @@ export function posePruner(e,root,g,pose,t,walk,move,down,reduced){
   outfit.step(.239*stride*Math.sin(walk)+.12*rise+.091*flight*(1-plant)+.116*tuck,
    .114*stride*Math.cos(walk)+.109*rise+.217*flight+.088*tuck,
    .062*load+.161*cast,.108*press+.072*cast+.05*down+.128*rise+.49*crouch+.085*flight+.64*sink,
-   Math.min(1,active),cast-load-.62*coil+.37*unwindHip+.36*through-.43*seat,torque,tuck,heelDrop,act);
+   pair?.ready?1:Math.min(1,active),cast-load-.62*coil+.37*unwindHip+.36*through-.43*seat-.64*brace,torque,tuck,heelDrop,act);
  }
  // The mask watches under the brow. The locks follow a slight head
  // counterturn while the casting hand and the staff keep their timing.
@@ -358,7 +427,10 @@ export function posePruner(e,root,g,pose,t,walk,move,down,reduced){
   const trail=reduced?0:sail*.214+.11*accent+step*.64+.192*torque;
   // An execution releases the elbow first while the hand stays seated.
   const elbow=released&&e.ai==='recover'&&e.stun>0&&e.stun<=.168?1.14*ease(e.stun/.168):wake;
-  outfit.arms(active+.965*low,down+.756*press+.84*rise,trail,rise,seed,crouch,a,reduced,elbow,flight+.84*invite);
+  const guard=partner&&pose.prunerBlade&&guardWeight(e,partner,pair,parry);
+  const catchPole=guard?
+   ()=>meetBlade(body,chest,right,pose.prunerBlade,guard):null;
+  outfit.arms(active+.965*low,down+.756*press+.84*rise,trail,rise,seed,crouch,a,reduced,elbow,flight+.84*invite,brace,catchPole);
   outfit.fan.rotation.set(-.46*bow-.089*load+.073*accent+.19*land-.077*recoil,.076*turn,-.35*lean-trail*.46+.152*drift,'YXZ');
   outfit.leaves.rotation.set(-.72*bow+.127*drift,-.36*turn-trail-.174*drift,-.69*lean,'YXZ');
   if(air){

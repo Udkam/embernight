@@ -122,7 +122,7 @@ export function applyMartenRig(m,c={},edgeOnly=false){
   for(const s of sides){
     const eye=m['Seed'+s];
     eye.position.fromArray(eye.userData.rest);
-    if(c.gaze){eye.position.x+=c.gaze[0];eye.position.y+=c.gaze[1];}
+    if(c.gaze){eye.position.x+=c.gaze[0]*Math.sign(m.Visor.scale.x);eye.position.y+=c.gaze[1];}
     for(let i=0;i<3;i++)turn(m['Scarf'+s+'0'+(i+1)],c['scarf'+s]?.[i]);
   }
   bendTail(m,c.tail);
@@ -154,4 +154,10 @@ function bendTail(m,angles){
   const shifts=tip.userData.flowerShifts;
   m.Blossom.position.fromArray(m.Blossom.userData.rest)
     .addScaledVector(delta.fromArray(shifts),stream).addScaledVector(delta.fromArray(shifts,3),flare);
+  // The arc opens into a straight brush. Its upper surface dips between
+  // the two poses, so a linear socket leaves the stem floating on a turn.
+  // Follow the two slopes of the white tuft with a rounded transition.
+  const tuck=.40*stream,release=.53*(.785-stream);
+  const round=.072,overlap=Math.max(0,round-Math.abs(tuck-release));
+  m.Blossom.position.y-=Math.max(-.105,Math.min(tuck,release)-overlap*overlap/(4*round));
 }

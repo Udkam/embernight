@@ -1,3 +1,5 @@
+import {sweepHold} from './spring-pruner-opening.js';
+
 // Performance in the keeper's local metres. The actor owns no clock.
 // Only the short release of an interrupted motion needs a previous pose.
 const {abs,sin,cos,atan2,hypot,min,max,PI,round}=Math;
@@ -57,7 +59,44 @@ export function prunerImpact(e){
  return ease(1-flash/(recoil-flash>.097?.107:.068))*ease(recoil/.126);
 }
 
-export function prunerAct(e,p,pose,down){
+// A through-dodge can leave the gardener turning for several ticks with
+// no attack, but with the return cut already queued. Keep a low grip
+// through that interval, with the front foot still forward.
+export function pruningPair(e,pose){
+ const a=e.attack;
+ const waiting=!a&&e.next==='bough'&&e.prev==='prune'&&!e.pivot&&!e.phaseTime&&!e.transform;
+ if(!waiting&&a?.id!=='prune'&&a?.id!=='bough')return null;
+ const back=a?.id==='bough',wind=a?.stage==='wind',rest=a?.stage==='recover';
+ const relay=waiting||!back&&rest;
+ const pass=waiting?1:relay?1-pose.cast:back&&wind?ease(1-pose.u/.67):0;
+ const time=rest&&back?a.recovery-a.left:0;
+ // A spent hook has no second impact. The glancing cut can turn
+ // immediately, whereas an empty stroke has to lift its weight first.
+ const pause=a?.contact?.108:sweepHold;
+ const sink=(a?.contact?.54:1)*ease(time/.15)*ease((pause+.314-time)/.314);
+ const tell=wind?ease(pose.u/.38)*ease((a.left-.065)/.178):0;
+ return {waiting,back,pass,
+  ready:relay||back&&wind,
+  cup:!back?tell:0,open:back&&wind?min(1,pass+tell):pass,
+  spent:sink,cast:time>0?ease(a.left/max(.01,a.recovery-pause)):pose.cast};
+}
+
+// Alternate support while turning through a missed cut. The remaining
+// angle is continuous across the queued tick and the next wind-up. One
+// quarter turn is one cycle, so +/- pi give the very same foot positions.
+function wheel(e,yaw,pair){
+ const a=e.attack;
+ const facing=e.a-(a?.a??e.a);
+ const turning=a?.stage==='recover'?ease(abs(atan2(sin(facing),cos(facing)))/.24):
+  pair.waiting?1:pair.back&&a.stage==='wind'?ease(1-a.winded/.19):0;
+ const strength=turning*ease(abs(yaw)/.32);
+ if(!strength)return null;
+ const phase=yaw/(PI*.5),stride=PI*.5*strength;
+ return {pivot:true,left:foot(phase,stride,-1,0,0),right:foot(phase+.5,stride,-1,0,0),
+  weight:.66*strength*cos(2*PI*phase),swing:.47*strength*sin(2*PI*phase),lift:.091*strength};
+}
+
+export function prunerAct(e,p,pose,down,pair,parry){
  const dx=p.x-e.x,dz=p.y-e.y,d=hypot(dx,dz);
  const target=e.a-atan2(dz,dx);
  const yaw=atan2(sin(target),cos(target));
@@ -71,11 +110,15 @@ export function prunerAct(e,p,pose,down){
  const angle=atan2((e.floor||0)+e.z+2.01*e.size-(p.floor||0)-(p.z||0)-1.34,max(d,.75));
  const a=e.attack,wind=a?.stage==='wind',recover=a?.stage==='recover';
  const jump=e.pivot,flying=jump||e.phaseTime>0;
- const free=!a&&!flying&&!down&&!e.gather;
- const gait=!flying&&!down&&!e.gather?pace(e,yaw,prior,blink?dt:-1):null;
+ // On the very first deflection tick the hook is still extended and
+ // down is zero. Sampling idle here would flash the mask and free hand
+ // back to guard for the entire hit-stop.
+ const free=!a&&!pair&&!flying&&!down&&!e.gather&&!parry;
+ const gait=flying||down||e.gather||parry?null:
+  pair&&(pair.ready||recover)?wheel(e,yaw,pair):pace(e,yaw,prior,blink?dt:-1);
  const weight=gait?.weight||0,swing=gait?.swing||0;
  const close=ease((4.6-d)/2.8);
- const aware=free?1:wind?1-ease(pose.u/.52):recover?ease(1-pose.follow):0;
+ const aware=free||pair?.waiting?1:wind?1-ease(pose.u/.52):recover?ease(1-pose.follow):0;
  const meet=e.gather?arc(.518-e.gather,.038,.31,.518):0;
  const look=(sin(yaw)*(1-blend)+sin(prior)*blend)*(.78+.31*max(0,-cos(yaw)))*(aware+.58*meet);
  const recoil=clamp((e.recoil||0)/.219);
@@ -94,23 +137,31 @@ export function prunerAct(e,p,pose,down){
  const drive=thrust?arc(clock,.023,.237,.61):arc(clock,.021,.119,.31);
  const trail=thrust?arc(clock,.119,.36,.77):arc(clock,.065,.192,.38);
  const torque=cut?side:cast?-.85:plant?.48:thrust?.65:0;
- const breath=free?sin(2.23*e.age+e.id*.63):0;
+ // Settle towards the back heel and measure the opponent over the flower.
+ // Carry the quiet shift across the tell, never between the paired cuts.
+ const quiet=free&&!gait?1:wind&&!pair?.back&&!gait?1-ease(pose.u/.24):
+  recover&&!pair?.ready?ease(1-a.left/.178):0;
+ const breath=quiet*sin(2.23*e.age+e.id*.63);
+ const balance=quiet*sin(1.72*e.age+e.id*.63-.82);
  const protect=close*aware+.82*broken;
  const press=plant?arc(clock,.01,.19,.73):0;
  const turn=jump?jump.side*arc(jump.t,jump.hold*.31,jump.hold+.05,jump.hold+jump.dur*.6):0;
- const mode=a?'attack':flying?'air':e.stagger?'break':e.stun?'hit':e.gather?'meet':gait?'walk':'still';
+ const mode=a||pair?'attack':flying?'air':e.stagger?'break':e.stun?'hit':e.gather?'meet':gait?'walk':'still';
+ const brace=pair?.pass||0,spent=pair?.spent||0;
+ const recoilCut=parry?arc(.431-e.windCD,0,.093,.218):0;
  return {gait,mode,age:e.age,id:e.id,
-  hipX:-.056*weight-.048*broken+.029*look+.039*torque*drive,
-  hipZ:-.064*load+.077*drive-.038*flinch-.079*broken,
-  dip:.045*abs(swing)+.061*load+.068*drive+.069*press+.112*broken+.041*meet,
-  swivel:-.092*swing+torque*(.118*load-.162*trail)+.09*look+.111*turn,
-  yaw:.211*look+torque*(.121*load-.21*drive+.058*trail)-.108*broken+.123*turn,
-  roll:.054*weight+.071*flinch-.078*broken-.062*torque*trail,
+  hipX:-.056*weight-.048*broken+.029*look+.039*torque*drive+.052*spent+.032*balance,
+  hipZ:-.064*load+.077*drive-.038*flinch-.079*broken-.058*brace+.059*spent-.078*recoilCut,
+  dip:.045*abs(swing)+.061*load+.068*drive+.069*press+.112*broken+.041*meet
+   +.043*brace+.075*spent+.035*recoilCut+.013*(quiet-breath),
+  swivel:-.092*swing+torque*(.118*load-.162*trail)+.09*look+.111*turn-.092*brace+.047*balance,
+  yaw:.211*look+torque*(.121*load-.21*drive+.058*trail)-.108*broken+.123*turn-.132*brace,
+  roll:.054*weight+.071*flinch-.078*broken-.062*torque*trail-.104*spent+.068*recoilCut,
   pitch:.032*breath+.054*protect+.117*meet-.123*flinch+.129*broken
-   +.093*press+(thrust?.124:.057)*drive-.082*load,
-  gaze:.47*look-.094*turn,
-  nod:(aware+.48*meet)*min(.42,.68*angle)-.149*flinch+.188*broken-.067*trail,
-  guard:.147*protect+.084*flinch+.069*load,
+   +.093*press+(thrust?.124:.057)*drive-.082*load+.132*spent-.119*recoilCut,
+  gaze:.47*look-.094*turn-.056*balance,
+  nod:(aware+.48*meet)*min(.42,.68*angle)-.149*flinch+.188*broken-.067*trail-.043*breath,
+  guard:.147*protect+.084*flinch+.069*load+.133*(pair?.cup||0),
   offer:.062*breath+.21*meet+.086*drive-.081*flinch,
   bough:.115*torque*trail+.134*flinch-.091*turn+.055*swing,
   hem:.105*look-.113*weight-.126*torque*drive,

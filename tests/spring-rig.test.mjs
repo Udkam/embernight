@@ -120,11 +120,14 @@ test('the flower stays on the same patch as the white tip through reversals, sto
   const m=stand(),tip=m.WhiteTip;
   const {Stream,Flare}=tip.morphTargetDictionary;
   const local=i=>m.Blossom.worldToLocal(point(tip,i));
-  for(const [travel,flare] of [[0,0],[.94,0],[1,0],[.6,.35],[.31,.69],[0,1]]){
+  for(const [travel,flare] of [[0,0],[.94,0],[1,0],[.6,.35],[.31,.69],[0,1],[.41,.19],[.39,.19]]){
     tip.morphTargetInfluences[Stream]=travel;tip.morphTargetInfluences[Flare]=flare;
     pose(m,{});
     const nearby=vertices(tip).map((p,i)=>({i,d:p.distanceTo(world(m.Blossom))})).sort((a,b)=>a.d-b.d);
     assert.ok(nearby[0].d<.13);
+    if(travel>.37&&travel<.44){
+      assert.ok(nearby[0].d<.075,'开尾转身时花梗悬离白尖');
+    }
     const patch=nearby.slice(0,3).map(({i})=>[i,local(i)]);
     for(const turn of [1,-1,-1,.35,0]){
       const tail=[.1,.09,-.085,.2].map((lift,i)=>[lift*turn,.07*turn,.015*i*turn]);

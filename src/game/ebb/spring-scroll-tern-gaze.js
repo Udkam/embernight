@@ -35,7 +35,7 @@ function followTern({root,parts:m},q,t,still){
  // Fade the turn where left and right meet behind the player, and where
  // overhead movement makes the horizontal bearing indeterminate.
  const dx=eye.x-q.x,dz=eye.z-q.z,d=Math.hypot(dx,dz);
- const side=martenArc(Math.atan2(dx,dz)-root.rotation.y);
+ const side=Math.sign(root.scale.x)*martenArc(Math.atan2(dx,dz)-root.rotation.y);
  const across=ease(.28,1.26,d)*(1-ease(2.57,Math.PI,Math.abs(side)));
  const bias=Math.max(-1,Math.min(1,side))*across;
  const listen=free*ease(0,.093,age)*(1-ease(.29,.63,age));
@@ -49,13 +49,13 @@ function followTern({root,parts:m},q,t,still){
  sight.set(root.position.x+dx,eye.y,root.position.z+dz);
  m.Chest.worldToLocal(sight).sub(m.Visor.position);
  const range=Math.hypot(sight.x,sight.z);
- const height=(m.SeedL.position.y+m.SeedR.position.y)*.5;
+ const height=(m.SeedL.position.y+m.SeedR.position.y)*.5*m.Visor.scale.y;
  const up=Math.atan2(sight.y-height,range);
  const yaw=Math.atan2(sight.x,sight.z);
  const aim=across*ease(.16,.73,range)*(1-ease(2.54,Math.PI,Math.abs(yaw)));
  const focus=free*ease(.039,.149,age);
  for(const pupil of [m.SeedL,m.SeedR]){
-  pupil.position.x+=(.0041*bias-(pupil.position.x-pupil.userData.rest[0]))*focus;
+  pupil.position.x+=(.0041*bias*Math.sign(m.Visor.scale.x)-(pupil.position.x-pupil.userData.rest[0]))*focus;
   pupil.position.y+=(.0034*Math.max(-1,Math.min(1,up*2))-(pupil.position.y-pupil.userData.rest[1]))*focus;
  }
  angles.set(Math.min(.34,Math.max(-.84,-up)),aim*Math.max(-1.03,Math.min(1.03,yaw)),-.059*bias,'YXZ');

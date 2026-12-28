@@ -11,6 +11,7 @@ import {mountDelta} from '../src/game/ebb/stage.js';
 import {springGuardSocket} from '../src/game/ebb/aurora-pruner.js';
 import {poseLow} from '../src/game/ebb/kinetics.js';
 import {visitGarden} from '../src/game/ebb/garden-visit.js';
+import {creeks} from '../src/game/ebb/delta.js';
 import {checkpoint} from '../src/game/tide/record.js';
 import {passage} from './ebb-pilot.mjs';
 import {playArcade} from './ebb-arcade-replay.mjs';
@@ -147,6 +148,70 @@ test('映花庭四次近身弹反在当前刀杖实面间取点，飞种不取�
  assert.deepEqual(shots.map(r=>r[0]),['sow','bough','sow','bough','prune','prune']);
  for(const i of [1,3,5])assert.deepEqual(shots[i].slice(1),[0,0]);
  t.diagnostic('第一次修枝接招间距 '+shots[4].slice(1).map(d=>(d*1000).toFixed(2)).join('/')+' mm');
+});
+
+test('垂露亭东路实走，极晚抬刀也让过头壳，在真刀上接杖，背后的闪避不追刀',async t=>{
+ const route=passage({fromCheckpoint:checkpoint(visitGarden(214).s),collect:false,
+  sideTrip({s,roam,battle}){
+   for(const id of ['Dewfall','Aurora']){
+    roam(id,[creeks[s.id].find(q=>q.to===id)]);
+    battle(id);
+   }
+  }});
+ const [base,tide,kit]=await Promise.all(['embernight','tide/tide','ebb/spring-marten'].map(load));
+ const world=new T.Scene(),light=lighting({info:{}},true);
+ t.after(()=>light.dispose());
+ const stage=mountDelta(world,scene.clone(true),light,tideStage(world,tide,light));
+ const cast=mount(world,base,light,stage,kit,true);
+ const start=route.marks['Aurora-start'];
+ const j=playArcade(visitGarden(214,{},{spring:true}),route.tape.slice(0,start)),{s}=j,p=s.p;
+ const who=name=>world.children.find(o=>o.visible&&o.name===name);
+ const v=new T.Vector3(),r=new T.Vector3(),prior=[],ordinary=actor();
+ let count=0,late=0,miss=0,clear=Infinity;
+ for(const op of route.tape.slice(start,route.marks['Aurora-recognition'])){
+  if(typeof op==='string'){j.press(op);continue;}
+  const [ticks,...buttons]=op;
+  for(let i=0;i<ticks;i++){
+   const time=s.now,hp=p.hp,raised=p.guardCD;
+   playArcade(j,[[1,...buttons]]);
+   const e=s.enemies.find(q=>q.model==='Orchardist'),a=e?.attack;
+   if(!e||!s.fight||s.now===time||!['prune','bough'].includes(a?.id||e.prev))continue;
+   const parry=p.parryGlow>.423,guard=p.guard&&a?.stage==='wind'&&a.left<.09;
+   const behind=p.guard&&a?.stage==='live'&&Math.cos(e.a-Math.atan2(p.y-e.y,p.x-e.x))<0;
+   if(!(guard||parry||behind||p.parryGlow>.33))continue;
+   if(parry){
+    assert.equal(p.hp,hp);
+    count++;
+    if(e.prev==='bough'&&raised>.45)late++;
+   }
+   if(behind)miss++;
+   for(const reduced of [false,true]){
+    const center={x:p.x,z:p.y,w:26,depth:19};
+    cast.draw(s,reduced?0:s.now,{...center,room:s.id,mode:'play',h:15,center,phi:.75,theta:0,reduced});
+    const hero=who('Pilgrim'),enemy=who('Orchardist');
+    hero.updateMatrixWorld(true);enemy.updateMatrixWorld(true);
+    const blade=hero.getObjectByName('Moonblade'),shell=hero.getObjectByName('RiceGlaze');
+    const staff=enemy.getObjectByName('OrchardistArmR');
+    const points=staff.geometry.attributes.position;
+    const relative=shell.matrixWorld.clone().invert().multiply(staff.matrixWorld);
+    shell.geometry.computeBoundingBox();
+    shell.geometry.boundingBox.getSize(r).multiplyScalar(.5);
+    for(let k=0;k<points.count;k++){
+     v.fromBufferAttribute(points,k).applyMatrix4(relative).divide(r);
+     clear=Math.min(clear,v.length());
+    }
+    if(parry)assert.equal(springGuardSocket(blade,staff)?.gap,0);
+    if(behind)assert.ok(pin(staff,.697,1.461,.57).distanceTo(ordinary(e,reduced).tip)<1e-6);
+    const hand=pin(enemy.getObjectByName('PrunerWristR'));
+    const last=prior[+reduced];
+    if(last?.time===time)assert.ok(last.hand.distanceTo(hand)<.32,'接刀前手腕跳变');
+    prior[+reduced]={hand,time:s.now};
+   }
+  }
+ }
+ assert.ok(count>=6&&late&&miss);
+ assert.ok(clear>1);
+ t.diagnostic(count+' 次刀杖相接，杖面到壳心最小归一距离 '+clear.toFixed(3));
 });
 
 test('开场双脚站稳，低钩绕肩抬起，花掌相邀，减动和普通版保持原待机',t=>{

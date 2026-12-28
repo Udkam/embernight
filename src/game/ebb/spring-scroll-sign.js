@@ -27,7 +27,7 @@ function followKit({root,parts:m},q,age,body){
  if(!free)return;
  const yaw=root.rotation.y;
  const x=.37-dx-.12*Math.sin(yaw),z=-.46-dz-.12*Math.cos(yaw);
- const angle=martenArc(Math.atan2(x,z)-yaw);
+ const angle=Math.sign(root.scale.x)*martenArc(Math.atan2(x,z)-yaw);
  const side=Math.max(-1.83,Math.min(1.83,angle))*ease(.08,.34,Math.hypot(x,z));
  const look=free*ease(.023,.265,age),lift=ease(.09,.302,age)*(1-ease(.315,.557,age));
  const hear=free*ease(.006,.097,age)*(1-ease(.206,.49,age));
@@ -42,7 +42,7 @@ function followKit({root,parts:m},q,age,body){
  m.EarL.rotation.x+=.21*hear-.065*lift*look;
  m.EarR.rotation.x+=.13*hear+.05*look;
  for(const eye of [m.SeedL,m.SeedR]){
-  eye.position.x+=.0026*side*look;
+  eye.position.x+=.0026*side*look*Math.sign(m.Visor.scale.x);
   eye.position.y+=.003*lift*look;
  }
 }

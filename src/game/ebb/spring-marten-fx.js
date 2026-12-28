@@ -2,6 +2,9 @@ import {chargeReady} from '../catalog.js';
 import {handJoints,moonCut,sample} from '../moonblade-trail.js';
 import {martenMotion} from './marten-motion.js';
 import {dashBlink,hookSlam,martenDash,martenImpacts} from './spring-marten-fx-dash.js';
+import {slipChance} from './spring-slip.js';
+import {slipPetals,slipRing} from './spring-marten-fx-slip.js';
+import {hook,bevelPoint,pinBlade,swordWake} from './spring-blade-ink.js';
 
 const {min,max,sin,cos,PI,hypot,abs,ceil}=Math;
 const unit=x=>max(0,min(1,x));
@@ -14,12 +17,31 @@ const toward=(p,q,u,c,a)=>[p.x+(q.x-p.x)*u,p.y+(q.y-p.y)*u,p.z+(q.z-p.z)*u,c,a];
 const extra=new Set(['chase','lift','dive','cleave','quake','undertow']);
 const single=key=>moonCut(key)||extra.has(key);
 const playerCut=f=>f.kind==='cut'&&!f.enemy&&!f.sickle&&f.index===0&&single(f.key);
-const replaced=f=>playerCut(f)||dashBlink(f)||hookSlam(f);
+const wheelCut=f=>f.kind==='cut'&&!f.enemy&&f.sickle&&f.key==='wheel';
+const replaced=f=>playerCut(f)||dashBlink(f)||hookSlam(f)||slipRing(f);
 
-// Cutting edge in Moonblade space, from billhook() in spring_marten.py.
-// Run the gilding up the actual curve. The HUD owns the full-charge ring.
-const hook=[[.404,-.07],[.531,-.106],[.734,-.123],[.931,-.082],[1.093,.001],
-  [1.226,.038],[1.328,.059],[1.461,.103],[1.615,.209],[1.732,.357],[1.801,.498]];
+const spur=bevelPoint(1.41,.451),spine=bevelPoint(1.226,.248);
+
+// Replace the wide inner wash with a short, tapered return on the back
+// of the hook. Leave clear air between this stroke and the longer tip.
+function backhand(path,key,trace,dye,gain,quiet,detail,ink){
+  const end=path.length-1;
+  const count=min(end,quiet?2:!detail?3:key==='draw'?4:key==='lift'?6:5);
+  let prev;
+  for(let i=0;i<=count;i++){
+    const q=path[end-count+i],a=spur(q),b=spine(q),u=i/count;
+    const width=(.26+.74*sin(PI*u))*(quiet?.23:.34);
+    const power=gain*ease(u*2.23);
+    const row=[at(a,rice,.89*power),toward(a,b,width,white,.21*power),
+      toward(a,b,width*1.86,ink,0)];
+    if(prev){
+      trace.ribbon(prev[0],prev[1],row[0],row[1]);
+      if(!quiet)dye.ribbon(prev[1],prev[2],row[1],row[2]);
+    }
+    prev=row;
+  }
+}
+
 function gild(arm,place,trace,charge,gain,still){
   const u=unit(charge/chargeReady),ready=charge>=chargeReady;
   const pulse=still||!ready?0:1-ease((charge-chargeReady)/.095);
@@ -55,11 +77,14 @@ function gild(arm,place,trace,charge,gain,still){
 
 // For actions outside moonSampler's four combat strokes, replay just the
 // actual pivots of the weapon and supporting legs. Never rewind the actor.
-function history(hero,hand,pose,place,p,t,frame){
-  const g=p.swing,beat=g.beats[0],quiet=frame.reduced;
-  const back=quiet?.033:g.key==='lift'?.102:g.key==='quake'?.087:moonCut(g.key)?.069:.079;
-  const start=max(g.t-back,beat-(moonCut(g.key)?.037:back*.72),g.faceAt||0,0);
-  const n=quiet?3:min(frame.quality===0?5:11,max(3,ceil((g.t-start)*120)));
+function history(hero,hand,pose,place,p,t,frame,index){
+  const g=p.swing,beat=g.beats[index],quiet=frame.reduced;
+  // The planted turn decelerates into beat two. Reach farther back there,
+  // but stop short of the change of direction before the returning edge.
+  const steps=g.key==='wheel'?(quiet?2:index===1?8:5):0;
+  const back=steps?steps/120:quiet?.033:g.key==='lift'?.102:g.key==='quake'?.087:moonCut(g.key)?.069:.079;
+  const start=max(g.t-back,steps?0:beat-(moonCut(g.key)?.037:back*.72),g.faceAt||0,0);
+  const n=steps?min(steps,frame.quality===0?5:8):quiet?3:min(frame.quality===0?5:11,max(3,ceil((g.t-start)*120)));
   const swing={...g},body={...p,swing},path=[];
   for(let i=0;i<n;i++){
     const at=start+(g.t-start)*i/n,ago=(g.t-at)/(g.scale||1);
@@ -69,7 +94,7 @@ function history(hero,hand,pose,place,p,t,frame){
     if(!q.tracked||q.pose?.swing?.key!==g.key)continue;
     body.x=q.x;body.y=q.y;body.z=q.z;body.floor=q.floor;
     body.a=q.yaw;body.charge=q.charge;body.hurt=q.hurt;
-    swing.t=at;swing.beat=at<beat?0:1;
+    swing.t=at;swing.beat=at<beat?index:index+1;
     pose(hand,body,quiet?t:t-ago,p,ago,quiet);
     path.push(sample(hand.parts.Moonblade,place));
   }
@@ -79,36 +104,28 @@ function history(hero,hand,pose,place,p,t,frame){
 
 // A cut has two separated strokes: the outer bevel on the tip, and the
 // darker swash in from the belly. The middle is left open over enemy tells.
-function crescent(path,f,trace,dye,gain,quiet,detail){
+function crescent(path,f,trace,dye,gain,quiet,detail,slip,frame,s){
   const lift=f.key==='lift',heavy=f.key==='quake'||f.key==='cleave'||f.key==='dive';
-  const gold=heavy||f.tone==='gold',rim=gold?brass:jade,edge=gold?rice:white;
+  const wheel=f.key==='wheel',reverse=f.key==='draw'||f.key==='dive'||lift&&slip;
+  const gold=heavy||f.tone==='gold'||lift&&slip,rim=gold?brass:jade,edge=gold||wheel&&f.index===2?rice:white;
   const ink=gold?umber:malachite;
-  const width=quiet?.126:lift?.347:heavy?.372:f.heavy?.316:.245;
-  let last;
-  for(let i=0;i<path.length;i++){
-    const {tip,belly,heel}=path[i],u=i/(path.length-1);
-    const open=sin(PI*u),weight=.081+.87*open+.29*u;
-    const w=width*weight,a=gain*ease(u*2.4);
-    const row=[at(tip,edge,.96*a),toward(tip,belly,.31*w,rim,.84*a),
-      toward(tip,belly,w,rim,.03*a),toward(tip,belly,w*1.37,ink,.61*a),
-      toward(tip,belly,w*2,ink,.44*a),toward(belly,heel,.32*open,ink,0)];
-    if(last){
-      trace.ribbon(last[0],last[1],row[0],row[1]);
-      trace.ribbon(last[1],last[2],row[1],row[2]);
-      if(!quiet){
-        dye.ribbon(last[3],last[4],row[3],row[4]);
-        dye.ribbon(last[4],last[5],row[4],row[5]);
+  if(!quiet)swordWake(path,f,dye,gain,reverse,gold,detail,trace,frame,s);
+  else {
+    // Keep the existing, narrow two-line read for reduced motion.
+    let last;
+    for(let i=0;i<path.length;i++){
+      const {tip,belly}=path[i],u=i/(path.length-1);
+      const w=.126*(.081+.87*sin(PI*u)+.29*u),a=gain*ease(u*2.4);
+      const row=[at(tip,edge,.96*a),toward(tip,belly,(reverse?.71:.31)*w,rim,.84*a),
+        toward(tip,belly,w,rim,.03*a)];
+      if(last){
+        trace.ribbon(last[0],last[1],row[0],row[1]);
+        if(!reverse)trace.ribbon(last[1],last[2],row[1],row[2]);
       }
+      last=row;
     }
-    if(detail&&f.heavy&&u<.82){
-      // A short split in the brush follows the rising belly on a lift.
-      const split=sin(PI*u/.82),v=(lift?.27:.12)+.23*(1-u);
-      row.push(toward(belly,heel,v,lift?rice:rim,a*split*.74),
-        toward(belly,heel,v+.108*split,rim,0));
-      if(last)trace.ribbon(last[6],last[7],row[6],row[7]);
-    }
-    last=row;
   }
+  if(reverse)backhand(path,f.key,trace,dye,gain,quiet,detail,ink);
 }
 
 // Draw into vapor's two existing batches. All sockets and history samples
@@ -123,21 +140,38 @@ export function springMartenFx(hero,pose,place){
     const gain=tell?.56:env.clash?.mark?.t<.11?.64:1;
     const g=p.swing,quiet=frame.reduced,detail=!quiet&&!tell&&frame.quality!==0;
     trace.base(0);dye.base(0);
-    if(!quiet)martenDash(s,trace,dye,gain,detail);
+    const choice=p.charge>=chargeReady?null:slipChance(s);
+    if(!quiet)martenDash(s,trace,dye,gain,detail,choice);
+    if(choice)slipPetals(p,choice,trace,dye,p.charge?gain*.64:gain,detail,quiet);
     const jumps=martenImpacts(s,trace,dye,gain,detail,quiet);
-    const skip=jumps?f=>replaced(f)||jumps.includes(f):replaced;
+    // The next contact can start while the previous .214 s cut is alive.
+    // Leave just the latest perimeter to vapor, even if a guard cancels.
+    const wheel=s.fx.findLast(wheelCut);
+    const skip=jumps||wheel?f=>replaced(f)||wheelCut(f)&&f!==wheel||!!jumps?.includes(f):replaced;
     if(p.charge>0)gild(arm,place,trace,p.charge,gain,quiet);
     if(g?.key==='quake'&&!g.beat)gild(arm,place,trace,chargeReady+.1+g.t,gain*.83,quiet);
-    if(p.dodge||!g?.beat||!single(g.key))return skip;
-    const f=s.fx.findLast(v=>playerCut(v)&&v.key===g.key);
+    if(p.dodge||!g?.beat)return skip;
+    const spin=g.key==='wheel';
+    if(spin?wheel?.index!==g.beat-1:!single(g.key))return skip;
+    const f=spin?wheel:s.fx.findLast(v=>playerCut(v)&&v.key===g.key);
     if(!f||hypot(f.x-p.x,f.y-p.y)>1.49||abs((f.floor||0)-(p.floor||0))>.584)return skip;
-    const age=g.t-g.beats[0],span=quiet?.078:f.heavy?.138:.111;
+    const age=g.t-g.beats[f.index],span=spin?(quiet?.051:.081):quiet?.078:f.heavy?.138:.111;
     if(age<0||age>=span)return skip;
     const arc=env.blade;
     const reuse=arc?.stroke===f.serial&&arc.path;
-    const path=reuse||history(hero,hand??=handJoints(hero),pose,place,p,t,frame);
+    const path=reuse||history(hero,hand??=handJoints(hero),pose,place,p,t,frame,f.index);
+    if(path.length<2)return skip;
     const power=reuse?arc.power:(1-ease((age/span-.47)/.53))*(quiet?.57:1);
-    crescent(path,f,trace,dye,power*gain*(f.hit?.83:1),quiet,detail);
+    if(!quiet&&f.hit)pinBlade(s,f,path,ago=>{
+      const q=martenMotion(p,ago,t);
+      if(!q.tracked||q.pose?.swing?.key!==g.key)return null;
+      const swing={...g,t:g.t-ago*(g.scale||1),beat:ago<=f.t?g.beat:g.beat-1};
+      const body={...p,swing,x:q.x,y:q.y,z:q.z,floor:q.floor,a:q.yaw,charge:q.charge,hurt:q.hurt};
+      hand??=handJoints(hero);
+      pose(hand,body,t-ago,p,ago,false);
+      return sample(hand.parts.Moonblade,place);
+    });
+    crescent(path,f,trace,dye,power*gain*(f.hit?.83:1),quiet,detail,g.slip,frame,s);
     return skip;
   };
 }

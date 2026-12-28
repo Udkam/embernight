@@ -11,19 +11,19 @@ const sides=['L','R'];
 
 // Project the silver grass front onto the actual heading, including a
 // backpedal. The short ear responds first, then the two hems and white tip.
-function breeze(f,m,weight,{expression:e,channels:c}){
+function breeze(f,m,weight,{expression:e,channels:c},sign){
   const {x,y:z,t,yaw}=m,[cx,cz]=f.field.center;
   const across=abs((x-cx)*windZ-(z-cz)*windX);
   const along=abs((x-cx)*windX+(z-cz)*windZ);
   const gust=weight*f.wind*ease(f.edge/1.2)*ease((7.5-across)/2)*ease((12-along)/2);
   if(!gust)return;
-  const side=windX*sin(yaw)-windZ*cos(yaw),ahead=windX*cos(yaw)+windZ*sin(yaw);
+  const side=sign*(windX*sin(yaw)-windZ*cos(yaw)),ahead=windX*cos(yaw)+windZ*sin(yaw);
   const air=lag=>gust*windFieldGust(x,z,t-lag);
   const ear=air(0);
   for(const key of sides){
     const rim=e['ear'+key],k=key==='R'?1:.73;
     rim[0]+=.11*ahead*ear*k;
-    rim[2]-=.16*side*ear*k;
+    rim[2]-=.16*side*sign*ear*k;
     // Each leaf is swept back further by the running pose. Bend across
     // its own length, keeping the knot and the shoulder absolutely still.
     const angle=(key==='R'?.54:.18)-e['silk'+key][1];
@@ -93,11 +93,11 @@ function stain(mesh,amount,pigment){
   hem.amount=amount;hem.pigment=pigment;
 }
 
-function wetStep(p,m,key,mesh,weight){
+function wetStep(p,m,key,mesh,weight,sign){
   const age=martenPlantAge(p,key,.26);
   if(!(age<.26)||m['lift'+key]>.001)return stain(mesh,0);
   // Same centre of support as the foot lock, in world X/Z.
-  const u=m['x'+key]+.102*sin(m['toe'+key]),v=m['z'+key]+.102*cos(m['toe'+key]);
+  const u=sign*(m['x'+key]+.102*sin(m['toe'+key])),v=m['z'+key]+.102*cos(m['toe'+key]);
   const x=m.x+u*sin(m.yaw)+v*cos(m.yaw),z=m.y-u*cos(m.yaw)+v*sin(m.yaw);
   const spot=springFieldAt(x,z);
   if(!spot?.wet||spot.floor>=-.36)return stain(mesh,0);
@@ -117,11 +117,12 @@ export function martenFields(parts,p,m,pose,act){
     (returning||!pose.strike&&!pose.parry&&!pose.charge);
   const weight=free?ease(m.relaxed)*(1-m.land)*(1-(pose.sight?.strength||0)):0;
   const field=weight>0&&springFieldAt(m.x,m.y);
-  if(field?.wind)breeze(field,m,weight,act);
+  const sign=Math.sign(parts.Visor.scale.x);
+  if(field?.wind)breeze(field,m,weight,act,sign);
   const water=field?.wet?weight*ease((-.36-m.floor)/.07):0;
   for(const key of sides){
     const mesh=parts['Ginkgo'+key];
-    if(water&&m['load'+key])wetStep(p,m,key,mesh,water);
+    if(water&&m['load'+key])wetStep(p,m,key,mesh,water,sign);
     else stain(mesh,0);
   }
 }

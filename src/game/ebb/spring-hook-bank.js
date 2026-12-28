@@ -20,6 +20,8 @@ function pitch(joint,amount){
   // joint. The palm and every point on its handle travel together.
   joint.parent.getWorldQuaternion(inverse).invert();
   delta.copy(axis).applyQuaternion(inverse);
+  // An axial vector changes handedness through the puppet's reflection.
+  if(joint.parent.matrixWorld.determinant()<0){delta.y*=-1;delta.z*=-1;}
   joint.quaternion.premultiply(turn.setFromAxisAngle(delta,amount)).normalize();
 }
 

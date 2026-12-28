@@ -51,7 +51,11 @@ function cutTiming(g,weight){
     g.key==='dive'||g.key==='execute'||g.key==='tide');
   const high=overhead?weight*(1-ease((g.t-g.beats[0]+.065)/.062)):0;
   const gather=overhead?weight*ease((g.t-g.beats[0]-.018)/.057):0;
-  return {draw:draw*weight,extend:extend*weight,release:release*weight,high,gather,coil:coil*weight};
+  // Slip the cheek past the raised guard before pulling the arm down.
+  // Follow the real beat, including an outgoing cut underneath a dodge.
+  const cheek=overhead&&(g.key==='quake'||g.key==='cleave')?
+    weight*hold(g.t-g.beats[0],-.142,-.049,-.006,.087)*(g.key==='quake'?1:.71):0;
+  return {draw:draw*weight,extend:extend*weight,release:release*weight,high,gather,coil:coil*weight,cheek};
 }
 
 // Leave the chipped ear free to listen before the head follows. A full
@@ -72,18 +76,21 @@ function sightWeight(p,pose,m,story,run,effort,prior){
   // The gait still has residual speed for 137 ms after the feet stop.
   // Recover from accepted stationary time. A second tap can reset start
   // before the previous release ends, so sample the weight *before* each
-  // launch in the last 102 ms. This needs no history reads at rest.
+  // launch in the last 132 ms. This needs no history reads at rest.
   const ready=(sample,age)=>sample.moving||sample.speed>.05?0:
     sample.idle+.01<age?ease(sample.idle/.22):1;
   let still=m.tracked?ready(m,q.age):run||m.moving||p.speed>.05||m.speed>.05?0:1;
-  if(m.tracked&&m.start>0){
-    const launch=.102;
+  const launch=.132;
+  if(m.tracked&&m.launchAge<launch){
     let ago=0,sample=m;
-    while(sample.start>0){
-      ago+=(1-unit(sample.start))*launch+1/120;
+    while(sample.launchAge<launch){
+      ago+=max(.001,sample.launchAge);
       if(ago>=launch)break;
       sample=prior(ago);
-      still=max(still,ease(1-ago/launch)*ready(sample,q.age-ago));
+      // Unfold the elbow at a nearly uniform speed through the middle of
+      // the transfer. The torso is already pivoting fastest at that point.
+      const u=1-ago/launch;
+      still=max(still,(.46*u+.54*ease(u))*ready(sample,q.age-ago));
     }
   }
   const distance=Math.hypot((p.x??q.x)-q.x,(p.y??q.z)-q.z);
@@ -110,11 +117,11 @@ function watchSpring(p,q,w,head,arm,c,e){
   c.clavicleL[0]-=.075*shoulder;
   c.clavicleL[1]+=.19*shoulder+.054*push;
   c.clavicleL[2]+=.15*inhale-.147*shoulder;
-  // Fold in below the collar. Lead out with the elbow so the opening
-  // paw clears the porcelain cheek even when seen from behind the ferry.
-  arm[0]-=.213*cup+1.208*lift+.054*push;
-  arm[1]-=.163*cup+.43*lift;
-  arm[2]-=.305*cup+.716*lift+.058*push;
+  // Lead with the elbow to clear the porcelain cheek. Keep the open
+  // palm forward of the collar even after the push subsides.
+  arm[0]-=.213*cup+1.208*lift+.054*push-.165*shoulder;
+  arm[1]-=.163*cup+.43*lift+.13*shoulder;
+  arm[2]-=.305*cup+.716*lift+.058*push-.18*shoulder;
   c.forearmL[0]+=-.977*cup+.273*extend;
   c.forearmL[1]-=.353*cup+.653*extend;
   c.forearmL[2]+=.332*cup+.334*extend;
@@ -139,7 +146,7 @@ function watchSpring(p,q,w,head,arm,c,e){
   // Look down the empty palm, then up to the gold fissure on the lower
   // limb in spring-elder.js. The eyes lead; never rotate the player's aim.
   const dx=256.1-(p.x??q.x??256.1),dz=-166.18-(p.y??q.z??-91);
-  const bearing=(p.a??-PI/2)-Math.atan2(dz,dx);
+  const bearing=Math.atan2(dz,dx)-(p.a??-PI/2);
   const yaw=limit(Math.atan2(sin(bearing),cos(bearing)),.63);
   const pitch=min(.39,max(.14,Math.atan2(13.15-(p.floor??q.ground??0)-1.37,Math.hypot(dx,dz))));
   const down=w*hold(t,.15,.48,.9,1.26);
@@ -166,7 +173,7 @@ export function martenPerformance(p,t,pose={},motion=null,past=null,story=null){
   const dash=m.dash??unit((p.dodge?.t??(p.dodge===true ? .083 : 0))/.179);
   const rush=max(pose.roll||0,hold(dash,0,.21,.68,1));
   const grip=m.entry?strike+parry+charge:max(strike,parry,charge);
-  const effort=unit(max(grip,rush,ouch,end));
+  const effort=unit(max(grip+(m.descent?pose.tuck||0:0),rush,ouch,end));
   const free=1-effort;
   const stride=run*free;
   const lift=(.79*cos(phase)+.21*limit((m.loadL??0)-(m.loadR??0)))*stride;
@@ -180,7 +187,8 @@ export function martenPerformance(p,t,pose={},motion=null,past=null,story=null){
   const turn=-limit(m.turn||0);
   const pivot=max(abs(turn),transfer(m.pivot||0))*free;
   const follow=turn*(1-.72*effort);
-  const redirect=sin((m.dashDir??m.yaw??0)-(m.yaw??0))*ease((dash-.67)/.28)*rush;
+  // The travel bearings remain in game space even on the reflected rig.
+  const redirect=sin((m.dashDir??m.yaw??0)-(m.yaw??0))*(pose.sample?.display?-1:1)*ease((dash-.67)/.28)*rush;
   const breath=sin(time*2.573);
   const idle=max(0,m.idle??time);
   const rest=free*(1-run)*ease((idle-.16)/.36)*(1-pivot);
@@ -203,12 +211,13 @@ export function martenPerformance(p,t,pose={},motion=null,past=null,story=null){
   const ripple=(story?.follow??0)*acting;
   const g=p.swing;
   const inherited=pose.inherited||0;
-  let {draw,extend,release,high,gather,coil}=cutTiming(g,strike-inherited);
+  let {draw,extend,release,high,gather,coil,cheek}=cutTiming(g,strike-inherited);
   if(inherited){
     const previous=cutTiming(m.entry.from.swing??m.entry.cut?.from.swing,inherited);
     draw+=previous.draw;extend+=previous.extend;
     release+=previous.release;high+=previous.high;gather+=previous.gather;
     coil+=previous.coil;
+    cheek+=previous.cheek;
   }
   // Only a confirmed contact checks the follow-through. An empty cut
   // carries through. The body absorbs the blow after the actual beat.
@@ -299,9 +308,9 @@ export function martenPerformance(p,t,pose={},motion=null,past=null,story=null){
 
   const prior=age=>past?.(age)??m;
   const near=prior(.03),mid=prior(.065),far=prior(.11),last=prior(.155);
-  // Idle resets on the first travelling tick. Recover the interrupted
-  // glance from just before the 102 ms launch and let it fade on that beat.
-  const leave=!idle&&far.idle>1?ease(m.start||0):0;
+  // Finish a single look on the way out, even if the player immediately
+  // stops again. Do not fetch a second glance from the delayed cloth.
+  const leave=m.departure?1-ease((m.t-m.departure.at)/.121):0;
   const sight=sightWeight(p,pose,m,story,run,effort,prior);
   // A second stop can reset the brake while the first is still loaded.
   // Carry it through the free elbow only as the palm rejoins the stride.
@@ -314,7 +323,7 @@ export function martenPerformance(p,t,pose={},motion=null,past=null,story=null){
     }
   }
   const curious=pose.fight||story?0:max(rest,leave*free)*(1-sight);
-  const phrase=(leave?far.idle+.11:idle)%8.51;
+  const phrase=(leave?m.departure.idle:idle)%8.51;
   const peek=curious*hold(phrase,1.57,1.63,2.22,2.36);
   const look=curious*hold(phrase,1.63,1.88,2.23,2.62);
   const listen=curious*hold(phrase,1.41,1.47,1.67,1.88);
@@ -331,6 +340,10 @@ export function martenPerformance(p,t,pose={},motion=null,past=null,story=null){
       (home ? .105 : .322)*look-.045*step)+.361*glance-.084*recoil-.126*reach+.11*ripple,
     tilt-.136*ouch+.174*parry+.146*hide-.113*recoil-.193*touch+.071*echo-.081*sideHit-.17*duck
   ];
+  // Let the ear on the free side dip. Keep the blade, its recorded path
+  // and the grip fixed, even when the blow is interrupted mid-lift.
+  head[0]-=.087*cheek*detail;
+  head[2]+=.184*cheek*detail;
   const armL=[
     (.186+.76*swing+.42*strike+.23*hide)*(1-parry)-1.136*parry-.842*open-.339*land-
       .96*touch-.84*reach+.155*returning-.17*check,
@@ -429,5 +442,5 @@ export function martenPerformance(p,t,pose={},motion=null,past=null,story=null){
     ]);
   }
   if(sight)watchSpring(p,pose.sight,sight,head,armL,channels,expression);
-  return {channels,expression,head,armL,armR,mantle,crouch,bank,skim};
+  return {channels,expression,head,armL,armR,mantle,crouch,bank,skim,sight};
 }

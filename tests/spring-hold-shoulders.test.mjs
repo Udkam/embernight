@@ -23,7 +23,8 @@ const cast=mount(scene,base,light,stage,kit,true);
 const trial=()=>visitGarden(214,{}, {spring:true});
 
 // Measure the final joint positions after the actor's lean, roll and all
-// parent rotations. Positive yaw puts the left shoulder ahead along +Z.
+// parent rotations. The right-handed traveller faces +Z with its right
+// shoulder at -X. Positive world yaw puts the right shoulder ahead.
 function measure(s,reduced=false){
   const center={x:s.p.x,z:s.p.y,w:26,depth:19};
   cast.draw(s,s.now,{...center,room:s.id,mode:'play',h:15,center,phi:.75,theta:0,reduced});
@@ -31,8 +32,11 @@ function measure(s,reduced=false){
   const point=name=>hero.getObjectByName(name).getWorldPosition(new T.Vector3());
   const across=key=>point(key+'R').sub(point(key+'L'));
   const hip=across('Thigh'),arm=across('Arm'),hand=across('Wrist');
-  const ahead=v=>hip.z*v.x-hip.x*v.z;
-  return {yaw:Math.atan2(ahead(arm),hip.x*arm.x+hip.z*arm.z),reach:ahead(hand)/Math.hypot(hip.x,hip.z)};
+  const forward=new T.Vector3().crossVectors(new T.Vector3(0,1,0),hip).normalize();
+  const yaw=Math.atan2(hip.z*arm.x-hip.x*arm.z,hip.x*arm.x+hip.z*arm.z);
+  // HOLD records left hand minus right along travel. Use that same order
+  // for the shoulder swing, keeping world yaw for the signed turn test.
+  return {yaw,leftLead:-yaw,reach:-hand.dot(forward)};
 }
 
 function correlation(x,y){
@@ -57,7 +61,7 @@ test('the assembled shoulders and wrists follow the recorded gait in both motion
       poses[1].push(measure(s,true));
     }
     const spans=poses.map((frames,reduced)=>{
-      const yaw=frames.map(f=>f.yaw),reach=frames.map(f=>f.reach);
+      const yaw=frames.map(f=>f.leftLead),reach=frames.map(f=>f.reach);
       const chest=correlation(shoulders,yaw),hands=correlation(wrists,reach);
       t.diagnostic('input '+input+', reduced '+!!reduced+', shoulder '+chest.toFixed(3)+', wrist '+hands.toFixed(3));
       assert.ok(chest>.88&&hands>.88,'the final shoulder line or arm swing lost its phase');

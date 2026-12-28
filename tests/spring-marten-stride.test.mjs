@@ -58,6 +58,69 @@ function wait(j,n,input={}){
   for(let i=0;i<n;i++)j.step(input);
 }
 
+test('阿缺朝四方停步，按眼睛朝向验右手持钩、左爪提灯，缺耳留在原侧',()=>{
+  for(const [x,y] of [[1,0],[0,-1],[-1,0],[0,1]]){
+    const j=trial();
+    wait(j,116,{x,y,digital:true});
+    wait(j,144);
+    for(const reduced of [false,true]){
+      const {hero}=draw(j,reduced);
+      // Do not derive handedness from authored bone names or local scale.
+      const at=k=>hero.getObjectByName(k).getWorldPosition(new T.Vector3());
+      const eyes=at('HoneyR').lerp(at('HoneyL'),.5);
+      const forward=eyes.sub(at('Visor')).setY(0).normalize();
+      assert.ok(forward.dot(new T.Vector3(x,0,y))>.89);
+      const right=forward.cross(new T.Vector3(0,1,0));
+      const side=k=>at(k).sub(hero.position).dot(right);
+      assert.ok(side('WristR')>.22&&side('Moonblade')>.22);
+      assert.ok(side('WristL')<-.26&&side('EarR')<-.15);
+      const lamp=stage.parts[j.s.tide.route==='turn'?'ServiceLamp':'TideWick'];
+      const grip=lamp.getObjectByName('LampGrip').getWorldPosition(new T.Vector3());
+      assert.ok(grip.sub(hero.position).dot(right)<-.25);
+    }
+  }
+});
+
+test('疾行松手由前脚吃住重心，另一脚收步。停稳后观察与检刃随时让出输入',()=>{
+  const sides=new Set();
+  for(const ticks of [116,133]){
+    const j=trial(),p=j.s.p;
+    wait(j,ticks,{x:1,digital:true});
+    const stop=[p.x,p.y];
+    wait(j,16);
+    const loaded=martenMotion(p).brakeLeg;
+    sides.add(loaded);
+    const support=loaded>0?'HeelR':'HeelL',free=loaded>0?'HeelL':'HeelR';
+    const marks=()=>{
+      const {hero}=draw(j);
+      const at=k=>hero.getObjectByName(k).getWorldPosition(new T.Vector3());
+      return {a:at(support),b:at(free),h:hero.position.y};
+    };
+    const braced=marks();
+    wait(j,11);
+    const step=marks();
+    assert.ok(step.a.distanceTo(braced.a)<.002&&step.b.y>braced.b.y+.04);
+    wait(j,22);
+    const stood=marks(),start=pose(j);
+    assert.ok(stood.a.distanceTo(braced.a)<.002);
+    assert.ok(Math.abs(stood.b.y-braced.b.y)<.002&&stood.b.distanceTo(braced.b)>.09);
+    wait(j,161);
+    const quiet=marks(),motion={};
+    peaks(start,pose(j),motion);
+    assert.ok(quiet.h>braced.h+.022&&motion.face>4&&motion.brush>.12);
+    wait(j,301);
+    const checked=marks(),atRest=pose(j);
+    assert.ok(checked.a.distanceTo(stood.a)<.002&&checked.b.distanceTo(stood.b)<.002);
+    assert.ok(start.blade.distanceTo(atRest.blade)>.33);
+    assert.deepEqual([p.x,p.y],stop);
+    assert.deepEqual(pose(j),atRest);
+    j.press('light');
+    j.step({});
+    assert.equal(p.swing?.key,'cut');
+  }
+  assert.equal(sides.size,2);
+});
+
 test('首个静止采样同刻重设出生朝向，随后停顿不改转身和肩部滞后',()=>{
   const j=trial(),{s}=j,{p}=s;
   p.a+=Math.PI/3;

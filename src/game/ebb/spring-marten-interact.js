@@ -92,7 +92,7 @@ export function poseMartenInteract(hero,s,frame,body=s.p){
  const {root,parts:m}=hero;
  const t=quiet?.733:ask?.time??time;
  const step=rackStep(root,kind,t,release,weight);
- const side=page?pageBearing(root,kind):bearing(q,action,root.rotation.y);
+ const side=page?pageBearing(root,kind):Math.sign(root.scale.x)*bearing(q,action,root.rotation.y);
  const g=gesture(kind,t,quiet?0:release,side,quiet);
  if(g.work)frame.lampStow=ask?.stow??still*ease(0,.14,t)*(1-ease(end-.18,end,life));
  const latch=ease(.26,.58,frame.lampStow)*(ask?.recover??1);
@@ -126,7 +126,7 @@ export function poseMartenInteract(hero,s,frame,body=s.p){
  turn(m.Visor,head,g.nod-.091-.39*spine,.76*glance,g.tilt-.61*away);
  for(const key of eyes){
   const node=m[key],rest=node.userData.rest;
-  node.position.x+=eye*(rest[0]+.0043*glance-node.position.x);
+  node.position.x+=eye*(rest[0]+.0043*glance*Math.sign(m.Visor.scale.x)-node.position.x);
   node.position.y+=eye*(rest[1]-.0048*g.nod-node.position.y);
  }
  m.EarL.rotation.x+=g.ear*ear;

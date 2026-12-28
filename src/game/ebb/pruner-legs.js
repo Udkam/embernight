@@ -57,13 +57,17 @@ function leg(pelvis,root,side){
   // advances. The toe rolls in the air and is flat again at contact.
   const advance=side>0?stance:0;
   const step=gait&&(side<0?gait.left:gait.right);
-  const rise=(step?step.lift*gait.lift:Math.max(0,side*lift))+.042*Math.sin(Math.PI*advance);
+  const rise=(step?step.lift*gait.lift:Math.max(0,side*lift))+
+   (gait?.pivot?0:.042*Math.sin(Math.PI*advance));
   base.copy(thigh.position).applyMatrix4(root.model);
   target.set(foot.x+.066*advance,foot.y+rise-(side<0?heelDrop:0),foot.z+side*stride+.116*advance);
   if(step){
    const c=Math.cos(step.angle),s=Math.sin(step.angle);
-   target.x=c*foot.x+s*foot.z+step.dx+.066*advance;
-   target.z=c*foot.z-s*foot.x+step.dz+.116*advance;
+   // During a close turn the lead heel is already forward. Pivot the
+   // whole planted position, including the step taken on the first cut.
+   const x=gait.pivot?target.x:foot.x,z=gait.pivot?target.z:foot.z;
+   target.x=c*x+s*z+step.dx+(gait.pivot?0:.066*advance);
+   target.z=c*z-s*x+step.dz+(gait.pivot?0:.116*advance);
   }
   act?.take?.blend(tag,target);
   solve(base,target,pole,bend);

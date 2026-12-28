@@ -3,7 +3,7 @@
 import { reel } from './ebb/delta.js';
 import {gardenLight} from './ebb/garden-frame.js';
 import {carrierPortrait} from './ebb/carrier-portrait.js';
-import {springVertex,dawnWash} from './ebb/spring-light.js';
+import {springVertex,dawnWash,martenLight} from './ebb/spring-light.js';
 import {fieldCode,leafLight,morningFields} from './ebb/spring-sun.js';
 import {warmSpring} from './ebb/spring-warm.js';
 import { gallery,roomPlate,roomWorkPrint } from './ebb/murals.js';
@@ -31,6 +31,10 @@ const vertex = `
     varying vec3 faceSample;
   #endif
   varying vec3 paint, world, N;
+  #ifdef SPRING_MARTEN
+    attribute vec2 steelPath;
+    varying vec2 steel;
+  #endif
   varying vec2 ceramic;
   varying vec3 sun;
   uniform mat4 lightSpace;
@@ -45,6 +49,9 @@ const vertex = `
     #endif
     vec4 q = modelMatrix * vec4(localPoint,1.);
     paint = color.rgb;
+    #ifdef SPRING_MARTEN
+      steel=steelPath;
+    #endif
     #ifdef CARRIER_PORTRAIT
       faceSample=vec3(portraitUV,portraitMix.a);
     #endif
@@ -107,6 +114,9 @@ const paint = `
   uniform vec4 hearth[12];
   uniform float finalDay, river, printGain, gardenSun;
   varying vec3 paint, world, N, sun;
+  #ifdef SPRING_MARTEN
+    varying vec2 steel;
+  #endif
   varying vec2 ceramic;
   ${noise}
   float vis(vec2 a, float z) {
@@ -364,6 +374,9 @@ const paint = `
       strand+=vec3(.061,.044,.031)*(comb+.373)*root;
       strand+=vec3(.103,.066,.039)*pow(edge,3.)*(.364+.636*k);
       c=mix(c,strand,step(.073,across)*portraitFocus*.937);
+    #endif
+    #ifdef SPRING_MARTEN
+      ${martenLight}
     #endif
     vec3 hot=max(c-.711,vec3(0.));
     c=min(c,vec3(.711))+hot/(1.+hot*3.82);
@@ -739,6 +752,7 @@ export function lighting(renderer,spring=false) {
         quay: field(0),
       },
     });
+    if(spring&&kind===1)m.defaultAttributeValues.steelPath=[0,0];
     // The bank and path builders detach printGain after construction.
     // Omit dormant mural code only on that fixed, unprinted scenery.
     if(spring&&kind===0){

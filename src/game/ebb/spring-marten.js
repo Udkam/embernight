@@ -1,10 +1,17 @@
+import {Quaternion,Vector3} from '../../vendor/three.min.js';
 import {fitMartenRig,applyMartenRig} from './spring-rig.js';
 import {martenMotion,martenArc,posedStride} from './marten-motion.js';
 import {strideBody} from './spring-marten-stride.js';
+import {martenForm} from './spring-marten-forms.js';
+import {settleBody} from './spring-marten-rest.js';
+import {martenTail} from './spring-marten-tail.js';
 import {poseMartenPaws} from './marten-paws.js';
 import {martenPerformance} from './spring-performance.js';
 import {transferWeight} from './spring-marten-weight.js';
 import {bankHook} from './spring-hook-bank.js';
+import {fitGrip,gripPass,setGrip} from './spring-marten-grip.js';
+import {markSteel} from './spring-steel.js';
+import {swordArm} from './spring-marten-sword.js';
 import {martenFields} from './spring-marten-fields.js';
 import {walk,run as sprint,turnDelay} from './hold-stride.js';
 
@@ -36,10 +43,16 @@ export function fitMarten(nodes,kit,material){
     old.add(mesh.material);
     meshes.push(mesh);
   }
+  fitGrip(actor);
+  markSteel(actor.getObjectByName('PruningHook'));
   for(const mesh of meshes)mesh.material=material;
   for(const m of old)if(m!==material)m.dispose();
   const torso=actor.getObjectByName('Mantle');
   torso.userData.restHeight=torso.position.y;
+  for(const name of ['Mantle','ThighL','ThighR']){
+    const joint=actor.getObjectByName(name);
+    joint.userData.restX=joint.position.x;
+  }
   torso.userData.marten=true;
   nodes.Pilgrim=actor;
 }
@@ -71,7 +84,8 @@ export function expression(m,t,cues={}){
     else m['Silk'+tag].rotation.set(.063*sin(t*3.589+s)+.237*run,
       -.07*s-.71*run-.43*panic+.353*turn,.134*s+.123*sin(t*4.18-s)-.22*wind);
   }
-  const trailing=cues.stream??min(1,run*.94+.31*panic);
+  // A startled tail rises before it streams out behind the body.
+  const trailing=cues.stream??min(1,run*.94+.215*panic);
   const flare=min(1-trailing,cues.flare??(1-trailing)*max(panic,.46*wind));
   morph(m.WhiteTip,'Stream',trailing);
   morph(m.WhiteTip,'Flare',flare);
@@ -121,13 +135,33 @@ export function martenSample(p,t,context,display=false){
   // A short-turn recording shows that the shoulders trail the hips. Scene
   // bearings are PI/2 - yaw. Wrap the difference across the ±PI boundary.
   const angle=now.yaw-prior(turnDelay).yaw;
-  now.turnLag=max(-1,min(1,martenArc(angle)/.57));
+  now.turnLag=max(-1,min(1,martenArc(angle)/.57))*(display?-1:1);
   return {now,prior,display};
 }
 
 function addRotation(part,[x,y,z]){
   const r=part.rotation;
   r.set(r.x+x,r.y+y,r.z+z,r.order);
+}
+
+// Trail the long edge outside the hip in the moving actor's own frame.
+// Turn the hand and its attached blade together, including the historical
+// rig. Give the wrist back to the attack as the hand leaves the stride.
+const armBasis=new Quaternion(),turnHook=new Quaternion(),neutral=new Quaternion();
+const tip=new Vector3(),outward=new Vector3();
+function carryBlade(m,q,pose,free){
+  if(!q.tracked||!q.run||!free||pose.story||pose.inspect||pose.end||pose.sight?.active)return;
+  const w=min(1,1.32*q.run)*free*max(0,q.forward)*(1-.49*Math.abs(q.torque));
+  if(!w)return;
+  armBasis.copy(m.Mantle.quaternion).multiply(m.Spine.quaternion).multiply(m.Chest.quaternion)
+    .multiply(m.ClavicleR.quaternion).multiply(m.ArmR.quaternion).multiply(m.ForearmR.quaternion);
+  tip.set(0,.498,1.801).normalize().applyQuaternion(m.Moonblade.quaternion).applyQuaternion(m.WristR.quaternion);
+  const sweep=sin(2*Math.PI*q.phase-.23);
+  outward.set(.51+.084*sweep,.084+.161*sweep-.08*max(0,sweep),-.886)
+    .normalize().applyQuaternion(armBasis.invert());
+  turnHook.setFromUnitVectors(tip,outward);
+  const angle=neutral.angleTo(turnHook);
+  if(angle>1e-5)m.WristR.quaternion.premultiply(turnHook.slerp(neutral,1-w*min(1,1.15/angle)));
 }
 
 export function poseMarten(actor,p,t,edgeOnly,pose){
@@ -138,14 +172,22 @@ export function poseMarten(actor,p,t,edgeOnly,pose){
   // complementary weights so the blade stays full size across the handoff.
   // The dodge takes over the arm as the old cut fades. Only the remaining
   // cut weight contributes to blade length, never the dodge itself.
-  const effort=now.entry?min(1,strike+parry+charge+(pose.tuck||0)):max(strike,roll,parry,charge);
+  const effort=now.entry||now.descent?min(1,strike+parry+charge+(pose.tuck||0)):max(strike,roll,parry,charge);
   const {run}=now;
   const swing=now.armWave*run*now.forward;
   const free=1-max(effort,pose.ouch??0,end);
   const act=martenPerformance(p,t,{...pose,edgeOnly},
     {...now,turnLag:now.turnLag*free},prior,pose.story);
   transferWeight(act,now,pose,free);
-  if(pose.sample?.display)strideBody(act,now,pose,free);
+  if(pose.sample?.display){
+    strideBody(act,now,pose,free);
+    martenForm(act,p,now,pose);
+    settleBody(act,now,pose);
+    martenTail(act,now,pose,prior);
+  }
+  for(const joint of [m.Mantle,m.ThighL,m.ThighR]){
+    if(joint.userData.restX!=null)joint.position.x=joint.userData.restX+(act.shift||0);
+  }
   m.Mantle.position.y=m.Mantle.userData.restHeight+.013*sin(2.573*t)-.041*effort-.048*end;
   m.Mantle.rotation.x=lean+.07+.101*run+.69*end;
   m.Mantle.rotation.z+=-.047-.039*swing*(pose.reduced?.27:1);
@@ -167,7 +209,15 @@ export function poseMarten(actor,p,t,edgeOnly,pose){
     expression(m,t,act.expression);
   }
   applyMartenRig(m,act.channels,edgeOnly);
+  if(pose.sample?.display){
+    carryBlade(m,now,pose,free);
+    swordArm(m,p,now,pose,free);
+  }
   // On a bank the downhill hip stays low through recovery. Keep the
   // sheathed edge over the same surface after the attack clock expires.
   if(p.swing||now.entry?.from?.swing||pose.scroll&&!pose.fight)bankHook(m,pose.source||p);
+  if(!edgeOnly){
+    actor.gripFraction=gripPass(now,parry);
+    setGrip(m,actor.gripFraction);
+  }
 }

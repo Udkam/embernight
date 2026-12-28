@@ -115,7 +115,7 @@ function visiblePalm({hero,frame}){
     v.project(eye);
     return v.set((1+v.x)*width/2-.5,(1-v.y)*height/2-.5,v.z);
   };
-  const right=Math.max(...points(mesh('InkCoat')).map(v=>screen(v).x));
+  const left=Math.min(...points(mesh('InkCoat')).map(v=>screen(v).x));
   const palm=new Map();
   function sample(name){
     const part=mesh(name);
@@ -140,12 +140,12 @@ function visiblePalm({hero,frame}){
   }
   sample('ClawL');
   const total=palm.size;
-  for(const key of palm.keys())if(key%width<=right)palm.delete(key);
+  for(const key of palm.keys())if(key%width>=left)palm.delete(key);
   for(const name of ['GinkgoL','GinkgoR','SleeveL','RiceGlaze','FanCollar'])sample(name);
   return {seen:palm.size,total};
 }
 
-test('渡口北望时，空掌从收拢到推水，在画面右侧的两条飘带旁仍然可见',()=>{
+test('渡口北望时，空掌从收拢到推水，在画面左侧的两条飘带旁仍然可见',()=>{
   const j=trial();
   for(let i=0;i<96;i++)j.step();
   assert.equal(j.press('springSight'),true);

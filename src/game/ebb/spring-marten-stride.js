@@ -1,3 +1,5 @@
+import {boundBody} from './spring-marten-forms.js';
+
 // The command can turn instantly. The animal first searches with the eyes,
 // then turns over a support, with the brush following the pelvis. All angles
 // here are game bearings. This record also drives historical edge samples.
@@ -8,6 +10,7 @@ const arc=x=>{
   return abs(d)>PI-1e-7?PI:d;
 };
 const smooth=u=>u*u*(3-2*u);
+const ease=x=>smooth(max(0,min(1,x)));
 const follow=(x,y,k,dt)=>y+(x-y)*exp(-k*dt);
 const close=x=>abs(x)<.00001?0:x;
 
@@ -33,7 +36,7 @@ function crossStep(q,a,g,from,move){
   if(chain)q.chase=q.locked?1:max(0,a.chase-(q.t-a.t)*(g.target?11:2.7));
   if(q.leap){
     const diff=arc(q.yaw-from);
-    const dir=a.wind||-(g?.side||a.pose?.swing?.side||1);
+    const dir=a.wind||(g?.side||a.pose?.swing?.side||1);
     const angle=abs(diff)>PI-.38&&dir*diff<0?diff-2*PI*Math.sign(diff):diff;
     q.landing={at:a.t,from,angle,lead:a.stepLead};
   }else if(a.landing&&(chain||q.hurt)&&q.t-a.landing.at<.103)q.landing=a.landing;
@@ -48,7 +51,7 @@ function crossStep(q,a,g,from,move){
     return arc(base+(angle+adjust)*turn-from);
   }
   if(next&&g.t<next){
-    const side=g.beat%2?1:-1;
+    const side=g.beat%2?-1:1;
     const u=max(0,1-(next-g.t)/.092);
     q.fold=sin(PI*u);
     q.wind=side*u*u*(2.04-1.04*u)*(.18+2.08*q.chase);
@@ -72,6 +75,31 @@ export function recordStride(q,a,p,dt){
   q.pivotGoal=goal;
   let move=0;
   if(a){
+    // Take the departure axes before the first dash step changes heading.
+    // Keep them through the landing, including the early defensive cancel.
+    if(q.dash&&!a.dash){
+      const turn=arc(q.dashDir-from);
+      q.launch={at:q.t-q.dash*.179,side:sin(turn),reverse:max(0,-cos(turn)),
+        support:a.padloadL&&!a.padloadR?-1:a.padloadR&&!a.padloadL?1:a.phase>.25&&a.phase<.75?1:-1};
+    }else if(a.launch&&q.t-a.launch.at<.262&&!swing&&!q.hurt)q.launch=a.launch;
+    // Remember the final held look even when a tap lasts only one tick.
+    // A second tap must not restart a glance from an older history slot.
+    if(!q.idle&&a.idle>.16)q.departure={at:a.t,idle:a.idle};
+    else if(a.departure&&q.t-a.departure.at<.146)q.departure=a.departure;
+    // A guard is accepted in mid-air and sets physical height to zero.
+    // Finish the pre-existing landing with the feet while the wrist blocks.
+    if(a.dash&&!q.dash&&p.guard)q.descent={at:a.t-a.dash*.179,dir:a.dashDir};
+    else if(a.descent&&q.t-a.descent.at<.251&&!q.dash&&!swing&&!q.hurt)q.descent=a.descent;
+    if(q.hurt>a.hurt){
+      // An impact can arrive after travel for this tick, or pin the
+      // character against a wall. Use the accepted impulse in either
+      // case so that a moving target doesn't recoil along its old run.
+      const impulse=Math.hypot(p.kx||0,p.ky||0);
+      const angle=arc((impulse?atan2(p.ky,p.kx):q.travel)-from),across=sin(angle);
+      const power=clamp(impulse?impulse/14:q.speed/15);
+      q.impact={at:a.t,across,ahead:cos(angle),catchSide:across>=0?-1:1,
+        power,braced:!!a.pose?.guardTail};
+    }else if(a.impact&&q.t-a.impact.at<.43&&!q.dash&&!swing)q.impact=a.impact;
     // A change in command is applied immediately to travel. Speed up the
     // planted turn, then brake within the remaining arc. Carry angular
     // velocity through the wrap at +/- pi, even on a very short input.
@@ -96,7 +124,7 @@ export function recordStride(q,a,p,dt){
         // turn to the descending blade's arc doubles the tip velocity.
         // Keep the chosen branch when the aim passes through +/- pi.
         const turn=arc(q.yaw-from);
-        const cross=turn*(swing.side||1)>PI-.19;
+        const cross=turn*(swing.side||1)<-PI+.19;
         q.pivotGoal=link?a.pivotGoal+arc(q.yaw-a.pivotGoal):
           from+turn-(cross?2*PI*Math.sign(turn):0);
         const target=q.pivotFrom+(q.pivotGoal-q.pivotFrom)*(.71*u+.29*smooth(u));
@@ -137,6 +165,20 @@ export function recordStride(q,a,p,dt){
 // or a second draw of a paused character must never advance the turn.
 export function strideBeat(q){
   if(!q.tracked)return q;
+  if(q.handover)q.entry=q.handover;
+  if(q.descent){
+    const t=q.t-q.descent.at;
+    q.dash=t<.179?t/.179:0;
+    q.dashDir=q.descent.dir;
+    q.land=t<.166?ease((t-.125)/.041):max(0,1-(t-.166)/.085);
+    q.z=.211*sin(PI*min(1,t/.166));
+  }
+  if(q.impact&&!q.moving&&!q.pose){
+    const t=q.t-q.impact.at;
+    const {across,ahead,catchSide,power}=q.impact;
+    const weight=power*ease(t/.088)*(1-ease((t-.109)/.142));
+    q.skid={across,ahead,catchSide,weight,step:power*ease(t/.057)*(1-ease((t-.066)/.077))};
+  }
   q.yaw=q.bearing;
   q.run=.68*q.pulse+.32*q.carry;
   q.turn=q.torque;
@@ -160,12 +202,32 @@ export function strideBody(act,q,pose,free){
   }
   const amount=(pose.reduced?.46:1)*max(0,free+.65*(pose.roll||0));
   if(!amount)return;
+  boundBody(act,q,pose,free);
   const {channels,head,armR,mantle}=act;
   const lead=q.focus*amount,spin=q.torque*amount,drag=q.drag*amount;
   const turn=spin-drag,load=abs(turn);
   const transfer=(q.pulse-q.carry)*amount;
   const stride=q.run*(q.paceBlend-.55)*amount;
   const swing=q.armWave*stride;
+  // The loaded thigh crosses beneath the rib cage. Roll off that hip
+  // before the next foot reaches forward, with less bounce on a side step.
+  // Foot phase counts actual metres, including a tap that never reaches run.
+  const weight=q.run*amount*q.relaxed*(1-(pose.roll||0));
+  const phase=2*PI*q.phase;
+  const support=cos(phase)*weight,wind=sin(phase)*weight;
+  const wide=q.lateral*weight;
+  const hip=(.088*support-.052*wind)*q.forward+.143*wide;
+  const shift=.064*support-.059*wide+.128*q.torque*weight;
+  mantle[1]+=hip;
+  mantle[2]+=shift;
+  channels.spine[2]-=.52*shift;
+  channels.chest[1]-=1.33*hip;
+  channels.chest[2]-=.21*shift;
+  channels.clavicleR[1]-=.089*support*q.forward+.063*wide;
+  channels.forearmR[0]-=.12*weight+.096*wind*q.forward;
+  channels.wristR[2]+=.126*wide-.071*support;
+  armR[2]+=.085*support+.107*abs(wide);
+  act.crouch+=.023*abs(wide)+.017*weight*(.5+.5*cos(phase*2));
   // The eyes lead even on a planted pivot. Let the recorded shoulder
   // delay survive until there is a travelling step to carry the ribs
   // forward. Wind the chest with the arm only as weight transfers.
@@ -182,6 +244,11 @@ export function strideBody(act,q,pose,free){
   armR[1]+=.068*drag;
   act.crouch+=.024*load+.038*abs(transfer);
   if(!head)return;
+  head[1]+=.31*hip;
+  head[2]-=.31*shift;
+  channels.clavicleL[1]+=.101*support*q.forward-.056*wide;
+  channels.forearmL[0]-=.165*weight-.103*wind*q.forward;
+  act.expression.brush[1]-=.69*hip;
   head[0]-=.081*transfer+.025*stride;
   head[1]-=.232*lead-.104*drag;
   head[2]-=.084*spin;

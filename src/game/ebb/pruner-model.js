@@ -121,11 +121,13 @@ export function dressPruner(get){
  const solve=spring?bindSkeleton({boots,spine,head,leaves,fan,arms:limbs}):null;
  const nativeL=new Vector3(-.333,.356,.035),nativeR=new Vector3(.333,.356,.035);
  const pin=new Vector3(),inverse=spine.quaternion.clone();
- function arms(active,drop,trail,pivot,plant,crouch=0,attack=null,reduced=false,wake=0,flight=0){
+ function arms(active,drop,trail,pivot,plant,crouch=0,attack=null,reduced=false,wake=0,flight=0,brace=0,catchPole){
   // The pole slides through the fist as it leaves the ground. By the
   // charged hold, all three contacts are back at their measured sockets.
   const grip=min(1,max(0,active/.89)),weight=grip*grip*(3-2*grip);
-  const slide=.656*(1-weight);
+  // Leave the hook on its measured trajectory. The fist rides lower on
+  // the shaft between cuts and the flower sweeps out past the near elbow.
+  const slide=.656*(1-weight)*(1-.59*brace);
   fingers.position.y=slide;
   pin.set(.72,-1.159,.596).applyQuaternion(right.quaternion);
   right.position.set(.741,-1.015+.229*drop,.223).sub(pin).lerp(nativeR,weight);
@@ -136,6 +138,9 @@ export function dressPruner(get){
   }
   pin.set(-.714,-.261,.612).applyQuaternion(left.quaternion);
   left.position.set(-.648,.544-.327*drop,.256).sub(pin).lerp(nativeL,weight);
+  left.position.x-=.247*brace;
+  left.position.y-=.329*brace;
+  left.position.z+=.119*brace;
   if(flight){
    left.position.x-=.154*flight;
    left.position.y+=.429*flight;
@@ -148,6 +153,7 @@ export function dressPruner(get){
    right.position.add(pin);
    left.position.add(pin);
   }
+  catchPole?.();
   if(solve)solve(slide,trail,attack,reduced,wake);
   else{
    limbs[0](left,0,trail);

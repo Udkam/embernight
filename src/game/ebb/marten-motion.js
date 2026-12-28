@@ -1,6 +1,9 @@
 import {attackFacing} from '../readable-motion.js';
+import {bodyAxes} from './spring-marten-basis.js';
 import {recordWeight} from './spring-marten-weight.js';
 import {recordStride,strideBeat,handTime} from './spring-marten-stride.js';
+import {formPads,freeStep} from './spring-marten-forms.js';
+import {recordRest,gatherStep} from './spring-marten-rest.js';
 
 // Per-visit visual history. Only the fixed simulation step writes it. Pauses,
 // hit stop, reflections, wardrobe poses and extra draws cannot advance it.
@@ -24,7 +27,7 @@ const mix=(x,y,a)=>x+(y-x)*a;
 const approach=(x,y,dt,span)=>x+max(-dt/span,min(dt/span,y-x));
 
 // Angles here are game bearings: zero looks along world X. In the rig the
-// same heading looks along local +Z, with local +X on the right.
+// same heading looks along local +Z. Keep the input record in world axes.
 function sample(p,t,ago=0){
   const yaw=p.a||0,travel=p.drift??yaw,speed=p.speed||0;
   const dodge=p.dodge===true?.083:p.dodge?max(0,(p.dodge.t||0)-ago):0;
@@ -68,6 +71,7 @@ function advance(q,a,p,dt){
   q.turn=approach(a.turn,rate,dt,rate?.042:.127);
   q.pivot=max(0,a.pivot-dt/.155,unit(bend/PI),abs(q.turn));
   q.start=started?1:max(0,a.start-dt/.102);
+  q.launchAge=started?dt:min(.16,(a.launchAge??.16)+dt);
   q.brake=stopped&&!q.dash?1:max(0,a.brake-dt/.146);
   q.run=approach(a.run,moving?unit(q.speed/5):0,dt,moving?.086:.137);
   recordWeight(q,a,dt,started,stopped,martenArc(q.travel-a.travel));
@@ -108,11 +112,23 @@ function arms(q,a,p){
   const g=p.swing?.beats?.length?p.swing:null;
   q.glow=p.parryGlow||0;
   q.contact=!!g?.hit;
-  q.pose=g?{facing:attackFacing(p)??q.yaw,swing:{key:g.key,t:g.t,duration:g.duration,beats:g.beats,side:g.side}}:
+  q.pose=g?{facing:attackFacing(p)??q.yaw,swing:{key:g.key,t:g.t,duration:g.duration,
+    beats:g.beats,side:g.side,slip:g.slip,slipAngle:g.slipAngle,a:g.a}}:
     p.guard||p.guardTail?{guard:p.guard,guardTail:p.guardTail,guardCD:p.guardCD,guardHeld:p.guardHeld}:
     p.charge?{charge:p.charge}:null;
   if(!a)return;
   const prev=a.pose;
+  // A raised guard can go straight into a wind-up or a dodge. Save the
+  // last *accepted* grip, including a guard that was already coming down.
+  // The current action still owns the clock, aim and collision from tick 1.
+  const to=p.dodge?'dash':p.guard||p.guardTail?'guard':p.charge?'charge':null;
+  if(to){
+    const released=prev?null:a.entry;
+    const from=prev||released?.from;
+    if(from&&!from.swing&&(from.charge?'charge':'guard')!==to){
+      q.handover={to,from,at:a.t,release:released?a.t-released.at:0};
+    }else if(a.handover?.to===to&&q.t-a.handover.at<(to==='dash'?.083:.16))q.handover=a.handover;
+  }
   if(p.dodge){
     // Preserve the outgoing grip, including a cut still blending into its
     // successor. Heading and travel are still owned by the new dodge.
@@ -135,7 +151,7 @@ function arms(q,a,p){
 // Store the two ankle targets in actor space. An already loaded pad stays
 // on its world point until toe-off, even when the player is turning or the
 // simulation rounds a foot sound up to the next tick.
-function paw(q,a,key,side){
+function paw(q,a,key,side,display){
   const u=signed(q.pawPhase-(side>0?.5:0));
   const {lateral,forward}=q;
   const step=abs(u)*q.stride,across=abs(lateral);
@@ -146,15 +162,39 @@ function paw(q,a,key,side){
   const extension=step<=span?step:(span+.096*sin(PI*Math.sqrt(air)))*(1-ease((air-.31)/.69));
   const reach=out*extension*(q.moving?.76+.24*run:run);
   let x=side*.189-lateral*reach,z=.003+forward*reach+side*.093*q.split;
-  const tilt=(u>0?.54:-.235)*sin(PI*air)*run*forward;
+  let tilt=(u>0?.54:-.235)*sin(PI*air)*run*forward;
   let toe=side*.145,lift=swing*(.144*run+.084*turn*(1-run))+.074*q.lunge;
   let load=step<=span?1:0;
   if(!q.moving&&!q.dash&&turn<.01&&lift<.002)load=1;
   if(q.dash||q.z>.01||q.lunge>.002)load=0;
+  const arc=display&&!load&&freeStep(q,side,u,air);
+  if(arc){
+    x+=arc.x;z+=arc.z;
+    lift=max(0,lift+arc.lift);
+    tilt+=arc.tilt;toe+=arc.toe;
+  }
   // When a nearby target stops the approach, only the leading pad steps.
   // A committed leap or a full travelling lunge still has its flight arc.
   if(q.lead&&side!==q.lead&&!q.dash&&q.z<=.001&&q.speed<1.8){
     load=1;lift=0;
+  }
+  // Knockback can move the carrier farther than either planted ankle
+  // reaches. Skid on one pad and catch the fall on the other instead of
+  // locking, losing and replanting both pads on alternate ticks.
+  if(q.skid){
+    const {across,ahead,catchSide,weight,step}=q.skid;
+    const lead=side===catchSide;
+    const d=weight*(lead?.093:-.077);
+    x=side*.189-d*across;
+    z=.003+d*ahead;
+    lift=lead?.076*step:0;
+    if(a){
+      const dt=q.t-a.t;
+      lift=approach(a['lift'+key],lift,dt,.33);
+      tilt=approach(a['tilt'+key],0,dt,.061);
+    }
+    toe+=side*weight*.17;
+    load=0;
   }
   if(a){
     const dt=q.t-a.t;
@@ -199,9 +239,9 @@ function paw(q,a,key,side){
   q['tilt'+key]=load?0:tilt;q['lift'+key]=load?0:lift;
 }
 
-function stance(q,prev){
-  paw(q,prev,'L',-1);
-  paw(q,prev,'R',1);
+function stance(q,prev,display=false){
+  paw(q,prev,'L',-1,display);
+  paw(q,prev,'R',1,display);
   return q;
 }
 
@@ -210,16 +250,21 @@ function stance(q,prev){
 // around an older heading while it should be carrying the body.
 const padKeys=['x','z','toe','tilt','lift','load'].flatMap(k=>[k+'L',k+'R']);
 function recordPads(q,previous){
-  const pose=strideBeat({...q});
-  const prior=previous&&{...previous,yaw:previous.bearing};
+  const pose=bodyAxes(strideBeat({...q}));
+  // A reflected travelling plane reverses the projected world Z and
+  // bearing together. The pad then plants at the same world-space point.
+  pose.y=-q.y;pose.yaw=-pose.yaw;
+  const prior=previous&&{...previous,y:-previous.y,yaw:-previous.bearing};
   if(prior)for(const k of padKeys)prior[k]=previous['pad'+k];
-  stance(pose,prior);
+  stance(pose,prior,true);
+  formPads(pose,prior);
+  gatherStep(pose,prior);
   for(const k of padKeys)q['pad'+k]=pose[k];
 }
 export function posedStride(q){
-  if(q.pose?.swing?.key==='undertow')return q;
+  if(q.pose?.swing?.key==='undertow')return bodyAxes(q);
   if(q.tracked)for(const k of padKeys)q[k]=q['pad'+k];
-  return strideBeat(q);
+  return bodyAxes(strideBeat(q));
 }
 
 // A page crossing moves the local origin, not the running animal.
@@ -252,6 +297,7 @@ export function recordMartenMotion(p,t,scene){
     histories.set(p,h);
   }
   const q=sample(p,t);
+  q.launchAge=.16;
   q.tracked=true;
   q.leap=!!leap;
   // A boss keeps its identity while changing phase. Do not turn to
@@ -262,12 +308,20 @@ export function recordMartenMotion(p,t,scene){
   }
   q.recoil=q.hurt&&prev&&!reset?min(1,(prev.recoil||0)+dt/.056):q.hurt?1:0;
   arms(q,reset?null:prev,p);
+  // The return stroke, the turning lift and its descending counter end
+  // with the little finger nearest the guard. Pass the handle once, then
+  // keep it there through a chained dive. A cancel can reverse the pass.
+  const g=q.pose?.swing;
+  const reverse=g&&(g.key==='draw'||g.key==='dive'||g.slip)&&g.t<g.duration-.109;
+  const give=reverse?Math.min(.092,g.beats[0]*.84):g?.key==='finish'?.088:.104;
+  q.reverse=approach(reset?0:prev.reverse||0,reverse?1:0,reset?g?.t||0:dt,give);
   // Record accepted actions rather than held buttons. The field can then
   // catch the loose silk again over several ticks after a guard or cut.
   const braced=p.guard||p.guardTail||p.swing||p.charge||p.hurt||p.stun;
   q.relaxed=braced?0:reset?1:min(1,prev.relaxed+dt/.15);
   if(!reset)advance(q,prev,p,dt);
   recordStride(q,reset?null:prev,p,dt);
+  recordRest(q,reset?null:prev,p,scene,dt);
   recordPads(q,reset?null:prev);
   h.index=(h.index+1)%capacity;
   h.frames[h.index]=stance(q,reset?null:prev);

@@ -1,6 +1,9 @@
 import {installGroveWellTone} from './tide/grove-well-tone.js';
 import {fitMarten,martenSample,poseMarten} from './ebb/spring-marten.js';
+import {travellingFrame} from './ebb/spring-marten-basis.js';
+import {setGrip} from './ebb/spring-marten-grip.js';
 import {drawGrip} from './ebb/spring-marten-stride.js';
+import {wheelArc} from './ebb/spring-marten-wheel.js';
 import {cloneMarten} from './ebb/spring-rig.js';
 import {rootReady} from './ebb/nursery-way.js';
 import {springBeat,springPage} from './ebb/spring-beat.js';
@@ -75,6 +78,7 @@ import {pressGrip} from './ebb/spring-press-trial.js';
 import {rideSeal} from './ebb/spring-seal-grip.js';
 import {poseScrollSign} from './ebb/spring-scroll-sign.js';
 import {poseMartenInteract} from './ebb/spring-marten-interact.js';
+import {poseMartenPetal} from './ebb/spring-marten-petal.js';
 import {poseScrollBrush} from './ebb/spring-scroll-boat-brush.js';
 import {faintBrush} from './ebb/spring-ink-step.js';
 import { bells } from './contact.js';
@@ -90,7 +94,7 @@ const ease = (x) => {
   return x * x * (3 - 2 * x);
 };
 
-function motion(g) {
+function motion(g,hook) {
   const d = moves[g.key],
     t = g.t;
   const multi = g.key === 'flurry' || g.key === 'wheel';
@@ -104,6 +108,8 @@ function motion(g) {
   // follow-through until the return cut begins, even on a held hit frame.
   let side=d.side;
   let sweep=through(g.beats[0]);
+  const wheel=hook&&g.key==='wheel'?wheelArc(g,sweep):null;
+  if(wheel)sweep=wheel.sweep;
   if(g.key==='flurry') {
     const [a,b,c]=g.beats;
     const roll=(u,v)=>ease((t-u-.037)/max(.01,v-u-.08));
@@ -126,15 +132,19 @@ function motion(g) {
     lean = -0.201 + 0.688 * sweep;
     slash = twist * 0.572;
   }
-  const swivel = g.key === 'wheel' ? -2 * PI * g.beats.length * clamp(t / (g.duration - 0.056)) : 0;
+  const swivel = wheel?wheel.turn:g.key === 'wheel' ? -2 * PI * g.beats.length * clamp(t / (g.duration - 0.056)) : 0;
   return { slash, angle, lean, swivel, recover, lift, side };
 }
 function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=false, acting=null) {
   const { root, parts: m, mat } = actor;
   const sample=m.Mantle.userData?.marten?martenSample(p,t,acting,true):null;
   const now=sample?.now;
+  // A hit may clear the command before the clock resumes. Hold the grip
+  // from that exact sample through hit-stop, including a broken guard.
+  if(now?.tracked&&p.hurt&&!now.hurt&&!acting?.ago&&!acting?.inspect&&!acting?.story)
+    p={...p,...now.pose,hurt:0,z:now.z};
   const g = p.swing,
-    dash = p.dodge===true&&now?.tracked?{t:now.dash*.179}:p.dodge,
+    dash = now?.tracked&&(p.dodge===true||now.descent&&now.dash)?{t:now.dash*.179}:p.dodge,
     run = now?.run??clamp(p.speed / 5),
     swinger = now?.armWave??step?.swing??sin(p.walk * 2.68),
     swing = swinger * run;
@@ -160,11 +170,19 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
     head = 0.068 * sin(t * 0.965);
   const roll = !dash ? 0 : dash===true ? 1 :
     ease(dash.t/(now?.tracked ? .071 : .04))*ease((.179-dash.t)/(now?.tracked ? .078 : .055));
-  const raised = v => v.guardCD>0 ?
-    ease((.49-v.guardCD)/.054)*ease(max(v.guard,v.guardHeld?v.guardTail:0)/.059) : 1;
+  function raised(v,previous,age=0) {
+    if(!(v.guardCD>0))return 1;
+    // A rising cut is already travelling towards the guard. Keep that
+    // momentum through contact rather than holding a half-raised blade
+    // at the last pre-impact angle during a successful deflection.
+    const rising=previous?.key==='draw'||previous?.key==='lift';
+    const u=clamp((.489-v.guardCD+age)/.036);
+    const up=rising?mix(ease(u),u,.25):ease((.49-v.guardCD)/.054);
+    return up*ease(max(v.guard,v.guardHeld?v.guardTail:0)/.059);
+  }
   let parry=0,strike=0,inherited=0,tuck=roll;
   function cut(action,weight=1) {
-    const q = motion(action);
+    const q = motion(action,sample);
     let raise=now?.tracked?drawGrip(action):ease(action.t/min(.081,action.beats[0]*.618));
     // While running the hook is folded along the forearm. Let that
     // fold release before the elbow reaches full extension.
@@ -188,6 +206,11 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
     return go;
   }
   function block(parry) {
+    // Brake a previous wheel over the planted leg before crossing the
+    // blade. Preserve the first turn as the heel loads.
+    const prior=now?.entry?.cut||now?.entry;
+    if(parry&&prior?.from.swing?.key==='wheel')
+      spin*=1-ease((now.t-prior.at-.023)/.066);
     shoulder = mix(shoulder,-.284,parry);
     lean = mix(lean,.201,parry);
     arm = mix(arm,-.63,parry);
@@ -207,42 +230,7 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
     wrist = mix(wrist,-1.276,charge);
     head = mix(head,-shoulder*.642,charge);
   }
-  // Only the garden marten records an outgoing pose. Start a new action
-  // from that grip, using the very same curves as the live and sampled arm.
-  if(now?.entry){
-    const {from,at,cut:under}=now.entry;
-    const age=now.t-at,fade=g?1:1-ease(age/.109);
-    if(dash&&now.entry.dashTurn!=null){
-      // The dodge has already changed the game's heading. Unwind the last
-      // visible cut on the model, keeping both hands on the original arc.
-      const look=head;
-      const prior=under?cut(under.from.swing):0;
-      const last=cut(from.swing);
-      inherited=(last+prior*(1-last))*fade;
-      head=mix(look,head,fade);
-      const turn=now.entry.dashTurn+spin;
-      spin=(spin?Math.atan2(sin(turn),cos(turn)):turn)*fade;
-      tuck=min(roll,1-fade);
-    }else if(from.swing)inherited=cut(from.swing,fade);
-    else if(from.charge){
-      charge=clamp(from.charge*4)*fade;
-      drawBack(charge);
-    }else{
-      if(under)inherited=cut(under.from.swing,1-ease((now.t-under.at)/.109));
-      parry=raised(from)*(g?1:1-ease(age/.16));
-      if(now.glow>.26)parry=max(parry,ease(age/.029)*(1-ease((age-.032)/.128)));
-      block(parry);
-      inherited*=1-parry;
-    }
-  }
-  if (g) {
-    strike=cut(g);
-    if(now?.entry){parry*=1-strike;charge*=1-strike;inherited*=1-strike;}
-  } else if (brace) {
-    parry=raised(p);
-    block(parry);
-    inherited*=1-parry;
-  } else if (dash) {
+  function foldDash() {
     // Lift the edge off the floor first. Let the wrist fold in behind
     // the elbow without delaying the launch of either foot.
     const exit=now?.entry?.dashTurn!=null;
@@ -255,8 +243,56 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
     angle = mix(angle,-.273,exit?1-(1-tuck)**3:roll);
     neck = mix(neck,-.646,roll);
     wrist = mix(wrist,-1.11,fold);
+  }
+  // Only the garden marten records an outgoing pose. Start a new action
+  // from that grip, using the very same curves as the live and sampled arm.
+  if(now?.entry){
+    const {from,at,cut:under}=now.entry;
+    const age=now.t-at,held=g||now.handover,fade=held?1:1-ease(age/.109);
+    if(dash&&now.entry.dashTurn!=null){
+      // The dodge has already changed the game's heading. Unwind the last
+      // visible cut on the model, keeping both hands on the original arc.
+      const look=head;
+      const prior=under?cut(under.from.swing):0;
+      const last=cut(from.swing);
+      inherited=(last+prior*(1-last))*fade;
+      head=mix(look,head,fade);
+      const turn=spin-now.entry.dashTurn;
+      spin=(spin?Math.atan2(sin(turn),cos(turn)):turn)*fade;
+      tuck=min(roll,1-fade);
+    }else if(from.swing)inherited=cut(from.swing,fade);
+    else if(from.charge){
+      charge=clamp(from.charge*4)*fade*(1-ease((now.entry.release||0)/.109));
+      drawBack(charge);
+    }else{
+      if(under)inherited=cut(under.from.swing,1-ease((now.t-under.at)/.109));
+      parry=raised(from,under?.from.swing,now.glow>.26?age:0)*
+        (held?1-ease((now.entry.release||0)/.16):1-ease(age/.16));
+      if(now.handover?.to==='charge')parry*=1-ease(age/.16);
+      if(now.glow>.26)parry=max(parry,ease(age/.029)*(1-ease((age-.032)/.128)));
+      block(parry);
+      inherited*=1-parry;
+    }
+  }
+  if (g) {
+    strike=cut(g);
+    if(now?.entry){parry*=1-strike;charge*=1-strike;inherited*=1-strike;}
+  } else if (brace) {
+    if(now?.descent)foldDash();
+    parry=raised(p,now?.entry?.from.swing);
+    block(parry);
+    if(now?.descent)tuck*=1-parry;
+    if(now?.handover)charge*=1-parry;
+    inherited*=1-parry;
+  } else if (dash) {
+    foldDash();
+    if(now?.handover){
+      head=mix(head,.068*sin(t*.965),tuck);
+      parry*=1-tuck;charge*=1-tuck;
+    }
   } else if (p.charge) {
     drawBack(charge);
+    if(now?.handover)parry*=1-charge;
     inherited*=1-charge;
   }
   strike+=inherited;
@@ -272,9 +308,10 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
     lean+=work.reach*.191;
   }
   root.visible = true;
-  root.scale.setScalar(size);
+  if(sample)travellingFrame(root,size,m.Visor);
+  else root.scale.setScalar(size);
   const facing=now?.tracked&&!acting?.story&&!acting?.inspect?now.bearing:attackFacing(p);
-  root.rotation.set(0, turnToThree(facing) + spin, -end * 0.87, 'YXZ');
+  root.rotation.set(0, turnToThree(facing) + (sample?-spin:spin), -end * 0.87, 'YXZ');
   root.position.set(p.x, (p.floor || 0) + 0.029 + hop + (p.z || 0) - end * 0.28, p.y);
   m.Mantle.position.y = (m.Mantle.userData?.restHeight ?? .682) + (work?.loose ? .022:.028) * pulse - strike * .043 - end * .078 - (work?.load||0)*.037;
   m.Mantle.rotation.set(
@@ -287,7 +324,7 @@ function pilgrim(actor, p, t, size = 1, end = 0, work=null, step=null, edgeOnly=
   const sway=.156+.068*pulse+.16*run;
   m.ArmR.rotation.set(arm,reach,sway,'YXZ');
   if(sample){
-    const body=p.dodge===true&&now.tracked?{...p,z:now.z}:p;
+    const body=now.tracked&&(p.dodge===true||now.descent)?{...p,z:now.z}:p;
     poseMarten(actor,body,t,edgeOnly,{run,strike,inherited,roll,tuck,parry,charge,ouch,swing,lateral,forward,lean,head,shoulder,end,...acting,sample});
     if(!edgeOnly)mat.uniforms.flash.value=max(ouch*.746,p.parryGlow>.168?.327:p.blink>.28?.144+.14*sin(t*25):0);
     return;
@@ -789,6 +826,7 @@ export function mount(scene, model, light, stage, keeperKit, spring=false) {
     root.visible = true;
     const parts = {},
       mat = light.material(kind);
+    if (spring && name==='Pilgrim' && kind===1) mat.defines={...mat.defines,SPRING_MARTEN:1};
     if (spring && name==='Orchardist') mat.defines={...mat.defines,SPRING_PRUNER:1};
     if (spring && name==='Shanshui'){
       fitSpringScribe(root);
@@ -986,7 +1024,7 @@ export function mount(scene, model, light, stage, keeperKit, spring=false) {
   const pinSeal=spring?bindSealPrint(lowerSocket,place):null;
   function draw(s, t, frame) {
     page=frame.scroll||null;
-    let clash=null,sealPrint=null;
+    let clash=null,sealPrint=null,brushTip=null;
     const { center, mode, subject } = frame,
       x = center.x,
       z = center.z;
@@ -1099,6 +1137,7 @@ export function mount(scene, model, light, stage, keeperKit, spring=false) {
     pilgrim(hero,body,actorTime,subject?.scale||1,s.death?clamp(s.death/.68):0,
       opening?courierWeight(p):null,pace,false,acting);
     if(spring)poseMartenInteract(hero,s,frame,body);
+    if(spring)poseMartenPetal(hero,s,frame,body);
     if(grip)rideSeal(hero.root,grip,frame.reduced,hero.parts,p);
     if(frame.scroll)poseScrollSign(hero,frame.scroll,s.now,frame.reduced,body,stage.scrollTiles);
     if(spring){
@@ -1173,6 +1212,10 @@ export function mount(scene, model, light, stage, keeperKit, spring=false) {
       hero.parts.Moonblade.rotation.y = 0.269 + 0.721 * frame.ferry;
       hero.parts.Visor.rotation.x = 0.337 - 0.39 * frame.ferry;
     }
+    // A carried flower, a wall or a seat can still turn the hilt after
+    // the base pose. Close the same fingers around its final orientation.
+    if(spring&&(frame.ferry||page||frame.petalClasp||grip))
+      setGrip(hero.parts,hero.gripFraction);
     if (frame.give != null) {
       hero.parts.ArmR.rotation.x = -.291 - .744*sin(PI*frame.give);
       hero.parts.Visor.rotation.x = .157+.279*sin(PI*frame.give);
@@ -1204,7 +1247,7 @@ export function mount(scene, model, light, stage, keeperKit, spring=false) {
       }
       pilgrim(g, { ...p, floor: f.floor, a: f.a, x: f.x, y: f.y, dodge: true, swing: null }, t - f.t,1,0,null,null,false,spring?{...acting,source:p,ago:f.t}:null);
       if(!s.fight&&!s.cut&&!s.death)stoopAtCarrier(f,g);
-      g.mat.uniforms.fade.value = (spring?(i?.162:.224):.402) * (1 - f.t / f.time);
+      g.mat.uniforms.fade.value = (spring?(i?.079:.126):.402) * (1 - f.t / f.time);
       g.mat.depthWrite = false;
     });
     if ((!subject || frame.wardrobe) && p.clone > 0) {
@@ -1230,7 +1273,7 @@ export function mount(scene, model, light, stage, keeperKit, spring=false) {
       if(e.model==='SiltWarden'&&e.targetable===false)continue;
       const item = getActor(e);
       let pose = gesture(e);
-      if(spring&&e.model==='Orchardist')pose={...pose,prunerPartner:p};
+      if(spring&&e.model==='Orchardist')pose={...pose,prunerPartner:p,prunerBlade:hero.parts.Moonblade};
       if(grip&&grip.owner===e.id)pose={...pose,pressGrip:grip,pressTarget:p};
       if(e.model==='SiltWarden'||e.model==='StarSurveyor')pose=poleStarRead(s,e,pose);
       if(scale&&(e.id===scale.owner.id||e.id===scale.peer.id)){
@@ -1295,6 +1338,10 @@ export function mount(scene, model, light, stage, keeperKit, spring=false) {
       if(veil<.72)drawHeat(item, e, pose, windups, beams, bellHand);
       else item.mat.uniforms.wick.value.w=0;
       if(pinSeal&&e.model==='NailSeal')sealPrint=pinSeal(s,e,item);
+      if(spring&&e.model==='Shanshui'&&e.hp>0&&e.attack?.stage==='recover'){
+        item.root.updateMatrixWorld(true);
+        brushTip=lowerSocket(e,item.parts,place)?.tip;
+      }
       if(answer)lightAnswer(item,answer,beams,place);
       if(pose.mark)lightPoleStar(s,e,item,pose.mark,beams,place);
       if(e.model==='Ark' && e.hp) {
@@ -1580,7 +1627,7 @@ export function mount(scene, model, light, stage, keeperKit, spring=false) {
       lamps: glows,
       // The outer notch is on +X in the source sculpture.
       chippedRim:spring?hero.parts.EarR.localToWorld(chippedRim.set(.109,.192,.006)):null,
-      windups, falls, loads, blade, clash, martenFx, sealPrint,
+      windups, falls, loads, blade, clash, martenFx, sealPrint, brushTip,
     };
   }
   function facing() {

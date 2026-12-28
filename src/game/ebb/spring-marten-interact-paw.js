@@ -56,7 +56,7 @@ export function rackStep(root,kind,t,release,weight){
  const dx=shift*(high?-.14:.065);
  root.position.x+=dx*phase;
  root.position.z+=shift*phase;
- return {x:c*dx-s*shift,z:s*dx+c*shift,phase,turn:ease(.012,.243,shift)};
+ return {x:Math.sign(root.scale.x)*(c*dx-s*shift),z:s*dx+c*shift,phase,turn:ease(.012,.243,shift)};
 }
 
 // Two reachable folds on the actual curved hems of LetterHeld. Measured
@@ -78,7 +78,7 @@ export function pageBearing(root,kind){
  const x=point.x-root.position.x,z=point.z-root.position.z;
  // Bring the left shoulder round before reaching, even if the player
  // dashed behind the clamp. Keep both feet and player heading intact.
- const angle=martenArc(atan2(x,z)-root.rotation.y+(kind==='tie'?.94:hanging?.52:.23));
+ const angle=martenArc(Math.sign(root.scale.x)*(atan2(x,z)-root.rotation.y)+(kind==='tie'?.94:hanging?.52:.23));
  return min(1,hypot(x,z)/.24)*max(-1.53,min(1.53,angle));
 }
 

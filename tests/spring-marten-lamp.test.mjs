@@ -179,6 +179,55 @@ test('举灯后起刀、收步防守和横闪先扣后放，闪避转格挡不�
   t.diagnostic('起势提梁首步最大 '+first.toFixed(3)+' m，扣灯单步最大 '+peak.toFixed(3)+' m，灯腹最小净距 '+closest.toFixed(3)+' m');
 });
 
+test('跑进垂露亭沿最后一步扣灯，接斜闪或立刻出招都只松手一次，再战不回抓',t=>{
+  const walk={x:.15,y:Math.sqrt(1-.15**2)},aside={x:.77,y:Math.sqrt(1-.77**2)};
+  let first=0,peak=0,gap=Infinity;
+  for(const reduced of [false,true])for(const cmd of ['run','dash','light','guard','heavy']){
+    const j=visit(),s=j.s;
+    // Approach from the north bank. Let the actual room trigger take the
+    // running stride, without seeking a recording or setting fight.timer.
+    s.id=s.tide.arc.chapter='Dewfall';
+    s.seen.Dewfall=true;
+    Object.assign(s.p,{x:269.31,y:-109.14,a:1.42});
+    for(let i=0;i<92;i++)j.step(walk);
+    assert.ok(!s.fight&&s.p.speed>9);
+    const start=draw(s,reduced);
+    assert.equal(start.beat.carry,1);
+    let wrist=root.worldToLocal(at(m.WristL)),lamp=root.worldToLocal(start.core),prev=start.beat;
+    const when=cmd==='dash'?8:2;
+    for(let i=1;i<=21;i++){
+      if(i===when&&cmd!=='run')j.press(cmd);
+      j.step(i<when||cmd==='run'?walk:cmd==='dash'?aside:{guard:cmd==='guard',heavy:cmd==='heavy'});
+      if(i===1)assert.equal(s.fight?.key,'undertowDewfall');
+      if(i===when&&cmd!=='run')assert.ok(({dash:s.p.dodge,guard:s.p.guard,light:s.p.swing,heavy:s.p.charge})[cmd],cmd);
+      const {grip,core,beat,part}=draw(s,reduced);
+      const w=root.worldToLocal(at(m.WristL)),l=root.worldToLocal(core.clone());
+      if(i===1)first=Math.max(first,w.distanceTo(wrist),l.distanceTo(lamp));
+      peak=Math.max(peak,w.distanceTo(wrist),l.distanceTo(lamp));
+      assert.ok(beat.carry<=prev.carry&&beat.stow>=prev.stow);
+      if(i<=7)near(at(grip),at(m.WristL,.001,-.093,.055));
+      if(i>=13)near(at(grip),at(m.Mantle,-.397,.242,-.194));
+      if(i>=19)assert.equal(beat.carry,0);
+      if(cmd==='dash')gap=Math.min(gap,minimum(m.HockL,q=>q.distanceTo(core))-.14*part.scale.x);
+      if(i===10)near(core,draw(s,reduced).core);
+      wrist=w;lamp=l;prev=beat;
+    }
+    if(cmd==='run'){
+      j.defeat();
+      assert.equal(s.panel?.type,'retry');
+      assert.equal(draw(s,reduced).beat.stow,1);
+      j.select(s.panel.items.findIndex(o=>o.key==='again'));
+      assert.equal(s.fight?.key,'undertowDewfall');
+      for(let i=0;i<21;i++){
+        j.step(walk);
+        assert.equal(draw(s,reduced).beat.carry,0);
+      }
+    }
+  }
+  assert.ok(first<.08&&peak<.159&&gap>0,JSON.stringify({first,peak,gap}));
+  t.diagnostic('闯入首步腕灯最大 '+first.toFixed(3)+' m，转接峰值 '+peak.toFixed(3)+' m，闪身左腿净距 '+gap.toFixed(3)+' m');
+});
+
 test('望春收灯后推水，提前收束、转身离开和减动保留手势权属',()=>{
   for(const exit of ['close','leave','reduced']){
     const j=visit(),s=j.s,quiet=exit==='reduced';

@@ -89,6 +89,36 @@ test('a well aimed cut can reveal the painter and an interrupted pose cannot rem
     assert.equal(faintBrush({...s,...state},e),0);
 });
 
+test('走过纸桥不等于悬针收笔，落空后先看余墨与朱印再追击',()=>{
+  for(const assist of [false,true]){
+    const {s,e,step}=ink(true,assist),a=e.attack,b=s.fight;
+    for(let k=0;k<150&&!a.locked;k++)step();
+    assert.ok(a.locked&&a.reach>.08);
+    s.p.y+=2.5;
+    for(let k=0;k<90&&a.stage==='wind';k++)step();
+    assert.equal(a.stage,'live');
+    b.brushFerry=true;b.inkArt={crossed:false};
+    const line={kind:'ink',t:1.32,wind:1.373,life:2.814,bridgeAt:6.26};
+    b.strokes=[line];
+    assert.match(deepTask(s),/纸板未定.*笔锋/);
+    line.t=1.7;
+    assert.match(deepTask(s),/笔锋.*纸板/);
+    b.inkArt.crossed=true;
+    b.verse={opened:true,lift:true,age:1,opening:1};
+    for(let k=0;k<70&&a.stage==='live';k++){
+      assert.match(deepTask(s),/让过笔锋/);
+      assert.doesNotMatch(deepTask(s),/追击/);
+      step();
+    }
+    assert.equal(a.stage,'recover');assert.equal(a.contact,false);
+    assert.equal(a.left,.991);assert.match(deepTask(s),/落空.*纸白/);
+    const seal={kind:'seal',t:.6,wind:.7,life:1};
+    b.strokes.push(seal);assert.match(deepTask(s),/先避朱印/);
+    seal.hit=true;line.t=line.life;assert.match(deepTask(s),/提笔追击/);
+    step(90);assert.doesNotMatch(deepTask(s),/悬针落空/);
+  }
+});
+
 test('a crossing at the exact antipode always turns over the ink shoulder, ordinary movement remains directional',()=>{
   function facing(offset,spring=true){
     const e={x:0,y:0,a:0,turn:6.611,model:'Shanshui',pivot:{t:0,hold:.346,dur:.622}};

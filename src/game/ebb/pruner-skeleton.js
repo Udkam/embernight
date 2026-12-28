@@ -44,13 +44,14 @@ function bindArm(spine,{sign,wing,upper,cuff,arm}){
   target.copy(pin).applyQuaternion(arm.quaternion).add(arm.position).applyMatrix4(correction);
   base.set(.201*sign,.687,.006);
   direction.subVectors(target,base);
-  const reach=ease((direction.length()-.863)/.271);
+  const distance=direction.length(),reach=ease((distance-.863)/.271);
+  const extend=Math.min(.075,Math.max(0,distance-.138*reach-1.037));
   direction.normalize();
   // The scapula glides under the epaulette. Protraction provides the
   // last part of a fully extended sweep without moving the weapon.
-  scapula.position.set(sign*.123,.687+.012*reach,.006).addScaledVector(direction,.044*reach);
+  scapula.position.set(sign*.123,.687+.012*reach,.006).addScaledVector(direction,.044*reach+.6*extend);
   scapula.rotation.set(.064*reach,-sign*(.247*reach+.17*trail),sign*.093*reach,'YXZ');
-  base.addScaledVector(direction,.138*reach);
+  base.addScaledVector(direction,.138*reach+extend);
   shoulder.position.subVectors(base,scapula.position).applyQuaternion(inverse.copy(scapula.quaternion).invert());
   // Carry the elbow around the waist as the hook comes back up.
   pole.set(sign*.418+.47*trail,-.811,-.743+.65*wake);

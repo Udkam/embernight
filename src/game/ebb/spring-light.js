@@ -1,3 +1,5 @@
+import {polish} from './spring-steel.js';
+
 // One visit uses a violet dawn wash. Author it in display space after the
 // regular depth edges. HUD, parry sparks and the hurt vignette stay distinct.
 export const dawnWash = `
@@ -24,6 +26,48 @@ export const dawnWash = `
     // Keep high-value cyan strike cues distinct from the dim pool.
     keep=max(keep,.694*cold*smoothstep(.57,.935,old.g));
     c=mix(brush,old,keep);
+`;
+
+// The mask is glazed, the coat is velvet and the scarf is dyed gauze.
+// Expose all three on a turn with one raking light and cool ground bounce.
+// Work from the authored vertex colour before the old stone wash. This also
+// keeps the window dark and leaves the luminous eyes and heated edge intact.
+export const martenLight = `
+    {
+      vec3 dye=max(1.055*pow(paint,vec3(.41666667))-.055,vec3(.012));
+      float velvet=smoothstep(.807,.89,rough);
+      float scarf=smoothstep(.65,.71,rough)*(1.-smoothstep(.76,.804,rough));
+      float clay=china*smoothstep(.32,.72,dye.r);
+      vec3 lampSide=normalize(vec3(-.811,.672,.265));
+      float key=dot(n,lampSide), up=.5+.5*n.y;
+      float fill=dot(n,normalize(vec3(.68,.51,-.735)));
+      float day=smoothstep(-.27,.86,key)*(.64+.36*h);
+      float pocket=smoothstep(-.95,.28,n.y);
+      float skim=pow(clamp(edge,0.,1.),2.4);
+      float back=smoothstep(.04,1.,fill);
+      float spine=smoothstep(.16,.87,key);
+      vec3 bounce=mix(vec3(.292,.251,.324),vec3(.518,.583,.74),up);
+      vec3 castLight=bounce+day*vec3(.544,.451,.272)+back*vec3(.17,.139,.10);
+      castLight+=warm*vec3(.32,.178,.039)+cold*vec3(.039,.167,.219);
+      vec3 cover=dye*castLight;
+      vec3 rimLight=mix(vec3(.382,.539,.727),vec3(1.,.714,.375),spine);
+      // Grazing light hits the fine hairs, without turning the whole dark
+      // side of the animal white or outlining every fold in the sleeve.
+      float furLight=.68*spine+.52*back;
+      vec3 coat=cover*(.81+.27*pocket)+rimLight*skim*(.062+.346*furLight);
+      coat+=vec3(.061,.052,.07)*pow(max(0.,dot(n,normalize(lampSide+v))),6.);
+      vec3 silk=cover*(.928+.173*pocket)+dye*(.175*spine+.084*up)
+        +vec3(.306,.169,.019)*skim*(spine+.61*back);
+      vec3 sky=normalize(vec3(-.647,.63,-.139)+v);
+      float catchlight=pow(max(0.,dot(n,sky)),88.);
+      vec3 mask=cover+vec3(.184,.141,.107)*catchlight+rimLight*skim*(.11+.139*back);
+      mask+=vec3(.087,.055,.021)*(1.-pocket);
+      float clear=1.-smoothstep(.03,.63,glow);
+      c=mix(c,coat,.831*velvet*clear);
+      c=mix(c,silk,.806*scarf*clear);
+      c=mix(c,mask,.89*clay*clear);
+      ${polish}
+    }
 `;
 
 // The game and the small reflection pass must deform the exact same vertices.

@@ -1,5 +1,6 @@
 import {Vector3,Quaternion,Euler} from '../../vendor/three.min.js';
 import {martenSlope,slopePad,slopeHock,slopeLift,downhillReach} from './spring-marten-slope.js';
+import {launchStep} from './spring-marten-forms.js';
 
 const {min,max,sin,cos,hypot,sqrt}=Math;
 const sides=[['L',-1,{rotation:new Quaternion()}],['R',1,{rotation:new Quaternion()}]];
@@ -75,15 +76,23 @@ export function poseMartenPaws(actor,p,now,pose){
     const tuck=max(0,side*bank),trail=max(0,-side*bank);
     foot.x=mix(now['x'+key],side*.154,roll)+side*(.084*trail+.061*tuck);
     foot.z=mix(now['z'+key],side*.155-.055,roll)+.11*tuck-.17*trail+side*.074*skim;
-    const tilt=mix(now['tilt'+key],.49-side*.343,roll)+.63*trail+.29*tuck-.202*side*skim;
-    const lift=mix(now['lift'+key]-.34*flight,.086-.034*side,roll)+.117*tuck+.035*trail+
+    foot.tilt=mix(now['tilt'+key],.49-side*.343,roll)+.63*trail+.29*tuck-.202*side*skim;
+    foot.lift=mix(now['lift'+key]-.34*flight,.086-.034*side,roll)+.117*tuck+.035*trail+
       (side<0?.051:-.026)*skim;
-    const toe=now['toe'+key];
+    foot.toe=now['toe'+key];
+    if(now.launch&&!pose.story&&!pose.inspect&&!end)launchStep(now,side,foot,pose.reduced?.47:1);
+    const {toe,tilt,lift}=foot;
     foot.rotation.setFromEuler(angles.set(tilt,toe,0,'YXZ'));
-    foot.lift=lift;
     foot.flat=sole(tilt);
     if(slope){
-      if(!now['load'+key]&&!p.dodge&&!p.swing)downhillReach(slope,foot,side);
+      if(!now['load'+key]&&!p.dodge&&!p.swing){
+        // Shorten the uphill part of the free step. Bring the toe up
+        // under the chest before reaching past the hanging lantern.
+        const grade=min(1,max(0,(slope.dz-.18)/.21));
+        const up=min(1,max(0,lift/.07));
+        foot.z-=.37*max(0,foot.z-.08)*grade*up*now.run;
+        downhillReach(slope,foot,side);
+      }
       const {x,z}=foot;
       foot.sole=slopePad(slope,x,z,side,toe,lift,foot.rotation);
       const origin=m['Thigh'+key].position;
